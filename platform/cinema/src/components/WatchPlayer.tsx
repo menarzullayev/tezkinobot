@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { forwardRef, useImperativeHandle, useState } from 'react'
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 
@@ -7,6 +7,15 @@ interface WatchPlayerProps {
     watchId: string | null
     /** Backend watch-boundary flag; only an enabled play button when true. */
     isWatchable: boolean
+    /** Per-title gradient tone used as the idle 16:9 backdrop (presentation only). */
+    tone?: string
+    /** Optional real poster used as the idle backdrop when present (presentation only). */
+    posterUrl?: string | null
+}
+
+/** Imperative handle so the hero CTA / episode rows can start the SAME gated request. */
+export interface WatchPlayerHandle {
+    play: () => void
 }
 
 /** Uzbek, sentence-case copy for a gate / error outcome. */
@@ -61,45 +70,68 @@ function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void
 }
 
 /**
- * Watch button + inline player for the title detail page.
+ * Dark 16:9 inline player for the immersive title screen.
  *
- * When the title is watchable, tapping "Tomosha qilish" requests a signed ticket
- * (POST /v1/ticket) and, on success, plays the HMAC Range stream in a native
- * <video>. A 403 renders the entitlement gate; other failures render an error.
- * When the title is not watchable it stays a clear "Tez orada" disabled state.
+ * When the title is watchable, pressing play requests a signed ticket (POST /v1/ticket)
+ * and, on success, plays the HMAC Range stream in a native <video>. A 403 renders the
+ * entitlement gate (login / join_channel / premium_required / purchase_required); other
+ * failures render an error. When the title is not watchable it stays a clear "Tez orada".
+ *
+ * The gate ALWAYS happens before playback (Constitution Rule 5): both the visible play
+ * button and the imperative `play()` handle funnel through the same gated `requestTicket`.
+ * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
  */
-export default function WatchPlayer({ watchId, isWatchable }: WatchPlayerProps) {
+const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
+    { watchId, isWatchable, tone, posterUrl },
+    ref,
+) {
     const ticket = useCreateTicket()
     const [playing, setPlaying] = useState(false)
 
-    // Not yet watchable (or no watch id) → coming-soon. Also the default until the
-    // backend ships `is_watchable` / `watch_id`, so plain-browser behavior is unchanged.
+    // Request a signed ticket, then play on success. The entitlement gate lives entirely
+    // in the backend response (403 → required_action); we only branch on the outcome.
+    const requestTicket = () => {
+        if (!watchId) return
+        ticket.mutate({ id: watchId }, { onSuccess: () => setPlaying(true) })
+    }
+
+    // Hero "Onlayn ko'rish" + episode rows drive playback through the same gated request.
+    useImperativeHandle(ref, () => ({
+        play: () => {
+            if (isWatchable && watchId) requestTicket()
+        },
+    }))
+
+    const backdrop: React.CSSProperties = { background: tone ?? '#000' }
+
+    // Not yet watchable (or no watch id) → coming-soon. Also the default until the backend
+    // ships `is_watchable` / `watch_id`, so plain-browser behavior is unchanged.
     if (!isWatchable || !watchId) {
         return (
-            <div className="detail__actions">
-                <button className="btn btn--primary" disabled title="Tez orada">
-                    ▶ Tomosha qilish
-                </button>
-                <span className="detail__hint">Tomosha tez orada shu yerda.</span>
+            <div className="wplayer">
+                <div className="wplayer__frame" style={backdrop}>
+                    {posterUrl && <img className="wplayer__poster" src={posterUrl} alt="" />}
+                    <div className="wplayer__shade" aria-hidden="true" />
+                    <div className="wplayer__soon">
+                        <span className="wplayer__soon-badge">Tez orada</span>
+                        <p className="wplayer__soon-note">Tomosha tez orada shu yerda ochiladi.</p>
+                    </div>
+                </div>
             </div>
         )
     }
 
-    const requestTicket = () => {
-        ticket.mutate({ id: watchId }, { onSuccess: () => setPlaying(true) })
-    }
-
-    // Ticket resolved → native HTML5 video. The /v1/play endpoint serves HTTP Range,
-    // so seeking works. autoPlay is allowed here because it follows a click.
+    // Ticket resolved → native HTML5 video. The /v1/play endpoint serves HTTP Range, so
+    // seeking works. autoPlay is allowed here because it follows a click / gated request.
     if (playing && ticket.data) {
         return (
-            <div className="player-region">
-                <div className="player">
-                    <video src={ticket.data.playUrl} controls autoPlay playsInline>
+            <div className="wplayer">
+                <div className="wplayer__frame">
+                    <video className="wplayer__video" src={ticket.data.playUrl} controls autoPlay playsInline>
                         Brauzeringiz videoni qo'llab-quvvatlamaydi.
                     </video>
                 </div>
-                <div className="detail__actions">
+                <div className="wplayer__foot">
                     <button
                         className="btn btn--ghost"
                         onClick={() => {
@@ -115,14 +147,32 @@ export default function WatchPlayer({ watchId, isWatchable }: WatchPlayerProps) 
     }
 
     return (
-        <>
-            <div className="detail__actions">
-                <button className="btn btn--primary" onClick={requestTicket} disabled={ticket.isPending}>
-                    {ticket.isPending ? 'Yuklanmoqda…' : '▶ Tomosha qilish'}
+        <div className="wplayer">
+            <div className="wplayer__frame" style={backdrop}>
+                {posterUrl && <img className="wplayer__poster" src={posterUrl} alt="" />}
+                <div className="wplayer__glow" aria-hidden="true" />
+                <div className="wplayer__shade" aria-hidden="true" />
+                <button
+                    className="wplayer__play"
+                    onClick={requestTicket}
+                    disabled={ticket.isPending}
+                    aria-label="Onlayn ko'rish"
+                >
+                    {ticket.isPending ? (
+                        <span className="wplayer__spinner" aria-hidden="true" />
+                    ) : (
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M8 5.14v13.72L19 12z" />
+                        </svg>
+                    )}
                 </button>
-                {!ticket.isError && <span className="detail__hint">Tomosha shu yerda ochiladi.</span>}
+                <span className="wplayer__hint">
+                    {ticket.isPending ? 'Yuklanmoqda…' : 'Onlayn ko‘rish'}
+                </span>
             </div>
             {ticket.isError && ticket.error && <WatchGate error={ticket.error} onRetry={requestTicket} />}
-        </>
+        </div>
     )
-}
+})
+
+export default WatchPlayer
