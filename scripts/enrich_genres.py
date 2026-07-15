@@ -184,6 +184,52 @@ def cmd_apply(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_retitle(args: argparse.Namespace) -> int:
+    """Recompute clean titles from catalog.json (via the improved clean_title in transform_record)
+    and UPDATE ONLY mediacontent.title — genres and every other column are left untouched. Idempotent."""
+    records = load_catalog(_ROOT / "data" / "asilmedia" / "catalog.json")
+    pairs: list[tuple[int, str]] = []
+    for rec in records:
+        try:
+            draft = transform_record(rec)
+        except Exception:  # noqa: BLE001 — malformed id: not in the DB, skip
+            continue
+        if isinstance(draft, ContentDraft):
+            pairs.append((draft.numeric_id, draft.title))
+
+    core_db = Path(args.core_db)
+    if not core_db.is_file():
+        print(f"Core DB not found: {core_db}", file=sys.stderr)
+        return 1
+
+    con = sqlite3.connect(str(core_db))
+    try:
+        cur = con.cursor()
+        current = {
+            nid: t
+            for nid, t in cur.execute("SELECT numeric_id, title FROM mediacontent")
+        }
+        changed = [(nid, t) for nid, t in pairs if nid in current and current[nid] != t]
+        if args.dry_run:
+            print(
+                f"DRY RUN: {len(pairs)} films, {len(changed)} titles would change. Sample:"
+            )
+            for nid, t in changed[:15]:
+                print(f"    {nid}: {current[nid]!r} -> {t!r}")
+        else:
+            cur.executemany(
+                "UPDATE mediacontent SET title = ? WHERE numeric_id = ?",
+                [(t, nid) for nid, t in pairs],
+            )
+            con.commit()
+            print(
+                f"Retitled: {len(changed)} of {len(pairs)} titles changed (genres untouched)."
+            )
+    finally:
+        con.close()
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -206,6 +252,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_ap.add_argument("--core-db", default=str(DEFAULT_CORE_DB))
     p_ap.add_argument("--dry-run", action="store_true")
     p_ap.set_defaults(func=cmd_apply)
+
+    p_rt = sub.add_parser(
+        "retitle", help="Recompute clean titles into core.db (genres untouched)."
+    )
+    p_rt.add_argument("--core-db", default=str(DEFAULT_CORE_DB))
+    p_rt.add_argument("--dry-run", action="store_true")
+    p_rt.set_defaults(func=cmd_retitle)
 
     args = parser.parse_args(argv)
     return args.func(args)
