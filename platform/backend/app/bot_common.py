@@ -1,0 +1,181 @@
+"""Framework-neutral bot helpers — shared by the aiogram command layer.
+
+These carry the bot's business logic (user upsert + core mirror, web/mini-app token minting, promo
+redemption, formatting/sanitizing) with NO dependency on aiogram or pyrogram types. The Telegram surface
+(keyboards, reply calls) lives in ``app/tgbot/*``; this module returns plain data so the same logic could back
+any framework (ADR-003: business logic independent of the Telegram library).
+
+Extracted from the former ``app/bot.py`` (pyrogram) during the aiogram-hybrid migration
+(docs/superpowers/specs/2026-07-18-aiogram-hybrid-bot-design.md).
+"""
+
+import logging
+import re
+from dataclasses import dataclass
+from typing import Optional
+from urllib.parse import quote
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .auth import create_access_token
+from .auth_session import get_auth_version
+from .config import get_settings
+from .core_identity import upsert_core_user
+from .core_store import core_async_session
+from .database import async_session
+from .models import User
+from .promo import PromoStatus, redeem as promo_redeem
+
+settings = get_settings()
+logger = logging.getLogger("tezkino.bot")
+
+
+# ─────────────────────────────── formatters / sanitizers ───────────────────────────────
+
+
+def format_size(size_bytes: int) -> str:
+    """Format bytes to human readable size."""
+    size = float(size_bytes)
+    for unit in ["B", "KB", "MB", "GB"]:
+        if size < 1024:
+            return f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} TB"
+
+
+def format_duration(seconds: int) -> str:
+    """Format seconds to human readable duration."""
+    if not seconds:
+        return ""
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours}h {minutes}m"
+    return f"{minutes}m {secs}s"
+
+
+def sanitize_filename(name: str) -> str:
+    """Sanitize a filename against path-traversal / control-char injection and cap length."""
+    if not name:
+        return "unnamed_file"
+
+    # Remove null bytes and path separators
+    name = name.replace("\x00", "").replace("/", "_").replace("\\", "_")
+    # Remove other dangerous characters
+    name = re.sub(r'[<>:"|?*\x00-\x1f]', "_", name)
+    # Remove leading/trailing dots and spaces (Windows issues)
+    name = name.strip(". ")
+
+    if len(name) > 255:
+        if "." in name:
+            ext = name.rsplit(".", 1)[-1][:10]  # Max 10 char extension
+            name = name[: 255 - len(ext) - 1] + "." + ext
+        else:
+            name = name[:255]
+
+    return name if name else "unnamed_file"
+
+
+# ─────────────────────────────── user / identity ───────────────────────────────
+
+
+async def get_or_create_user(
+    telegram_id: int,
+    username: Optional[str] = None,
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
+) -> User:
+    """Get or create a platform User and best-effort mirror the identity into the separate core store.
+
+    Core mirror is non-breaking (Strangler phase-1b): if the core store is unavailable the bot continues.
+    """
+    async with async_session() as db:
+        result = await db.execute(select(User).where(User.telegram_id == telegram_id))
+        user = result.scalar_one_or_none()
+
+        if not user:
+            user = User(
+                telegram_id=telegram_id,
+                username=username,
+                first_name=first_name,
+                last_name=last_name,
+            )
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+
+        try:
+            async with core_async_session() as core_db:
+                await upsert_core_user(
+                    core_db,
+                    telegram_id,
+                    first_name=first_name,
+                    last_name=last_name,
+                    username=username,
+                )
+                await core_db.commit()
+        except Exception:
+            logging.getLogger("tezkino.core_mirror").warning(
+                "core.users mirror failed for telegram_id=%s", telegram_id, exc_info=True
+            )
+
+        return user
+
+
+async def mint_web_login_token(db: AsyncSession, telegram_id: int) -> str:
+    """Mint a web/mini-app access token carrying telegram_id's CURRENT auth_version (SEC2).
+
+    Without the version claim, ``get_current_user`` treats the token as ``ver=0`` and rejects it after any
+    logout-all. Passing the live version lets bot-minted links behave like every other session token.
+    """
+    version = await get_auth_version(db, telegram_id)
+    return create_access_token(telegram_id, version=version)
+
+
+async def build_web_auth_url(telegram_id: int) -> str:
+    """Mint a token and build the authenticated web/mini-app entry URL (``/auth?token=...``)."""
+    async with async_session() as db:
+        token = await mint_web_login_token(db, telegram_id)
+    encoded_token = quote(token, safe="")
+    return f"{settings.web_base_url}/auth?token={encoded_token}"
+
+
+# ─────────────────────────────── promo (funnel) ───────────────────────────────
+
+
+@dataclass
+class PromoOutcome:
+    """Framework-neutral result of redeeming a funnel promo code.
+
+    ``ok`` → access granted (new or idempotent repeat); the caller shows the ack + Mini-App button.
+    Otherwise ``message`` is the one-line reason (no button).
+    """
+
+    ok: bool
+    message: str
+    content_id: Optional[int] = None
+
+
+async def redeem_promo(code: str, user_ref: int) -> PromoOutcome:
+    """Redeem a funnel promo code and return a framework-neutral outcome (Reel→promo funnel, ADR-010 §18.1).
+
+    Attribution is the point: ``promo.redeem`` writes the PromoRedemption row exactly once per (code, user)
+    and is idempotent on repeat (ALREADY_REDEEMED). Promo lives in the PLATFORM store.
+    """
+    async with async_session() as db:
+        result = await promo_redeem(db, code, user_ref=user_ref)
+
+    if result.ok:
+        ack = "✅ Kod qabul qilindi — tomosha uchun ilovani oching"
+        content_id = result.promo_code.content_id if result.promo_code is not None else None
+        if content_id is not None:
+            # DEFERRED (§18.5): film-specific deep-link routing. For now we only surface the film id.
+            ack += f"\nFilm: {content_id}"
+        return PromoOutcome(ok=True, message=ack, content_id=content_id)
+
+    if result.status == PromoStatus.EXPIRED:
+        return PromoOutcome(ok=False, message="Bu kodning muddati o'tgan.")
+    if result.status == PromoStatus.EXHAUSTED:
+        return PromoOutcome(ok=False, message="Bu kod chegarasi to'lgan.")
+    return PromoOutcome(ok=False, message="Bunday kod topilmadi.")  # NOT_FOUND / INACTIVE

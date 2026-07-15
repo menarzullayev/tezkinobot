@@ -17,8 +17,8 @@ def test_core_store_importable_and_dialect_flexible():
 
 
 def test_bot_identity_mirror_is_wired():
-    from app import bot
+    from app import bot_common
 
     # get_or_create_user mirrors canonical identity to core.users via these symbols (phase-1b).
-    assert hasattr(bot, "upsert_core_user")
-    assert hasattr(bot, "core_async_session")
+    assert hasattr(bot_common, "upsert_core_user")
+    assert hasattr(bot_common, "core_async_session")

@@ -1,8 +1,11 @@
 # Tezkino Platform Backend
 
-# Telegram MTProto Client
+# Telegram MTProto Client (call-only: 2GB storage forward/delete, streaming, entitlement)
 pyrotgfork>=2.2.0
 TgCrypto>=1.2.3
+
+# Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
+aiogram>=3.28
 
 # Web Framework
 fastapi>=0.109.0
