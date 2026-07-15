@@ -20,7 +20,6 @@ from aiogram.types import (
     InlineKeyboardButton,
     Message,
     TelegramObject,
-    WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import select
@@ -36,6 +35,8 @@ from ..config import get_settings
 from ..database import async_session
 from ..models import LoginCode, User
 from ..time_utils import utcnow
+from .keyboards import web_entry_button
+from .markup import md_escape
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot.funnel")
@@ -52,10 +53,9 @@ router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 # ─────────────────────────────── keyboards ───────────────────────────────
 
 
-async def _web_app_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
-    """A Mini-App button with an authenticated (version-aware) URL."""
-    url = await build_web_auth_url(telegram_id)
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
+# ``_web_app_button`` delegates to the shared HTTPS-safe helper (Mini-App button in prod, plain URL button
+# in dev) so the HTTPS fallback lives in exactly one place. See ``keyboards.web_entry_button``.
+_web_app_button = web_entry_button
 
 
 # ─────────────────────────────── auth allow-list middleware ───────────────────────────────
@@ -277,7 +277,7 @@ async def web_command(message: Message) -> None:
     await message.answer(
         "🌐 **Web Interface**\n\n"
         "Click the link below to access your files:\n"
-        f"👉 {web_url}\n\n"
+        f"👉 {md_escape(web_url)}\n\n"
         "__(Link expires in 15 minutes)__"
     )
 
@@ -403,7 +403,7 @@ async def get_web_link(callback: CallbackQuery) -> None:
     kb.row(await _web_app_button(callback.from_user.id, "🚀 Open Mini App"))
     await callback.message.answer(
         f"🌐 **Web Interface**\n\n"
-        f"👉 {web_url}\n\n"
+        f"👉 {md_escape(web_url)}\n\n"
         "__(Link expires in 15 minutes)__\n\n"
         "💡 Tap the button below to open directly:",
         reply_markup=kb.as_markup(),
