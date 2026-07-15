@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
+import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
 
 interface WatchPlayerProps {
     /** Opaque id passed to POST /v1/ticket. Null until the backend flags the title. */
@@ -13,6 +14,8 @@ interface WatchPlayerProps {
     posterUrl?: string | null
     /** Report playback position for the Continue list (presentation-only; not part of the gate). */
     onProgress?: (position: number, duration: number) => void
+    /** Proxy quality labels (highest first) for the selector; absent/empty → no selector shown. */
+    availableQualities?: string[] | null
 }
 
 /** Imperative handle so the hero CTA / episode rows can start the SAME gated request. */
@@ -84,12 +87,16 @@ function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void
  * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
  */
 const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
-    { watchId, isWatchable, tone, posterUrl, onProgress },
+    { watchId, isWatchable, tone, posterUrl, onProgress, availableQualities },
     ref,
 ) {
     const ticket = useCreateTicket()
     const [playing, setPlaying] = useState(false)
+    const [quality, setQuality] = useState<Quality>(readQuality)
     const lastReport = useRef(0)
+    const videoRef = useRef<HTMLVideoElement>(null)
+    const resumeAt = useRef(0) // seconds to seek to after a quality switch reloads the <video>
+    const hasQualities = Array.isArray(availableQualities) && availableQualities.length > 1
 
     // Report position at most every ~5s while playing, and immediately on pause/end.
     const report = (v: HTMLVideoElement) => {
@@ -110,7 +117,25 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     // in the backend response (403 → required_action); we only branch on the outcome.
     const requestTicket = () => {
         if (!watchId) return
-        ticket.mutate({ id: watchId }, { onSuccess: () => setPlaying(true) })
+        ticket.mutate(
+            { id: watchId, quality: quality === 'auto' ? undefined : quality },
+            { onSuccess: () => setPlaying(true) },
+        )
+    }
+
+    // Switch quality WITHOUT a new ticket: quality is an unsigned selector, so we rewrite the param on the
+    // already-signed play URL and seek back to where the viewer was.
+    const changeQuality = (q: Quality) => {
+        if (q === quality) return
+        resumeAt.current = videoRef.current?.currentTime ?? 0
+        setQuality(q)
+        writeQuality(q)
+    }
+    const onLoadedMetadata = (e: SyntheticEvent<HTMLVideoElement>) => {
+        if (resumeAt.current > 0) {
+            e.currentTarget.currentTime = resumeAt.current
+            resumeAt.current = 0
+        }
     }
 
     // Hero "Onlayn ko'rish" + episode rows drive playback through the same gated request.
@@ -144,13 +169,36 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     if (playing && ticket.data) {
         return (
             <div className="wplayer">
+                {hasQualities && (
+                    <div className="qtabs" role="group" aria-label="Sifat">
+                        <button
+                            type="button"
+                            className={`qtab${quality === 'auto' ? ' is-active' : ''}`}
+                            onClick={() => changeQuality('auto')}
+                        >
+                            Auto
+                        </button>
+                        {availableQualities!.map((q) => (
+                            <button
+                                key={q}
+                                type="button"
+                                className={`qtab${quality === q ? ' is-active' : ''}`}
+                                onClick={() => changeQuality(q)}
+                            >
+                                {q}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="wplayer__frame">
                     <video
+                        ref={videoRef}
                         className="wplayer__video"
-                        src={ticket.data.playUrl}
+                        src={withQuality(ticket.data.playUrl, quality)}
                         controls
                         autoPlay
                         playsInline
+                        onLoadedMetadata={onLoadedMetadata}
                         onTimeUpdate={onTime}
                         onPause={onFlush}
                         onEnded={onFlush}

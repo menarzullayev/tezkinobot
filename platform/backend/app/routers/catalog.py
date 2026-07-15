@@ -6,6 +6,8 @@ logic here — pure delivery over `core.db.queries` (ADR-006: modules consume co
 separately ticket-gated (public_stream HMAC); admin write is ADMIN_TOKEN-gated.
 """
 
+import json
+import re
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -56,6 +58,28 @@ class CatalogDetail(MediaContentDetail):
     is_watchable: bool = False
     watch_id: Optional[str] = None
     source_type: Optional[str] = None
+    # ADR-013 Faza 1b: the proxy variant quality labels available for this title (e.g. ["1080p","720p","480p"],
+    # highest first) so the player can render a selector. Display metadata only — the variant URLs stay
+    # server-side (resolved after the ticket gate). None for telegram-sourced or un-backfilled titles.
+    available_qualities: Optional[list[str]] = None
+
+
+def _variant_labels(stream_variants_json: Optional[str]) -> Optional[list[str]]:
+    """Parse a PublicTitle.stream_variants JSON map into quality labels, highest-first. None if empty/invalid."""
+    if not stream_variants_json:
+        return None
+    try:
+        parsed = json.loads(stream_variants_json)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(parsed, dict) or not parsed:
+        return None
+
+    def _num(label: str) -> int:
+        m = re.match(r"(\d+)", str(label))
+        return int(m.group(1)) if m else -1
+
+    return sorted((str(k) for k in parsed), key=_num, reverse=True)
 
 
 def _parse_content_type(value: Optional[str]) -> Optional[MediaContentType]:
@@ -84,6 +108,7 @@ def _detail(
     is_watchable: bool = False,
     watch_id: Optional[str] = None,
     source_type: Optional[str] = None,
+    available_qualities: Optional[list[str]] = None,
 ) -> CatalogDetail:
     base = MediaContentRead.model_validate(content).model_dump()
     return CatalogDetail(
@@ -93,10 +118,13 @@ def _detail(
         is_watchable=is_watchable,
         watch_id=watch_id,
         source_type=source_type,
+        available_qualities=available_qualities,
     )
 
 
-async def _resolve_watch(db: AsyncSession, custom_code: Optional[str]) -> tuple[bool, Optional[str], Optional[str]]:
+async def _resolve_watch(
+    db: AsyncSession, custom_code: Optional[str]
+) -> tuple[bool, Optional[str], Optional[str], Optional[list[str]]]:
     """ADR-012 A1 bridge: resolve (`is_watchable`, `watch_id`, `source_type`) for a catalog film via one
     platform-store lookup.
 
@@ -105,11 +133,12 @@ async def _resolve_watch(db: AsyncSession, custom_code: Optional[str]) -> tuple[
     that row's source discriminator (None when not watchable). One lookup per detail call.
     """
     if not custom_code:
-        return False, None, None
+        return False, None, None, None
     title = await get_watchable_public_title(db, custom_code)
     if title is None:
-        return False, None, None
-    return True, title.tezkino_id, title.source_type
+        return False, None, None, None
+    qualities = _variant_labels(getattr(title, "stream_variants", None))
+    return True, title.tezkino_id, title.source_type, qualities
 
 
 @router.get("", response_model=CatalogPage)
@@ -198,8 +227,15 @@ async def get_by_code(
         raise HTTPException(status_code=404, detail="Content not found")
     full = await get_media_content_by_id(core_db, content.id)  # polymorphic + episodes loaded
     files = await get_media_files_for_content(core_db, content.id)
-    is_watchable, watch_id, source_type = await _resolve_watch(db, full.custom_code)
-    return _detail(full, files, is_watchable=is_watchable, watch_id=watch_id, source_type=source_type)
+    is_watchable, watch_id, source_type, qualities = await _resolve_watch(db, full.custom_code)
+    return _detail(
+        full,
+        files,
+        is_watchable=is_watchable,
+        watch_id=watch_id,
+        source_type=source_type,
+        available_qualities=qualities,
+    )
 
 
 @router.get("/{content_id}", response_model=CatalogDetail)
@@ -213,5 +249,12 @@ async def get_content_detail(
     if not content:
         raise HTTPException(status_code=404, detail="Content not found")
     files = await get_media_files_for_content(core_db, content_id)
-    is_watchable, watch_id, source_type = await _resolve_watch(db, content.custom_code)
-    return _detail(content, files, is_watchable=is_watchable, watch_id=watch_id, source_type=source_type)
+    is_watchable, watch_id, source_type, qualities = await _resolve_watch(db, content.custom_code)
+    return _detail(
+        content,
+        files,
+        is_watchable=is_watchable,
+        watch_id=watch_id,
+        source_type=source_type,
+        available_qualities=qualities,
+    )
