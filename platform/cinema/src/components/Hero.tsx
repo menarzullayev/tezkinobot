@@ -68,6 +68,9 @@ export default function Hero() {
 
     return (
         <section className={`hero${!data ? ' hero--loading' : ''}`} aria-label="Tavsiya etilgan film">
+            {data?.poster_url && (
+                <img className="hero__backdrop" src={data.poster_url} alt="" aria-hidden="true" />
+            )}
             <div className="hero__scrim" aria-hidden="true" />
             <div className="hero__vignette" aria-hidden="true" />
             {data ? (

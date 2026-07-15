@@ -187,12 +187,27 @@ async def get_random_media_content(
 ) -> Optional[MediaContent]:
     """Tasodifiy kontent (discover) — **dialect-aware** (DB-agnostic; qo'shni `search` bilan bir xil naqsh).
 
-    Postgres: `TABLESAMPLE BERNOULLI` (tez), bo'sh namuna bo'lsa `ORDER BY random()`ga tushadi. Boshqa dialektlar
-    to'g'ridan-to'g'ri tasodifiy tartib: SQLite/PG `random()`, MySQL `rand()`. Default faqat nashr etilgan.
+    Avval POSTER'li nashr etilgan filmni afzal ko'radi (discover hero'da doim backdrop bo'lsin); postersiz bazada
+    eski dialect-aware yo'lga tushadi — Postgres: `TABLESAMPLE BERNOULLI` (tez), bo'sh namuna bo'lsa `ORDER BY
+    random()`; SQLite/PG `random()`, MySQL `rand()`. Default faqat nashr etilgan.
     `pub_sql` — statik literal (foydalanuvchi kiritmasi emas), injection yo'q.
     """
     bind = session.bind
     dialect = bind.dialect.name if bind is not None else ""
+    rand = func.rand() if dialect == "mysql" else func.random()
+
+    # Prefer a published film WITH a poster so the discover hero always has a backdrop image.
+    poster_stmt = (
+        _published_guard(select(MediaContent), include_unpublished)
+        .where(MediaContent.poster_url.is_not(None))
+        .order_by(rand)
+        .limit(1)
+    )
+    content = (await session.execute(poster_stmt)).scalars().first()
+    if content:
+        return content
+
+    # Fallback (no posters yet): dialect-aware any-random pick.
     pub_sql = "" if include_unpublished else " WHERE is_published = true"
     if dialect == "postgresql":
         stmt = select(MediaContent).from_statement(
@@ -201,7 +216,6 @@ async def get_random_media_content(
         content = (await session.execute(stmt)).scalars().first()
         if content:
             return content
-    rand = func.rand() if dialect == "mysql" else func.random()
     stmt2 = _published_guard(select(MediaContent), include_unpublished).order_by(rand).limit(1)
     return (await session.execute(stmt2)).scalars().first()
 
