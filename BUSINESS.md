@@ -195,6 +195,12 @@ yoki delete (audit bilan). Content: Hybrid serving (proxy default + premium down
 
 **18.10 — Eksklyuziv oyna.** Bor/yo'q + davomiyligi (masalan premium'ga 7 kun erta). **Tavsiya:** ixtiyoriy per-film oyna.
 
+**18.11 — Discovery / personalizatsiya ("Siz uchun" rail).** ✅ **HAL QILINDI → ADR-015** (2026-07-18, product-council).
+**V1 = client-side janr-affinity:** foydalanuvchining top janri (resume/favorite'lardan) → shu janr ichida
+popularity/rating-sort bilan mavjud catalog query. Anonim/bo'sh signal → rail yashirin (rail-02 popularity beradi).
+Matn neytral "Siz uchun". 0 schema, 1-commit qaytariladi, core tegilmaydi. **Scope'dan tashqari:** collaborative
+filtering (interaction-event log yo'q — metadata gate'ni buzadi); server `/api/me/recommendations` endpoint (keyingi bosqich).
+
 ---
 
 ## 19. Keyingi qadam (tavsiya)
