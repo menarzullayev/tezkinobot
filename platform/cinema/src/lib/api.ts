@@ -38,6 +38,9 @@ export interface CatalogItem {
     thumbnail_file_id: string | null
     language: string
     is_published: boolean
+    // Optional public poster URL. A parallel backend task is adding this; when present
+    // the poster renders <img src={poster_url}> and the gradient tone becomes the fallback.
+    poster_url?: string | null
 }
 
 export interface CatalogEpisode {
