@@ -78,6 +78,23 @@ export function splitDescription(desc: string | null): { origTitle: string | nul
     return { origTitle, synopsis }
 }
 
+/**
+ * Split a bilingual synopsis into its Uzbek (Latin) and Russian (Cyrillic) halves.
+ *
+ * AsilMedia synopses often concatenate a full Uzbek paragraph followed by a Russian one
+ * (the Uzbek part uses Latin names, the Russian part is Cyrillic), so the first Cyrillic
+ * character marks the boundary. Returns nulls for whichever half is absent (UZ-only /
+ * RU-only text stays intact under `uz` / `ru`).
+ */
+export function splitBilingual(text: string | null): { uz: string | null; ru: string | null } {
+    if (!text) return { uz: null, ru: null }
+    const i = text.search(/[Ѐ-ӿ]/)
+    if (i < 0) return { uz: text.trim() || null, ru: null }
+    const uz = text.slice(0, i).trim()
+    const ru = text.slice(i).trim()
+    return { uz: uz || null, ru: ru || null }
+}
+
 /** Human file size from a byte count, e.g. 1_500_000_000 → "1.5 GB", 740_000_000 → "740 MB". */
 export function formatFileSize(bytes: number | null): string {
     if (bytes === null || !Number.isFinite(bytes) || bytes <= 0) return ''

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { CatalogDetail } from '../lib/api'
-import { formatRating, languageLabel, splitDescription } from '../lib/format'
+import { formatRating, languageLabel, splitBilingual, splitDescription } from '../lib/format'
 import { toneForSeed } from '../lib/tone'
 import { toggleFavorite, useIsFavorite } from '../lib/favorites'
 
@@ -48,6 +48,19 @@ export default function TitleHero({ data, onWatch, onDownload, hasDownloads }: T
     const [copied, setCopied] = useState(false)
     const tone = toneForSeed(data.id)
     const { origTitle, synopsis } = splitDescription(data.description)
+    const syn = splitBilingual(synopsis)
+    // Default the synopsis language to the top bar's UZ/RU preference, but only offer RU
+    // when a Russian half actually exists.
+    const prefRu = (() => {
+        try {
+            return localStorage.getItem('tezkino.lang') === 'ru'
+        } catch {
+            return false
+        }
+    })()
+    const [synLang, setSynLang] = useState<'uz' | 'ru'>(prefRu && syn.ru ? 'ru' : 'uz')
+    const hasBoth = Boolean(syn.uz && syn.ru)
+    const synText = synLang === 'ru' && syn.ru ? syn.ru : syn.uz ?? syn.ru
     const isEpisodic = data.content_type === 'series' || data.content_type === 'cartoon'
     const hasRating = data.rating !== null && !Number.isNaN(data.rating)
 
@@ -145,9 +158,31 @@ export default function TitleHero({ data, onWatch, onDownload, hasDownloads }: T
                         )}
                     </div>
 
-                    {synopsis && (
+                    {synText && (
                         <div className="tsyn">
-                            <p className="tsyn__text">{synopsis}</p>
+                            {hasBoth && (
+                                <div className="tsyn__tabs" role="tablist" aria-label="Til">
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={synLang === 'uz'}
+                                        className={`tsyn__tab${synLang === 'uz' ? ' is-active' : ''}`}
+                                        onClick={() => setSynLang('uz')}
+                                    >
+                                        O‘zbekcha
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={synLang === 'ru'}
+                                        className={`tsyn__tab${synLang === 'ru' ? ' is-active' : ''}`}
+                                        onClick={() => setSynLang('ru')}
+                                    >
+                                        Ruscha
+                                    </button>
+                                </div>
+                            )}
+                            <p className="tsyn__text">{synText}</p>
                         </div>
                     )}
                 </div>
