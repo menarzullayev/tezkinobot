@@ -33,6 +33,7 @@ async def _seed(db: AsyncSession):
         description="superhero finale",
         genre="action",
         rating=9.0,
+        poster_url="https://asilmedia.org/uploads/mini/avengers.webp",
         is_published=True,
     )
     series = Series(numeric_id=200, title="Loki", description="time variance", is_published=True)
@@ -124,6 +125,11 @@ async def _flow():
             not hasattr(page.items[0], "telegram_file_id") or getattr(page.items[0], "telegram_file_id", None) is None
         )
 
+        # public poster image URL surfaces on the browse DTO (display metadata, safe to expose)
+        movie_item = next(i for i in page.items if i.numeric_id == 100)
+        assert movie_item.poster_url == "https://asilmedia.org/uploads/mini/avengers.webp"
+        assert "telegram_file_id" not in movie_item.model_dump()
+
         # search: partial substring 'aven' finds published 'Avengers' (bare ?q= unchanged)
         s = await _search(db, q="aven")
         assert [i.numeric_id for i in s.items] == [100]
@@ -151,6 +157,8 @@ async def _flow():
         # by-code detail: movie 100 with its media file
         detail = await get_by_code(100, core_db=db, db=pdb)
         assert detail.numeric_id == 100 and detail.content_type == "movie"
+        # poster image URL also surfaces on the full detail DTO
+        assert detail.poster_url == "https://asilmedia.org/uploads/mini/avengers.webp"
         # media file surfaced as metadata (id/file_type), but the raw watch-source handle must NOT leak on the
         # public detail (ADR-009 public catalog; watch resolves the source server-side via the ticket path).
         assert len(detail.media_files) == 1 and detail.media_files[0].file_type == "video"

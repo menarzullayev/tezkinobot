@@ -21,6 +21,7 @@ from scripts.ingest_asilmedia import (
     ContentDraft,
     Skip,
     build_description,
+    clean_poster,
     clean_title,
     content_type_for,
     is_non_film_only,
@@ -46,6 +47,7 @@ def _movie_record():
         },
         "synopsis": "Kosmik sarguzasht.",
         "year": 2026,
+        "poster": "https://asilmedia.org/uploads/mini/shortstory/31/superqiz.webp",
     }
 
 
@@ -57,6 +59,7 @@ def _series_record():
         "streams": {"720p": "https://cdn.example/qora-720.mp4"},
         "synopsis": "",
         "year": 2024,
+        "poster": "",  # empty poster → poster_url stays None
     }
 
 
@@ -143,6 +146,21 @@ def test_primary_genre_first_film_category():
     assert primary_genre(["dasturlar", "o-yinlar"]) is None
 
 
+def test_clean_poster_keeps_http_skips_empty_and_non_http():
+    assert clean_poster("https://asilmedia.org/uploads/mini/p.webp") == "https://asilmedia.org/uploads/mini/p.webp"
+    assert clean_poster("http://asilmedia.org/p.jpg") == "http://asilmedia.org/p.jpg"
+    assert clean_poster("  https://x/p.webp  ") == "https://x/p.webp"  # trimmed
+    # empty / missing / non-http → None (leave poster_url unset)
+    assert clean_poster("") is None
+    assert clean_poster(None) is None
+    assert clean_poster("/uploads/mini/relative.webp") is None
+    assert clean_poster("ftp://x/p.webp") is None
+    # over-long URL is truncated to the column width (1024)
+    long_url = "https://x/" + "a" * 2000 + ".webp"
+    out = clean_poster(long_url)
+    assert out is not None and len(out) == 1024
+
+
 def test_parse_year_bounds():
     assert parse_year(2026) == 2026
     assert parse_year("1999") == 1999
@@ -166,6 +184,19 @@ def test_transform_record_movie_full():
     assert draft.language == "uzbek"
     assert draft.is_published is True
     assert draft.description is not None and _movie_record()["title"] in draft.description
+    # poster captured from the record's `poster` http URL
+    assert draft.poster_url == "https://asilmedia.org/uploads/mini/shortstory/31/superqiz.webp"
+
+
+def test_transform_record_empty_poster_is_none():
+    # series record carries an empty poster string → poster_url stays None
+    draft = transform_record(_series_record())
+    assert isinstance(draft, ContentDraft)
+    assert draft.poster_url is None
+    # a record with no poster key at all is also None
+    no_poster = dict(_series_record())
+    del no_poster["poster"]
+    assert transform_record(no_poster).poster_url is None
 
 
 def test_transform_record_skips():
@@ -264,6 +295,9 @@ async def _integration_flow():
             assert by_code["am-9002"].content_type.value == "series"
             assert by_code["am-9003"].content_type.value == "cartoon"
             assert by_code["am-9001"].title == "Superqiz"
+            # poster_url written from the record's `poster` (http) — empty poster stays None
+            assert by_code["am-9001"].poster_url == "https://asilmedia.org/uploads/mini/shortstory/31/superqiz.webp"
+            assert by_code["am-9002"].poster_url is None
 
         # --- platform: 3 proxy PublicTitles, tezkino_id == custom_code, stream_url set
         async with plat_sm() as plat_db:
