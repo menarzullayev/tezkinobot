@@ -22,7 +22,6 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import func, select, update
 
 from ..bot_common import (
-    build_web_auth_url,
     format_duration,
     format_size,
     get_or_create_user,
@@ -32,6 +31,8 @@ from ..config import get_settings
 from ..database import async_session
 from ..models import File, Folder, User
 from ..telegram import delete_from_storage_channel, forward_to_storage_channel
+from .keyboards import web_entry_button
+from .markup import md_escape
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot.filemanager")
@@ -55,11 +56,9 @@ class FileManagerStates(StatesGroup):
     waiting_rename_folder = State()
 
 
-async def _web_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
-    from aiogram.types import WebAppInfo
-
-    url = await build_web_auth_url(telegram_id)
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
+# ``_web_button`` delegates to the shared HTTPS-safe helper (Mini-App button in prod, plain URL button in
+# dev) so the HTTPS fallback lives in exactly one place. See ``keyboards.web_entry_button``.
+_web_button = web_entry_button
 
 
 # ─────────────────────────────── /myfiles ───────────────────────────────
@@ -85,7 +84,7 @@ async def myfiles_command(message: Message) -> None:
     text = "📁 **Your Recent Files:**\n\n"
     for f in files:
         emoji = _TYPE_EMOJI.get(f.file_type, "📎")
-        text += f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}"
+        text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}"
         if f.duration:
             text += f" • {format_duration(f.duration)}"
         text += "\n\n"
@@ -153,11 +152,11 @@ async def newfolder_command(message: Message, command: CommandObject) -> None:
             )
         ).scalar_one_or_none()
         if exists:
-            await message.answer(f"❌ Folder **{folder_name}** already exists.")
+            await message.answer(f"❌ Folder **{md_escape(folder_name)}** already exists.")
             return
         db.add(Folder(user_id=user.id, name=folder_name))
         await db.commit()
-    await message.answer(f"✅ Folder **{folder_name}** created!")
+    await message.answer(f"✅ Folder **{md_escape(folder_name)}** created!")
 
 
 # ─────────────────────────────── file upload → pyrotgfork forward ───────────────────────────────
@@ -220,7 +219,7 @@ async def handle_file(message: Message) -> None:
         emoji = _TYPE_EMOJI.get(file_type, "📎")
         response = (
             f"✅ **File saved!**\n\n"
-            f"{emoji} **{file_info['file_name']}**\n"
+            f"{emoji} **{md_escape(file_info['file_name'])}**\n"
             f"🆔 File ID: `{file.id}`\n"
             f"📦 Size: {format_size(file_info['file_size'])}\n"
             f"🎭 Type: {file_type}\n"
@@ -242,7 +241,7 @@ async def handle_file(message: Message) -> None:
         await status_msg.edit_text(response, reply_markup=kb.as_markup())
     except Exception as e:  # noqa: BLE001
         logger.warning("file upload failed for %s: %s", message.from_user.id, e)
-        await status_msg.edit_text(f"❌ Failed to process file: {e}")
+        await status_msg.edit_text(f"❌ Failed to process file: {md_escape(str(e))}")
 
 
 # ─────────────────────────────── /file ───────────────────────────────
@@ -272,7 +271,10 @@ async def file_command(message: Message, command: CommandObject) -> None:
         return
 
     emoji = _TYPE_EMOJI.get(file.file_type, "📎")
-    text = f"{emoji} **{file.file_name}**\n\n📦 Size: {format_size(file.file_size)}\n🎭 Type: {file.file_type}\n"
+    text = (
+        f"{emoji} **{md_escape(file.file_name)}**\n\n"
+        f"📦 Size: {format_size(file.file_size)}\n🎭 Type: {file.file_type}\n"
+    )
     if file.duration:
         text += f"⏱ Duration: {format_duration(file.duration)}\n"
 
@@ -312,7 +314,7 @@ async def deletefolder_command(message: Message, command: CommandObject) -> None
         ).scalar_one_or_none()
 
     if not folder:
-        await message.answer(f"❌ Folder **{folder_name}** not found.")
+        await message.answer(f"❌ Folder **{md_escape(folder_name)}** not found.")
         return
 
     kb = InlineKeyboardBuilder()
@@ -321,7 +323,7 @@ async def deletefolder_command(message: Message, command: CommandObject) -> None
         InlineKeyboardButton(text="❌ Cancel", callback_data="canceldel"),
     )
     await message.answer(
-        f"🗑 **Delete Folder?**\n\nFolder: **{folder_name}**\n\nFiles in this folder will be moved to root.",
+        f"🗑 **Delete Folder?**\n\nFolder: **{md_escape(folder_name)}**\n\nFiles in this folder will be moved to root.",
         reply_markup=kb.as_markup(),
     )
 
@@ -352,11 +354,11 @@ async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
             )
         ).scalar_one_or_none()
         if exists:
-            await message.answer(f"❌ Folder **{folder_name}** already exists.")
+            await message.answer(f"❌ Folder **{md_escape(folder_name)}** already exists.")
             return
         db.add(Folder(user_id=user.id, name=folder_name))
         await db.commit()
-    await message.answer(f"✅ Folder **{folder_name}** created!")
+    await message.answer(f"✅ Folder **{md_escape(folder_name)}** created!")
 
 
 @router.message(StateFilter(FileManagerStates.waiting_rename_file))
@@ -377,7 +379,7 @@ async def receive_rename_file(message: Message, state: FSMContext) -> None:
         if file:
             file.file_name = new_name
             await db.commit()
-            await message.answer(f"✅ File renamed to **{new_name}**")
+            await message.answer(f"✅ File renamed to **{md_escape(new_name)}**")
         else:
             await message.answer("❌ File not found.")
 
@@ -400,7 +402,7 @@ async def receive_rename_folder(message: Message, state: FSMContext) -> None:
         if folder:
             folder.name = new_name
             await db.commit()
-            await message.answer(f"✅ Folder renamed to **{new_name}**")
+            await message.answer(f"✅ Folder renamed to **{md_escape(new_name)}**")
         else:
             await message.answer("❌ Folder not found.")
 
@@ -437,7 +439,7 @@ async def cb_show_files(callback: CallbackQuery) -> None:
     text = "📁 **Your Recent Files:**\n\n"
     for f in files:
         emoji = _TYPE_EMOJI.get(f.file_type, "📎")
-        text += f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}\n\n"
+        text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}\n\n"
     text += "💡 Use /file <id> to manage a file"
 
     kb = InlineKeyboardBuilder()
@@ -466,13 +468,13 @@ async def cb_open_folder(callback: CallbackQuery) -> None:
             return
         files = (await db.execute(select(File).where(File.folder_id == folder_id).limit(10))).scalars().all()
 
-    text = f"📂 **{folder.name}**\n\n"
+    text = f"📂 **{md_escape(folder.name)}**\n\n"
     if not files:
         text += "__No files in this folder__\n"
     else:
         for f in files:
             emoji = _TYPE_EMOJI.get(f.file_type, "📎")
-            text += f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}\n\n"
+            text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}\n\n"
         text += "💡 Use /file <id> to manage a file"
 
     kb = InlineKeyboardBuilder()
@@ -567,7 +569,7 @@ async def cb_rename_file(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(FileManagerStates.waiting_rename_file)
     await state.update_data(file_id=file_id)
     await callback.message.answer(
-        f"✏️ **Rename File**\n\nCurrent name: `{current_name}`\n\nSend me the new name:\n__(or send /cancel to abort)__"
+        f"✏️ **Rename File**\n\nCurrent name: `{md_escape(current_name)}`\n\nSend me the new name:\n__(or send /cancel to abort)__"
     )
     await callback.answer()
 
@@ -587,7 +589,7 @@ async def cb_del_file(callback: CallbackQuery) -> None:
         InlineKeyboardButton(text="❌ Cancel", callback_data="canceldel"),
     )
     await callback.message.edit_text(
-        f"🗑 **Delete File?**\n\nAre you sure you want to delete:\n`{file_name}`\n\n⚠️ This action cannot be undone!",
+        f"🗑 **Delete File?**\n\nAre you sure you want to delete:\n`{md_escape(file_name)}`\n\n⚠️ This action cannot be undone!",
         reply_markup=kb.as_markup(),
     )
     await callback.answer()
@@ -606,7 +608,7 @@ async def cb_confirm_del_file(callback: CallbackQuery) -> None:
         await db.delete(file)
         await db.commit()
     await delete_from_storage_channel(channel_msg_id)  # pyrotgfork MTProto
-    await callback.message.edit_text(f"✅ File **{file_name}** deleted successfully!")
+    await callback.message.edit_text(f"✅ File **{md_escape(file_name)}** deleted successfully!")
     await callback.answer("File deleted", show_alert=True)
 
 
@@ -622,7 +624,7 @@ async def cb_rename_folder(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(FileManagerStates.waiting_rename_folder)
     await state.update_data(folder_id=folder_id)
     await callback.message.answer(
-        f"✏️ **Rename Folder**\n\nCurrent name: `{current_name}`\n\nSend me the new name:\n"
+        f"✏️ **Rename Folder**\n\nCurrent name: `{md_escape(current_name)}`\n\nSend me the new name:\n"
         "__(or send /cancel to abort)__"
     )
     await callback.answer()
@@ -639,7 +641,7 @@ async def cb_del_folder(callback: CallbackQuery) -> None:
         folder_name = folder.name
         count = (await db.execute(select(func.count()).where(File.folder_id == folder_id))).scalar() or 0
 
-    text = f"🗑 **Delete Folder?**\n\nFolder: **{folder_name}**\n"
+    text = f"🗑 **Delete Folder?**\n\nFolder: **{md_escape(folder_name)}**\n"
     if count > 0:
         text += f"\n⚠️ This folder contains **{count} file(s)**.\nFiles will be moved to root folder."
     kb = InlineKeyboardBuilder()
@@ -663,7 +665,7 @@ async def cb_confirm_del_folder(callback: CallbackQuery) -> None:
         await db.execute(update(File).where(File.folder_id == folder_id).values(folder_id=None))
         await db.delete(folder)
         await db.commit()
-    await callback.message.edit_text(f"✅ Folder **{folder_name}** deleted successfully!")
+    await callback.message.edit_text(f"✅ Folder **{md_escape(folder_name)}** deleted successfully!")
     await callback.answer("Folder deleted", show_alert=True)
 
 
