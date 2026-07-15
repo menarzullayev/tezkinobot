@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Link } from 'react-router-dom'
+import { Routes, Route, Navigate, Link, Outlet } from 'react-router-dom'
 import Layout from './components/Layout'
 import BrowsePage from './pages/BrowsePage'
 import SearchPage from './pages/SearchPage'
@@ -8,16 +8,24 @@ import FavoritesPage from './pages/FavoritesPage'
 import ContinuePage from './pages/ContinuePage'
 import { StateView } from './components/StateViews'
 
-export default function App() {
+/** Parchment shell (sidebar + top bar + footer) around the browse-family routes. */
+function Shell() {
     return (
         <Layout>
-            <Routes>
+            <Outlet />
+        </Layout>
+    )
+}
+
+export default function App() {
+    return (
+        <Routes>
+            {/* Browse / search / favorites / continue live inside the parchment Layout shell. */}
+            <Route element={<Shell />}>
                 <Route path="/" element={<BrowsePage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/favorites" element={<FavoritesPage />} />
                 <Route path="/continue" element={<ContinuePage />} />
-                <Route path="/title/:id" element={<TitlePage />} />
-                <Route path="/code/:numericId" element={<CodePage />} />
                 <Route path="/index.html" element={<Navigate to="/" replace />} />
                 <Route
                     path="*"
@@ -36,7 +44,11 @@ export default function App() {
                         </div>
                     }
                 />
-            </Routes>
-        </Layout>
+            </Route>
+
+            {/* The immersive title screen renders full-bleed, OUTSIDE the Layout shell. */}
+            <Route path="/title/:id" element={<TitlePage />} />
+            <Route path="/code/:numericId" element={<CodePage />} />
+        </Routes>
     )
 }

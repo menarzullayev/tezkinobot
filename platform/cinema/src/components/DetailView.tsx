@@ -1,13 +1,15 @@
-import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useRef, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { CatalogDetail, CatalogEpisode } from '../lib/api'
 import { isNotFound } from '../lib/api'
-import { contentTypeLabel, formatViews, metaLine } from '../lib/format'
-import PosterPlaceholder from './PosterPlaceholder'
-import Rating from './Rating'
+import { formatRating, formatViews, languageLabel } from '../lib/format'
+import { toneForSeed } from '../lib/tone'
+import DownloadList from './DownloadList'
+import EpisodeList from './EpisodeList'
 import ReportButton from './ReportButton'
-import { StateView } from './StateViews'
-import WatchPlayer from './WatchPlayer'
+import SimilarRail from './SimilarRail'
+import TitleHero from './TitleHero'
+import WatchPlayer, { type WatchPlayerHandle } from './WatchPlayer'
 
 interface DetailViewProps {
     data: CatalogDetail | undefined
@@ -16,26 +18,8 @@ interface DetailViewProps {
     error: unknown
 }
 
-function DetailSkeleton() {
-    return (
-        <div className="detail__top" aria-hidden="true">
-            <div className="detail__poster">
-                <div className="skeleton skeleton--poster" />
-            </div>
-            <div>
-                <div className="skeleton skeleton--line" style={{ width: 90, height: 10 }} />
-                <div className="skeleton skeleton--line" style={{ width: '70%', height: 34, marginTop: 12 }} />
-                <div className="skeleton skeleton--line" style={{ width: '40%', marginTop: 18 }} />
-                <div className="skeleton skeleton--line" style={{ marginTop: 22 }} />
-                <div className="skeleton skeleton--line" />
-                <div className="skeleton skeleton--line short" />
-            </div>
-        </div>
-    )
-}
-
 /** Group episodes by season, seasons and episodes both ascending. */
-function groupBySeason(episodes: CatalogEpisode[]): Array<[number, CatalogEpisode[]]> {
+export function groupBySeason(episodes: CatalogEpisode[]): Array<[number, CatalogEpisode[]]> {
     const bySeason = new Map<number, CatalogEpisode[]>()
     for (const ep of episodes) {
         const list = bySeason.get(ep.season_number) ?? []
@@ -47,105 +31,171 @@ function groupBySeason(episodes: CatalogEpisode[]): Array<[number, CatalogEpisod
         .map(([season, eps]) => [season, eps.sort((a, b) => a.episode_number - b.episode_number)] as [number, CatalogEpisode[]])
 }
 
-/** Renders a catalog title's detail: poster, meta, description, episodes. */
+/** Sticky dark header: back + Tezkino wordmark + dub label. No sidebar on this screen. */
+function WatchHeader() {
+    const navigate = useNavigate()
+    const goBack = () => {
+        if (window.history.length > 1) navigate(-1)
+        else navigate('/')
+    }
+    return (
+        <header className="tscreen__head">
+            <div className="tscreen__head-inner">
+                <button type="button" className="tscreen__back" onClick={goBack}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M15 5l-7 7 7 7" />
+                    </svg>
+                    Orqaga
+                </button>
+                <span className="tscreen__wordmark">
+                    <span className="tscreen__dot" aria-hidden="true" />
+                    <span className="tscreen__brand">Tezkino</span>
+                </span>
+                <span className="tscreen__dub">O‘zbek dublyaj</span>
+            </div>
+        </header>
+    )
+}
+
+function Screen({ children }: { children: ReactNode }) {
+    return (
+        <div className="tscreen">
+            <WatchHeader />
+            {children}
+        </div>
+    )
+}
+
+function TitleSkeleton() {
+    return (
+        <div className="tscreen__body" aria-hidden="true">
+            <div className="thero thero--skel">
+                <div className="thero__inner">
+                    <div className="skeleton thero__poster" />
+                    <div className="thero__main">
+                        <div className="skeleton skeleton--line" style={{ width: '60%', height: 40 }} />
+                        <div className="skeleton skeleton--line" style={{ width: '35%', marginTop: 18 }} />
+                        <div className="skeleton skeleton--line" style={{ marginTop: 26 }} />
+                        <div className="skeleton skeleton--line" />
+                        <div className="skeleton skeleton--line short" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+/** Facts card — only rows backed by real data (no runtime / subtitle fabrication). */
+function FactsCard({ data }: { data: CatalogDetail }) {
+    const rows: Array<[string, string]> = []
+    if (data.genre) rows.push(['Janr', data.genre])
+    if (data.country) rows.push(['Mamlakat', data.country])
+    if (data.release_year != null) rows.push(['Yil', String(data.release_year)])
+    rows.push(['Ovoz', languageLabel(data.language)])
+    rows.push(['Kod', String(data.custom_code ?? data.numeric_id)])
+    rows.push(['Ko‘rishlar', `${formatViews(data.views_count)} marta`])
+    if (data.rating !== null && !Number.isNaN(data.rating)) rows.push(['Reyting', `★ ${formatRating(data.rating)}`])
+
+    return (
+        <div className="tfacts">
+            {rows.map(([k, v]) => (
+                <div className="tfacts__row" key={k}>
+                    <span className="tfacts__k">{k}</span>
+                    <span className="tfacts__v">{v}</span>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+/** Immersive dark title screen: hero + inline player + episodes + downloads + similar. */
 export default function DetailView({ data, isPending, isError, error }: DetailViewProps) {
     const seasons = useMemo(() => (data ? groupBySeason(data.episodes) : []), [data])
+    const playerRef = useRef<WatchPlayerHandle>(null)
+    const playerSectionRef = useRef<HTMLDivElement>(null)
+    const downloadsRef = useRef<HTMLDivElement>(null)
 
     if (isPending) {
         return (
-            <div className="container detail">
-                <DetailSkeleton />
-            </div>
+            <Screen>
+                <TitleSkeleton />
+            </Screen>
         )
     }
 
     if (isError || !data) {
         const notFound = isNotFound(error)
         return (
-            <div className="container detail">
-                <Link to="/" className="back-link">
-                    ← Katalogga qaytish
-                </Link>
-                <StateView
-                    emoji={notFound ? '🔍' : '😕'}
-                    title={notFound ? 'Kontent topilmadi' : 'Yuklashda xatolik'}
-                    message={
-                        notFound
-                            ? "Bunday film yoki kod mavjud emas. Katalogdan tanlab ko'ring."
-                            : "Ma'lumotni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."
-                    }
-                    action={
-                        <Link to="/" className="btn btn--ghost">
+            <Screen>
+                <div className="tscreen__body">
+                    <div className="tstate">
+                        <div className="tstate__emoji" aria-hidden="true">
+                            {notFound ? '🔍' : '😕'}
+                        </div>
+                        <h2 className="tstate__title">{notFound ? 'Kontent topilmadi' : 'Yuklashda xatolik'}</h2>
+                        <p className="tstate__text">
+                            {notFound
+                                ? "Bunday film yoki kod mavjud emas. Katalogdan tanlab ko'ring."
+                                : "Ma'lumotni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."}
+                        </p>
+                        <button type="button" className="tcta tcta--primary" onClick={() => (window.location.href = '/')}>
                             Bosh sahifa
-                        </Link>
-                    }
-                />
-            </div>
+                        </button>
+                    </div>
+                </div>
+            </Screen>
         )
     }
 
     const isEpisodic = data.content_type === 'series' || data.content_type === 'cartoon'
-    const meta = metaLine([data.release_year, data.genre, data.country])
+    const hasDownloads = data.media_files.length > 0
+
+    const handleWatch = () => {
+        playerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        // Funnels through the SAME gated ticket request as the player's own play button.
+        playerRef.current?.play()
+    }
+    const handleDownload = () => {
+        downloadsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
 
     return (
-        <div className="container detail">
-            <Link to="/" className="back-link">
-                ← Katalogga qaytish
-            </Link>
+        <Screen>
+            <TitleHero data={data} onWatch={handleWatch} onDownload={handleDownload} hasDownloads={hasDownloads} />
 
-            <div className="detail__top">
-                <div className="detail__poster">
-                    <PosterPlaceholder title={data.title} seed={data.id} contentType={data.content_type} />
+            <div className="tscreen__body">
+                <section className="tsection" ref={playerSectionRef}>
+                    <div className="tsection__head">
+                        <h2 className="tsection__title">Onlayn ko‘rish</h2>
+                    </div>
+                    <div className="tgrid">
+                        <div className="tgrid__main">
+                            <WatchPlayer
+                                ref={playerRef}
+                                watchId={data.watch_id ?? null}
+                                isWatchable={Boolean(data.is_watchable)}
+                                tone={toneForSeed(data.id)}
+                                posterUrl={data.poster_url ?? null}
+                            />
+                        </div>
+                        <aside className="tgrid__side">
+                            <FactsCard data={data} />
+                        </aside>
+                    </div>
+                </section>
+
+                {isEpisodic && seasons.length > 0 && <EpisodeList seasons={seasons} onPlay={handleWatch} />}
+
+                <div ref={downloadsRef} style={{ scrollMarginTop: 80 }}>
+                    <DownloadList files={data.media_files} startCode={data.custom_code ?? data.numeric_id} />
                 </div>
 
-                <div>
-                    <div className="detail__type">{contentTypeLabel(data.content_type)}</div>
-                    <h1 className="detail__title">{data.title}</h1>
+                {data.genre && <SimilarRail data={data} />}
 
-                    <div className="detail__meta">
-                        {meta && <span>{meta}</span>}
-                        {meta && <span className="dot">·</span>}
-                        <Rating value={data.rating} />
-                        <span className="dot">·</span>
-                        <span>{formatViews(data.views_count)} ko'rildi</span>
-                    </div>
-
-                    <div className="meta-tags">
-                        <span className="tag">Til: {data.language}</span>
-                        <span className="tag">Kod: {data.custom_code ?? data.numeric_id}</span>
-                        {isEpisodic && data.episodes.length > 0 && (
-                            <span className="tag">{data.episodes.length} qism</span>
-                        )}
-                    </div>
-
-                    {data.description && <p className="detail__desc">{data.description}</p>}
-
-                    <WatchPlayer watchId={data.watch_id ?? null} isWatchable={Boolean(data.is_watchable)} />
+                <div className="tscreen__report">
                     <ReportButton numericId={data.numeric_id} />
                 </div>
             </div>
-
-            {isEpisodic && seasons.length > 0 && (
-                <section className="episodes">
-                    <h2>Qismlar</h2>
-                    {seasons.map(([season, eps]) => (
-                        <div className="season" key={season}>
-                            <div className="season__label">{season}-fasl</div>
-                            <div className="episode-list">
-                                {eps.map((ep) => (
-                                    <div className="episode" key={ep.id}>
-                                        <span className="episode__num">{ep.episode_number}</span>
-                                        <span className="episode__title">
-                                            {ep.title || `${ep.episode_number}-qism`}
-                                        </span>
-                                        <span className="episode__type">{ep.file_type}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                </section>
-            )}
-        </div>
+        </Screen>
     )
 }

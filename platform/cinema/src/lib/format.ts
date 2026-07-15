@@ -51,3 +51,60 @@ export function posterInitial(title: string): string {
     const trimmed = title.trim()
     return trimmed ? trimmed[0]!.toUpperCase() : '?'
 }
+
+/**
+ * Split a catalog `description` into its original-title line and the human synopsis.
+ *
+ * The ingest prepends a line like "Asl nom: The Black Stallion" (case-insensitive) to
+ * the description. We lift that first matching line out as `origTitle` and return the
+ * remaining text as `synopsis`; either may be null when absent.
+ */
+export function splitDescription(desc: string | null): { origTitle: string | null; synopsis: string | null } {
+    if (!desc) return { origTitle: null, synopsis: null }
+    const lines = desc.split(/\r?\n/)
+    let origTitle: string | null = null
+    const rest: string[] = []
+    for (const line of lines) {
+        const match = line.match(/^\s*asl\s*nom\s*[:：]\s*(.+)$/i)
+        // Only the FIRST "Asl nom:" line (the ingest-prepended one) is treated as the
+        // original title; any later occurrence stays inside the synopsis.
+        if (origTitle === null && match) {
+            origTitle = match[1]!.trim() || null
+        } else {
+            rest.push(line)
+        }
+    }
+    const synopsis = rest.join('\n').trim() || null
+    return { origTitle, synopsis }
+}
+
+/** Human file size from a byte count, e.g. 1_500_000_000 → "1.5 GB", 740_000_000 → "740 MB". */
+export function formatFileSize(bytes: number | null): string {
+    if (bytes === null || !Number.isFinite(bytes) || bytes <= 0) return ''
+    const gb = bytes / 1_000_000_000
+    if (gb >= 1) return `${gb.toFixed(1)} GB`
+    const mb = bytes / 1_000_000
+    if (mb >= 1) return `${Math.round(mb)} MB`
+    const kb = bytes / 1000
+    if (kb >= 1) return `${Math.round(kb)} KB`
+    return `${bytes} B`
+}
+
+/** Uzbek label for a language code / name, e.g. "uzbek"/"uz" → "O'zbekcha". */
+export function languageLabel(code: string): string {
+    const key = code.trim().toLowerCase()
+    if (!key) return ''
+    const MAP: Record<string, string> = {
+        uzbek: "O'zbekcha",
+        uz: "O'zbekcha",
+        uzb: "O'zbekcha",
+        "o'zbek": "O'zbekcha",
+        russian: 'Ruscha',
+        ru: 'Ruscha',
+        rus: 'Ruscha',
+        english: 'Inglizcha',
+        en: 'Inglizcha',
+        eng: 'Inglizcha',
+    }
+    return MAP[key] ?? key.charAt(0).toUpperCase() + key.slice(1)
+}
