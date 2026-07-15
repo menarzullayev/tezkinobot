@@ -1,0 +1,127 @@
+"""EP-2 — /api/me: authenticated user state (favorites + resume), cross-device.
+
+Identity is the VERIFIED Telegram Mini-App initData `telegram_id` (never a client-supplied id; ADR-011 §4).
+A plain browser (no/invalid initData) gets 401 → the SPA keeps its client-side (localStorage) lists. Backed by
+the canonical core `Favorite`/`ResumePosition` (ADR-004 seam) over the SEPARATE core store, so favorites and
+resume follow the user across web / bot / Mini-App instead of living per-device.
+"""
+
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..config import get_settings
+from ..core_favorites import add_favorite, list_favorites, remove_favorite
+from ..core_identity import upsert_core_user
+from ..core_resume import list_resume, upsert_resume
+from ..core_store import get_core_db
+from ..webapp_auth import verify_init_data
+from core.db.models.media import MediaContent
+from core.schemas.content import MediaContentRead
+
+router = APIRouter(prefix="/api/me", tags=["Me"])
+settings = get_settings()
+
+
+async def require_viewer(x_telegram_init_data: Optional[str] = Header(None)) -> int:
+    """Verified `telegram_id` from the Mini-App initData, else 401. The ONLY trusted identity source (ADR-011 §4):
+    the id is extracted from Telegram's HMAC-signed initData; a raw client-supplied id is never trusted."""
+    tid = (
+        verify_init_data(x_telegram_init_data, settings.telegram_bot_token, settings.webapp_initdata_max_age_seconds)
+        if x_telegram_init_data
+        else None
+    )
+    if tid is None:
+        raise HTTPException(status_code=401, detail={"error": "auth_required"})
+    return tid
+
+
+class FavoriteBody(BaseModel):
+    content_id: int = Field(..., ge=1)
+
+
+class ResumeBody(BaseModel):
+    position_seconds: int = Field(..., ge=0)
+    duration_seconds: Optional[int] = Field(default=None, ge=0)
+
+
+def _item(mc: MediaContent) -> dict:
+    """Serialize a core MediaContent into the same shape the SPA's catalog item uses (poster/genre/etc)."""
+    return MediaContentRead.model_validate(mc).model_dump()
+
+
+async def _require_content(core_db: AsyncSession, content_id: int) -> MediaContent:
+    mc = await core_db.get(MediaContent, content_id)
+    if mc is None:
+        raise HTTPException(status_code=404, detail={"error": "content_not_found"})
+    return mc
+
+
+# --------------------------------------------------------------------------- favorites
+
+
+@router.get("/favorites")
+async def get_favorites(viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)):
+    rows = await list_favorites(core_db, viewer)
+    return {"items": [_item(f.mediacontent) for f in rows if f.mediacontent is not None]}
+
+
+@router.post("/favorites")
+async def post_favorite(
+    body: FavoriteBody, viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)
+):
+    await _require_content(core_db, body.content_id)
+    await upsert_core_user(core_db, viewer)  # FK: favorites.user_telegram_id → users.telegram_id
+    await add_favorite(core_db, viewer, body.content_id)
+    await core_db.commit()
+    return {"status": "ok"}
+
+
+@router.delete("/favorites/{content_id}")
+async def delete_favorite(
+    content_id: int, viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)
+):
+    removed = await remove_favorite(core_db, viewer, content_id)
+    await core_db.commit()
+    return {"status": "ok", "removed": removed}
+
+
+# --------------------------------------------------------------------------- resume
+
+
+@router.get("/resume")
+async def get_resume_list(viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)):
+    rows = await list_resume(core_db, viewer)
+    return {
+        "items": [
+            {
+                **_item(r.mediacontent),
+                "position_seconds": r.position_seconds,
+                "duration_seconds": r.duration_seconds,
+            }
+            for r in rows
+            if r.mediacontent is not None
+        ]
+    }
+
+
+@router.put("/resume/{content_id}")
+async def put_resume(
+    content_id: int,
+    body: ResumeBody,
+    viewer: int = Depends(require_viewer),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    await _require_content(core_db, content_id)
+    await upsert_core_user(core_db, viewer)  # FK: resume.user_telegram_id → users.telegram_id
+    await upsert_resume(
+        core_db,
+        viewer,
+        content_id,
+        body.position_seconds,
+        duration_seconds=body.duration_seconds,
+    )
+    await core_db.commit()
+    return {"status": "ok"}

@@ -65,6 +65,11 @@ class ResumePosition(Base, AuditMixin):
     position_seconds: Mapped[int] = mapped_column(
         Integer, default=0, nullable=False, comment="To'xtatilgan pozitsiya (soniya)."
     )
+    # Umumiy davomiylik (soniya) — cross-device "davom ettirish" progress bar uchun. Nullable: brauzer
+    # metadatani bermasa NULL (ADR-004 core resume seam). Migration 0003.
+    duration_seconds: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True, comment="Umumiy davomiylik (soniya) — progress bar uchun."
+    )
 
     user: Mapped["User"] = relationship("User", back_populates="resume_positions", foreign_keys=[user_telegram_id])
     mediacontent: Mapped["MediaContent"] = relationship("MediaContent")

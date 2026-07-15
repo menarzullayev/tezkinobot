@@ -6,6 +6,32 @@
  */
 import { useSyncExternalStore } from 'react'
 import type { CatalogItem } from './api'
+import { authHeaders, viewerId } from './identity'
+
+// Server mirror (EP-2). When the viewer is authed (Telegram Mini-App), favorites also persist server-side so
+// they follow the user across devices/surfaces. Anonymous (plain browser) → these are no-ops and the list stays
+// purely local. All server calls are best-effort: a failure never blocks the local (source-of-truth-when-anon) UX.
+const FAV_API = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/me/favorites`
+
+async function serverAdd(id: number): Promise<void> {
+    const h = authHeaders()
+    if (!h) return
+    try {
+        await fetch(FAV_API, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ content_id: id }) })
+    } catch {
+        /* best-effort */
+    }
+}
+
+async function serverRemove(id: number): Promise<void> {
+    const h = authHeaders()
+    if (!h) return
+    try {
+        await fetch(`${FAV_API}/${id}`, { method: 'DELETE', headers: h })
+    } catch {
+        /* best-effort */
+    }
+}
 
 export interface FavItem {
     id: number
@@ -18,7 +44,9 @@ export interface FavItem {
     poster_url?: string | null
 }
 
-const KEY = 'tezkino.favorites.v1'
+// Namespaced by the Telegram user id when authed (EP-2 review N1) so two accounts on one shared device keep
+// separate local lists; anonymous browsing uses the bare key. Resolved at load (account switch = page reload).
+const KEY = `tezkino.favorites.v1${viewerId() ? `.${viewerId()}` : ''}`
 
 function read(): FavItem[] {
     try {
@@ -70,9 +98,35 @@ function fromItem(item: CatalogItem): FavItem {
     }
 }
 
-/** Add or remove a title from favorites. */
+/** Add or remove a title from favorites (mirrored to the server when authed). */
 export function toggleFavorite(item: CatalogItem): void {
-    persist(isFavorite(item.id) ? cache.filter((f) => f.id !== item.id) : [fromItem(item), ...cache])
+    const wasFav = isFavorite(item.id)
+    persist(wasFav ? cache.filter((f) => f.id !== item.id) : [fromItem(item), ...cache])
+    if (wasFav) void serverRemove(item.id)
+    else void serverAdd(item.id)
+}
+
+/**
+ * Pull the server favorites (authed only) and merge with the local list: server items missing locally are added,
+ * and local-only items are pushed up (one-time reconcile of anonymous → authed). No-op when anonymous.
+ */
+export async function pullFavorites(): Promise<void> {
+    const h = authHeaders()
+    if (!h) return
+    try {
+        const res = await fetch(FAV_API, { headers: h })
+        if (!res.ok) return
+        const data = (await res.json()) as { items?: CatalogItem[] }
+        const serverItems = data.items ?? []
+        const serverIds = new Set(serverItems.map((i) => i.id))
+        const localIds = new Set(cache.map((f) => f.id))
+        const merged = [...cache]
+        for (const it of serverItems) if (!localIds.has(it.id)) merged.unshift(fromItem(it))
+        persist(merged)
+        for (const f of cache) if (!serverIds.has(f.id)) void serverAdd(f.id) // push local-only up
+    } catch {
+        /* best-effort */
+    }
 }
 
 /** Reactive full favorites list. */
