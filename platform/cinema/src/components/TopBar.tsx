@@ -15,8 +15,14 @@ const BellIcon = () => (
     </svg>
 )
 
-/** Sticky top bar: search pill, UZ/RU toggle (UI-only), notification + account stubs. */
-export default function TopBar() {
+const MenuIcon = () => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+    </svg>
+)
+
+/** Sticky top bar: mobile menu button, search pill, UZ/RU toggle (UI-only), notification + account stubs. */
+export default function TopBar({ onMenu }: { onMenu: () => void }) {
     const navigate = useNavigate()
     const location = useLocation()
     const [sp] = useSearchParams()
@@ -66,6 +72,9 @@ export default function TopBar() {
     return (
         <div className="topbar">
             <div className="topbar__inner">
+                <button type="button" className="topbar__menu" aria-label="Menyu" onClick={onMenu}>
+                    <MenuIcon />
+                </button>
                 <Link to="/" className="topbar__brand" aria-label="Tezkino bosh sahifa">
                     <span className="sidebar__dot" aria-hidden="true" />
                     <span className="sidebar__word">Tezkino</span>
