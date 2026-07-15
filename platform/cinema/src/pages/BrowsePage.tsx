@@ -8,6 +8,7 @@ import Hero from '../components/Hero'
 import YearChips from '../components/YearChips'
 import GenreGrid from '../components/GenreGrid'
 import ContentRail from '../components/ContentRail'
+import ForYouRail from '../components/ForYouRail'
 import PosterCard from '../components/PosterCard'
 import { StateView } from '../components/StateViews'
 
@@ -151,11 +152,14 @@ export default function BrowsePage() {
                 <FilteredResults />
             ) : (
                 <>
-                    <ContentRail title="Yangi filmlar" marker="01" sortBy="release_year" />
-                    <ContentRail title="Top / mashhur" marker="02" sortBy="views_count" />
-                    <ContentRail contentType="movie" title="Kinolar" marker="03" />
-                    <ContentRail contentType="series" title="Seriallar" marker="04" />
-                    <ContentRail contentType="cartoon" title="Multfilmlar" marker="05" />
+                    {/* "Siz uchun" self-hides for anonymous / cold-start viewers (no signal). Markers are
+                        decorative serif numbers; when 01 is absent the list simply starts visibly at 02. */}
+                    <ForYouRail marker="01" />
+                    <ContentRail title="Yangi filmlar" marker="02" sortBy="release_year" />
+                    <ContentRail title="Top / mashhur" marker="03" sortBy="views_count" />
+                    <ContentRail contentType="movie" title="Kinolar" marker="04" />
+                    <ContentRail contentType="series" title="Seriallar" marker="05" />
+                    <ContentRail contentType="cartoon" title="Multfilmlar" marker="06" />
                 </>
             )}
         </div>

@@ -122,7 +122,7 @@ jobs:
         run: docker logs backend || true
 
   cinema-build:
-    name: cinema frontend · type-check + build
+    name: cinema frontend · type-check + build + test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -135,6 +135,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       # build script is "tsc && vite build" — TypeScript errors fail the job
       - run: npm run build
+      # unit tests (vitest) — guards the For-You rail genre-affinity logic (ADR-015)
+      - run: npm test
 
   web-build:
     name: web (library) frontend · type-check + build
