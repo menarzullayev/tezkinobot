@@ -1,7 +1,15 @@
+import { useEffect } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CONTENT_TYPES, GENRES } from '../lib/taxonomy'
 import { hasActiveFilter, readBrowseFilters, toggleHref } from '../lib/browseParams'
 import { toggleTheme, useTheme } from '../lib/theme'
+
+interface SidebarProps {
+    /** Whether the mobile off-canvas drawer is open (ignored on desktop where the rail is static). */
+    open: boolean
+    /** Close the mobile drawer (fired on backdrop click, Escape, and any navigation). */
+    onClose: () => void
+}
 
 const HomeIcon = () => (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -31,8 +39,9 @@ const MoonIcon = () => (
     </svg>
 )
 
-/** Left navigation rail: logo, primary nav, content-type + genre sections, theme toggle. */
-export default function Sidebar() {
+/** Left navigation rail: logo, primary nav, content-type + genre sections, theme toggle.
+ *  On mobile it renders as an off-canvas drawer (open/onClose); navigation closes it. */
+export default function Sidebar({ open, onClose }: SidebarProps) {
     const location = useLocation()
     const [sp] = useSearchParams()
     const theme = useTheme()
@@ -41,14 +50,26 @@ export default function Sidebar() {
     const filters = readBrowseFilters(sp)
     const homeActive = onHome && !hasActiveFilter(filters)
 
+    // Close the mobile drawer on Escape (no-op on desktop where it never opens).
+    useEffect(() => {
+        if (!open) return
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+    }, [open, onClose])
+
     return (
-        <aside className="sidebar" aria-label="Asosiy menyu">
-            <Link to="/" className="sidebar__logo" aria-label="Tezkino bosh sahifa">
+        <>
+            {open && <div className="sidebar-backdrop" onClick={onClose} aria-hidden="true" />}
+            <aside className={`sidebar${open ? ' sidebar--open' : ''}`} aria-label="Asosiy menyu">
+            <Link to="/" className="sidebar__logo" aria-label="Tezkino bosh sahifa" onClick={onClose}>
                 <span className="sidebar__dot" aria-hidden="true" />
                 <span className="sidebar__word">Tezkino</span>
             </Link>
 
-            <Link to="/" className={`navitem${homeActive ? ' is-active' : ''}`} aria-current={homeActive ? 'page' : undefined}>
+            <Link to="/" className={`navitem${homeActive ? ' is-active' : ''}`} aria-current={homeActive ? 'page' : undefined} onClick={onClose}>
                 <HomeIcon />
                 Bosh sahifa
             </Link>
@@ -56,6 +77,7 @@ export default function Sidebar() {
                 to="/favorites"
                 className={`navitem${location.pathname === '/favorites' ? ' is-active' : ''}`}
                 aria-current={location.pathname === '/favorites' ? 'page' : undefined}
+                onClick={onClose}
             >
                 <HeartIcon />
                 Sevimlilar
@@ -64,6 +86,7 @@ export default function Sidebar() {
                 to="/continue"
                 className={`navitem${location.pathname === '/continue' ? ' is-active' : ''}`}
                 aria-current={location.pathname === '/continue' ? 'page' : undefined}
+                onClick={onClose}
             >
                 <ContinueIcon />
                 Davom ettirish
@@ -78,6 +101,7 @@ export default function Sidebar() {
                         to={toggleHref(sp, 'type', type)}
                         className={`navitem${active ? ' is-active' : ''}`}
                         aria-current={active ? 'true' : undefined}
+                        onClick={onClose}
                     >
                         <span className="navitem__bullet" aria-hidden="true">
                             <i />
@@ -96,6 +120,7 @@ export default function Sidebar() {
                         to={toggleHref(sp, 'genre', g.label)}
                         className={`navitem${active ? ' is-active' : ''}`}
                         aria-current={active ? 'true' : undefined}
+                        onClick={onClose}
                     >
                         <span className="navitem__bullet" aria-hidden="true">
                             <i />
@@ -111,6 +136,7 @@ export default function Sidebar() {
                     {theme === 'dark' ? 'Kunduzgi ko‘rinish' : 'Tungi ko‘rinish'}
                 </button>
             </div>
-        </aside>
+            </aside>
+        </>
     )
 }

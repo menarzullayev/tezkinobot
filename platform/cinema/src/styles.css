@@ -287,6 +287,33 @@ h3 {
     font-size: 20px;
 }
 
+/* Mobile menu button — hidden on desktop, revealed with the off-canvas drawer ≤900px. */
+.topbar__menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border: none;
+    background: transparent;
+    color: var(--h-text);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.topbar__menu:hover {
+    background: color-mix(in srgb, var(--h-text) 10%, transparent);
+}
+
+/* Dim overlay behind the open mobile drawer (rendered only while open). */
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(0, 0, 0, 0.45);
+}
+
 .topsearch {
     position: relative;
     flex: 1;
@@ -1713,12 +1740,29 @@ h3 {
 }
 
 @media (max-width: 900px) {
+    /* Sidebar collapses into an off-canvas drawer toggled from the top bar. */
     .sidebar {
-        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+        width: min(84vw, 300px);
+        height: 100dvh;
+        transform: translateX(-100%);
+        transition: transform 0.24s ease;
+    }
+
+    .sidebar--open {
+        transform: none;
+        box-shadow: 2px 0 44px rgba(0, 0, 0, 0.4);
     }
 
     .topbar__brand {
         display: flex;
+    }
+
+    .topbar__menu {
+        display: inline-flex;
     }
 }
 
