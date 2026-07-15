@@ -73,8 +73,23 @@
 
 **Follow-up scope (kelajak, katta segment/jonli bot bilan):** per-send rate-limit / FloodWait; batch-atomik commit (crash-safe); reminders cron/worker; publish-hook.
 
-## EP-3 — Payments 💰  📋 BLOCKED (needs /product-council)
-_(tickets ADR'dan keyin)_
+## EP-3 — Payments 💰  🔄 IN PROGRESS
+
+**PO qarori (ADR-014, 2026-07-18):** Hybrid model · uchala provayder (Stars+Payme+Click) · referral content-credit.
+
+| Ticket | Task | Egasi | Status | Izoh |
+|---|---|---|---|---|
+| TZ-301 | `/product-council` gate → ADR-014 + BUSINESS.md | — | ✅ DONE | PO qaror qildi |
+| TZ-302 | **Viewer-bound ticket** (sign_play + telegram_id, /v1/play re-verify) | streaming/security | 📋 TODO | xavfsizlik prerequisite (PPV'dan oldin) |
+| TZ-303 | `Transaction` + `EntitlementGrant` (+ Subscription) modellar + migratsiya | backend | 📋 TODO | expires_at nullable |
+| TZ-304 | Gate wiring: `PayPerFilmGate`/`PremiumGate` grant o'qiydi | backend | 📋 TODO | JWT flag emas, jonli o'qish |
+| TZ-305 | Grant logic (`apply_paid_transaction`, idempotent) + `PaymentProvider` abstraction | backend/payments | 📋 TODO | promo.py naqshi |
+| TZ-306 | Tests (gate + grant + viewer-bound ticket) + review | reviewer | 📋 TODO | credential-free core |
+| TZ-307 | Stars adapter (successful_payment) | telegram | 🚫 gated | jonli bot token kerak |
+| TZ-308 | Payme/Click webhook adapterlar | payments/devops | 🚫 gated | merchant credential kerak |
+| TZ-309 | Referral content-credit + checkout API + frontend paywall | backend/frontend | 📋 TODO | providerlardan keyin |
+
+**Credential gate:** jonli to'lov (Payme/Click merchant + Stars) PO'dan real credential talab qiladi (bot token kabi).
 
 ---
 

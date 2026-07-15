@@ -170,8 +170,9 @@ kanal-a'zolik + promo kod; a'zolik **davriy tekshiriladi**; Premium bypass qilad
 chegarasida**, per-title access-policy bilan (`FREE_PUBLIC`/`CHANNEL_GATED`/`PREMIUM`/`PAY_PER_FILM`); katalog
 ko'rish ochiq qoladi (ADR-009). *Ochiq:* qaysi kanal (`entitlement_channel_id` config) + viewer-identity plumbing.
 
-**18.4 — Premium nima beradi + narx.** 🟡 **QISMAN → ADR-010.** Model tasdiqlandi (Premium = gate-siz/friksiyasiz
-bypass). *Ochiq (keyingi kengash):* aniq bundle (reklamasiz/eksklyuziv/4K) + oylik narx — bozor tekshiruvi (siz).
+**18.4 — Premium nima beradi + narx.** ✅ **HAL QILINDI → ADR-014** (2026-07-18, product-council). Premium =
+gate-siz bypass (broad `EntitlementGrant` scope='premium'). Narx **config-driven** (so'm, PPP) — PO xohlagan
+paytda o'zgartiradi (two-way door). Model: Hybrid (bepul channel-gated + PPV + ixtiyoriy Premium).
 
 **18.5 — Film ochilishi UX.** Kod kiritilgach: (a) avto-tomosha · (b) preview → gate · (c) trailer → gate → tomosha.
 **Tavsiya: (b)** — preview retention + gate konversiya.
@@ -179,9 +180,13 @@ bypass). *Ochiq (keyingi kengash):* aniq bundle (reklamasiz/eksklyuziv/4K) + oyl
 **18.6 — Analytics yondashuvi.** (a) ichki `AnalyticsEvent` jadval · (b) tashqi (PostHog/Umami) · (c) ikkalasi.
 **Tavsiya: (b) tashqi + minimal ichki funnel** — tez, boshqaruvsiz.
 
-**18.7 — To'lov provayderi.** Payme / Click / ikkalasi (O'zbekiston). **Tavsiya:** ikkalasi (qamrov). *Ochadi:* billing integratsiya.
+**18.7 — To'lov provayderi.** ✅ **HAL QILINDI → ADR-014** (2026-07-18, product-council). **Uchalasi parallel:**
+Telegram **Stars** (mobil Mini-App digital-goods, ~30%) + **Payme** + **Click** (karta, Uzcard/Humo, ~2-3%).
+`PaymentProvider` interfeysi ortida (two-way door). Build: viewer-bound ticket → EntitlementGrant → Stars → Payme/Click.
 
-**18.8 — Referral & fraud siyosati.** double-sided bonus ha/yo'q + cap; kod-abuz chegaralari. **Tavsiya:** double-sided, per-user cap.
+**18.8 — Referral & fraud siyosati.** ✅ **HAL QILINDI → ADR-014** (2026-07-18, product-council). **Kontent-krediti
+(naqd EMAS):** faqat to'lovli konversiyada, clawback + per-referrer cap. Naqd/withdrawable mukofot — xavfsizlik
+VETO. Checkout MVP'dan KEYIN quriladi.
 
 **18.9 — Legal/takedown SLA.** ✅ **HAL QILINDI → ADR-013** (2026-07-17, product-council). **Notice-and-takedown:**
 har filmda shikoyat/mualliflik-huquqi knopkasi (bot + mini-app) → admin ko'rib chiqadi → `set_published(false)`
