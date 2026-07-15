@@ -105,6 +105,7 @@ _TRAILING_SEO_RE = re.compile(
 _TITLE_MAX = 255
 _PUBLIC_TITLE_MAX = 500
 _STREAM_URL_MAX = 2048
+_POSTER_URL_MAX = 1024  # matches MediaContent.poster_url / MediaContentCreate max_length
 
 _SEP_ALIASES = (" / ", " | ", " · ")  # primary name before alias separators
 
@@ -180,6 +181,14 @@ def pick_stream(streams: Any) -> tuple[Optional[str], Optional[str]]:
     return url, quality
 
 
+def clean_poster(poster: Any) -> Optional[str]:
+    """Capture the crawl `poster` as a public display image URL. None when empty/non-http (display metadata only,
+    NOT a stream source — safe on the public read DTO, like `thumbnail_file_id`). Truncated to the column width."""
+    if not _is_http(poster):
+        return None
+    return poster.strip()[:_POSTER_URL_MAX]
+
+
 def content_type_for(categories: Any) -> str:
     """serial → series, multfilm → cartoon, else → movie (ADR-013 transform rule)."""
     cats = set(_as_list(categories))
@@ -252,6 +261,7 @@ class ContentDraft:
     description: Optional[str] = None
     release_year: Optional[int] = None
     genre: Optional[str] = None
+    poster_url: Optional[str] = None
     language: str = "uzbek"
     is_published: bool = True
 
@@ -290,6 +300,7 @@ def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
         description=build_description(record.get("synopsis"), raw_title),
         release_year=release_year,
         genre=primary_genre(categories),
+        poster_url=clean_poster(record.get("poster")),
     )
 
 
@@ -330,6 +341,7 @@ def _draft_fields(draft: ContentDraft) -> dict[str, Any]:
         description=draft.description,
         release_year=draft.release_year,
         genre=draft.genre,
+        poster_url=draft.poster_url,
         language=draft.language,
         is_published=draft.is_published,
     )

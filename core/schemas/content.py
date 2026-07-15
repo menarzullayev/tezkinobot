@@ -23,7 +23,8 @@ class MediaContentRead(CoreBaseSchema):
     # NOTE: raw watch-source `telegram_file_id` is intentionally NEVER serialized on any public DTO (security).
     # The catalog is public (ADR-009) and the client watches via the ticket/stream path, which resolves the
     # source server-side — so neither the content level NOR MediaContentDetail.media_files/episodes expose it.
-    # thumbnail_file_id below is a poster image (display), not a stream source.
+    # thumbnail_file_id below is a poster image (display), not a stream source; poster_url likewise is a public
+    # display image URL (safe to expose), NOT a watch handle.
     file_type: Optional[str] = None
     rating: Optional[float] = None
     views_count: int
@@ -31,6 +32,7 @@ class MediaContentRead(CoreBaseSchema):
     release_year: Optional[int] = None
     country: Optional[str] = None
     thumbnail_file_id: Optional[str] = None
+    poster_url: Optional[str] = None
     language: str
     is_published: bool
 
@@ -65,6 +67,7 @@ class MediaContentCreate(CoreBaseSchema):
     release_year: Optional[int] = Field(default=None, ge=1888, le=2100)
     country: Optional[str] = Field(default=None, max_length=100)
     thumbnail_file_id: Optional[str] = Field(default=None, max_length=255)
+    poster_url: Optional[str] = Field(default=None, max_length=1024)
     language: str = Field(default="english", max_length=50)
     is_published: bool = False
     # subclass-specific
@@ -86,6 +89,7 @@ class MediaContentUpdate(CoreBaseSchema):
     release_year: Optional[int] = Field(default=None, ge=1888, le=2100)
     country: Optional[str] = Field(default=None, max_length=100)
     thumbnail_file_id: Optional[str] = Field(default=None, max_length=255)
+    poster_url: Optional[str] = Field(default=None, max_length=1024)
     language: Optional[str] = Field(default=None, max_length=50)
     is_published: Optional[bool] = None
     season_count: Optional[int] = Field(default=None, ge=0)

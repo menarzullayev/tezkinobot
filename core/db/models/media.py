@@ -85,6 +85,9 @@ class MediaContent(Base, AuditMixin):
     thumbnail_file_id: Mapped[Optional[str]] = mapped_column(
         String(255), nullable=True, comment="Poster/thumbnail Telegram File IDsi."
     )
+    poster_url: Mapped[Optional[str]] = mapped_column(
+        String(1024), nullable=True, comment="Poster rasm public URLi (display metadata, stream manbasi EMAS)."
+    )
     properties: Mapped[Optional[Dict[str, Any]]] = mapped_column(
         JSON, nullable=True, comment="Qo'shimcha dinamik xususiyatlar (JSON)."
     )
