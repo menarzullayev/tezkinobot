@@ -74,8 +74,10 @@ _APOS = r"['’ʼ`‘]"  # straight ' + curly ’ + ʼ + ` + ‘
 # Each alternative is wrapped by \b(?:...)\b so short tokens (hd, mp4) don't match inside longer words.
 _CUT_ALTERNATIVES = (
     r"(?:19|20)\d{2}",  # release year
-    r"uzbek\s+tilida",
+    r"uzbek(?:cha)?(?:\s+tilida)?",  # standalone "Uzbek" too, not only "Uzbek tilida"
     rf"o{_APOS}?zbek(?:cha)?(?:\s+tilida)?",
+    r"(?:hind|rus|koreys|turk|xitoy|yapon|amerika|tailand)\s+kino",  # origin+"kino" SEO tail
+    r"hind\s+tilida",
     r"tarjima",
     r"tas-?ix",
     r"full\s*hd",
@@ -105,7 +107,9 @@ _TRAILING_SEO_RE = re.compile(
 _TITLE_MAX = 255
 _PUBLIC_TITLE_MAX = 500
 _STREAM_URL_MAX = 2048
-_POSTER_URL_MAX = 1024  # matches MediaContent.poster_url / MediaContentCreate max_length
+_POSTER_URL_MAX = (
+    1024  # matches MediaContent.poster_url / MediaContentCreate max_length
+)
 
 _SEP_ALIASES = (" / ", " | ", " · ")  # primary name before alias separators
 
