@@ -10,6 +10,7 @@ lever for a Telegram-native product (free bot messages), so the engine is first-
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 from typing import Any, Optional
@@ -27,6 +28,11 @@ settings = get_settings()
 
 # The per-category default when a user has no explicit preference row → opted in.
 PREF_FIELDS = ("new_content", "new_episode", "reminders", "promos")
+
+# Delivery pacing: a small gap between sends keeps well under Telegram's ~30 msg/s bot limit; a batch commit
+# every N persists dedup-log rows incrementally so a mid-batch crash only re-sends the current chunk, not all.
+SEND_GAP_SECONDS = 0.05
+COMMIT_EVERY = 25
 
 
 # --------------------------------------------------------------------------- preferences
@@ -159,18 +165,58 @@ def compose_reminder(*, title: str, numeric_id: int) -> str:
 
 async def send_to(telegram_id: int, text: str) -> bool:
     """Best-effort delivery via the bot. Returns True if sent. No-op (False) when the bot isn't connected —
-    so the engine is safe to run without live credentials; it simply logs skips."""
+    so the engine is safe to run without live credentials; it simply logs skips. Handles Telegram FloodWait by
+    sleeping the requested cooldown and retrying once."""
     from .telegram import tg_client
 
     if not getattr(tg_client, "is_connected", False):
         logger.info("notify skip (bot offline) → %s", telegram_id)
         return False
     try:
-        await tg_client.send_message(telegram_id, text)
-        return True
+        from pyrogram.errors import FloodWait  # type: ignore
+
+        for attempt in (1, 2):
+            try:
+                await tg_client.send_message(telegram_id, text)
+                return True
+            except FloodWait as fw:  # rate-limited → honor the cooldown, retry once
+                wait = int(getattr(fw, "value", getattr(fw, "x", 1)) or 1)
+                logger.warning("notify FloodWait %ss (attempt %d) → %s", wait, attempt, telegram_id)
+                if attempt == 2:
+                    return False
+                await asyncio.sleep(wait)
+        return False
     except Exception as exc:  # noqa: BLE001 — one bad recipient must not abort a batch
         logger.warning("notify send failed → %s: %s", telegram_id, exc)
         return False
+
+
+async def _deliver(
+    db: AsyncSession, recipients: list[int], kind: str, dedup_key: str, text: str, dry_run: bool
+) -> dict[str, int]:
+    """Shared send loop: skip already-sent, SEND-then-log-on-success (offline/failed → retried next run),
+    paced by SEND_GAP_SECONDS, committed every COMMIT_EVERY for crash-safety. Returns counts."""
+    sent = skipped = 0
+    since_commit = 0
+    for tid in recipients:
+        if await already_sent(db, tid, dedup_key):
+            skipped += 1
+            continue
+        if dry_run:
+            continue
+        if await send_to(tid, text):
+            await _mark_sent(db, tid, kind, dedup_key)
+            sent += 1
+            since_commit += 1
+            if since_commit >= COMMIT_EVERY:
+                await db.commit()
+                since_commit = 0
+        else:
+            skipped += 1
+        await asyncio.sleep(SEND_GAP_SECONDS)
+    if not dry_run:
+        await db.commit()
+    return {"recipients": len(recipients), "sent": sent, "skipped": skipped}
 
 
 # --------------------------------------------------------------------------- triggers
@@ -190,23 +236,7 @@ async def notify_new_content(
     key = f"new_content:{custom_code or numeric_id}"
     recipients = await opted_in_recipients(db, "new_content")
     text = compose_new_content(title=title, numeric_id=numeric_id, content_type=content_type)
-    sent = skipped = 0
-    for tid in recipients:
-        if await already_sent(db, tid, key):
-            skipped += 1
-            continue
-        if dry_run:
-            continue
-        # Send FIRST, log only on success → a failed/offline send is NOT deduped and gets retried next run
-        # (rather than silently consuming the recipient).
-        if await send_to(tid, text):
-            await _mark_sent(db, tid, "new_content", key)
-            sent += 1
-        else:
-            skipped += 1
-    if not dry_run:
-        await db.commit()
-    return {"recipients": len(recipients), "sent": sent, "skipped": skipped}
+    return await _deliver(db, recipients, "new_content", key, text, dry_run)
 
 
 async def resume_reminder_candidates(
@@ -250,6 +280,32 @@ async def resume_reminder_candidates(
     return out
 
 
+async def run_reminders(
+    core_db: AsyncSession, db: AsyncSession, *, stale_days: int = 3, now: Optional[Any] = None, dry_run: bool = False
+) -> dict[str, int]:
+    """Send a 'finish what you started' nudge to each reminder candidate (per-title text + dedup key). Paced +
+    batch-committed like the other triggers. Meant to run on a schedule (cron/worker) or via the admin trigger."""
+    cands = await resume_reminder_candidates(core_db, db, stale_days=stale_days, now=now)
+    sent = skipped = since_commit = 0
+    for c in cands:
+        if dry_run:
+            continue
+        text = compose_reminder(title=c["title"], numeric_id=c["numeric_id"])
+        if await send_to(c["telegram_id"], text):
+            await _mark_sent(db, c["telegram_id"], "reminder", c["dedup_key"])
+            sent += 1
+            since_commit += 1
+            if since_commit >= COMMIT_EVERY:
+                await db.commit()
+                since_commit = 0
+        else:
+            skipped += 1
+        await asyncio.sleep(SEND_GAP_SECONDS)
+    if not dry_run:
+        await db.commit()
+    return {"candidates": len(cands), "sent": sent, "skipped": skipped}
+
+
 async def broadcast(db: AsyncSession, text: str, *, category: str = "promos", dry_run: bool = False) -> dict[str, int]:
     """Admin broadcast to an opted-in segment (default: promos). Deduped by a per-broadcast key so re-runs of
     the SAME text don't re-hit users. Returns {recipients, sent, skipped}."""
@@ -257,18 +313,4 @@ async def broadcast(db: AsyncSession, text: str, *, category: str = "promos", dr
 
     recipients = await opted_in_recipients(db, category)
     key = f"broadcast:{hashlib.sha256(text.encode('utf-8')).hexdigest()[:24]}"
-    sent = skipped = 0
-    for tid in recipients:
-        if await already_sent(db, tid, key):
-            skipped += 1
-            continue
-        if dry_run:
-            continue
-        if await send_to(tid, text):
-            await _mark_sent(db, tid, "broadcast", key)
-            sent += 1
-        else:
-            skipped += 1
-    if not dry_run:
-        await db.commit()
-    return {"recipients": len(recipients), "sent": sent, "skipped": skipped}
+    return await _deliver(db, recipients, "broadcast", key, text, dry_run)

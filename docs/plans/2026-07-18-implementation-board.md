@@ -47,7 +47,7 @@
 
 ## EP-5 — Mini-App native  ✅ DONE
 
-| Ticket | Task | Egasi | Status | Izoh |
+<!--  -->| Ticket | Task | Egasi | Status | Izoh |
 |---|---|---|---|---|
 | TZ-501 | `telegram.ts` SDK wrapper kengaytirildi (interface + helpers) | frontend | ✅ DONE | hammasi Telegram tashqarisida no-op |
 | TZ-502 | Chrome blend (header/bg → `--h-bg`/`--h-panel`) + `themeChanged` | frontend | ✅ DONE | brand saqlanadi, chrome moslashadi |
@@ -71,7 +71,7 @@
 | TZ-405 | Testlar (prefs/follows/candidates/dedup/compose) | backend | ✅ DONE | 2 test + 151 platform pass |
 | TZ-406 | Review | reviewer | ✅ DONE | reviewer: **APPROVED WITH NOTES** (7/7 fokus PASS, 401/403 live-verified) |
 
-**Follow-up scope (kelajak, katta segment/jonli bot bilan):** per-send rate-limit / FloodWait; batch-atomik commit (crash-safe); reminders cron/worker; publish-hook.
+**Follow-up scope:** ✅ per-send rate-limit / FloodWait · ✅ batch-atomik commit · ✅ reminders runnable + admin trigger + cron (`scripts/run_reminders.sh`) · ✅ publish-hook (admin publish → auto notify) — HAMMASI QILINDI (2026-07-18 /goal quick-wins).
 
 ## EP-3 — Payments 💰  🔄 IN PROGRESS
 
@@ -99,3 +99,6 @@
 - 2026-07-18: EP-1 TZ-107/108 (frontend) ✅ — quality tab [Auto/1080/720/480], localStorage pref, re-ticketsiz URL swap + position-preserve. Screenshot OK. TZ-109 review'da (reviewer agent).
 - 2026-07-18: **EP-1 ✅ committed 9d61b7b** (reviewer APPROVED WITH NOTES).
 - 2026-07-18: **EP-2 ✅** — core `duration_seconds` + migratsiya 0003, `core_favorites`/`core_resume` adapterlar, `/api/me` authed router (initData), frontend server-mirror + `useServerSync`. Reviewer APPROVED WITH NOTES → N1 (localStorage identity-namespacing) + N2 (SAVEPOINT idempotency) tuzatildi. core+platform+build yashil.
+- 2026-07-18: **EP-5 ✅ ca25274 · EP-4 ✅ 33cb83f · EP-3 gate ✅ d001338 (ADR-014).**
+- 2026-07-18: **Quick-wins ✅ (/goal)** — Yangi+Top/mashhur rail'lar · view-tracking (ticket→views_count) · release_year sort + noise cleanup · sort UI (Yangi/Mashhur/Reyting) · "Yangi" premiere badge · lazy-load (loading+decoding). Screenshot bilan tasdiqlandi.
+- 2026-07-18: **Notif-runtime ✅ (/goal)** — FloodWait+rate-limit+batch-commit (`_deliver`) · `run_reminders` + admin trigger + `run_reminders.sh` cron · publish-hook (admin publish → auto notify, deduped). core+platform (151) + build yashil.

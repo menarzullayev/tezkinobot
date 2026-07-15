@@ -22,7 +22,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
+from ..core_store import get_core_db
 from ..database import get_db
+from core.db.queries.media_queries import increment_views_by_custom_code
 from ..entitlement import (
     EntitlementContext,
     EntitlementService,
@@ -151,6 +153,7 @@ async def create_ticket(
     body: TicketRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
+    core_db: AsyncSession = Depends(get_core_db),
     x_telegram_init_data: Optional[str] = Header(None),
 ):
     secret = require_signing_secret()
@@ -186,6 +189,16 @@ async def create_ticket(
     if not decision.allow:
         action = decision.required_action.value if decision.required_action else None
         raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": action})
+
+    # Best-effort watch-intent popularity signal (drives the "Top / mashhur" rail). NEVER blocks ticket issuance:
+    # tezkino_id == MediaContent.custom_code (A1 bridge), so we bump views_count on the core row. Only runs with a
+    # real core session (unit tests that call this coroutine directly may omit the injected dependency).
+    if isinstance(core_db, AsyncSession):
+        try:
+            await increment_views_by_custom_code(core_db, tezkino_id)
+            await core_db.commit()
+        except Exception:  # noqa: BLE001 — a stats write must never fail a paid/gated watch
+            await core_db.rollback()
 
     exp = int(time.time()) + settings.ticket_ttl_sec
     sig = sign_play(secret, tezkino_id, str(exp))
