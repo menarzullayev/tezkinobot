@@ -60,6 +60,7 @@ from .routers import (
     admin_complaints_router,
 )
 from .routers.public_stream import public_health_payload
+from .routers.me import router as me_router
 from .observability import check_readiness, metrics_response, request_context_middleware
 from .core_store import init_core_schema
 from .workers import BackgroundWorkers, DEFAULT_JOBS
@@ -170,6 +171,7 @@ app.middleware("http")(request_context_middleware)
 
 # Include routers — /v1/* before SPA catch-all
 app.include_router(public_stream_router)
+app.include_router(me_router)  # /api/me — authed (initData) favorites + resume (EP-2)
 app.include_router(auth_router, prefix="/api")
 app.include_router(files_router, prefix="/api")
 app.include_router(folders_router, prefix="/api")

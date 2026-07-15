@@ -1,11 +1,14 @@
 /**
- * Client-only watch progress ("Davom ettirish"). There is no server-side resume yet, so
- * the inline player reports progress here and the Continue page reads it back. We keep a
- * light snapshot of each title (enough to render its poster) plus the last position, so the
- * list survives reloads without a catalog round-trip. Deliberately UI-only, per device.
+ * Watch progress ("Davom ettirish"). The inline player reports progress here and the Continue page reads it
+ * back. Persisted to localStorage per device; when the viewer is authed (Telegram Mini-App) it ALSO mirrors to
+ * the server (EP-2) so resume follows the user across devices. Anonymous → purely local; server calls are no-ops.
  */
 import { useSyncExternalStore } from 'react'
 import type { CatalogItem } from './api'
+import { authHeaders, viewerId } from './identity'
+
+/** A server /api/me/resume item = a catalog item plus the stored position/duration. */
+type ServerResumeItem = CatalogItem & { position_seconds?: number; duration_seconds?: number | null }
 
 export interface ResumeItem {
     id: number
@@ -26,7 +29,9 @@ export interface ResumeItem {
     updatedAt: number
 }
 
-const KEY = 'tezkino.resume.v1'
+// Namespaced by the Telegram user id when authed (EP-2 review N1) so shared-device accounts don't mix; anonymous
+// uses the bare key. Resolved at load (account switch = page reload).
+const KEY = `tezkino.resume.v1${viewerId() ? `.${viewerId()}` : ''}`
 const MAX = 24 // cap the list length
 const MIN_POSITION = 8 // ignore the first few seconds (accidental opens)
 const DONE_RATIO = 0.95 // ≥95% watched → treat as finished, drop from Continue
@@ -82,20 +87,75 @@ function snapshot(item: CatalogItem, position: number, duration: number, updated
     }
 }
 
+// Server mirror (EP-2). Best-effort; failures never block the local UX. No-op when anonymous.
+const RESUME_API = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/me/resume`
+
+async function serverPut(id: number, position: number, duration: number | null): Promise<void> {
+    const h = authHeaders()
+    if (!h) return
+    try {
+        await fetch(`${RESUME_API}/${id}`, {
+            method: 'PUT',
+            headers: { ...h, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ position_seconds: position, duration_seconds: duration ?? undefined }),
+        })
+    } catch {
+        /* best-effort */
+    }
+}
+
 /**
  * Record playback progress for a title. Ignores the first few seconds; once a title is
  * ≥95% watched it is removed from Continue. The entry is moved to the front (most recent).
  * `now` is injected by the caller (Date.now()) to keep this module side-effect-light.
+ * When authed, the latest position/duration is mirrored to the server (cross-device resume).
  */
 export function recordProgress(item: CatalogItem, position: number, duration: number, now: number): void {
     if (!Number.isFinite(position) || position < MIN_POSITION) return
     const without = cache.filter((r) => r.id !== item.id)
     const ratio = duration > 0 ? position / duration : 0
+    void serverPut(item.id, Math.round(position), duration > 0 ? Math.round(duration) : null)
     if (duration > 0 && ratio >= DONE_RATIO) {
         if (without.length !== cache.length) persist(without)
         return
     }
     persist([snapshot(item, position, duration, now), ...without].slice(0, MAX))
+}
+
+/**
+ * Pull server resume (authed only) and merge into the local list: unseen items are added, higher server
+ * progress wins on conflicts, finished (≥95%) items are skipped, and local-only entries are pushed up. No-op
+ * when anonymous. `now` is injected for the merged entries' ordering timestamp.
+ */
+export async function pullResume(now: number): Promise<void> {
+    const h = authHeaders()
+    if (!h) return
+    try {
+        const res = await fetch(RESUME_API, { headers: h })
+        if (!res.ok) return
+        const data = (await res.json()) as { items?: ServerResumeItem[] }
+        const items = data.items ?? []
+        const merged = [...cache]
+        const byId = new Map(merged.map((r, i) => [r.id, i]))
+        for (const it of items) {
+            const pos = it.position_seconds ?? 0
+            const dur = it.duration_seconds ?? 0
+            if (dur > 0 && pos / dur >= DONE_RATIO) continue // finished on server → don't resurrect
+            const idx = byId.get(it.id)
+            if (idx === undefined) {
+                merged.unshift(snapshot(it, pos, dur, now))
+            } else if (pos > merged[idx]!.position) {
+                merged[idx] = { ...merged[idx]!, position: pos, duration: dur || merged[idx]!.duration }
+            }
+        }
+        persist(merged.slice(0, MAX))
+        const serverIds = new Set(items.map((i) => i.id))
+        for (const r of cache) {
+            if (!serverIds.has(r.id)) void serverPut(r.id, Math.round(r.position), r.duration > 0 ? Math.round(r.duration) : null)
+        }
+    } catch {
+        /* best-effort */
+    }
 }
 
 /** Remove a title from Continue (e.g. a manual "dismiss"). */

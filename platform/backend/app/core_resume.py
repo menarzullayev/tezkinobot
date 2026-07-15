@@ -10,6 +10,7 @@ Phase 1 (this): platform's `WatchProgress` table stays UNTOUCHED; core becomes t
 from typing import Optional
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db.models.library import ResumePosition
@@ -38,18 +39,43 @@ async def upsert_resume(
     mediacontent_id: int,
     position_seconds: int,
     episode_id: Optional[int] = None,
+    duration_seconds: Optional[int] = None,
 ) -> ResumePosition:
     """Resume pozitsiyasini yaratadi/yangilaydi. Commit — chaqiruvchi zimmasida."""
     row = await get_resume(core_db, telegram_id, mediacontent_id, episode_id)
     if row is None:
-        row = ResumePosition(
-            user_telegram_id=telegram_id,
-            mediacontent_id=mediacontent_id,
-            episode_id=episode_id,
-            position_seconds=position_seconds,
-        )
-        core_db.add(row)
-        await core_db.flush()
-    else:
-        row.position_seconds = position_seconds
+        try:
+            # Check-then-act poyga: bir vaqtdagi ikkinchi INSERT unique constraint'ga urilsa SAVEPOINT ichida
+            # qaytariladi va yutgan qatorga o'tamiz (idempotent, 500 emas — files.py naqshi).
+            async with core_db.begin_nested():
+                row = ResumePosition(
+                    user_telegram_id=telegram_id,
+                    mediacontent_id=mediacontent_id,
+                    episode_id=episode_id,
+                    position_seconds=position_seconds,
+                    duration_seconds=duration_seconds,
+                )
+                core_db.add(row)
+                await core_db.flush()
+            return row
+        except IntegrityError:
+            row = await get_resume(core_db, telegram_id, mediacontent_id, episode_id)
+            if row is None:
+                raise
+    row.position_seconds = position_seconds
+    if duration_seconds is not None:
+        row.duration_seconds = duration_seconds
     return row
+
+
+async def list_resume(core_db: AsyncSession, telegram_id: int) -> list[ResumePosition]:
+    """Foydalanuvchining barcha resume pozitsiyalari (eng yangi avval), kontent bilan."""
+    from sqlalchemy.orm import selectinload
+
+    stmt = (
+        select(ResumePosition)
+        .where(ResumePosition.user_telegram_id == telegram_id)
+        .options(selectinload(ResumePosition.mediacontent))
+        .order_by(ResumePosition.updated_at.desc())
+    )
+    return list((await core_db.execute(stmt)).scalars().all())

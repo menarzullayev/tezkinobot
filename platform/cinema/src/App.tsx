@@ -7,6 +7,7 @@ import CodePage from './pages/CodePage'
 import FavoritesPage from './pages/FavoritesPage'
 import ContinuePage from './pages/ContinuePage'
 import { StateView } from './components/StateViews'
+import { useServerSync } from './lib/useServerSync'
 
 /** Parchment shell (sidebar + top bar + footer) around the browse-family routes. */
 function Shell() {
@@ -18,6 +19,7 @@ function Shell() {
 }
 
 export default function App() {
+    useServerSync() // EP-2: reconcile favorites/resume with the server when authed (Mini-App); no-op otherwise
     return (
         <Routes>
             {/* Browse / search / favorites / continue live inside the parchment Layout shell. */}

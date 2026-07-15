@@ -8,8 +8,8 @@
 | Epic | Nomi | Status | Progress |
 |---|---|---|---|
 | EP-1 | Quality selector (Faza 1) | ✅ DONE | 9/9 |
-| EP-2 | Server-side state | 🔄 IN PROGRESS | 0/? |
-| EP-5 | Mini-App native | 📋 TODO | 0/? |
+| EP-2 | Server-side state | ✅ DONE | 7/7 |
+| EP-5 | Mini-App native | 🔄 IN PROGRESS | 0/? |
 | EP-4 | Notifications | 📋 TODO | 0/? |
 | EP-3 | Payments (💰 gate) | 📋 TODO | 0/? |
 
@@ -31,8 +31,19 @@
 
 ---
 
-## EP-2 — Server-side foydalanuvchi holati  📋 TODO
-_(tickets Epic 1 tugagach ochiladi)_
+## EP-2 — Server-side foydalanuvchi holati  🔄 IN PROGRESS
+
+**Cheklov:** server holati tasdiqlangan identity (Mini-App `initData` → `telegram_id`) talab qiladi; anonim brauzer client-side qoladi.
+
+| Ticket | Task | Egasi | Status | Izoh |
+|---|---|---|---|---|
+| TZ-201 | `ResumePosition.duration_seconds` + core migratsiya 0003 + `core_resume` uzatadi | backend/core | ✅ DONE | + `list_resume` |
+| TZ-202 | `core_favorites.py` adapter (list/add/remove) | backend | ✅ DONE | idempotent add |
+| TZ-203 | `require_viewer` identity dep (initData→telegram_id, 401) | backend/security | ✅ DONE | faqat imzolangan initData ishonchli |
+| TZ-204 | `/api/me` router — favorites + resume (GET/POST/DELETE/PUT) | backend | ✅ DONE | MediaContentRead shape (watch-handle yo'q) |
+| TZ-205 | Frontend identity detektsiya (`lib/identity.ts`) | frontend | ✅ DONE | `hasIdentity()`/`authHeaders()` |
+| TZ-206 | `favorites.ts`+`resume.ts` serverga sync + `useServerSync` | frontend | ✅ DONE | best-effort mirror + pull/merge; anonim = no-op |
+| TZ-207 | Testlar + review | reviewer | ✅ DONE | reviewer: **APPROVED WITH NOTES** (barcha kritik xavfsizlik PASS); N1 (localStorage namespacing) + N2 (SAVEPOINT idempotency) tuzatildi |
 
 ## EP-5 — Mini-App native  📋 TODO
 _(tickets keyinroq)_
@@ -49,3 +60,5 @@ _(tickets ADR'dan keyin)_
 - 2026-07-18: Board yaratildi. EP-1 boshlandi.
 - 2026-07-18: EP-1 TZ-101..106 (backend) ✅ — stream_variants + migratsiya 0008, ingest, backfill (9,276), ticket/play quality (unsigned selector), DTO available_qualities. E2E tasdiqlandi (480/720/1080 + swap).
 - 2026-07-18: EP-1 TZ-107/108 (frontend) ✅ — quality tab [Auto/1080/720/480], localStorage pref, re-ticketsiz URL swap + position-preserve. Screenshot OK. TZ-109 review'da (reviewer agent).
+- 2026-07-18: **EP-1 ✅ committed 9d61b7b** (reviewer APPROVED WITH NOTES).
+- 2026-07-18: **EP-2 ✅** — core `duration_seconds` + migratsiya 0003, `core_favorites`/`core_resume` adapterlar, `/api/me` authed router (initData), frontend server-mirror + `useServerSync`. Reviewer APPROVED WITH NOTES → N1 (localStorage identity-namespacing) + N2 (SAVEPOINT idempotency) tuzatildi. core+platform+build yashil.
