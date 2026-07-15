@@ -10,8 +10,8 @@
 | EP-1 | Quality selector (Faza 1) | ✅ DONE | 9/9 |
 | EP-2 | Server-side state | ✅ DONE | 7/7 |
 | EP-5 | Mini-App native | ✅ DONE | 6/6 |
-| EP-4 | Notifications | 🔄 IN PROGRESS | 0/? |
-| EP-3 | Payments (💰 gate) | 📋 TODO | 0/? |
+| EP-4 | Notifications | ✅ DONE | 6/6 |
+| EP-3 | Payments (💰 gate) | 📋 BLOCKED | /product-council |
 
 ---
 
@@ -54,12 +54,24 @@
 | TZ-503 | Haptics (play / favorite / share / error) | frontend | ✅ DONE | WatchPlayer + TitleHero |
 | TZ-504 | `requestFullscreen` + `closingConfirmation` play'da, exit close'da | frontend | ✅ DONE | immersiv player |
 | TZ-505 | Native BackButton immersiv ekranда | frontend | ✅ DONE | DetailView, unmount'da cleanup |
-| TZ-506 | Build + brauzer regressiya + review | reviewer | 👀 REVIEW | build yashil, brauzer smoke OK; reviewer ishlaydi |
+| TZ-506 | Build + brauzer regressiya + review | reviewer | ✅ DONE | reviewer: **APPROVED** (no-op safe, gate o'zgarmagan, lifecycle toza) |
 
 **Keyingi Faza (kelajak):** MainButton (route-boshqaruv), Stars invoice (EP-3 bilan), inline mode + share (bot-side, EP-4), CloudStorage (EP-2 server-sync bilan qoplangan).
 
-## EP-4 — Notifications  📋 TODO
-_(tickets keyinroq)_
+## EP-4 — Notifications / retention  🔄 IN PROGRESS
+
+**Delivery:** pyrogram `tg_client.send_message` (jonli bot kerak — lokalda test qilinmaydi). Engine (kim/nima/dedup) to'liq testlanadi.
+
+| Ticket | Task | Egasi | Status | Izoh |
+|---|---|---|---|---|
+| TZ-401 | Modellar: `NotificationPref` + `TitleFollow` + `NotificationLog` + migratsiya 0009 | backend | ✅ DONE | fresh CREATE, boolean-trap yo'q |
+| TZ-402 | `notifications.py` servis — recipients/candidates + compose + deep-link + dedup + send-adapter | backend/telegram | ✅ DONE | send-then-log (offline → retry) |
+| TZ-403 | `/api/me/notifications` (prefs) + `/api/me/follows` (POST/DELETE) | backend | ✅ DONE | authed (401 tasdiqlandi) |
+| TZ-404 | Admin: `notify/new-content/{id}` + `broadcast` (segment) | backend | ✅ DONE | admin-gated (403 tasdiqlandi), dedup |
+| TZ-405 | Testlar (prefs/follows/candidates/dedup/compose) | backend | ✅ DONE | 2 test + 151 platform pass |
+| TZ-406 | Review | reviewer | ✅ DONE | reviewer: **APPROVED WITH NOTES** (7/7 fokus PASS, 401/403 live-verified) |
+
+**Follow-up scope (kelajak, katta segment/jonli bot bilan):** per-send rate-limit / FloodWait; batch-atomik commit (crash-safe); reminders cron/worker; publish-hook.
 
 ## EP-3 — Payments 💰  📋 BLOCKED (needs /product-council)
 _(tickets ADR'dan keyin)_
