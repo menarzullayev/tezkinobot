@@ -1,6 +1,10 @@
 """
 PyroTGFork MTProto client for Telegram interactions.
-Handles both bot commands and file streaming via a client pool.
+
+In the aiogram hybrid (docs/superpowers/specs/2026-07-18-aiogram-hybrid-bot-design.md) this client pool runs
+with ``no_updates=True`` on EVERY client — it no longer consumes updates (aiogram owns the single ``getUpdates``
+consumer for the bot token). It remains a called MTProto library: 2GB file forward/delete into the storage
+channel, streaming/download, and entitlement ``get_chat_member``.
 """
 
 from .patch import Client
@@ -34,33 +38,24 @@ for i, token in enumerate(tokens):
         bot_token=token,
         ipv6=False,
         max_concurrent_transmissions=settings.telegram_client_concurrency,
-        no_updates=(i > 0),  # only main client receives updates
+        no_updates=True,  # aiogram owns updates; pyrotgfork is a call-only MTProto library
     )
     client.pool_index = i  # custom attr for logging
     clients.append(client)
 
 
-# Main client — used for bot commands, message fetching, forwarding, etc.
-# Placeholder when credentials are missing (code can land; play/bot need real pool).
+# MTProto call client — message fetching, storage forward/delete, entitlement membership.
+# Placeholder when credentials are missing (code can land; play/File-Manager forward need the real pool).
 class _DisconnectedClient:
     is_connected = False
-
-    def on_message(self, *args, **kwargs):
-        def deco(fn):
-            return fn
-
-        return deco
-
-    def on_callback_query(self, *args, **kwargs):
-        def deco(fn):
-            return fn
-
-        return deco
 
     async def get_messages(self, *args, **kwargs):
         raise RuntimeError("Telegram client not configured")
 
     async def delete_messages(self, *args, **kwargs):
+        raise RuntimeError("Telegram client not configured")
+
+    async def copy_message(self, *args, **kwargs):
         raise RuntimeError("Telegram client not configured")
 
     async def get_chat_member(self, *args, **kwargs):
@@ -123,9 +118,18 @@ async def get_message_from_channel(message_id: int) -> Message:
     )
 
 
-async def forward_to_storage_channel(message: Message) -> Message:
-    """Forward a message to the storage channel."""
-    return await message.copy(settings.telegram_storage_channel_id)
+async def forward_to_storage_channel(from_chat_id: int, message_id: int) -> Message:
+    """Copy a message into the storage channel by (chat_id, message_id) via MTProto.
+
+    Called from the aiogram file-upload handler: aiogram receives the upload (Bot API, ≤20MB visibility) but the
+    actual copy of the file (up to 2GB) goes through this pyrotgfork client. Works purely by IDs so no pyrogram
+    ``Message`` object is required — an aiogram ``Message`` only needs to yield ``chat.id`` + ``message_id``.
+    """
+    return await tg_client.copy_message(
+        chat_id=settings.telegram_storage_channel_id,
+        from_chat_id=from_chat_id,
+        message_id=message_id,
+    )
 
 
 async def delete_from_storage_channel(message_ids: int | list[int]) -> bool:

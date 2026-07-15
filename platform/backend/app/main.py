@@ -67,8 +67,11 @@ from .core_store import init_core_schema
 from .workers import BackgroundWorkers, DEFAULT_JOBS
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Import bot to register handlers
-from . import bot  # noqa
+# aiogram command bot — the single Telegram update consumer (funnel + File Manager). pyrotgfork (imported via
+# .telegram) runs no_updates and only serves MTProto calls (2GB forward/delete, streaming, entitlement).
+import asyncio
+
+from .tgbot import build_bot, build_dispatcher
 
 settings = get_settings()
 
@@ -79,6 +82,18 @@ logger = logging.getLogger(__name__)
 
 # In-process periodic background jobs (started/stopped in the lifespan)
 background_workers = BackgroundWorkers()
+
+
+def _log_polling_exit(task: "asyncio.Task") -> None:
+    """Done-callback for the aiogram polling task: log any abnormal termination (loud), stay quiet on a clean
+    shutdown cancellation. Makes a silent bot outage (bad token / getUpdates Conflict) visible in the logs."""
+    if task.cancelled():
+        return  # expected on shutdown
+    exc = task.exception()
+    if exc is not None:
+        logger.error("aiogram polling stopped unexpectedly — bot is OFFLINE: %r", exc)
+    else:
+        logger.warning("aiogram polling ended without error (unexpected) — bot is OFFLINE")
 
 
 @asynccontextmanager
@@ -95,26 +110,54 @@ async def lifespan(app: FastAPI):
     background_workers.start(DEFAULT_JOBS)
 
     # Telegram is required for play/bot; allow boot without it so tickets/admin/seed land.
+    # pyrotgfork pool = MTProto calls (streaming, storage forward/delete, entitlement) — needs full API creds.
     if settings.telegram_api_id and settings.telegram_bot_token and settings.telegram_api_hash:
         try:
             await start_telegram_client()
-            logger.info("Telegram client started")
+            logger.info("pyrotgfork MTProto pool started (no_updates — call-only)")
         except Exception as e:
-            logger.error("Telegram client failed to start (play/bot unavailable): %s", e)
+            logger.error("pyrotgfork pool failed to start (play/forward unavailable): %s", e)
     else:
         logger.warning(
             "Telegram credentials incomplete — skipping MTProto start (public index / ticket still available)"
         )
 
+    # aiogram command bot = the single update consumer (funnel + File Manager). Needs only the bot token.
+    aiogram_bot = build_bot()  # None when no token
+    aiogram_task: asyncio.Task | None = None
+    if aiogram_bot is not None:
+        dp = build_dispatcher()
+        # drop_pending_updates: don't replay a backlog accumulated while the bot was offline.
+        aiogram_task = asyncio.create_task(
+            dp.start_polling(aiogram_bot, handle_signals=False, drop_pending_updates=True),
+            name="aiogram-polling",
+        )
+        # Surface abnormal death (bad token, or `Conflict: terminated by other getUpdates` — the coexistence
+        # failure this hybrid is engineered to avoid). Without this the task dies and HTTP keeps serving with
+        # the bot silently offline. Clean shutdown cancellation is expected and stays quiet.
+        aiogram_task.add_done_callback(_log_polling_exit)
+        logger.info("aiogram command bot polling started (funnel + File Manager)")
+
     yield
 
     logger.info("Shutting down...")
     await background_workers.stop()
+    if aiogram_task is not None:
+        aiogram_task.cancel()
+        try:
+            await aiogram_task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            pass
+        try:
+            await aiogram_bot.session.close()
+        except Exception:  # noqa: BLE001
+            pass
+        logger.info("aiogram command bot stopped")
     try:
         await stop_telegram_client()
     except Exception:
         pass
-    logger.info("Telegram client stopped")
+    logger.info("pyrotgfork MTProto pool stopped")
 
 
 app = FastAPI(
