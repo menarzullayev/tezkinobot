@@ -9,8 +9,8 @@
 |---|---|---|---|
 | EP-1 | Quality selector (Faza 1) | ✅ DONE | 9/9 |
 | EP-2 | Server-side state | ✅ DONE | 7/7 |
-| EP-5 | Mini-App native | 🔄 IN PROGRESS | 0/? |
-| EP-4 | Notifications | 📋 TODO | 0/? |
+| EP-5 | Mini-App native | ✅ DONE | 6/6 |
+| EP-4 | Notifications | 🔄 IN PROGRESS | 0/? |
 | EP-3 | Payments (💰 gate) | 📋 TODO | 0/? |
 
 ---
@@ -45,8 +45,18 @@
 | TZ-206 | `favorites.ts`+`resume.ts` serverga sync + `useServerSync` | frontend | ✅ DONE | best-effort mirror + pull/merge; anonim = no-op |
 | TZ-207 | Testlar + review | reviewer | ✅ DONE | reviewer: **APPROVED WITH NOTES** (barcha kritik xavfsizlik PASS); N1 (localStorage namespacing) + N2 (SAVEPOINT idempotency) tuzatildi |
 
-## EP-5 — Mini-App native  📋 TODO
-_(tickets keyinroq)_
+## EP-5 — Mini-App native  ✅ DONE
+
+| Ticket | Task | Egasi | Status | Izoh |
+|---|---|---|---|---|
+| TZ-501 | `telegram.ts` SDK wrapper kengaytirildi (interface + helpers) | frontend | ✅ DONE | hammasi Telegram tashqarisida no-op |
+| TZ-502 | Chrome blend (header/bg → `--h-bg`/`--h-panel`) + `themeChanged` | frontend | ✅ DONE | brand saqlanadi, chrome moslashadi |
+| TZ-503 | Haptics (play / favorite / share / error) | frontend | ✅ DONE | WatchPlayer + TitleHero |
+| TZ-504 | `requestFullscreen` + `closingConfirmation` play'da, exit close'da | frontend | ✅ DONE | immersiv player |
+| TZ-505 | Native BackButton immersiv ekranда | frontend | ✅ DONE | DetailView, unmount'da cleanup |
+| TZ-506 | Build + brauzer regressiya + review | reviewer | 👀 REVIEW | build yashil, brauzer smoke OK; reviewer ishlaydi |
+
+**Keyingi Faza (kelajak):** MainButton (route-boshqaruv), Stars invoice (EP-3 bilan), inline mode + share (bot-side, EP-4), CloudStorage (EP-2 server-sync bilan qoplangan).
 
 ## EP-4 — Notifications  📋 TODO
 _(tickets keyinroq)_

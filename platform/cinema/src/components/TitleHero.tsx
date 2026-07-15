@@ -3,6 +3,7 @@ import type { CatalogDetail } from '../lib/api'
 import { formatRating, languageLabel, splitBilingual, splitDescription } from '../lib/format'
 import { toneForSeed } from '../lib/tone'
 import { toggleFavorite, useIsFavorite } from '../lib/favorites'
+import { hapticImpact } from '../lib/telegram'
 
 interface TitleHeroProps {
     data: CatalogDetail
@@ -70,6 +71,7 @@ export default function TitleHero({ data, onWatch, onDownload, hasDownloads }: T
     )
 
     const onShare = async () => {
+        hapticImpact('light')
         const url = window.location.href
         try {
             if (navigator.share) {
@@ -130,7 +132,10 @@ export default function TitleHero({ data, onWatch, onDownload, hasDownloads }: T
                             type="button"
                             className={`tact${fav ? ' tact--active' : ''}`}
                             aria-pressed={fav}
-                            onClick={() => toggleFavorite(data)}
+                            onClick={() => {
+                                hapticImpact('light')
+                                toggleFavorite(data)
+                            }}
                         >
                             <BookmarkIcon filled={fav} />
                             {fav ? 'Saqlangan' : 'Saqlash'}

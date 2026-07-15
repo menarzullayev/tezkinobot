@@ -11,8 +11,28 @@
 /** Minimal shape of the members we actually use — not the full Telegram WebApp API. */
 interface TelegramWebApp {
     initData?: string
+    version?: string
+    colorScheme?: 'light' | 'dark'
     ready?: () => void
     expand?: () => void
+    setHeaderColor?: (color: string) => void
+    setBackgroundColor?: (color: string) => void
+    enableClosingConfirmation?: () => void
+    disableClosingConfirmation?: () => void
+    requestFullscreen?: () => void
+    exitFullscreen?: () => void
+    onEvent?: (event: string, cb: () => void) => void
+    HapticFeedback?: {
+        impactOccurred?: (style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') => void
+        selectionChanged?: () => void
+        notificationOccurred?: (type: 'error' | 'success' | 'warning') => void
+    }
+    BackButton?: {
+        show?: () => void
+        hide?: () => void
+        onClick?: (cb: () => void) => void
+        offClick?: (cb: () => void) => void
+    }
 }
 
 declare global {
@@ -58,14 +78,104 @@ export function getTelegramUserId(): number | null {
     }
 }
 
-/** Signal readiness + request full height. Safe no-op outside Telegram. */
+/** Signal readiness, expand to full height, and blend the Telegram chrome with our palette.
+ *  Safe no-op outside Telegram. */
 export function initTelegramWebApp(): void {
     const app = webApp()
     if (!app) return
     try {
         app.ready?.()
         app.expand?.()
+        syncTelegramChrome()
+        // Re-blend the header/background whenever Telegram's theme flips (Day/Night).
+        app.onEvent?.('themeChanged', syncTelegramChrome)
     } catch {
         // Defensive: a Telegram SDK hiccup must never break app startup.
+    }
+}
+
+/** Match Telegram's header + background to OUR page background so the Mini-App chrome doesn't jar against the
+ *  branded surface. Reads the resolved `--h-bg` / `--h-panel` design tokens. No-op outside Telegram. */
+export function syncTelegramChrome(): void {
+    const app = webApp()
+    if (!app || typeof document === 'undefined') return
+    try {
+        const css = getComputedStyle(document.documentElement)
+        const bg = css.getPropertyValue('--h-bg').trim()
+        const panel = css.getPropertyValue('--h-panel').trim() || bg
+        if (bg) app.setBackgroundColor?.(bg)
+        if (panel) app.setHeaderColor?.(panel)
+    } catch {
+        /* best-effort */
+    }
+}
+
+/** Light haptic feedback for a positive tap (play, favorite). No-op outside Telegram. */
+export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'light'): void {
+    try {
+        webApp()?.HapticFeedback?.impactOccurred?.(style)
+    } catch {
+        /* best-effort */
+    }
+}
+
+/** Haptic for a success/error outcome (unlock, playback error). No-op outside Telegram. */
+export function hapticNotify(type: 'error' | 'success' | 'warning'): void {
+    try {
+        webApp()?.HapticFeedback?.notificationOccurred?.(type)
+    } catch {
+        /* best-effort */
+    }
+}
+
+/** Enter/exit Telegram fullscreen (Mini App 2.0) for an immersive player. No-op outside Telegram / older clients. */
+export function requestFullscreen(): void {
+    try {
+        webApp()?.requestFullscreen?.()
+    } catch {
+        /* best-effort */
+    }
+}
+export function exitFullscreen(): void {
+    try {
+        webApp()?.exitFullscreen?.()
+    } catch {
+        /* best-effort */
+    }
+}
+
+/** Guard against an accidental swipe-down closing the app mid-playback / mid-checkout. No-op outside Telegram. */
+export function setClosingConfirmation(on: boolean): void {
+    const app = webApp()
+    if (!app) return
+    try {
+        if (on) app.enableClosingConfirmation?.()
+        else app.disableClosingConfirmation?.()
+    } catch {
+        /* best-effort */
+    }
+}
+
+/**
+ * Wire Telegram's native BackButton to an in-app handler for the duration of a screen. Returns a cleanup that
+ * hides the button and detaches the handler. No-op (returns a no-op cleanup) outside Telegram.
+ */
+export function showBackButton(onBack: () => void): () => void {
+    const app = webApp()
+    const bb = app?.BackButton
+    if (!bb) return () => {}
+    try {
+        bb.onClick?.(onBack)
+        bb.show?.()
+    } catch {
+        /* best-effort */
+    }
+    return () => {
+        try {
+            bb.offClick?.(onBack)
+            bb.hide?.()
+        } catch {
+            /* best-effort */
+        }
     }
 }

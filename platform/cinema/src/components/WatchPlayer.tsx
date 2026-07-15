@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState, type SyntheticEvent 
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
+import { exitFullscreen, hapticImpact, hapticNotify, requestFullscreen, setClosingConfirmation } from '../lib/telegram'
 
 interface WatchPlayerProps {
     /** Opaque id passed to POST /v1/ticket. Null until the backend flags the title. */
@@ -117,10 +118,27 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     // in the backend response (403 → required_action); we only branch on the outcome.
     const requestTicket = () => {
         if (!watchId) return
+        hapticImpact('medium')
         ticket.mutate(
             { id: watchId, quality: quality === 'auto' ? undefined : quality },
-            { onSuccess: () => setPlaying(true) },
+            {
+                onSuccess: () => {
+                    setPlaying(true)
+                    // Immersive Telegram fullscreen + guard against an accidental swipe-down close mid-playback.
+                    requestFullscreen()
+                    setClosingConfirmation(true)
+                },
+                onError: () => hapticNotify('error'),
+            },
         )
+    }
+
+    // Leave the player: undo the Telegram fullscreen + closing guard.
+    const stopPlaying = () => {
+        exitFullscreen()
+        setClosingConfirmation(false)
+        setPlaying(false)
+        ticket.reset()
     }
 
     // Switch quality WITHOUT a new ticket: quality is an unsigned selector, so we rewrite the param on the
@@ -207,13 +225,7 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     </video>
                 </div>
                 <div className="wplayer__foot">
-                    <button
-                        className="btn btn--ghost"
-                        onClick={() => {
-                            setPlaying(false)
-                            ticket.reset()
-                        }}
-                    >
+                    <button className="btn btn--ghost" onClick={stopPlaying}>
                         Yopish
                     </button>
                 </div>

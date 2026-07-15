@@ -1,5 +1,6 @@
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { showBackButton } from '../lib/telegram'
 import type { CatalogDetail, CatalogEpisode } from '../lib/api'
 import { isNotFound } from '../lib/api'
 import { formatRating, formatViews, languageLabel } from '../lib/format'
@@ -39,6 +40,8 @@ function WatchHeader() {
         if (window.history.length > 1) navigate(-1)
         else navigate('/')
     }
+    // Wire Telegram's native BackButton to the same back action while this screen is mounted (no-op in a browser).
+    useEffect(() => showBackButton(goBack), []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <header className="tscreen__head">
             <div className="tscreen__head-inner">
