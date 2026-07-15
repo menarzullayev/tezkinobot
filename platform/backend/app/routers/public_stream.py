@@ -9,6 +9,7 @@ POST /v1/admin/register  → Bearer ADMIN_TOKEN register public title
 from __future__ import annotations
 
 import hmac
+import json
 import logging
 import re
 import time
@@ -50,6 +51,58 @@ router = APIRouter(tags=["Public Cinema"])
 
 class TicketRequest(BaseModel):
     id: str = Field(..., min_length=1)
+    # Optional preferred quality label ("1080p"/"720p"/"480p"). UNSIGNED variant selector — it only picks among
+    # the title's OWN authorized proxy variants (never a gate boundary), so it is not part of the HMAC payload.
+    quality: Optional[str] = None
+
+
+# A safe quality token (e.g. "480p", "1080p") — anything else is ignored so it can't be injected into a URL.
+_QUALITY_RE = re.compile(r"^\d{3,4}p$")
+
+
+def _valid_quality(q: Optional[str]) -> Optional[str]:
+    return q if q and _QUALITY_RE.match(q) else None
+
+
+def _quality_num(label: str) -> int:
+    m = re.match(r"(\d+)", label)
+    return int(m.group(1)) if m else -1
+
+
+def resolve_proxy_url(entry: object, requested_quality: Optional[str]) -> Optional[str]:
+    """Pick the proxy stream URL for the requested quality from `stream_variants`, with graceful fallback:
+    exact → nearest lower → highest available → the legacy single `stream_url`. Returns None if nothing usable.
+
+    `requested_quality` is an UNSIGNED selector among this title's OWN variants (all already authorized by the
+    verified ticket), so tampering only reselects a valid variant — not a security boundary.
+    """
+    variants: dict[str, str] = {}
+    raw = getattr(entry, "stream_variants", None)
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                variants = {str(k): v for k, v in parsed.items() if isinstance(v, str) and v}
+        except (ValueError, TypeError):
+            variants = {}
+
+    q = _valid_quality(requested_quality)
+    if q and variants:
+        if q in variants:
+            return variants[q]
+        target = _quality_num(q)
+        lower = [v for v in variants if _quality_num(v) <= target]
+        if lower:
+            return variants[max(lower, key=_quality_num)]  # highest that is ≤ requested
+        return variants[min(variants, key=_quality_num)]  # all higher than requested → lowest (closest, data-saver)
+
+    # No (valid) quality requested → legacy default single URL, else the highest variant.
+    default = getattr(entry, "stream_url", None)
+    if default:
+        return default
+    if variants:
+        return variants[max(variants, key=_quality_num)]
+    return None
 
 
 class AdminRegisterRequest(BaseModel):
@@ -137,6 +190,11 @@ async def create_ticket(
     exp = int(time.time()) + settings.ticket_ttl_sec
     sig = sign_play(secret, tezkino_id, str(exp))
     play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}"
+    # Preferred quality is appended UNSIGNED (variant selector only); the player may also swap it on the same
+    # signed URL to change quality without a new ticket.
+    q = _valid_quality(body.quality)
+    if q:
+        play_url += f"&quality={q}"
     return {
         "playUrl": play_url,
         "expiresAt": exp,
@@ -151,6 +209,7 @@ async def play_title(
     request: Request,
     exp: Optional[str] = None,
     sig: Optional[str] = None,
+    quality: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
 ):
     secret = require_signing_secret()
@@ -169,12 +228,15 @@ async def play_title(
     #   - 'telegram' (default) → the existing MTProto Range stream below (unchanged).
     # Anything else (unset/misconfigured source) → 404 fail-closed.
     if getattr(entry, "source_type", "telegram") == "proxy":
-        if not entry.stream_url:
+        # `quality` applies to PROXY sources only — the telegram MTProto Range path below is a single stored
+        # stream and ignores it (fail-safe). Resolve among this title's OWN variants (exact→nearest→lowest→legacy).
+        source_url = resolve_proxy_url(entry, quality)
+        if not source_url:
             raise HTTPException(status_code=404, detail={"error": "not_found"})
         # Encode unsafe chars (crawled source URLs contain spaces / parens, e.g. ".../Film 2026 (host).mp4");
         # a raw space in the Location header breaks playback in many clients. `safe` keeps URL structure and
         # existing %XX intact (no double-encoding).
-        safe_url = quote(entry.stream_url, safe=":/?#[]@!$&'()*+,;=~%")
+        safe_url = quote(source_url, safe=":/?#[]@!$&'()*+,;=~%")
         return RedirectResponse(safe_url, status_code=302)
 
     if entry.channel_message_id is None:

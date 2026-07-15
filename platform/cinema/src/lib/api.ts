@@ -67,6 +67,10 @@ export interface CatalogDetail extends CatalogItem {
     // Optional here so the SPA stays type-safe and shows "Tez orada" until the field ships.
     is_watchable?: boolean
     watch_id?: string | null
+    source_type?: string | null
+    // ADR-013 Faza 1b: proxy quality labels (highest first, e.g. ["1080p","720p","480p"]) for the player's
+    // quality selector. Absent/null → single-quality (the player shows no selector). Display metadata only.
+    available_qualities?: string[] | null
 }
 
 export interface CatalogPage {
@@ -286,13 +290,13 @@ function toTicketError(err: unknown): TicketError {
  * Rejects with a {@link TicketError} so callers can distinguish 403 gates from 404.
  */
 export function useCreateTicket() {
-    return useMutation<TicketResponse, TicketError, { id: string }>({
-        mutationFn: async ({ id }) => {
+    return useMutation<TicketResponse, TicketError, { id: string; quality?: string }>({
+        mutationFn: async ({ id, quality }) => {
             const headers: Record<string, string> = {}
             const initData = getTelegramInitData()
             if (initData) headers['X-Telegram-Init-Data'] = initData
             try {
-                const { data } = await v1.post<TicketResponse>('/ticket', { id }, { headers })
+                const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
                 return data
             } catch (err) {
                 throw toTicketError(err)

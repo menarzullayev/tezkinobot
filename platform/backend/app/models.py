@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     DateTime,
     Index,
+    Text,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -162,6 +163,12 @@ class PublicTitle(Base):
     # Proxy source URL (crawled mp4/m3u8) for `source_type='proxy'`. Resolved server-side AFTER the ticket gate
     # (302 in /v1/play); never exposed on the public catalog DTO. NULL for telegram-sourced titles.
     stream_url: Mapped[Optional[str]] = mapped_column(String(2048))
+    # ADR-013 Faza 1b (quality selector): all crawled http(s) qualities as a JSON map
+    # {"1080p": url, "720p": url, "480p": url} for source_type='proxy'; NULL for telegram titles. `stream_url`
+    # above stays the DEFAULT (highest) quality for backward-compat. /v1/play picks a variant by the UNSIGNED
+    # `quality` param — quality only selects among a title's OWN authorized variants, so it is not a gate
+    # boundary and needs no HMAC. Migration 0008 adds it nullable (no server_default trap).
+    stream_variants: Mapped[Optional[str]] = mapped_column(Text)
     # Serving suspension flag (ADR-013 Faza 2 takedown / BUSINESS.md §18.9). True = servable. A copyright `hide`
     # takedown sets this False so the film stops SERVING (`get_public_title` filters it → /v1/ticket + /v1/play
     # 404) in addition to leaving BROWSE (MediaContent.is_published=False) — hiding must never leave a title

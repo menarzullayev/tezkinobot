@@ -185,6 +185,13 @@ def pick_stream(streams: Any) -> tuple[Optional[str], Optional[str]]:
     return url, quality
 
 
+def all_streams(streams: Any) -> dict[str, str]:
+    """All usable http(s) qualities as {quality_label: url} (ADR-013 Faza 1b quality selector). Empty if none."""
+    if not isinstance(streams, dict):
+        return {}
+    return {str(q): url.strip() for q, url in streams.items() if _is_http(url)}
+
+
 def clean_poster(poster: Any) -> Optional[str]:
     """Capture the crawl `poster` as a public display image URL. None when empty/non-http (display metadata only,
     NOT a stream source — safe on the public read DTO, like `thumbnail_file_id`). Truncated to the column width."""
@@ -262,6 +269,9 @@ class ContentDraft:
     raw_title: str
     stream_url: str
     quality: str
+    stream_variants: dict[str, str] = field(
+        default_factory=dict
+    )  # {quality: url} — ADR-013 Faza 1b
     description: Optional[str] = None
     release_year: Optional[int] = None
     genre: Optional[str] = None
@@ -301,6 +311,10 @@ def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
         raw_title=raw_title,
         stream_url=stream_url[:_STREAM_URL_MAX],
         quality=quality,
+        stream_variants={
+            q: u[:_STREAM_URL_MAX]
+            for q, u in all_streams(record.get("streams")).items()
+        },
         description=build_description(record.get("synopsis"), raw_title),
         release_year=release_year,
         genre=primary_genre(categories),
@@ -329,6 +343,11 @@ async def _upsert_proxy_title(platform_session: Any, draft: ContentDraft) -> Non
         platform_session.add(row)
     row.source_type = "proxy"
     row.stream_url = draft.stream_url
+    row.stream_variants = (
+        json.dumps(draft.stream_variants, ensure_ascii=False)
+        if draft.stream_variants
+        else None
+    )
     if draft.title:
         row.title = draft.title[:_PUBLIC_TITLE_MAX]
 

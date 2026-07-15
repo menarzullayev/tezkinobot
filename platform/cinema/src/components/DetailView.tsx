@@ -177,6 +177,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                                 isWatchable={Boolean(data.is_watchable)}
                                 tone={toneForSeed(data.id)}
                                 posterUrl={data.poster_url ?? null}
+                                availableQualities={data.available_qualities}
                                 onProgress={(pos, dur) => recordProgress(data, pos, dur, Date.now())}
                             />
                         </div>
