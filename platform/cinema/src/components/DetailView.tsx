@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { CatalogDetail, CatalogEpisode } from '../lib/api'
 import { isNotFound } from '../lib/api'
 import { formatRating, formatViews, languageLabel } from '../lib/format'
+import { recordProgress } from '../lib/resume'
 import { toneForSeed } from '../lib/tone'
 import DownloadList from './DownloadList'
 import EpisodeList from './EpisodeList'
@@ -176,6 +177,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                                 isWatchable={Boolean(data.is_watchable)}
                                 tone={toneForSeed(data.id)}
                                 posterUrl={data.poster_url ?? null}
+                                onProgress={(pos, dur) => recordProgress(data, pos, dur, Date.now())}
                             />
                         </div>
                         <aside className="tgrid__side">
