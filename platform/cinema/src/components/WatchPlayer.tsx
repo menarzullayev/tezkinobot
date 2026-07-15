@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from 'react'
+import { forwardRef, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 
@@ -11,6 +11,8 @@ interface WatchPlayerProps {
     tone?: string
     /** Optional real poster used as the idle backdrop when present (presentation only). */
     posterUrl?: string | null
+    /** Report playback position for the Continue list (presentation-only; not part of the gate). */
+    onProgress?: (position: number, duration: number) => void
 }
 
 /** Imperative handle so the hero CTA / episode rows can start the SAME gated request. */
@@ -82,11 +84,27 @@ function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void
  * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
  */
 const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
-    { watchId, isWatchable, tone, posterUrl },
+    { watchId, isWatchable, tone, posterUrl, onProgress },
     ref,
 ) {
     const ticket = useCreateTicket()
     const [playing, setPlaying] = useState(false)
+    const lastReport = useRef(0)
+
+    // Report position at most every ~5s while playing, and immediately on pause/end.
+    const report = (v: HTMLVideoElement) => {
+        if (onProgress && Number.isFinite(v.currentTime)) {
+            onProgress(v.currentTime, Number.isFinite(v.duration) ? v.duration : 0)
+        }
+    }
+    const onTime = (e: SyntheticEvent<HTMLVideoElement>) => {
+        const v = e.currentTarget
+        if (v.currentTime - lastReport.current >= 5) {
+            lastReport.current = v.currentTime
+            report(v)
+        }
+    }
+    const onFlush = (e: SyntheticEvent<HTMLVideoElement>) => report(e.currentTarget)
 
     // Request a signed ticket, then play on success. The entitlement gate lives entirely
     // in the backend response (403 → required_action); we only branch on the outcome.
@@ -127,7 +145,16 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         return (
             <div className="wplayer">
                 <div className="wplayer__frame">
-                    <video className="wplayer__video" src={ticket.data.playUrl} controls autoPlay playsInline>
+                    <video
+                        className="wplayer__video"
+                        src={ticket.data.playUrl}
+                        controls
+                        autoPlay
+                        playsInline
+                        onTimeUpdate={onTime}
+                        onPause={onFlush}
+                        onEnded={onFlush}
+                    >
                         Brauzeringiz videoni qo'llab-quvvatlamaydi.
                     </video>
                 </div>

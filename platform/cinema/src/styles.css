@@ -287,6 +287,22 @@ h3 {
     font-size: 20px;
 }
 
+/* Continue ("Davom ettirish") — watched-progress bar under each resume poster. */
+.resume-bar {
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: var(--h-border);
+    overflow: hidden;
+}
+
+.resume-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+}
+
 /* Mobile menu button — hidden on desktop, revealed with the off-canvas drawer ≤900px. */
 .topbar__menu {
     display: none;
