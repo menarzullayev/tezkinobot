@@ -15,12 +15,12 @@ import { initTelegramWebApp } from './lib/telegram'
 import { applyTheme } from './lib/theme'
 import './styles.css'
 
-// Signal readiness + expand to full height when opened as a Telegram Mini App.
-// No-op in a plain browser, so the standalone web experience is unchanged.
-initTelegramWebApp()
-
-// Reflect the saved (or default light) theme before the first paint.
+// Reflect the saved (or default light) theme first, so the design tokens (--h-bg / --h-panel) are resolved…
 applyTheme()
+
+// …then signal readiness, expand, and blend the Telegram chrome with those tokens. No-op in a plain browser,
+// so the standalone web experience is unchanged.
+initTelegramWebApp()
 
 const queryClient = new QueryClient({
     defaultOptions: {
