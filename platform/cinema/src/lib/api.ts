@@ -139,7 +139,10 @@ function nextOffset(lastPage: CatalogPage): number | undefined {
 }
 
 /** Paginated browse with "Load more" (accumulates pages). */
-export function useCatalogBrowseInfinite(params: Omit<CatalogBrowseParams, 'offset' | 'limit'> = {}) {
+export function useCatalogBrowseInfinite(
+    params: Omit<CatalogBrowseParams, 'offset' | 'limit'> = {},
+    options: { enabled?: boolean } = {},
+) {
     return useInfiniteQuery<CatalogPage>({
         queryKey: ['catalog', 'browse-infinite', params],
         initialPageParam: 0,
@@ -151,6 +154,7 @@ export function useCatalogBrowseInfinite(params: Omit<CatalogBrowseParams, 'offs
         },
         getNextPageParam: nextOffset,
         staleTime: 30_000,
+        enabled: options.enabled ?? true,
     })
 }
 
