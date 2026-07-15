@@ -59,12 +59,16 @@ def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
         col = MediaContent.rating
     elif sort_by == "views_count":
         col = MediaContent.views_count
+    elif sort_by == "release_year":
+        col = MediaContent.release_year
     else:
         col = MediaContent.created_at
-    # nulls_last: unrated (NULL rating) kontent hech qachon "top" bo'lib chiqmasin — Postgres DESC default'i
-    # NULLS FIRST edi (audit finding E). views_count/created_at NOT NULL, shu sabab bu ular uchun no-op.
+    # nulls_last: unrated (NULL rating) / undated (NULL release_year) kontent hech qachon "top" bo'lib chiqmasin —
+    # Postgres DESC default'i NULLS FIRST edi (audit finding E). views_count/created_at NOT NULL → ular uchun no-op.
     ordering = col.desc() if sort_order == "desc" else col.asc()
-    return stmt.order_by(ordering.nulls_last())
+    # Barqaror ikkilamchi tartib (id): teng qiymatlar (masalan views_count=0 yoki bir xil yil) sahifalar aro
+    # deterministik bo'lsin — aks holda infinite-scroll dublikat/o'tkazib yuborishga olib keladi.
+    return stmt.order_by(ordering.nulls_last(), MediaContent.id.desc())
 
 
 def _published_guard(stmt, include_unpublished: bool):
@@ -86,6 +90,19 @@ async def get_media_content_by_custom_code(
     """Matnli kod bo'yicha kontent (find). Default nashr etilgan."""
     stmt = _published_guard(select(MediaContent).where(MediaContent.custom_code == custom_code), include_unpublished)
     return (await session.execute(stmt)).scalars().first()
+
+
+async def increment_views_by_custom_code(session: AsyncSession, custom_code: str) -> None:
+    """`views_count`'ni +1 qiladi (watch-intent / ticket signal → real ommaviylik). Caller commits.
+
+    Atomik `views_count = views_count + 1` (read-modify-write emas) — bir vaqtdagi tomoshalar aro poyga yo'q."""
+    from sqlalchemy import update
+
+    await session.execute(
+        update(MediaContent)
+        .where(MediaContent.custom_code == custom_code)
+        .values(views_count=MediaContent.views_count + 1)
+    )
 
 
 async def get_media_content_by_id(

@@ -39,15 +39,18 @@ export default function PosterCard({ item, ep, progress }: PosterCardProps) {
     const hasRating = item.rating !== null && !Number.isNaN(item.rating)
     const tone = toneForSeed(item.id)
     const posterUrl = item.poster_url ?? null
+    // "Yangi" = a current-year release (premiere). Cheap, honest recency cue on the card.
+    const isNew = item.release_year === new Date().getFullYear()
 
     return (
         <div className="pcard">
             <Link to={`/title/${item.id}`} className="pcard__frame" aria-label={item.title}>
                 <div className="pcard__tone" style={{ background: tone }} aria-hidden="true" />
-                {posterUrl && <img className="pcard__img" src={posterUrl} alt="" loading="lazy" />}
+                {posterUrl && <img className="pcard__img" src={posterUrl} alt="" loading="lazy" decoding="async" />}
                 <div className="pcard__sheen" aria-hidden="true" />
                 <div className="pcard__shade" aria-hidden="true" />
                 <span className="pcard__badge">{qualityBadge(item.file_type)}</span>
+                {isNew && <span className="pcard__new">Yangi</span>}
                 <div className="pcard__play" aria-hidden="true">
                     <span>
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">

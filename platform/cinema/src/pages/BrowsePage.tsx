@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCatalogBrowseInfinite } from '../lib/api'
+import type { CatalogSortBy } from '../lib/api'
 import { contentTypeLabel } from '../lib/format'
-import { hasActiveFilter, readBrowseFilters } from '../lib/browseParams'
+import { hasActiveFilter, readBrowseFilters, toggleHref } from '../lib/browseParams'
 import Hero from '../components/Hero'
 import YearChips from '../components/YearChips'
 import GenreGrid from '../components/GenreGrid'
@@ -20,7 +21,34 @@ function PosterGridSkeleton({ count = 12 }: { count?: number }) {
     )
 }
 
-/** Filtered browse: real paginated grid for the active type/genre/year filters. */
+/** The sort dimensions the browse grid offers (label → api sort_by). */
+const SORT_OPTIONS: Array<{ value: CatalogSortBy; label: string }> = [
+    { value: 'release_year', label: 'Yangi' },
+    { value: 'views_count', label: 'Mashhur' },
+    { value: 'rating', label: 'Reyting' },
+]
+
+/** A small chip row that toggles the `sort` browse param (preserving other filters). */
+function SortChips() {
+    const [sp] = useSearchParams()
+    const { sort } = readBrowseFilters(sp)
+    return (
+        <div className="sort-chips" role="group" aria-label="Saralash">
+            {SORT_OPTIONS.map((o) => (
+                <Link
+                    key={o.value}
+                    to={toggleHref(sp, 'sort', o.value)}
+                    className={`chip${sort === o.value ? ' is-active' : ''}`}
+                    aria-current={sort === o.value ? 'true' : undefined}
+                >
+                    {o.label}
+                </Link>
+            ))}
+        </div>
+    )
+}
+
+/** Filtered browse: real paginated grid for the active type/genre/year/sort filters. */
 function FilteredResults() {
     const [sp] = useSearchParams()
     const filters = readBrowseFilters(sp)
@@ -29,7 +57,7 @@ function FilteredResults() {
         content_type: filters.contentType ?? undefined,
         genre: filters.genre ?? undefined,
         release_year: filters.year ?? undefined,
-        sort_by: 'created_at',
+        sort_by: filters.sort ?? 'created_at',
         sort_order: 'desc',
     })
 
@@ -59,6 +87,8 @@ function FilteredResults() {
                     </Link>
                 </div>
             </div>
+
+            <SortChips />
 
             {query.isPending ? (
                 <PosterGridSkeleton />
@@ -121,9 +151,11 @@ export default function BrowsePage() {
                 <FilteredResults />
             ) : (
                 <>
-                    <ContentRail contentType="movie" title="Kinolar" marker="01" />
-                    <ContentRail contentType="series" title="Seriallar" marker="02" />
-                    <ContentRail contentType="cartoon" title="Multfilmlar" marker="03" />
+                    <ContentRail title="Yangi filmlar" marker="01" sortBy="release_year" />
+                    <ContentRail title="Top / mashhur" marker="02" sortBy="views_count" />
+                    <ContentRail contentType="movie" title="Kinolar" marker="03" />
+                    <ContentRail contentType="series" title="Seriallar" marker="04" />
+                    <ContentRail contentType="cartoon" title="Multfilmlar" marker="05" />
                 </>
             )}
         </div>

@@ -24,6 +24,7 @@ from app.notifications import (
     opted_in_recipients,
     remove_follow,
     resume_reminder_candidates,
+    run_reminders,
     set_prefs,
 )
 from app.time_utils import utcnow
@@ -144,6 +145,14 @@ async def _flow_reminders():
         assert {c["telegram_id"] for c in cands} == {1}
         assert cands[0]["numeric_id"] == 500 and cands[0]["title"] == "Stale Film"
         assert cands[0]["dedup_key"] == "reminder:500"
+
+        # run_reminders delivers to the one candidate (send patched True), deduped on re-run.
+        _SENT.clear()
+        r1 = await run_reminders(cdb, pdb, stale_days=3)
+        assert r1["candidates"] == 1 and r1["sent"] == 1
+        assert _SENT[0][0] == 1  # user1 only
+        r2 = await run_reminders(cdb, pdb, stale_days=3)
+        assert r2["candidates"] == 0 and r2["sent"] == 0  # already reminded
     await peng.dispose()
     await ceng.dispose()
 

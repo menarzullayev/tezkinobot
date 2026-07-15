@@ -19,7 +19,7 @@ import { getTelegramInitData } from './telegram'
 
 export type CatalogContentType = 'movie' | 'series' | 'cartoon'
 
-export type CatalogSortBy = 'rating' | 'views_count' | 'created_at'
+export type CatalogSortBy = 'rating' | 'views_count' | 'created_at' | 'release_year'
 export type SortOrder = 'asc' | 'desc'
 
 export interface CatalogItem {

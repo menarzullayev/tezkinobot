@@ -979,6 +979,29 @@ h3 {
     border-radius: 5px;
 }
 
+/* "Yangi" premiere pill — terracotta, sits just below the quality badge (top-left). */
+.pcard__new {
+    position: absolute;
+    top: 32px;
+    left: 9px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: #fff;
+    background: var(--accent);
+    padding: 2px 7px;
+    border-radius: 5px;
+    z-index: 1;
+}
+
+/* Sort chip row on the filtered browse grid. */
+.sort-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+}
+
 .pcard__fav {
     position: absolute;
     top: 8px;

@@ -5,6 +5,7 @@ No business logic here (ADR-006). Every route requires the ADMIN_TOKEN bearer (r
 Admin sees unpublished drafts (include_unpublished) — unlike the public /api/catalog.
 """
 
+import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,6 +19,10 @@ from core.schemas.content import MediaContentCreate, MediaContentRead, MediaCont
 
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
+from ..database import get_db
+from ..notifications import notify_new_content
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin/catalog", tags=["Admin"], dependencies=[Depends(require_admin)])
 
@@ -83,15 +88,32 @@ async def admin_update(content_id: int, payload: MediaContentUpdate, core_db: As
 async def admin_set_published(
     content_id: int,
     published: bool = Query(True),
+    notify: bool = Query(True, description="On publish, notify new-content subscribers (deduped)."),
     core_db: AsyncSession = Depends(get_core_db),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Publish (default) or unpublish content."""
+    """Publish (default) or unpublish content. On publish, fires the EP-4 new-content notification (deduped per
+    title, so re-publishing never re-spams; pass notify=false for silent/bulk publishes)."""
     obj = await set_published(core_db, content_id, published)
     if obj is None:
         raise HTTPException(status_code=404, detail="Content not found")
     await core_db.commit()
     await core_db.refresh(obj)
-    return MediaContentRead.model_validate(obj)
+    dto = MediaContentRead.model_validate(obj)
+
+    if published and notify:
+        try:  # best-effort — a notification hiccup must never fail the publish
+            await notify_new_content(
+                db,
+                title=dto.title,
+                numeric_id=dto.numeric_id,
+                custom_code=dto.custom_code,
+                content_type=dto.content_type,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("publish-hook notify failed for content %s: %s", content_id, exc)
+
+    return dto
 
 
 @router.delete("/{content_id}", status_code=204)

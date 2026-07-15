@@ -1,22 +1,28 @@
 import { Link } from 'react-router-dom'
-import { useCatalogBrowseInfinite, type CatalogContentType } from '../lib/api'
+import { useCatalogBrowseInfinite, type CatalogContentType, type CatalogSortBy } from '../lib/api'
 import PosterCard from './PosterCard'
 
 interface ContentRailProps {
-    contentType: CatalogContentType
     title: string
     /** Small serif marker before the title (e.g. "01"). */
     marker: string
+    /** Optional content-type filter (movie/series/cartoon); omit for a cross-type rail. */
+    contentType?: CatalogContentType
+    /** Sort dimension for the rail (default recency). "release_year" = new, "views_count" = popular. */
+    sortBy?: CatalogSortBy
+    /** "Barchasi" target; defaults to the type filter or the sort view. */
+    allHref?: string
 }
 
 /**
- * A horizontal rail of one content type. Uses the real browse endpoint and shows
- * the first page; the section renders nothing while empty so the home never shows a
- * blank rail. "Barchasi" jumps to the filtered grid for that type.
+ * A horizontal rail (one content type OR a cross-type sort). Uses the real browse endpoint and shows
+ * the first page; renders nothing while empty so the home never shows a blank rail. "Barchasi" jumps to
+ * the filtered grid for that dimension.
  */
-export default function ContentRail({ contentType, title, marker }: ContentRailProps) {
-    const query = useCatalogBrowseInfinite({ content_type: contentType, sort_by: 'created_at', sort_order: 'desc' })
+export default function ContentRail({ title, marker, contentType, sortBy = 'created_at', allHref }: ContentRailProps) {
+    const query = useCatalogBrowseInfinite({ content_type: contentType, sort_by: sortBy, sort_order: 'desc' })
     const items = query.data?.pages[0]?.items ?? []
+    const href = allHref ?? (contentType ? `/?type=${contentType}` : `/?sort=${sortBy}`)
 
     // Loading — a light rail of skeleton posters so the home doesn't jump.
     if (query.isPending) {
@@ -47,7 +53,7 @@ export default function ContentRail({ contentType, title, marker }: ContentRailP
                     <span className="shead__marker">{marker}</span>
                     <h2>{title}</h2>
                 </div>
-                <Link to={`/?type=${contentType}`} className="shead__all">
+                <Link to={href} className="shead__all">
                     Barchasi
                 </Link>
             </div>

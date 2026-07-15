@@ -3,15 +3,17 @@
  * year chips and genre grid all stay in sync. Filters combine (type + genre + year)
  * and each control toggles just its own key while preserving the others.
  */
-import type { CatalogContentType } from './api'
+import type { CatalogContentType, CatalogSortBy } from './api'
 
 export interface BrowseFilters {
     contentType: CatalogContentType | null
     genre: string | null
     year: number | null
+    sort: CatalogSortBy | null
 }
 
 const CONTENT_TYPES: CatalogContentType[] = ['movie', 'series', 'cartoon']
+const SORTS: CatalogSortBy[] = ['created_at', 'views_count', 'rating', 'release_year']
 
 export function readBrowseFilters(sp: URLSearchParams): BrowseFilters {
     const rawType = sp.get('type')
@@ -22,18 +24,20 @@ export function readBrowseFilters(sp: URLSearchParams): BrowseFilters {
     const yearRaw = sp.get('year')
     const yearNum = yearRaw ? Number(yearRaw) : NaN
     const year = Number.isInteger(yearNum) ? yearNum : null
-    return { contentType, genre, year }
+    const rawSort = sp.get('sort')
+    const sort = SORTS.includes(rawSort as CatalogSortBy) ? (rawSort as CatalogSortBy) : null
+    return { contentType, genre, year, sort }
 }
 
 export function hasActiveFilter(f: BrowseFilters): boolean {
-    return f.contentType !== null || f.genre !== null || f.year !== null
+    return f.contentType !== null || f.genre !== null || f.year !== null || f.sort !== null
 }
 
 /**
  * Return the `/?…` href for toggling one filter key: sets it, or removes it when it
  * already holds `value` (toggle off). Other keys are preserved.
  */
-export function toggleHref(sp: URLSearchParams, key: 'type' | 'genre' | 'year', value: string): string {
+export function toggleHref(sp: URLSearchParams, key: 'type' | 'genre' | 'year' | 'sort', value: string): string {
     const next = new URLSearchParams(sp)
     if (next.get(key) === value) {
         next.delete(key)

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
 from ..database import get_db
-from ..notifications import PREF_FIELDS, broadcast, notify_new_content
+from ..notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
 
@@ -56,3 +56,14 @@ async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db
     if body.category not in PREF_FIELDS:
         raise HTTPException(status_code=400, detail={"error": "bad_category"})
     return await broadcast(db, body.text, category=body.category, dry_run=body.dry_run)
+
+
+@router.post("/run-reminders")
+async def admin_run_reminders(
+    stale_days: int = 3,
+    dry_run: bool = False,
+    db: AsyncSession = Depends(get_db),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    """Send continue-watching reminders to stale, opted-in, not-yet-reminded users. Callable by cron or ad-hoc."""
+    return await run_reminders(core_db, db, stale_days=stale_days, dry_run=dry_run)
