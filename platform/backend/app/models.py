@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     Index,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -212,3 +213,47 @@ class Complaint(Base):
     action_taken: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class NotificationPref(Base):
+    """Per-user notification opt-in (EP-4). Default opt-in per category; users can turn categories off.
+    Keyed by telegram_id (platform-layer retention concern; core stays content-only). Booleans are ORM-default
+    True (fresh table → no server_default / boolean-migration trap)."""
+
+    __tablename__ = "notification_prefs"
+
+    user_telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    new_content: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    new_episode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    reminders: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    promos: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class TitleFollow(Base):
+    """A user following a specific title/series (EP-4) for targeted new-episode / availability alerts.
+
+    `numeric_id` is the film's public code — NOT a FK (the film lives in the SEPARATE core store; ADR-004).
+    Unique per (user, title)."""
+
+    __tablename__ = "title_follows"
+    __table_args__ = (UniqueConstraint("user_telegram_id", "numeric_id", name="uq_follow_user_title"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    numeric_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class NotificationLog(Base):
+    """Dedup + audit of sent notifications (EP-4). `dedup_key` (e.g. 'new_content:am-18390') is unique per user,
+    so the same event never double-sends and delivery is idempotent."""
+
+    __tablename__ = "notification_log"
+    __table_args__ = (UniqueConstraint("user_telegram_id", "dedup_key", name="uq_notiflog_user_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    dedup_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

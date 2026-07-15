@@ -17,6 +17,14 @@ from ..core_favorites import add_favorite, list_favorites, remove_favorite
 from ..core_identity import upsert_core_user
 from ..core_resume import list_resume, upsert_resume
 from ..core_store import get_core_db
+from ..database import get_db
+from ..notifications import (
+    add_follow,
+    get_prefs,
+    list_follows,
+    remove_follow,
+    set_prefs,
+)
 from ..webapp_auth import verify_init_data
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
@@ -124,4 +132,52 @@ async def put_resume(
         duration_seconds=body.duration_seconds,
     )
     await core_db.commit()
+    return {"status": "ok"}
+
+
+# --------------------------------------------------------------------------- notifications (EP-4, platform store)
+
+
+class PrefsBody(BaseModel):
+    new_content: Optional[bool] = None
+    new_episode: Optional[bool] = None
+    reminders: Optional[bool] = None
+    promos: Optional[bool] = None
+
+
+class FollowBody(BaseModel):
+    numeric_id: int = Field(..., ge=1)
+
+
+@router.get("/notifications")
+async def get_notification_prefs(viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)):
+    return await get_prefs(db, viewer)
+
+
+@router.put("/notifications")
+async def put_notification_prefs(
+    body: PrefsBody, viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)
+):
+    flags = {k: v for k, v in body.model_dump().items() if v is not None}
+    prefs = await set_prefs(db, viewer, **flags)
+    await db.commit()
+    return prefs
+
+
+@router.get("/follows")
+async def get_follows(viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)):
+    return {"numeric_ids": await list_follows(db, viewer)}
+
+
+@router.post("/follows")
+async def post_follow(body: FollowBody, viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)):
+    await add_follow(db, viewer, body.numeric_id)
+    await db.commit()
+    return {"status": "ok"}
+
+
+@router.delete("/follows/{numeric_id}")
+async def delete_follow(numeric_id: int, viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)):
+    await remove_follow(db, viewer, numeric_id)
+    await db.commit()
     return {"status": "ok"}
