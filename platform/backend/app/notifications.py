@@ -142,10 +142,14 @@ async def already_sent(db: AsyncSession, telegram_id: int, dedup_key: str) -> bo
 
 
 async def _mark_sent(db: AsyncSession, telegram_id: int, kind: str, dedup_key: str) -> bool:
-    """Record a send; returns False if it was already logged (lost a dedup race). Caller commits."""
-    db.add(NotificationLog(user_telegram_id=telegram_id, kind=kind, dedup_key=dedup_key))
+    """Record a send; returns False if it was already logged (lost a dedup race). Caller commits.
+
+    A SAVEPOINT isolates the insert so a unique-race IntegrityError unwinds ONLY this row — without it, a bare
+    failed flush poisons the async session (next op → PendingRollbackError), aborting the whole delivery batch."""
     try:
-        await db.flush()
+        async with db.begin_nested():
+            db.add(NotificationLog(user_telegram_id=telegram_id, kind=kind, dedup_key=dedup_key))
+            await db.flush()
         return True
     except IntegrityError:
         return False
