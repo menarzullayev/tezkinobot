@@ -1,7 +1,7 @@
-"""DB-agnostic: core sxemasi SQLite'da ham create_all bo'ladi (FTS funksional indeks faqat Postgres'da).
+"""DB-agnostic: core sxemasi SQLite'da ham create_all bo'ladi.
 
-Owner qarori: DB Postgres/MySQL/SQLite'da moslashuvchan ishlasin. Bu test core sxemasi Postgres-only
-xususiyatsiz (FTS GIN) boshqa dialektda ham qurilishini kafolatlaydi.
+Owner qarori: DB Postgres/MySQL/SQLite'da moslashuvchan ishlasin. Qidiruv substring ILIKE (ADR-007) —
+funksional FTS GIN indeks yo'q, shuning uchun sxema hech qanday Postgres-only xususiyatsiz quriladi.
 """
 
 import asyncio
@@ -37,5 +37,5 @@ async def _create_all_sqlite():
 def test_core_schema_creates_on_sqlite():
     tables, idx = asyncio.run(_create_all_sqlite())
     assert IN_TABLES <= tables, f"missing tables on SQLite: {IN_TABLES - tables}"
-    # FTS funksional GIN indeks Postgres-only (ddl_if) -> SQLite'da yo'q
+    # ADR-007: funksional FTS GIN indeks umuman yo'q (substring ILIKE qidiruv)
     assert "ix_mediacontent_fts" not in idx

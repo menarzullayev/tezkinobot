@@ -31,11 +31,9 @@ def test_migration_source_wellformed():
     assert 'dialect.name == "postgresql"' in src  # dialekt guard
     assert "mct.create(" in src and "mft.create(" in src  # PG'da TYPE create
     assert "mft.drop(" in src and "mct.drop(" in src  # PG'da TYPE drop (round-trip teskari)
-    # FTS funksional GIN indeks — FAQAT Postgres (qo'lda + drop)
-    assert "ix_mediacontent_fts" in src
-    assert "to_tsvector" in src
-    assert 'postgresql_using="gin"' in src
-    assert 'drop_index("ix_mediacontent_fts"' in src
+    # ADR-007: qidiruv substring ILIKE — funksional FTS GIN indeks BO'LMASLIGI kerak
+    assert "ix_mediacontent_fts" not in src
+    assert "to_tsvector" not in src
 
 
 def test_migration_module_callables():

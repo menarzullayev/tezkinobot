@@ -19,12 +19,10 @@ from sqlalchemy import (
     Enum as SQLEnum,
     Float,
     ForeignKey,
-    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
-    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -46,16 +44,11 @@ class MediaContent(Base, AuditMixin):
     """Barcha media kontent (film/serial/multfilm) uchun polimorfik asos model."""
 
     __tablename__ = "mediacontent"
+    # ADR-007: qidiruv barcha dialektlarda substring ILIKE — funksional FTS GIN indeks OLIB TASHLANDI
+    # (whole-word/stemmed edi, divergent). Katta katalog perf: opt-in `pg_trgm` trigram indeks (kelajak migratsiya).
     __table_args__ = (
         UniqueConstraint("numeric_id", name="uq_mediacontent_numeric_id"),
         UniqueConstraint("custom_code", name="uq_mediacontent_custom_code"),
-        # FTS funksional GIN indeks — FAQAT Postgres'da (SQLite/MySQL'da `to_tsvector` yo'q).
-        # Boshqa dialektlarda find `search_media_content_by_title` ILIKE yo'liga o'tadi (DB-agnostic).
-        Index(
-            "ix_mediacontent_fts",
-            text("to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, ''))"),
-            postgresql_using="gin",
-        ).ddl_if(dialect="postgresql"),
         {"comment": "Barcha media kontentlari (filmlar, seriallar, multfilmlar)"},
     )
 
@@ -96,7 +89,7 @@ class MediaContent(Base, AuditMixin):
         JSON, nullable=True, comment="Qo'shimcha dinamik xususiyatlar (JSON)."
     )
     language: Mapped[str] = mapped_column(
-        String(50), default="english", nullable=False, comment="FTS uchun kontent tili."
+        String(50), default="english", nullable=False, comment="Kontent tili (filtr uchun)."
     )
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, comment="Nashr etilganmi.")
 

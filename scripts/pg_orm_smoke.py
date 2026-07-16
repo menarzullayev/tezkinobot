@@ -1,11 +1,10 @@
-"""Postgres ORM smoke — catches reviewer F1 (enum value) + F2 (FTS index) on a REAL native-enum schema.
+"""Postgres ORM smoke — catches reviewer F1 (enum value) + ADR-007 substring-search parity on a native schema.
 
-Assumes `core/alembic` has already been upgraded against the database in `DB_URL` (native enum TYPE + FTS GIN
-index present). Then, via the ORM:
+Assumes `core/alembic` has already been upgraded against the database in `DB_URL` (native enum TYPE present).
+Then, via the ORM:
   - inserts Movie/Series/Cartoon (binds the enum) — pre-F1 this raised `invalid input value for enum` on PG;
   - reads back polymorphically;
-  - searches incl. a NULL-description row (F3);
-  - asserts the functional GIN index `ix_mediacontent_fts` is actually usable (F2), via EXPLAIN.
+  - searches incl. a NULL-description row + a PARTIAL substring (ADR-007: dev/prod parity).
 
 Exits non-zero on any failure so CI fails loudly. Idempotent (truncates first). Run from repo root:
     DB_URL=postgresql+asyncpg://... python scripts/pg_orm_smoke.py
@@ -69,34 +68,25 @@ async def main() -> None:
             "polymorphic read failed"
         )
 
-        # F3: NULL-description row searchable; description-word search works
+        # ADR-007: substring ILIKE search on Postgres must match SQLite semantics.
+        # NULL-description row found by title:
         assert [
             x.numeric_id for x in await search_media_content_by_title(db, "serial")
         ] == [2]
+        # description-substring search works:
         assert [
             x.numeric_id for x in await search_media_content_by_title(db, "sahro")
         ] == [1]
-
-        # F4: a non-english language filter must not raise (regconfig is fixed/decoupled)
-        await search_media_content_by_title(db, "kalaxari", language="uz")
-
-        # F2: the functional GIN index must be usable by the query (expressions match)
-        await db.execute(text("SET enable_seqscan = off"))
-        plan = (
-            await db.execute(
-                text(
-                    "EXPLAIN (COSTS off) SELECT * FROM mediacontent WHERE "
-                    "to_tsvector('pg_catalog.english', title || ' ' || coalesce(description,'')) "
-                    "@@ plainto_tsquery('pg_catalog.english', 'film')"
-                )
-            )
-        ).all()
-        plan_txt = " ".join(r[0] for r in plan)
-        assert "ix_mediacontent_fts" in plan_txt, f"FTS GIN index not used:\n{plan_txt}"
+        # PARTIAL-substring of a title (the AUD-F case): 'alax' inside 'Kalaxari' must match on Postgres too
+        assert [
+            x.numeric_id for x in await search_media_content_by_title(db, "alax")
+        ] == [1]
+        # non-english language filter must not raise (no regconfig coupling anymore)
+        await search_media_content_by_title(db, "kalax", language="uz")
 
     await engine.dispose()
     print(
-        "pg_orm_smoke: OK (F1 enum value, F2 index usage, F3 null-desc, F4 language decoupled)"
+        "pg_orm_smoke: OK (F1 enum value, ADR-007 substring search parity, F3 null-desc)"
     )
 
 

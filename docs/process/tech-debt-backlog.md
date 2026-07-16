@@ -54,7 +54,9 @@ Ochiq:
 |---|---|---|---|
 | AUD-C | `delete_folder(move_files_to)` ichki papkadagi fayllar targetga emas, root'ga tushadi | Med | Mahsulot xatti-harakati — rekursiv reparent PO tasdig'i bilan |
 | AUD-D | `file_count` rekursiv (update) vs to'g'ridan (list/get) — nomuvofiq | Low | Mahsulot qarori: rekursivmi/to'g'ridanmi |
-| AUD-F | FTS (PG stemmed) vs ILIKE (SQLite substring) — dialektga qarab turli qidiruv natijasi | Med | Mahsulot qarori: qidiruv semantikasi (prefix/substring vs full-text) |
+| AUD-F | ✅ FTS (PG stemmed) vs ILIKE (SQLite substring) — divergent | Med | ✅ **RESOLVED** — ADR-007: substring ILIKE barcha dialektda (FTS olib tashlandi), PG'da parity tekshirildi |
+| PERF-search | Katta katalogda `ILIKE '%q%'` seq-scan | Low | Opt-in `pg_trgm` trigram GIN indeks (katalog to'lganda; `CREATE EXTENSION` DBA'da) — ADR-007 |
+| AUD-C/D | ✅ folder reparent + file_count | Med/Low | ✅ **RESOLVED** — rekursiv reparent + direct count (commit dcb1e4f) |
 | AUD-H | `tv.py` breadcrumb N+1 | Low | Ixtiyoriy perf (yuqoriga rekursiv CTE) |
 | AUD-J | `core_resume.py` o'lik seam (= ADR-005/drift F1) | Med | Catalog moduli qurilganda ulanadi/retire |
 
