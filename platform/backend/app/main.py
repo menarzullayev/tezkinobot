@@ -32,6 +32,8 @@ from .routers import (
 )
 from .routers.public_stream import public_health_payload
 from .observability import check_readiness, request_context_middleware
+from .core_store import init_core_schema
+from .workers import BackgroundWorkers, DEFAULT_JOBS
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Import bot to register handlers
@@ -44,16 +46,22 @@ limiter = Limiter(key_func=get_remote_address)
 
 logger = logging.getLogger(__name__)
 
+# In-process periodic background jobs (started/stopped in the lifespan)
+background_workers = BackgroundWorkers()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan - start/stop Telegram client and init DB."""
+    """Application lifespan - init DBs, start background workers + Telegram client."""
     logger.info("Starting Tezkino Backend...")
     await init_db()
-    logger.info("Database initialized")
+    await init_core_schema()  # Catalog module reads the separate core store (dev create_all; prod: core alembic)
+    logger.info("Databases initialized (platform + core store)")
 
     async with async_session() as db:
         await seed_public_titles(db)
+
+    background_workers.start(DEFAULT_JOBS)
 
     # Telegram is required for play/bot; allow boot without it so tickets/admin/seed land.
     if settings.telegram_api_id and settings.telegram_bot_token and settings.telegram_api_hash:
@@ -70,6 +78,7 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("Shutting down...")
+    await background_workers.stop()
     try:
         await stop_telegram_client()
     except Exception:
