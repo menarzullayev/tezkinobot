@@ -1,0 +1,119 @@
+"""
+Public cinema title index: tezkino_id → storage channel message / file refs.
+
+Seeded from JSON (stream-proxy data/index.json compatible) so code can land
+without a live Telegram session. Play still requires MTProto at request time.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+from typing import Any, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .models import PublicTitle
+
+logger = logging.getLogger(__name__)
+
+# Prefer platform/data/public_titles.json; fall back to stream-proxy seed.
+_SEED_CANDIDATES = [
+    Path(__file__).resolve().parent.parent / "data" / "public_titles.json",  # backend/data
+    Path(__file__).resolve().parents[2] / "data" / "public_titles.json",  # platform/data
+    Path(__file__).resolve().parents[3] / "stream-proxy" / "data" / "index.json",
+]
+
+
+def find_seed_path() -> Optional[Path]:
+    for path in _SEED_CANDIDATES:
+        if path.is_file():
+            return path
+    return None
+
+
+def load_seed_entries(path: Optional[Path] = None) -> dict[str, dict[str, Any]]:
+    seed = path or find_seed_path()
+    if not seed:
+        return {}
+    try:
+        raw = json.loads(seed.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        logger.warning("Failed to read public titles seed %s: %s", seed, e)
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): v for k, v in raw.items() if isinstance(v, dict)}
+
+
+def entry_to_fields(tezkino_id: str, entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "tezkino_id": tezkino_id,
+        "chat_id": entry.get("chatId") or entry.get("chat_id"),
+        "channel_message_id": entry.get("messageId") or entry.get("channel_message_id"),
+        "file_id": entry.get("fileId") or entry.get("file_id"),
+        "file_unique_id": entry.get("fileUniqueId") or entry.get("file_unique_id"),
+        "file_size": entry.get("size") or entry.get("file_size"),
+        "mime_type": entry.get("mime") or entry.get("mime_type") or "video/mp4",
+        "title": entry.get("title") or tezkino_id,
+        "duration": entry.get("duration"),
+    }
+
+
+async def upsert_public_title(db: AsyncSession, fields: dict[str, Any]) -> PublicTitle:
+    tezkino_id = fields["tezkino_id"]
+    result = await db.execute(
+        select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        row = PublicTitle(tezkino_id=tezkino_id)
+        db.add(row)
+
+    for key in (
+        "chat_id",
+        "channel_message_id",
+        "file_id",
+        "file_unique_id",
+        "file_size",
+        "mime_type",
+        "title",
+        "duration",
+    ):
+        if key in fields and fields[key] is not None:
+            setattr(row, key, fields[key])
+
+    await db.commit()
+    await db.refresh(row)
+    return row
+
+
+async def seed_public_titles(db: AsyncSession) -> int:
+    """Insert/update public titles from seed JSON. Returns number of entries."""
+    entries = load_seed_entries()
+    if not entries:
+        logger.info("No public titles seed file found; skipping seed")
+        return 0
+    count = 0
+    for tezkino_id, entry in entries.items():
+        fields = entry_to_fields(tezkino_id, entry)
+        if fields.get("channel_message_id") is None and not fields.get("file_id"):
+            logger.warning("Skipping seed %s: no messageId/fileId", tezkino_id)
+            continue
+        await upsert_public_title(db, fields)
+        count += 1
+    logger.info("Seeded %d public title(s) from JSON", count)
+    return count
+
+
+async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+    result = await db.execute(
+        select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def list_public_title_ids(db: AsyncSession) -> list[str]:
+    result = await db.execute(select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id))
+    return [row[0] for row in result.all()]

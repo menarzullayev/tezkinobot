@@ -1,0 +1,13 @@
+# Tezkino — Vite SPA on Netlify (alt to Cloudflare Pages)
+# Deploy: npm run build && npx netlify deploy --prod --dir=dist
+# Or Git-linked: Netlify detects this file automatically.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Client-side routes (hash works without this; 200 rewrite keeps history-mode/deep links safe)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

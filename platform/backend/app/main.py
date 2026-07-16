@@ -1,0 +1,173 @@
+"""
+FastAPI main application with Telegram MTProto client lifecycle.
+"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+import os
+
+logging.getLogger("pyrogram").setLevel(logging.INFO)
+
+from .config import get_settings
+from .database import init_db, async_session, get_db
+from .telegram import start_telegram_client, stop_telegram_client
+from .public_titles import seed_public_titles
+from .routers import (
+    files_router,
+    folders_router,
+    streaming_router,
+    auth_router,
+    tv_router,
+    public_stream_router,
+)
+from .routers.public_stream import public_health_payload
+from sqlalchemy.ext.asyncio import AsyncSession
+
+# Import bot to register handlers
+from . import bot  # noqa
+
+settings = get_settings()
+
+# Rate limiter - uses IP address by default
+limiter = Limiter(key_func=get_remote_address)
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan - start/stop Telegram client and init DB."""
+    logger.info("Starting Tezkino Backend...")
+    await init_db()
+    logger.info("Database initialized")
+
+    async with async_session() as db:
+        await seed_public_titles(db)
+
+    # Telegram is required for play/bot; allow boot without it so tickets/admin/seed land.
+    if settings.telegram_api_id and settings.telegram_bot_token and settings.telegram_api_hash:
+        try:
+            await start_telegram_client()
+            logger.info("Telegram client started")
+        except Exception as e:
+            logger.error("Telegram client failed to start (play/bot unavailable): %s", e)
+    else:
+        logger.warning(
+            "Telegram credentials incomplete — skipping MTProto start "
+            "(public index / ticket still available)"
+        )
+
+    yield
+
+    logger.info("Shutting down...")
+    try:
+        await stop_telegram_client()
+    except Exception:
+        pass
+    logger.info("Telegram client stopped")
+
+
+app = FastAPI(
+    title="Tezkino API",
+    description="Tezkino library (JWT) + public cinema HMAC stream (MTProto)",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# Add rate limiter to app state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS — cinema + library + local Vite defaults
+allowed_origins = {
+    settings.web_base_url,
+    "https://tezkino.bugvector.uz",
+    "https://library.tezkino.bugvector.uz",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+}
+if settings.cors_origins_str:
+    for origin in settings.cors_origins_str.split(","):
+        origin = origin.strip()
+        if origin:
+            allowed_origins.add(origin)
+allowed_origins.discard("")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=sorted(allowed_origins),
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Range"],
+    expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
+)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add security headers to all responses."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+# Include routers — /v1/* before SPA catch-all
+app.include_router(public_stream_router)
+app.include_router(auth_router, prefix="/api")
+app.include_router(files_router, prefix="/api")
+app.include_router(folders_router, prefix="/api")
+app.include_router(streaming_router, prefix="/api")
+app.include_router(tv_router, prefix="/api")
+
+
+@app.get("/health")
+async def health(db: AsyncSession = Depends(get_db)):
+    """Health for tunnel/ops; lists public cinema title ids."""
+    return await public_health_payload(db)
+
+
+# Mount static files (assets) when baked into image
+if os.path.exists("app/static/assets"):
+    app.mount("/assets", StaticFiles(directory="app/static/assets"), name="assets")
+
+
+@app.get("/{full_path:path}")
+async def serve_spa(full_path: str):
+    """Serve the React SPA for any non-API routes."""
+    if full_path == "api" or full_path.startswith("api/") or full_path.startswith("v1/"):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="API Endpoint not found")
+
+    static_file_path = f"app/static/{full_path}"
+    if os.path.exists(static_file_path) and os.path.isfile(static_file_path):
+        return FileResponse(static_file_path)
+
+    if os.path.exists("app/static/index.html"):
+        return FileResponse("app/static/index.html")
+
+    return {"message": "Backend running. Frontend not built/mounted (dev mode)."}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app.main:app",
+        host=settings.server_host,
+        port=settings.server_port,
+        reload=True,
+    )

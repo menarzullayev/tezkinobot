@@ -1,0 +1,236 @@
+"""
+Public cinema HMAC endpoints (stream-proxy compatible contract).
+
+POST /v1/ticket          → {playUrl, expiresAt, id, title}
+GET  /v1/play/:id?exp&sig → MTProto Range stream
+POST /v1/admin/register  → Bearer ADMIN_TOKEN register public title
+"""
+from __future__ import annotations
+
+import logging
+import re
+import time
+from typing import Optional
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..config import get_settings
+from ..database import get_db
+from ..hmac_sign import sign_play, verify_play
+from ..public_titles import (
+    entry_to_fields,
+    get_public_title,
+    list_public_title_ids,
+    upsert_public_title,
+)
+from ..streaming import stream_file as stream_file_generator
+from ..telegram import get_message_from_channel, tg_client
+
+logger = logging.getLogger(__name__)
+settings = get_settings()
+
+router = APIRouter(tags=["Public Cinema"])
+
+
+class TicketRequest(BaseModel):
+    id: str = Field(..., min_length=1)
+
+
+class AdminRegisterRequest(BaseModel):
+    id: str = Field(..., min_length=1)
+    fileId: Optional[str] = None
+    chatId: Optional[int] = None
+    messageId: Optional[int] = None
+    fileUniqueId: Optional[str] = None
+    size: Optional[int] = None
+    mime: Optional[str] = "video/mp4"
+    title: Optional[str] = None
+    duration: Optional[int] = None
+
+
+def parse_range_header(range_header: str | None, file_size: int) -> tuple[int, int]:
+    if not range_header:
+        return 0, file_size - 1
+    match = re.match(r"bytes=(\d+)-(\d*)", range_header)
+    if not match:
+        return 0, file_size - 1
+    start = int(match.group(1))
+    end = int(match.group(2)) if match.group(2) else file_size - 1
+    return start, min(end, file_size - 1)
+
+
+def public_base_url(request: Request) -> str:
+    if settings.public_stream_base_url:
+        return settings.public_stream_base_url.rstrip("/")
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    return f"{proto}://{host}"
+
+
+def require_signing_secret() -> str:
+    secret = settings.stream_signing_secret
+    if not secret:
+        raise HTTPException(status_code=503, detail={"error": "signing_not_configured"})
+    return secret
+
+
+@router.post("/v1/ticket")
+async def create_ticket(
+    body: TicketRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    secret = require_signing_secret()
+    tezkino_id = body.id.strip()
+    if not tezkino_id:
+        raise HTTPException(status_code=400, detail={"error": "id_required"})
+
+    entry = await get_public_title(db, tezkino_id)
+    if not entry:
+        raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    exp = int(time.time()) + settings.ticket_ttl_sec
+    sig = sign_play(secret, tezkino_id, str(exp))
+    play_url = (
+        f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}"
+        f"?exp={exp}&sig={sig}"
+    )
+    return {
+        "playUrl": play_url,
+        "expiresAt": exp,
+        "id": tezkino_id,
+        "title": entry.title or tezkino_id,
+    }
+
+
+@router.get("/v1/play/{title_id}")
+async def play_title(
+    title_id: str,
+    request: Request,
+    exp: Optional[str] = None,
+    sig: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    secret = require_signing_secret()
+    if not verify_play(secret, title_id, exp, sig):
+        raise HTTPException(status_code=403, detail={"error": "forbidden"})
+
+    entry = await get_public_title(db, title_id)
+    if not entry or entry.channel_message_id is None:
+        raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    if not getattr(tg_client, "is_connected", False):
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "telegram_unavailable"},
+        )
+
+    message = await get_message_from_channel(entry.channel_message_id)
+    if not message or not (message.document or message.video or message.audio):
+        raise HTTPException(status_code=404, detail={"error": "message_not_found"})
+
+    media = message.document or message.video or message.audio
+    file_size = entry.file_size or getattr(media, "file_size", None) or 0
+    if not file_size:
+        raise HTTPException(status_code=502, detail={"error": "unknown_size"})
+
+    range_header = request.headers.get("range")
+    from_bytes, until_bytes = parse_range_header(range_header, file_size)
+    if until_bytes >= file_size or from_bytes < 0 or until_bytes < from_bytes:
+        return Response(
+            status_code=416,
+            content="416: Range not satisfiable",
+            headers={"Content-Range": f"bytes */{file_size}"},
+        )
+
+    req_length = until_bytes - from_bytes + 1
+    mime_type = entry.mime_type or "video/mp4"
+    encoded_name = quote(entry.title or title_id)
+
+    async def file_streamer():
+        async for chunk in stream_file_generator(
+            tg_client, message, from_bytes, until_bytes
+        ):
+            yield chunk
+
+    headers = {
+        "Content-Type": mime_type,
+        "Content-Range": f"bytes {from_bytes}-{until_bytes}/{file_size}",
+        "Content-Length": str(req_length),
+        "Content-Disposition": f"inline; filename*=utf-8''{encoded_name}",
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "private, no-store",
+    }
+    return StreamingResponse(
+        file_streamer(),
+        status_code=206 if range_header else 200,
+        media_type=mime_type,
+        headers=headers,
+    )
+
+
+@router.post("/v1/admin/register")
+async def admin_register(
+    body: AdminRegisterRequest,
+    db: AsyncSession = Depends(get_db),
+    authorization: Optional[str] = Header(None),
+):
+    admin_token = settings.admin_token
+    token = ""
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[7:].strip()
+    if not admin_token or token != admin_token:
+        raise HTTPException(status_code=401, detail={"error": "unauthorized"})
+
+    tezkino_id = body.id.strip()
+    file_id = (body.fileId or "").strip()
+    if not tezkino_id or (not file_id and body.messageId is None):
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "id_and_fileId_or_messageId_required"},
+        )
+
+    raw = {
+        "chatId": body.chatId if body.chatId is not None else settings.telegram_storage_channel_id,
+        "messageId": body.messageId,
+        "fileId": file_id or None,
+        "fileUniqueId": body.fileUniqueId,
+        "size": body.size,
+        "mime": body.mime or "video/mp4",
+        "title": body.title or tezkino_id,
+        "duration": body.duration,
+    }
+    fields = entry_to_fields(tezkino_id, raw)
+    row = await upsert_public_title(db, fields)
+    return {
+        "ok": True,
+        "entry": {
+            "id": row.tezkino_id,
+            "chatId": row.chat_id,
+            "messageId": row.channel_message_id,
+            "fileId": "[set]" if row.file_id else None,
+            "fileUniqueId": row.file_unique_id,
+            "size": row.file_size,
+            "mime": row.mime_type,
+            "title": row.title,
+            "duration": row.duration,
+        },
+    }
+
+
+async def public_health_payload(db: AsyncSession) -> dict:
+    titles = await list_public_title_ids(db)
+    tg_ok = bool(getattr(tg_client, "is_connected", False))
+    signing_ok = bool(settings.stream_signing_secret)
+    ok = signing_ok  # titles listable without Telegram; play needs tg_ok
+    return {
+        "ok": ok,
+        "status": "healthy" if ok else "degraded",
+        "telegram": tg_ok,
+        "signing": signing_ok,
+        "titles": titles,
+    }

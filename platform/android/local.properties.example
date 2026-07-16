@@ -1,0 +1,8 @@
+# Copy this to local.properties and configure
+# Android SDK location (required)
+sdk.dir=C:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
+
+# Tezkino API server URL (optional — can also be configured in app settings)
+# Production: https://library.tezkino.bugvector.uz
+# Local dev:   http://localhost:8000
+TELEGRAM_TV_SERVER_URL=https://library.tezkino.bugvector.uz

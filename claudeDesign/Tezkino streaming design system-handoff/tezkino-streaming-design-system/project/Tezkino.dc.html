@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  a{color:var(--accent,#c96442);text-decoration:none}
+  a:hover{opacity:.82}
+  [data-rail]{scrollbar-width:none;-ms-overflow-style:none}
+  [data-rail]::-webkit-scrollbar{display:none}
+  [data-poster]:hover [data-poster-frame]{transform:translateY(-6px);box-shadow:0 0 0 1px #d1cfc5,0 16px 34px rgba(20,20,19,.22)}
+  [data-poster]:focus-visible{outline:none}
+  [data-poster]:focus-visible [data-poster-frame]{box-shadow:0 0 0 2px var(--accent,#c96442),0 0 0 5px rgba(201,100,66,.28)}
+  [data-navitem]{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--h-text,#4d4c48);cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:inherit;transition:background .15s ease,color .15s ease;}
+  [data-navitem] svg{flex:0 0 auto;opacity:.72}
+  [data-navitem]:hover{background:rgba(150,135,115,.12);color:var(--h-ink,#141413)}
+  [data-navitem][data-active="true"]{background:rgba(201,100,66,.13);color:var(--accent,#c96442)}
+  [data-navitem][data-active="true"] svg{opacity:1}
+  [data-chip]{appearance:none;border:1px solid var(--h-border,#e2e0d5);background:var(--h-panel,#faf9f5);color:var(--h-text,#4d4c48);font-family:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s,border-color .16s;}
+  [data-chip]:hover{border-color:var(--accent,#c96442)}
+  [data-chip][data-active="true"]{background:var(--accent,#c96442);color:#faf9f5;border-color:var(--accent,#c96442)}
+  [data-genre]{appearance:none;border:1px solid var(--h-border,#e2e0d5);background:var(--h-panel,#faf9f5);color:var(--h-text,#4d4c48);font-family:inherit;cursor:pointer;border-radius:12px;padding:14px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;transition:transform .16s,border-color .16s,color .16s;}
+  [data-genre]:hover{transform:translateY(-3px);border-color:var(--accent,#c96442);color:var(--h-ink,#141413)}
+  [data-genre][data-active="true"]{border-color:var(--accent,#c96442);color:var(--accent,#c96442);box-shadow:0 0 0 1px var(--accent,#c96442)}
+  [data-ctrl]{transition:opacity .2s ease,color .2s ease}
+  [data-ctrl]:hover{opacity:1;color:#faf9f5}
+  [data-coll]:hover{transform:translateY(-4px)}
+  [data-coll]{transition:transform .22s ease}
+  [data-catcard]:hover{border-color:var(--accent,#c96442);transform:translateY(-3px)}
+  [data-catcard]{transition:border-color .16s ease,transform .16s ease}
+  [data-page]{appearance:none;min-width:38px;height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--h-border,#e2e0d5);background:var(--h-panel,#faf9f5);color:var(--h-text,#4d4c48);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:border-color .16s,background .16s,color .16s}
+  [data-page]:hover{border-color:var(--accent,#c96442)}
+  [data-page][data-active="true"]{background:var(--accent,#c96442);color:#faf9f5;border-color:var(--accent,#c96442)}
+  [data-act]{appearance:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#c7c5bb;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .16s,color .16s,background .16s}
+  [data-act]:hover{border-color:rgba(255,255,255,.32);color:#faf9f5}
+  [data-act][data-active="true"]{color:var(--accent,#e0a07f);border-color:var(--accent,#c96442);background:rgba(201,100,66,.12)}
+  [data-qtab]{appearance:none;height:34px;padding:0 15px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#b0aea5;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .16s,color .16s,border-color .16s}
+  [data-qtab]:hover{border-color:rgba(255,255,255,.3);color:#faf9f5}
+  [data-qtab][data-active="true"]{background:var(--accent,#c96442);color:#faf9f5;border-color:var(--accent,#c96442)}
+  [data-casttab]{appearance:none;background:none;border:none;font-family:inherit;font-size:14.5px;font-weight:600;color:#8f8e86;cursor:pointer;padding:0 0 9px;border-bottom:2px solid transparent;transition:color .16s,border-color .16s}
+  [data-casttab]:hover{color:#faf9f5}
+  [data-casttab][data-active="true"]{color:#faf9f5;border-bottom-color:var(--accent,#c96442)}
+  [data-dl]{transition:background .16s,border-color .16s}
+  [data-dl]:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.22)}
+  [data-shot]{transition:transform .2s ease}
+  [data-shot]:hover{transform:scale(1.03)}
+  [data-synlang][data-active="true"]{color:var(--accent,#e0a07f)}
+  [data-castcard] > div:first-child{transition:transform .18s ease}
+  [data-castcard]:hover > div:first-child{transform:scale(1.06)}
+  [data-castcard]:hover{color:#faf9f5}
+  [data-bigfont="true"]{zoom:1.08}
+  [data-contrast="true"]{filter:contrast(1.06) saturate(1.05)}
+  [data-menu-item]{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:8px;border:none;background:none;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--h-text,#4d4c48);cursor:pointer;text-align:left;transition:background .15s,color .15s}
+  [data-menu-item]:hover{background:rgba(150,135,115,.12);color:var(--h-ink,#141413)}
+  [data-plan]{transition:transform .18s,border-color .18s,box-shadow .18s}
+  [data-plan]:hover{transform:translateY(-4px)}
+  [data-profile] > div:first-child{transition:transform .18s ease,box-shadow .18s ease}
+  [data-profile]:hover > div:first-child{transform:scale(1.04);box-shadow:0 0 0 3px var(--accent,#c96442)}
+  [data-langbtn]{appearance:none;border:none;background:none;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--h-muted,#87867f);cursor:pointer;padding:4px 9px;border-radius:999px}
+  [data-langbtn][data-active="true"]{background:var(--accent,#c96442);color:#faf9f5}
+  [data-notif]:hover{background:rgba(150,135,115,.08)}
+  [data-sw]{width:44px;height:26px;border-radius:999px;border:none;cursor:pointer;position:relative;background:rgba(255,255,255,.16);transition:background .16s;flex:0 0 auto}
+  [data-sw][data-active="true"]{background:var(--accent,#c96442)}
+  [data-sw] i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .16s}
+  [data-sw][data-active="true"] i{left:21px}
+  [data-plan][data-pop="true"]{border-color:var(--accent,#c96442);box-shadow:0 0 0 1px var(--accent,#c96442),0 20px 44px rgba(0,0,0,.4)}
+  [data-langpill]{appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#c7c5bb;font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 20px;border-radius:10px;cursor:pointer;transition:all .16s}
+  [data-langpill][data-active="true"]{background:var(--accent,#c96442);color:#faf9f5;border-color:var(--accent,#c96442)}
+  @keyframes tzScreen{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  [data-screen]{animation:tzScreen .38s cubic-bezier(.2,.7,.2,1) both}
+  [data-motion="off"] [data-screen]{animation:none}
+  [data-motion="off"] *{transition-duration:.001s!important}
+  [data-motion="off"] [data-poster]:hover [data-poster-frame]{transform:none;box-shadow:0 0 0 1px #d1cfc5}
+  @media (prefers-reduced-motion:reduce){[data-screen]{animation:none}*{transition-duration:.001s!important}}
+  @media (max-width:900px){[data-sidebar]{display:none!important}}
+</style>
+</helmet>
+<div data-motion="{{ motion }}" data-bigfont="{{ a11yFont }}" data-contrast="{{ a11yContrast }}" style="--accent:{{ accent }};--watch-bg:{{ watchBg }};--watch-surf:{{ watchSurf }};--h-bg:{{ hBg }};--h-panel:{{ hPanel }};--h-ink:{{ hInk }};--h-text:{{ hText }};--h-muted:{{ hMuted }};--h-border:{{ hBorder }};--h-rule:{{ hRule }};position:relative;min-height:100vh;font-family:'Manrope',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;">
+
+  <sc-if value="{{ showHome }}" hint-placeholder-val="{{ true }}">
+  <div data-screen style="display:flex;min-height:100vh;background:var(--h-bg,#f5f4ed);color:var(--h-text,#4d4c48);">
+
+    <aside data-sidebar style="flex:0 0 248px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;background:var(--h-panel,#faf9f5);border-right:1px solid var(--h-border,#e6e4d9);padding:22px 16px;display:flex;flex-direction:column;gap:4px;">
+      <div style="display:flex;align-items:center;gap:10px;padding:2px 8px 18px;">
+        <span style="width:11px;height:11px;border-radius:50%;background:var(--accent,#c96442);box-shadow:0 0 0 4px rgba(201,100,66,.14);"></span>
+        <span style="font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:23px;color:var(--h-ink,#141413);">Tezkino</span>
+      </div>
+      <button data-navitem type="button" data-active="{{ actHome }}" onClick="{{ onHome }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"></path></svg>{{ t.home }}</button>
+      <button data-navitem type="button" data-active="{{ actFav }}" onClick="{{ onFav }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5.3 6 5.3c2 0 3.2 1.3 4 2.4.8-1.1 2-2.4 4-2.4 3.5 0 5 3.7 3.5 6.7C19 16.5 12 21 12 21z"></path></svg>{{ t.fav }}</button>
+      <button data-navitem type="button" data-active="{{ actDavom }}" onClick="{{ onDavom }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v4h-4"></path><path d="M12 8v4l3 2"></path></svg>{{ t.cont }}</button>
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--h-muted,#87867f);padding:16px 10px 8px;">{{ t.sections }}</div>
+      <sc-for list="{{ bolim }}" as="it" hint-placeholder-count="10"><button data-navitem type="button" data-active="{{ it.active }}" onClick="{{ it.onClick }}"><span style="width:19px;display:flex;justify-content:center;flex:0 0 auto;"><span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;"></span></span>{{ it.label }}</button></sc-for>
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--h-muted,#87867f);padding:16px 10px 8px;">{{ t.sets }}</div>
+      <sc-for list="{{ toplam }}" as="it" hint-placeholder-count="10"><button data-navitem type="button" data-active="{{ it.active }}" onClick="{{ it.onClick }}"><span style="width:19px;display:flex;justify-content:center;flex:0 0 auto;"><span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;"></span></span>{{ it.label }}</button></sc-for>
+      <div style="margin-top:20px;padding-top:8px;border-top:1px solid var(--h-border,#e6e4d9);">
+        <button data-navitem type="button" onClick="{{ toggleTheme }}"><sc-if value="{{ homeDark }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"></path></svg></sc-if><sc-if value="{{ homeLight }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8z"></path></svg></sc-if>{{ themeLabel }}</button>
+      </div>
+    </aside>
+
+    <main style="flex:1;min-width:0;">
+      <div style="position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--h-bg,#f5f4ed) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--h-border,#e6e4d9);">
+        <div style="max-width:1240px;margin:0 auto;padding:14px clamp(18px,4vw,48px);display:flex;align-items:center;gap:16px;">
+          <div style="position:relative;flex:1;max-width:640px;">
+            <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--h-muted,#87867f);display:flex;pointer-events:none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.4-3.4"></path></svg></span>
+            <input value="{{ query }}" onChange="{{ onSearch }}" placeholder="{{ t.search }}" style="width:100%;height:44px;padding:0 16px 0 40px;border-radius:999px;border:1px solid var(--h-border,#e2e0d5);background:var(--h-panel,#faf9f5);color:var(--h-ink,#141413);font-family:inherit;font-size:14.5px;outline:none;" />
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+            <div style="display:flex;align-items:center;gap:2px;border:1px solid var(--h-border,#e2e0d5);border-radius:999px;padding:2px;"><button data-langbtn type="button" data-active="{{ langUz }}" onClick="{{ setLangUz }}">UZ</button><button data-langbtn type="button" data-active="{{ langRu }}" onClick="{{ setLangRu }}">RU</button></div>
+            <div style="position:relative;">
+              <button type="button" onClick="{{ toggleNotif }}" style="position:relative;appearance:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--h-border,#e2e0d5);background:var(--h-panel,#faf9f5);color:var(--h-text,#5e5d59);cursor:pointer;display:grid;place-items:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.5 21a1.8 1.8 0 0 1-3 0"></path></svg><sc-if value="{{ notifCount }}"><span style="position:absolute;top:6px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent,#c96442);color:#faf9f5;font-size:10px;font-weight:700;display:grid;place-items:center;">{{ notifCount }}</span></sc-if></button>
+              <sc-if value="{{ notifOpen }}"><div style="position:absolute;right:0;top:52px;width:328px;max-width:80vw;background:var(--h-panel,#faf9f5);border:1px solid var(--h-border,#e6e4d9);border-radius:14px;box-shadow:0 22px 54px rgba(20,20,19,.2);padding:8px;z-index:60;"><div style="padding:10px 12px;font-size:13px;font-weight:700;color:var(--h-ink,#141413);border-bottom:1px solid var(--h-border,#e6e4d9);margin-bottom:6px;">Bildirishnomalar</div><sc-for list="{{ notifs }}" as="n" hint-placeholder-count="3"><div data-notif style="display:flex;gap:10px;padding:11px 12px;border-radius:9px;cursor:pointer;"><span style="width:8px;height:8px;flex:0 0 auto;margin-top:5px;border-radius:50%;background:var(--accent,#c96442);opacity:.9;"></span><div><div style="font-size:13px;font-weight:600;color:var(--h-ink,#141413);line-height:1.35;">{{ n.title }}</div><div style="font-size:11.5px;color:var(--h-muted,#87867f);margin-top:3px;">{{ n.time }}</div></div></div></sc-for></div></sc-if>
+            </div>
+            <div style="position:relative;">
+              <button type="button" onClick="{{ toggleAvatar }}" style="appearance:none;width:42px;height:42px;border-radius:50%;border:none;background:{{ profile.tone }};color:#faf9f5;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:17px;cursor:pointer;box-shadow:0 0 0 1px var(--h-border,#e2e0d5);">{{ profile.initial }}</button>
+              <sc-if value="{{ avatarMenu }}"><div style="position:absolute;right:0;top:52px;width:252px;background:var(--h-panel,#faf9f5);border:1px solid var(--h-border,#e6e4d9);border-radius:14px;box-shadow:0 22px 54px rgba(20,20,19,.2);padding:10px;z-index:60;"><div style="display:flex;align-items:center;gap:11px;padding:6px 8px 12px;border-bottom:1px solid var(--h-border,#e6e4d9);margin-bottom:8px;"><span style="width:38px;height:38px;border-radius:50%;background:{{ profile.tone }};color:#faf9f5;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:16px;display:grid;place-items:center;">{{ profile.initial }}</span><div><div style="font-size:14px;font-weight:700;color:var(--h-ink,#141413);">{{ profile.name }}</div><div style="font-size:12px;color:var(--h-muted,#87867f);">Standart obuna</div></div></div><button data-menu-item type="button" onClick="{{ openProfiles }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6a3 3 0 0 1 0 6M20.5 19a5.5 5.5 0 0 0-3.5-5"></path></svg>{{ t.switch }}</button><button data-menu-item type="button" onClick="{{ openPlans }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 3 5-6 5 6 4-3-2 11H5z"></path></svg>{{ t.plans }}</button><button data-menu-item type="button" onClick="{{ openSettings }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V1a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H23a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path></svg>{{ t.settings }}</button><button data-menu-item type="button" onClick="{{ openAuth }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>{{ t.signin }}</button></div></sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,48px);">
+
+        <sc-if value="{{ showHero }}">
+        <section style="margin:clamp(18px,3vw,28px) 0 8px;position:relative;border-radius:20px;overflow:hidden;min-height:min(60vh,460px);display:flex;align-items:flex-end;background:radial-gradient(90% 130% at 78% 18%,rgba(217,119,87,.42),transparent 55%),radial-gradient(70% 100% at 14% 92%,rgba(96,76,58,.5),transparent 60%),linear-gradient(135deg,#2a1c14 0%,#181009 62%,#0d0907 100%);">
+          <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,8,6,.92) 0%,rgba(11,8,6,.55) 42%,rgba(11,8,6,.05) 76%,transparent 100%);"></div>
+          <div style="position:absolute;inset:0;box-shadow:inset 0 0 160px 30px rgba(0,0,0,.45);"></div>
+          <div style="position:relative;padding:clamp(26px,4vw,52px);max-width:600px;">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:18px;">
+              <span style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent,#e0906d);">{{ t.featured }}</span>
+              <span style="font-size:11px;font-weight:600;color:#faf9f5;background:rgba(250,249,245,.14);border:1px solid rgba(250,249,245,.22);padding:3px 10px;border-radius:999px;">O‘zbek dublyaj</span>
+            </div>
+            <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(42px,5.6vw,78px);line-height:1;letter-spacing:-.5px;color:#faf9f5;margin:0;text-wrap:balance;">Qora tulpor</h1>
+            <p style="font-family:'Newsreader',Georgia,serif;font-size:clamp(16px,1.5vw,20px);line-height:1.5;color:rgba(245,244,237,.82);margin:18px 0 0;max-width:500px;">Cho‘l bo‘ylab yolg‘iz chavandoz o‘z yurtini asrab qolish uchun so‘nggi marta otga qamchi uradi.</p>
+            <div style="display:flex;align-items:center;gap:13px;margin-top:20px;font-size:13px;font-weight:500;color:rgba(245,244,237,.7);flex-wrap:wrap;">
+              <span>2024</span><span style="opacity:.4;">·</span><span>2 s 14 daq</span><span style="opacity:.4;">·</span><span>Drama</span><span style="opacity:.4;">·</span><span style="border:1px solid rgba(245,244,237,.4);border-radius:4px;padding:0 6px;font-size:12px;">16+</span><span style="opacity:.4;">·</span><span style="color:var(--accent,#e0a07f);font-weight:600;">★ 8.4</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:26px;flex-wrap:wrap;">
+              <button type="button" onClick="{{ playFeatured }}" style="appearance:none;border:none;height:50px;padding:0 24px;border-radius:11px;background:var(--accent,#c96442);color:#faf9f5;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(201,100,66,.36);"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12z"></path></svg>Tomosha qilish</button>
+              <button type="button" style="appearance:none;height:50px;padding:0 20px;border-radius:11px;background:rgba(250,249,245,.1);color:#faf9f5;border:1px solid rgba(250,249,245,.26);backdrop-filter:blur(8px);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:9px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Ro‘yxatga</button>
+            </div>
+          </div>
+        </section>
+        </sc-if>
+
+        <section style="margin-top:clamp(22px,3vw,34px);">
+          <div style="font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--h-ink,#141413);margin-bottom:12px;">{{ t.years }}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <sc-for list="{{ years }}" as="yr" hint-placeholder-count="8"><button data-chip type="button" data-active="{{ yr.active }}" onClick="{{ yr.onClick }}">{{ yr.label }}</button></sc-for>
+          </div>
+        </section>
+
+        <section style="margin-top:24px;">
+          <div style="font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--h-ink,#141413);margin-bottom:12px;">{{ t.genres }}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;">
+            <sc-for list="{{ genres }}" as="gn" hint-placeholder-count="12"><button data-genre type="button" data-active="{{ gn.active }}" onClick="{{ gn.onClick }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ gn.d }}"></path></svg><span style="font-size:12px;font-weight:600;">{{ gn.label }}</span></button></sc-for>
+          </div>
+        </section>
+
+        <sc-if value="{{ inFilter }}">
+          <section style="margin-top:34px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:14px;margin-bottom:24px;">
+              <h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,36px);line-height:1;margin:0;color:var(--h-ink,#141413);">{{ resultLabel }}</h2>
+              <div style="display:flex;align-items:center;gap:14px;flex:0 0 auto;"><span style="font-size:13px;color:var(--h-text,#5e5d59);">{{ resultCount }} ta</span><button data-chip type="button" onClick="{{ clearFilter }}">Tozalash ✕</button></div>
+            </div>
+            <sc-if value="{{ hasResults }}"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 18px;"><sc-for list="{{ paged }}" as="film" hint-placeholder-count="12"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="100%,240px"></dc-import></sc-for></div><sc-if value="{{ hasPager }}"><div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:36px;"><sc-for list="{{ pager }}" as="p" hint-placeholder-count="6"><sc-if value="{{ p.isDots }}"><span style="padding:0 6px;color:var(--h-muted,#87867f);">…</span></sc-if><sc-if value="{{ p.isPage }}"><button data-page type="button" data-active="{{ p.active }}" onClick="{{ p.onClick }}">{{ p.n }}</button></sc-if></sc-for><sc-if value="{{ hasNext }}"><button data-page type="button" onClick="{{ nextPage }}">›</button></sc-if></div></sc-if></sc-if>
+            <sc-if value="{{ noResults }}"><div style="text-align:center;padding:64px 20px 80px;max-width:440px;margin:0 auto;"><div style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:28px;color:var(--h-ink,#141413);margin-bottom:12px;">Hech narsa topilmadi</div><p style="font-size:15px;line-height:1.6;color:var(--h-text,#5e5d59);margin:0 0 24px;">Boshqa nom, yil yoki janr bo‘yicha qidirib ko‘ring.</p><button type="button" onClick="{{ clearFilter }}" style="appearance:none;border:none;background:var(--h-ink,#141413);color:var(--h-bg,#faf9f5);font-family:inherit;font-size:14px;font-weight:600;padding:11px 20px;border-radius:9px;cursor:pointer;">Barcha filmlar</button></div></sc-if>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ isPosterSection }}">
+          <section style="margin-top:26px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--h-muted,#87867f);margin-bottom:14px;"><button type="button" onClick="{{ onHome }}" style="appearance:none;border:none;background:none;padding:0;font:inherit;color:var(--h-muted,#87867f);cursor:pointer;">Bosh sahifa</button><span style="opacity:.6;">›</span><span>{{ crumbGroup }}</span><span style="opacity:.6;">›</span><span style="color:var(--h-text,#5e5d59);">{{ sectionLabel }}</span></div>
+            <div style="display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent,#c96442);background:rgba(201,100,66,.1);border:1px solid rgba(201,100,66,.2);border-radius:999px;padding:4px 11px;margin-bottom:14px;">{{ crumbGroup }} · {{ sectionCount }} ta kino</div>
+            <h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(30px,3.6vw,44px);line-height:1.04;margin:0;color:var(--h-ink,#141413);">{{ sectionLabel }}</h2>
+            <p style="font-size:14.5px;line-height:1.6;color:var(--h-text,#5e5d59);margin:12px 0 0;max-width:680px;">{{ sectionDesc }}</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:24px 0 6px;">
+              <sc-for list="{{ catCards }}" as="c" hint-placeholder-count="8"><button data-catcard type="button" onClick="{{ c.onClick }}" style="appearance:none;text-align:left;font-family:inherit;cursor:pointer;border:1px solid var(--h-border,#e6e4d9);background:var(--h-panel,#faf9f5);border-radius:13px;padding:13px;display:flex;align-items:center;gap:12px;"><span style="width:42px;height:42px;flex:0 0 auto;border-radius:10px;background:{{ c.tone }};display:grid;place-items:center;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:18px;color:#faf9f5;">{{ c.initial }}</span><span style="min-width:0;"><span style="display:block;font-size:13.5px;font-weight:700;color:var(--h-ink,#141413);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.label }}</span><span style="display:block;font-size:12px;color:var(--h-muted,#87867f);margin-top:2px;">{{ c.count }} ta</span></span></button></sc-for>
+            </div>
+            <div style="border-bottom:1px solid var(--h-rule,#e3e1d6);margin:18px 0 24px;"></div>
+            <sc-if value="{{ sectionHas }}">
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 18px;"><sc-for list="{{ paged }}" as="film" hint-placeholder-count="8"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="100%,240px"></dc-import></sc-for></div>
+              <sc-if value="{{ hasPager }}"><div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:36px;"><sc-for list="{{ pager }}" as="p" hint-placeholder-count="6"><sc-if value="{{ p.isDots }}"><span style="padding:0 6px;color:var(--h-muted,#87867f);">…</span></sc-if><sc-if value="{{ p.isPage }}"><button data-page type="button" data-active="{{ p.active }}" onClick="{{ p.onClick }}">{{ p.n }}</button></sc-if></sc-for><sc-if value="{{ hasNext }}"><button data-page type="button" onClick="{{ nextPage }}">›</button></sc-if></div></sc-if>
+            </sc-if>
+            <sc-if value="{{ sectionEmpty }}"><div style="text-align:center;padding:64px 20px 80px;max-width:440px;margin:0 auto;"><div style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:28px;color:var(--h-ink,#141413);margin-bottom:12px;">{{ sectionEmptyTitle }}</div><p style="font-size:15px;line-height:1.6;color:var(--h-text,#5e5d59);margin:0;">{{ sectionEmptyMsg }}</p></div></sc-if>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ showTV }}">
+          <section style="margin-top:34px;">
+            <div style="display:flex;align-items:flex-end;gap:14px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:14px;margin-bottom:24px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,36px);line-height:1;margin:0;color:var(--h-ink,#141413);">Onlayn TV</h2><span style="font-size:12px;font-weight:600;color:#c0392b;display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:8px;height:8px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.18);"></span>Jonli efir</span></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;">
+              <sc-for list="{{ channels }}" as="ch" hint-placeholder-count="8"><div style="position:relative;border:1px solid var(--h-border,#e6e4d9);background:var(--h-panel,#faf9f5);border-radius:13px;padding:16px;display:flex;align-items:center;gap:13px;cursor:pointer;"><div style="width:46px;height:46px;flex:0 0 auto;border-radius:11px;background:{{ ch.tone }};display:grid;place-items:center;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:20px;color:#faf9f5;">{{ ch.initial }}</div><div style="min-width:0;"><div style="font-size:14px;font-weight:700;color:var(--h-ink,#141413);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ch.name }}</div><div style="font-size:12px;color:var(--h-muted,#87867f);margin-top:2px;">{{ ch.cat }}</div></div><span style="position:absolute;top:10px;right:10px;font-size:9px;font-weight:800;letter-spacing:.6px;color:#c0392b;border:1px solid rgba(192,57,43,.35);border-radius:5px;padding:1px 5px;">JONLI</span></div></sc-for>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ showCollection }}">
+          <section style="margin-top:34px;">
+            <div style="border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:14px;margin-bottom:24px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,36px);line-height:1;margin:0;color:var(--h-ink,#141413);">Kolleksiyalar</h2></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;">
+              <sc-for list="{{ collections }}" as="c" hint-placeholder-count="6"><div data-coll style="position:relative;aspect-ratio:16/10;border-radius:15px;overflow:hidden;background:{{ c.tone }};cursor:pointer;box-shadow:0 0 0 1px rgba(20,20,19,.06),0 2px 10px rgba(20,20,19,.08);"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,7,.1) 0%,rgba(9,7,6,.86) 100%);"></div><div style="position:absolute;left:0;right:0;bottom:0;padding:18px;"><div style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:22px;line-height:1.1;color:#faf9f5;text-wrap:balance;">{{ c.name }}</div><div style="font-size:12px;font-weight:600;letter-spacing:.3px;color:rgba(245,244,237,.66);margin-top:6px;">{{ c.count }} ta film</div></div></div></sc-for>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ browseHome }}">
+        <div style="display:flex;flex-direction:column;gap:clamp(30px,3.4vw,46px);margin-top:clamp(24px,3vw,36px);">
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#c96442)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v4h-4"></path><path d="M12 8v4l3 2"></path></svg><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">{{ t.cont }}</h2></div><button data-navitem type="button" onClick="{{ onDavom }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ continueRail }}" as="film" hint-placeholder-count="5"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" progress="{{ film.progress }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">★</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">{{ t.recs }}</h2></div></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ recFilms }}" as="film" hint-placeholder-count="7"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">01</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Eng yangilari</h2></div><button data-navitem type="button" onClick="{{ onTarjima }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ newFilms }}" as="film" hint-placeholder-count="7"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">02</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Trend · Haftaning hiti</h2></div><button data-navitem type="button" onClick="{{ onTrend }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ trendFilms }}" as="film" hint-placeholder-count="7"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">03</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Seriallar</h2></div><button data-navitem type="button" onClick="{{ onSeriallar }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ seriesFilms }}" as="film" hint-placeholder-count="6"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">04</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Turk seriallari</h2></div><button data-navitem type="button" onClick="{{ onTurk }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ turkFilms }}" as="film" hint-placeholder-count="6"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">05</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Multfilmlar</h2></div><button data-navitem type="button" onClick="{{ onMultfilm }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ animFilms }}" as="film" hint-placeholder-count="6"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+          <section>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--h-rule,#e3e1d6);padding-bottom:12px;margin-bottom:20px;"><div style="display:flex;align-items:baseline;gap:14px;"><span style="font-family:'Newsreader',Georgia,serif;font-size:15px;color:var(--accent,#c96442);">06</span><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(23px,2.5vw,29px);line-height:1;margin:0;color:var(--h-ink,#141413);">Rus tilidagi kinolar</h2></div><button data-navitem type="button" onClick="{{ onRus }}" style="width:auto;padding:6px 4px;font-size:13px;color:var(--h-text,#5e5d59);">Barchasi</button></div>
+            <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ ruFilms }}" as="film" hint-placeholder-count="6"><div style="flex:0 0 auto;width:156px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="156px,270px"></dc-import></div></sc-for></div>
+          </section>
+        </div>
+        </sc-if>
+
+        <footer style="margin-top:56px;padding:34px 0 48px;border-top:1px solid var(--h-border,#e6e4d9);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;">
+            <div style="max-width:440px;">
+              <div style="font-family:'Newsreader',Georgia,serif;font-size:19px;color:var(--h-ink,#141413);margin-bottom:8px;">Tezkino</div>
+              <p style="font-size:13px;line-height:1.6;color:var(--h-muted,#87867f);margin:0;">O‘zbek tilida tarjima kinolar, seriallar, anime va multfilmlar. Tez top, darhol tomosha — 2000+ film HD sifatida.</p>
+            </div>
+            <div style="display:flex;gap:26px;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;gap:10px;"><span style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--h-muted,#87867f);">Havolalar</span><a href="#" style="color:var(--h-text,#5e5d59);font-size:13.5px;">Aloqa</a><a href="#" style="color:var(--h-text,#5e5d59);font-size:13.5px;">DMCA</a><a href="#" style="color:var(--h-text,#5e5d59);font-size:13.5px;">Mualliflik huquqi</a></div>
+              <div style="display:flex;flex-direction:column;gap:10px;"><span style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--h-muted,#87867f);">Ijtimoiy</span><div style="display:flex;gap:10px;"><a href="#" style="width:36px;height:36px;border-radius:9px;border:1px solid var(--h-border,#e6e4d9);display:grid;place-items:center;color:var(--h-text,#5e5d59);"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 2.6 11.7c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3.8 1.3 1 1.9.3l2.6-2.7 4.9 3.6c.7.5 1.6.1 1.8-.7L23 5.5c.2-.9-.5-1.6-1.1-1.2z"></path></svg></a><a href="#" style="width:36px;height:36px;border-radius:9px;border:1px solid var(--h-border,#e6e4d9);display:grid;place-items:center;color:var(--h-text,#5e5d59);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor"></circle></svg></a><a href="#" style="width:36px;height:36px;border-radius:9px;border:1px solid var(--h-border,#e6e4d9);display:grid;place-items:center;color:var(--h-text,#5e5d59);"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M23 12s0-3.5-.4-5.1c-.3-1-1-1.7-2-2C18.9 4.5 12 4.5 12 4.5s-6.9 0-8.6.4c-1 .3-1.7 1-2 2C1 8.5 1 12 1 12s0 3.5.4 5.1c.3 1 1 1.7 2 2 1.7.4 8.6.4 8.6.4s6.9 0 8.6-.4c1-.3 1.7-1 2-2C23 15.5 23 12 23 12zM10 15.5v-7l6 3.5z"></path></svg></a></div></div>
+            </div>
+          </div>
+          <div style="margin-top:26px;font-size:12px;color:var(--h-muted,#87867f);">© 2026 Tezkino. Barcha huquqlar himoyalangan.</div>
+        </footer>
+      </div>
+    </main>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showWatch }}">
+  <div data-screen style="min-height:100vh;background:var(--watch-bg,#141413);color:#b0aea5;">
+    <header style="position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(10,9,8,.92),rgba(10,9,8,0));backdrop-filter:blur(8px);">
+      <div style="max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px);height:64px;display:flex;align-items:center;gap:20px;">
+        <button type="button" onClick="{{ goHome }}" data-ctrl style="appearance:none;border:none;background:none;color:#b0aea5;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Orqaga</button>
+        <span style="margin:0 auto;display:flex;align-items:center;gap:9px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent,#c96442);"></span><span style="font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:18px;color:#faf9f5;">Tezkino</span></span>
+        <span style="font-size:12.5px;color:#87867f;">O‘zbek dublyaj</span>
+      </div>
+    </header>
+
+    <section style="position:relative;">
+      <div style="position:absolute;inset:0;overflow:hidden;"><div style="position:absolute;inset:0;background:{{ cur.tone }};transform:scale(1.1);filter:saturate(1.05);"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,9,8,.4) 0%,rgba(10,9,8,.62) 45%,var(--watch-bg,#141413) 100%);"></div><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,9,8,.82) 0%,rgba(10,9,8,.3) 58%,transparent 100%);"></div></div>
+      <div style="position:relative;max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,60px) clamp(16px,4vw,40px) clamp(20px,3vw,34px);display:flex;gap:clamp(20px,3vw,36px);align-items:flex-end;flex-wrap:wrap;">
+        <div style="flex:0 0 auto;width:clamp(128px,19vw,184px);aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:{{ cur.tone }};box-shadow:0 22px 54px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.09);"></div>
+        <div style="flex:1;min-width:280px;">
+          <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(34px,4.6vw,58px);line-height:1;letter-spacing:-.4px;color:#faf9f5;margin:0;text-wrap:balance;">{{ cur.title }}</h1>
+          <sc-if value="{{ hasOrig }}"><div style="font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:clamp(16px,1.6vw,20px);color:#8f8e86;margin-top:6px;">{{ cur.orig }}</div></sc-if>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:15px;font-size:13.5px;font-weight:500;color:#a7a59b;flex-wrap:wrap;"><span>{{ cur.year }}</span><span style="opacity:.5;">·</span><span>{{ cur.country }}</span><span style="opacity:.5;">·</span><span>{{ cur.genre }}</span><span style="opacity:.5;">·</span><span>{{ cur.dur }}</span><span style="opacity:.5;">·</span><span style="border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:0 6px;font-size:12px;">16+</span><span style="opacity:.5;">·</span><span style="color:var(--accent,#e0a07f);font-weight:600;">★ {{ cur.rating }}</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;"><sc-for list="{{ tags }}" as="tg" hint-placeholder-count="3"><span style="font-size:12px;font-weight:600;color:#d9d7cd;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;">{{ tg }}</span></sc-for></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap;">
+            <button data-act type="button" data-active="{{ liked }}" onClick="{{ toggleLike }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v10H4V10zM7 10l4-7c1.3 0 2 .9 2 2v3h4.5a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16 20H7"></path></svg>{{ likeCount }}</button>
+            <button data-act type="button" data-active="{{ disliked }}" onClick="{{ toggleDislike }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V4h3v10zM17 14l-4 7c-1.3 0-2-.9-2-2v-3H6.5a2 2 0 0 1-2-2.4l1.3-6A2 2 0 0 1 8 4h9"></path></svg>{{ dislikeCount }}</button>
+            <button data-act type="button" data-active="{{ booked }}" onClick="{{ toggleBook }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"></path></svg>Saqlash</button>
+            <button data-act type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"></circle><circle cx="17.5" cy="6" r="2.2"></circle><circle cx="17.5" cy="18" r="2.2"></circle><path d="M8 11 15.5 7M8 13l7.5 4"></path></svg>Ulashish</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap;">
+            <button type="button" onClick="{{ togglePlay }}" style="appearance:none;border:none;height:50px;padding:0 26px;border-radius:11px;background:var(--accent,#c96442);color:#faf9f5;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(201,100,66,.36);"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12z"></path></svg>Onlayn ko‘rish</button>
+            <button type="button" style="appearance:none;height:50px;padding:0 20px;border-radius:11px;background:rgba(255,255,255,.08);color:#faf9f5;border:1px solid rgba(255,255,255,.2);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:9px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"></path></svg>Yuklab olish</button>
+          </div>
+          <div style="margin-top:24px;max-width:640px;">
+            <div style="display:flex;gap:16px;margin-bottom:10px;"><button data-synlang type="button" data-active="{{ synUz }}" onClick="{{ onSynUz }}" style="appearance:none;background:none;border:none;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:#8f8e86;cursor:pointer;">O‘ZBEKCHA</button><button data-synlang type="button" data-active="{{ synRu }}" onClick="{{ onSynRu }}" style="appearance:none;background:none;border:none;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:#8f8e86;cursor:pointer;">РУССКИЙ</button></div>
+            <p style="font-size:15.5px;line-height:1.72;color:#c2c0b6;margin:0;">{{ activeSyn }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px);">
+      <div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,4vw,52px);padding:clamp(22px,3vw,34px) 0;">
+        <div>
+          <div style="display:flex;gap:24px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:22px;"><button data-casttab type="button" data-active="{{ isCastTab }}" onClick="{{ castTabCast }}">Aktyorlar</button><button data-casttab type="button" data-active="{{ isCrewTab }}" onClick="{{ castTabCrew }}">Rejissor</button></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:18px 12px;">
+            <sc-for list="{{ castMembers }}" as="m" hint-placeholder-count="4"><button data-castcard type="button" onClick="{{ m.onOpen }}" style="text-align:center;appearance:none;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;"><div style="width:66px;height:66px;margin:0 auto;border-radius:50%;background:{{ cur.tone }};display:grid;place-items:center;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:24px;color:#faf9f5;box-shadow:0 0 0 1px rgba(255,255,255,.1);">{{ m.initial }}</div><div style="font-size:12.5px;font-weight:600;color:#e6e4da;margin-top:9px;line-height:1.25;">{{ m.name }}</div><div style="font-size:11px;color:#8f8e86;margin-top:2px;">{{ m.role }}</div></button></sc-for>
+          </div>
+        </div>
+        <aside>
+          <div style="background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:6px 20px;">
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.07);"><span style="font-size:13px;color:#8f8e86;">Rejissor</span><span style="font-size:13px;font-weight:600;color:#e6e4da;text-align:right;">{{ cur.director }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.07);"><span style="font-size:13px;color:#8f8e86;">Mamlakat</span><span style="font-size:13px;font-weight:600;color:#e6e4da;">{{ cur.country }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.07);"><span style="font-size:13px;color:#8f8e86;">Yil</span><span style="font-size:13px;font-weight:600;color:#e6e4da;">{{ cur.year }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.07);"><span style="font-size:13px;color:#8f8e86;">Davomiyligi</span><span style="font-size:13px;font-weight:600;color:#e6e4da;">{{ cur.dur }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.07);"><span style="font-size:13px;color:#8f8e86;">Ovoz</span><span style="font-size:13px;font-weight:600;color:#e6e4da;text-align:right;">O‘zbek — Tezkino dublyaj</span></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;"><span style="font-size:13px;color:#8f8e86;">Subtitrlar</span><span style="font-size:13px;font-weight:600;color:#e6e4da;">O‘zbek · Rus</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:18px;">
+        <h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(22px,2.4vw,28px);line-height:1;margin:0;color:#faf9f5;">Onlayn ko‘rish</h2>
+        <div style="display:flex;gap:8px;"><sc-for list="{{ qualities }}" as="qq" hint-placeholder-count="4"><button data-qtab type="button" data-active="{{ qq.active }}" onClick="{{ qq.onClick }}">{{ qq.label }}</button></sc-for></div>
+      </div>
+      <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:{{ cur.tone }};box-shadow:0 34px 90px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);">
+        <div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 30%,rgba(255,240,225,.1),transparent 55%);"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,5,.3) 0%,transparent 26%,transparent 60%,rgba(8,6,5,.92) 100%);"></div>
+        <button type="button" onClick="{{ togglePlay }}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);appearance:none;border:none;width:76px;height:76px;border-radius:50%;background:var(--accent,#c96442);color:#faf9f5;cursor:pointer;display:grid;place-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5);"><sc-if value="{{ paused }}"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12z"></path></svg></sc-if><sc-if value="{{ playing }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.4v14H7zm6.6 0H17v14h-3.4z"></path></svg></sc-if></button>
+        <button type="button" onClick="{{ togglePlay }}" style="position:absolute;right:22px;bottom:78px;appearance:none;border:1px solid rgba(255,255,255,.42);background:rgba(10,9,8,.55);backdrop-filter:blur(4px);color:#faf9f5;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;">Introni o‘tkazish<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l8 8-8 8M15 4v16"></path></svg></button>
+        <div style="position:absolute;left:0;right:0;bottom:0;padding:0 22px 18px;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;"><span style="font-size:12px;font-variant-numeric:tabular-nums;color:#d9d7cd;">00:42:15</span><div style="flex:1;height:5px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;"><div style="position:absolute;left:0;top:0;bottom:0;width:32%;border-radius:999px;background:var(--accent,#c96442);"></div><div style="position:absolute;left:32%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:#faf9f5;box-shadow:0 2px 6px rgba(0,0,0,.5);"></div></div><span style="font-size:12px;font-variant-numeric:tabular-nums;color:#8f8e86;">02:14:00</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;"><div style="display:flex;align-items:center;gap:18px;color:#c7c5bb;"><button type="button" onClick="{{ togglePlay }}" data-ctrl style="appearance:none;border:none;background:none;color:inherit;cursor:pointer;opacity:.85;display:flex;"><sc-if value="{{ paused }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12z"></path></svg></sc-if><sc-if value="{{ playing }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.4v14H7zm6.6 0H17v14h-3.4z"></path></svg></sc-if></button><span data-ctrl style="cursor:pointer;opacity:.85;display:flex;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3.5L13 19V5L7.5 9H4z"></path><path d="M17 9.5a3.2 3.2 0 0 1 0 5"></path></svg></span><span style="font-size:12.5px;opacity:.85;">O‘zbek ovozi</span></div><div style="display:flex;align-items:center;gap:18px;color:#c7c5bb;"><span data-ctrl onClick="{{ cycleSpeed }}" style="cursor:pointer;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.24);border-radius:5px;padding:2px 7px;opacity:.85;">{{ speed }}</span><span data-ctrl onClick="{{ cycleSub }}" style="cursor:pointer;font-size:12px;font-weight:600;opacity:.85;">CC · {{ subtitle }}</span><span data-ctrl style="cursor:pointer;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.24);border-radius:5px;padding:2px 7px;opacity:.85;">{{ watchQ }}</span><span data-ctrl style="cursor:pointer;opacity:.85;display:flex;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg></span></div></div>
+        </div>
+      </div>
+
+      <sc-if value="{{ isSeries }}"><div style="margin-top:32px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:18px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(20px,2.2vw,26px);line-height:1;margin:0;color:#faf9f5;">Qismlar</h2><div style="display:flex;gap:8px;"><sc-for list="{{ seasons }}" as="ss" hint-placeholder-count="2"><button data-qtab type="button" data-active="{{ ss.active }}" onClick="{{ ss.onClick }}">{{ ss.label }}</button></sc-for></div></div><div style="display:flex;flex-direction:column;gap:8px;"><sc-for list="{{ episodes }}" as="e" hint-placeholder-count="8"><button type="button" onClick="{{ e.onOpen }}" style="appearance:none;display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:11px;padding:12px 16px;cursor:pointer;font-family:inherit;color:inherit;"><span style="font-family:'Newsreader',Georgia,serif;font-size:20px;font-weight:600;color:#8f8e86;width:26px;flex:0 0 auto;">{{ e.n }}</span><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;color:#e6e4da;">{{ e.label }}</div><div style="font-size:12px;color:#8f8e86;margin-top:2px;">{{ e.dur }}</div></div><span style="color:var(--accent,#e0a07f);display:flex;flex:0 0 auto;"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12z"></path></svg></span></button></sc-for></div></div></sc-if>
+      <div style="margin-top:36px;"><div style="border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:16px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(20px,2.2vw,26px);line-height:1;margin:0;color:#faf9f5;">Yuklab olish</h2></div>
+        <div style="background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;">
+          <sc-for list="{{ dls }}" as="d" hint-placeholder-count="4"><div data-dl style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 20px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;"><div style="display:flex;align-items:center;gap:14px;"><span style="font-size:11px;font-weight:700;color:#faf9f5;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:3px 9px;">{{ d.q }}</span><span style="font-size:13.5px;color:#c2c0b6;">MP4 · O‘zbek dublyaj</span></div><div style="display:flex;align-items:center;gap:16px;"><span style="font-size:12.5px;color:#8f8e86;">{{ d.size }}</span><span style="color:var(--accent,#e0a07f);display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"></path></svg></span></div></div></sc-for>
+          <div data-dl style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 20px;cursor:pointer;"><div style="display:flex;align-items:center;gap:14px;"><span style="width:26px;height:26px;border-radius:7px;background:#229ed9;display:grid;place-items:center;color:#fff;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 2.6 11.7c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3.8 1.3 1 1.9.3l2.6-2.7 4.9 3.6c.7.5 1.6.1 1.8-.7L23 5.5c.2-.9-.5-1.6-1.1-1.2z"></path></svg></span><span style="font-size:13.5px;color:#c2c0b6;">Telegram orqali yuklab olish</span></div><span style="color:#8f8e86;display:flex;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:36px;"><div style="border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:16px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(20px,2.2vw,26px);line-height:1;margin:0;color:#faf9f5;">Skrinshotlar</h2></div>
+        <div data-rail style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;"><sc-for list="{{ shots }}" as="s" hint-placeholder-count="5"><div data-shot style="flex:0 0 auto;width:clamp(200px,26vw,280px);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:{{ s.tone }};cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.06);"><div style="width:100%;height:100%;background:radial-gradient(120% 80% at 50% 20%,rgba(255,240,225,.12),transparent 60%);"></div></div></sc-for></div>
+      </div>
+
+      <div style="margin-top:40px;"><div style="border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:20px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(22px,2.4vw,28px);line-height:1;margin:0;color:#faf9f5;">O‘xshash filmlar</h2></div>
+        <div data-rail style="display:flex;gap:16px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity;"><sc-for list="{{ related }}" as="film" hint-placeholder-count="7"><div style="flex:0 0 auto;width:150px;scroll-snap-align:start;"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="150px,260px"></dc-import></div></sc-for></div>
+      </div>
+
+      <div style="margin-top:44px;padding-bottom:56px;">
+        <div style="border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:22px;display:flex;align-items:baseline;gap:12px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(22px,2.4vw,28px);line-height:1;margin:0;color:#faf9f5;">Fikrlar</h2><span style="font-size:13px;color:#8f8e86;">{{ commentCount }} ta</span></div>
+        <div style="background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px;margin-bottom:26px;">
+          <input value="{{ cmtName }}" onChange="{{ onCmtName }}" placeholder="Ismingiz" style="width:100%;height:40px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#faf9f5;font-family:inherit;font-size:14px;outline:none;margin-bottom:10px;" />
+          <textarea value="{{ cmtText }}" onChange="{{ onCmtText }}" placeholder="Fikringizni qoldiring. Hurmat bilan yozing." style="width:100%;min-height:82px;padding:11px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#faf9f5;font-family:inherit;font-size:14px;line-height:1.5;outline:none;resize:vertical;"></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" onClick="{{ submitCmt }}" style="appearance:none;border:none;height:42px;padding:0 22px;border-radius:9px;background:var(--accent,#c96442);color:#faf9f5;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Yuborish</button></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <sc-for list="{{ comments }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:14px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.06);"><div style="width:42px;height:42px;flex:0 0 auto;border-radius:50%;background:linear-gradient(150deg,#3a3733,#242220);display:grid;place-items:center;font-weight:700;font-size:15px;color:#c7c5bb;box-shadow:0 0 0 1px rgba(255,255,255,.08);">{{ c.initial }}</div><div style="flex:1;min-width:0;"><div style="display:flex;align-items:baseline;gap:10px;"><span style="font-size:14px;font-weight:700;color:#e6e4da;">{{ c.name }}</span><span style="font-size:12px;color:#8f8e86;">{{ c.date }}</span></div><p style="font-size:14px;line-height:1.6;color:#c2c0b6;margin:6px 0 0;">{{ c.text }}</p><div style="display:flex;align-items:center;gap:18px;margin-top:9px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#8f8e86;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v10H4V10zM7 10l4-7c1.3 0 2 .9 2 2v3h4.5a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16 20H7"></path></svg>{{ c.likes }}</span><span style="font-size:12.5px;font-weight:600;color:#8f8e86;cursor:pointer;">Javob berish</span></div></div></div></sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showPerson }}">
+  <div data-screen style="min-height:100vh;background:var(--watch-bg,#141413);color:#b0aea5;">
+    <header style="position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(10,9,8,.92),rgba(10,9,8,0));backdrop-filter:blur(8px);">
+      <div style="max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px);height:64px;display:flex;align-items:center;gap:20px;">
+        <button type="button" onClick="{{ goWatch }}" data-ctrl style="appearance:none;border:none;background:none;color:#b0aea5;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Filmga qaytish</button>
+        <span style="margin:0 auto;display:flex;align-items:center;gap:9px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent,#c96442);"></span><span style="font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:18px;color:#faf9f5;">Tezkino</span></span>
+        <span style="font-size:12.5px;color:#87867f;">O‘zbek dublyaj</span>
+      </div>
+    </header>
+    <div style="max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,32px) clamp(16px,4vw,40px) 60px;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#8f8e86;margin-bottom:18px;"><button type="button" onClick="{{ goWatch }}" style="appearance:none;border:none;background:none;padding:0;font:inherit;color:#8f8e86;cursor:pointer;">Film</button><span style="opacity:.6;">›</span><span>Aktyor</span><span style="opacity:.6;">›</span><span style="color:#c7c5bb;">{{ person.name }}</span></div>
+      <div style="display:flex;gap:clamp(20px,3vw,34px);flex-wrap:wrap;background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:clamp(18px,2.5vw,26px);">
+        <div style="flex:0 0 auto;width:clamp(128px,18vw,172px);aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:{{ person.tone }};display:grid;place-items:center;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:56px;color:#faf9f5;box-shadow:0 0 0 1px rgba(255,255,255,.09);">{{ person.initial }}</div>
+        <div style="flex:1;min-width:270px;">
+          <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(30px,3.8vw,46px);line-height:1.02;letter-spacing:-.4px;color:#faf9f5;margin:0;">{{ person.name }}</h1>
+          <div style="font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:15px;color:#8f8e86;margin-top:5px;">{{ person.orig }}</div>
+          <div style="margin-top:13px;"><span style="display:inline-block;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--accent,#e0a07f);background:rgba(201,100,66,.12);border:1px solid rgba(201,100,66,.25);border-radius:999px;padding:4px 12px;">{{ person.role }}</span></div>
+          <div style="display:flex;align-items:center;gap:18px;margin-top:16px;font-size:13px;color:#a7a59b;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>{{ person.birth }} ({{ person.age }} yosh)</span>
+            <span style="display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ person.city }}, {{ person.country }}</span>
+            <span style="display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"></path></svg>{{ person.height }}</span>
+            <span style="display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M8 4v16M3 9h5M3 15h5M16 4v16M16 9h5M16 15h5"></path></svg>{{ personFilmCount }} ta film</span>
+          </div>
+          <div style="display:flex;gap:16px;margin:20px 0 10px;"><button data-synlang type="button" data-active="{{ bioUz }}" onClick="{{ onBioUz }}" style="appearance:none;background:none;border:none;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:#8f8e86;cursor:pointer;">O‘ZBEKCHA</button><button data-synlang type="button" data-active="{{ bioRu }}" onClick="{{ onBioRu }}" style="appearance:none;background:none;border:none;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:#8f8e86;cursor:pointer;">РУССКИЙ</button></div>
+          <p style="font-size:15px;line-height:1.72;color:#c2c0b6;margin:0;max-width:640px;">{{ activeBio }}</p>
+        </div>
+      </div>
+      <div style="margin-top:34px;display:flex;align-items:baseline;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;margin-bottom:22px;"><h2 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(22px,2.4vw,28px);line-height:1;margin:0;color:#faf9f5;">{{ personFilmsLabel }}</h2><span style="font-size:13px;color:#8f8e86;">{{ personFilmCount }} ta</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 18px;"><sc-for list="{{ personFilms }}" as="film" hint-placeholder-count="10"><dc-import name="Poster" title="{{ film.title }}" genre="{{ film.genre }}" year="{{ film.year }}" quality="{{ film.quality }}" rating="{{ film.rating }}" ep="{{ film.ep }}" fav="{{ film.fav }}" tone="{{ film.tone }}" on-open="{{ film.onOpen }}" on-fav="{{ film.onFav }}" hint-size="100%,240px"></dc-import></sc-for></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showAuth }}">
+  <div data-screen style="min-height:100vh;background:#141413;color:#b0aea5;display:flex;align-items:center;justify-content:center;padding:24px;">
+    <div style="width:100%;max-width:400px;">
+      <div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:26px;"><span style="width:11px;height:11px;border-radius:50%;background:var(--accent,#c96442);"></span><span style="font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:26px;color:#faf9f5;">Tezkino</span></div>
+      <div style="background:#1c1b19;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:28px;">
+        <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:27px;color:#faf9f5;margin:0 0 6px;">Kirish</h1>
+        <p style="font-size:14px;color:#8f8e86;margin:0 0 22px;">Hisobingizga kiring va tomoshani davom eting.</p>
+        <input placeholder="Email yoki telefon" style="width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#faf9f5;font-family:inherit;font-size:14px;outline:none;margin-bottom:11px;" />
+        <input type="password" placeholder="Parol" style="width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#faf9f5;font-family:inherit;font-size:14px;outline:none;margin-bottom:16px;" />
+        <button type="button" onClick="{{ onHome }}" style="appearance:none;border:none;width:100%;height:48px;border-radius:10px;background:var(--accent,#c96442);color:#faf9f5;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;">Kirish</button>
+        <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:#8f8e86;font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,.1);"></div>yoki<div style="flex:1;height:1px;background:rgba(255,255,255,.1);"></div></div>
+        <button type="button" onClick="{{ openTg }}" style="appearance:none;width:100%;height:46px;border-radius:10px;background:#2aabee;color:#fff;border:none;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-bottom:10px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 2.6 11.7c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3.8 1.3 1 1.9.3l2.6-2.7 4.9 3.6c.7.5 1.6.1 1.8-.7L23 5.5c.2-.9-.5-1.6-1.1-1.2z"></path></svg>Telegram orqali kirish</button>
+        <button type="button" onClick="{{ onHome }}" style="appearance:none;width:100%;height:46px;border-radius:10px;background:rgba(255,255,255,.06);color:#faf9f5;border:1px solid rgba(255,255,255,.16);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;">Google bilan davom etish</button>
+        <p style="text-align:center;font-size:13px;color:#8f8e86;margin:18px 0 0;">Hisobingiz yo‘qmi? <a href="#" onClick="{{ onHome }}" style="color:var(--accent,#e0a07f);font-weight:600;">Ro‘yxatdan o‘tish</a></p>
+      </div>
+      <div style="text-align:center;margin-top:18px;"><button type="button" onClick="{{ onHome }}" style="appearance:none;background:none;border:none;color:#8f8e86;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;">← Bosh sahifaga</button></div>
+    </div>
+    <sc-if value="{{ tgAuth }}">
+      <div onClick="{{ closeTg }}" style="position:fixed;inset:0;z-index:80;background:rgba(8,7,6,.62);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px;">
+        <div style="width:100%;max-width:360px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);font-family:-apple-system,'Manrope',sans-serif;">
+          <div style="background:#2aabee;padding:20px;display:flex;align-items:center;gap:12px;"><span style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 2.6 11.7c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3.8 1.3 1 1.9.3l2.6-2.7 4.9 3.6c.7.5 1.6.1 1.8-.7L23 5.5c.2-.9-.5-1.6-1.1-1.2z"></path></svg></span><div><div style="font-size:15px;font-weight:700;color:#fff;">Telegram’ga kirish</div><div style="font-size:12.5px;color:rgba(255,255,255,.85);">oauth.telegram.org</div></div></div>
+          <div style="padding:22px 20px;">
+            <p style="font-size:14px;line-height:1.55;color:#222;margin:0 0 16px;text-align:center;"><b>Tezkino</b> bot hisobingizga kirish uchun ruxsat so‘ramoqda: ism, foydalanuvchi nomi va rasm.</p>
+            <div style="display:flex;align-items:center;gap:11px;background:#f4f4f5;border-radius:11px;padding:12px 14px;margin-bottom:18px;"><span style="width:40px;height:40px;border-radius:50%;background:linear-gradient(150deg,#c96442,#8a3f28);display:grid;place-items:center;color:#fff;font-weight:700;">A</span><div><div style="font-size:14px;font-weight:600;color:#111;">Aziz Karimov</div><div style="font-size:12.5px;color:#8a8a8f;">+998 90 ••• 45 67</div></div></div>
+            <button type="button" onClick="{{ confirmTg }}" style="appearance:none;border:none;width:100%;height:46px;border-radius:10px;background:#2aabee;color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;">Ruxsat berish</button>
+            <button type="button" onClick="{{ closeTg }}" style="appearance:none;border:none;width:100%;height:40px;background:none;color:#8a8a8f;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-top:6px;">Bekor qilish</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showProfiles }}">
+  <div data-screen style="min-height:100vh;background:#141413;color:#b0aea5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 24px;">
+    <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(30px,4.4vw,46px);color:#faf9f5;margin:0;text-align:center;">Kim tomosha qilyapti?</h1>
+    <div style="display:flex;gap:clamp(16px,3vw,32px);flex-wrap:wrap;justify-content:center;margin-top:clamp(30px,4vw,48px);max-width:760px;">
+      <sc-for list="{{ profiles }}" as="p" hint-placeholder-count="4"><button data-profile type="button" onClick="{{ p.onSelect }}" style="appearance:none;background:none;border:none;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:12px;"><div style="width:clamp(96px,14vw,124px);height:clamp(96px,14vw,124px);border-radius:16px;background:{{ p.tone }};display:grid;place-items:center;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:44px;color:#faf9f5;box-shadow:0 0 0 1px rgba(255,255,255,.1);position:relative;">{{ p.initial }}<sc-if value="{{ p.kids }}"><span style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;letter-spacing:.6px;color:#faf9f5;background:rgba(10,9,8,.5);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:1px 6px;">BOLALAR</span></sc-if></div><span style="font-size:15px;font-weight:600;color:#c7c5bb;">{{ p.name }}</span></button></sc-for>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;"><div style="width:clamp(96px,14vw,124px);height:clamp(96px,14vw,124px);border-radius:16px;border:2px dashed rgba(255,255,255,.2);display:grid;place-items:center;color:#8f8e86;cursor:pointer;"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></div><span style="font-size:15px;font-weight:600;color:#8f8e86;">Qo‘shish</span></div>
+    </div>
+    <button type="button" onClick="{{ onHome }}" style="appearance:none;background:none;border:1px solid rgba(255,255,255,.2);color:#c7c5bb;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:9px 20px;border-radius:9px;margin-top:44px;">Profillarni boshqarish</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showPlans }}">
+  <div data-screen style="min-height:100vh;background:#141413;color:#b0aea5;">
+    <header style="position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(10,9,8,.92),rgba(10,9,8,0));backdrop-filter:blur(8px);"><div style="max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px);height:64px;display:flex;align-items:center;gap:20px;"><button type="button" onClick="{{ onHome }}" data-ctrl style="appearance:none;border:none;background:none;color:#b0aea5;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Orqaga</button><span style="margin:0 auto;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:18px;color:#faf9f5;">Tezkino</span><span style="width:60px;"></span></div></header>
+    <div style="max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,44px) clamp(16px,4vw,40px) 60px;">
+      <h1 style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:clamp(30px,4vw,46px);color:#faf9f5;margin:0;text-align:center;">Obunani tanlang</h1>
+      <p style="font-size:15px;line-height:1.6;color:#8f8e86;margin:12px auto 0;text-align:center;max-width:520px;">Istalgan vaqtda bekor qiling. Barcha rejalarda o‘zbek tilidagi dublyaj va subtitrlar.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:36px;">
+        <sc-for list="{{ plans }}" as="pl" hint-placeholder-count="3"><div data-plan data-pop="{{ pl.popular }}" style="position:relative;background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:24px 22px;"><sc-if value="{{ pl.popular }}"><span style="position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;letter-spacing:.4px;color:#faf9f5;background:var(--accent,#c96442);border-radius:999px;padding:4px 13px;">Ommabop</span></sc-if><div style="font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:23px;color:#faf9f5;">{{ pl.name }}</div><div style="display:flex;align-items:baseline;gap:6px;margin:12px 0 2px;"><span style="font-size:30px;font-weight:700;color:#faf9f5;">{{ pl.price }}</span><span style="font-size:13px;color:#8f8e86;">{{ pl.per }}</span></div><div style="display:flex;flex-direction:column;gap:10px;margin:20px 0 22px;"><sc-for list="{{ pl.feats }}" as="ft" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:10px;font-size:13.5px;color:#c2c0b6;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#e0a07f)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>{{ ft }}</div></sc-for></div><button type="button" onClick="{{ pl.onChoose }}" style="appearance:none;border:none;width:100%;height:46px;border-radius:10px;background:var(--accent,#c96442);color:#faf9f5;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;">{{ pl.cta }}</button></div></sc-for>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:34px;"><span style="font-size:13px;color:#8f8e86;">To‘lov usullari:</span><sc-for list="{{ payments }}" as="pm" hint-placeholder-count="5"><span style="font-size:12.5px;font-weight:700;color:#c7c5bb;background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 13px;">{{ pm }}</span></sc-for></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ showSettings }}">
+  <div data-screen style="min-height:100vh;background:#141413;color:#b0aea5;">
+    <header style="position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(10,9,8,.92),rgba(10,9,8,0));backdrop-filter:blur(8px);"><div style="max-width:760px;margin:0 auto;padding:0 clamp(16px,4vw,40px);height:64px;display:flex;align-items:center;gap:20px;"><button type="button" onClick="{{ onHome }}" data-ctrl style="appearance:none;border:none;background:none;color:#b0aea5;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Orqaga</button><span style="margin:0 auto;font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:18px;color:#faf9f5;">Sozlamalar</span><span style="width:60px;"></span></div></header>
+    <div style="max-width:760px;margin:0 auto;padding:clamp(20px,3vw,32px) clamp(16px,4vw,40px) 60px;display:flex;flex-direction:column;gap:26px;">
+      <div><div style="font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#8f8e86;margin-bottom:12px;">Til / Язык</div><div style="display:flex;gap:10px;"><button data-langpill type="button" data-active="{{ langUz }}" onClick="{{ setLangUz }}">O‘zbekcha</button><button data-langpill type="button" data-active="{{ langRu }}" onClick="{{ setLangRu }}">Русский</button></div></div>
+      <div><div style="font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#8f8e86;margin-bottom:12px;">Qulaylik</div><div style="background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:6px 20px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07);"><div><div style="font-size:14px;font-weight:600;color:#e6e4da;">Yuqori kontrast</div><div style="font-size:12.5px;color:#8f8e86;margin-top:2px;">Matn va ranglarni yorqinroq qiladi</div></div><button data-sw type="button" data-active="{{ a11yContrast }}" onClick="{{ toggleContrast }}"><i></i></button></div><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07);"><div><div style="font-size:14px;font-weight:600;color:#e6e4da;">Kamaytirilgan harakat</div><div style="font-size:12.5px;color:#8f8e86;margin-top:2px;">Animatsiyalarni o‘chiradi</div></div><button data-sw type="button" data-active="{{ a11yMotion }}" onClick="{{ toggleA11yMotion }}"><i></i></button></div><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;"><div><div style="font-size:14px;font-weight:600;color:#e6e4da;">Katta shrift</div><div style="font-size:12.5px;color:#8f8e86;margin-top:2px;">Interfeys matnini kattalashtiradi</div></div><button data-sw type="button" data-active="{{ a11yFont }}" onClick="{{ toggleFont }}"><i></i></button></div></div></div>
+      <div><div style="font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#8f8e86;margin-bottom:12px;">Obuna</div><div style="background:var(--watch-surf,#201e1b);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-size:14px;font-weight:600;color:#e6e4da;">Joriy reja: Standart</div><div style="font-size:12.5px;color:#8f8e86;margin-top:2px;">29 000 so‘m / oy · keyingi to‘lov 12-avgust</div></div><button type="button" onClick="{{ openPlans }}" style="appearance:none;border:1px solid var(--accent,#c96442);background:rgba(201,100,66,.12);color:var(--accent,#e0a07f);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:9px 16px;border-radius:9px;">Rejani o‘zgartirish</button></div></div>
+    </div>
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#c96442&quot;,&quot;options&quot;:[&quot;#c96442&quot;,&quot;#d97757&quot;,&quot;#b5502f&quot;,&quot;#9c7b3f&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Brend&quot;},&quot;watchTone&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Iliq ko‘mir&quot;,&quot;options&quot;:[&quot;Iliq ko‘mir&quot;,&quot;Chuqur qora&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Kino zali&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Vazmin&quot;,&quot;options&quot;:[&quot;Vazmin&quot;,&quot;O‘chirilgan&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Harakat&quot;}}">
+const TONES = [
+  "radial-gradient(120% 85% at 28% 12%,rgba(217,119,87,.55),transparent 58%),linear-gradient(200deg,#4a2f24,#181210)",
+  "radial-gradient(120% 85% at 70% 16%,rgba(120,132,96,.5),transparent 58%),linear-gradient(200deg,#33362a,#151711)",
+  "radial-gradient(120% 85% at 30% 18%,rgba(201,100,66,.55),transparent 58%),linear-gradient(200deg,#2a2320,#120f0e)",
+  "radial-gradient(120% 85% at 66% 14%,rgba(184,160,120,.5),transparent 58%),linear-gradient(200deg,#4a4033,#201b16)",
+  "radial-gradient(120% 85% at 34% 14%,rgba(96,112,92,.55),transparent 55%),linear-gradient(200deg,#2c332a,#141712)",
+  "radial-gradient(120% 85% at 68% 16%,rgba(217,119,87,.5),transparent 58%),linear-gradient(200deg,#52362a,#1a1310)",
+  "radial-gradient(120% 85% at 30% 20%,rgba(158,128,96,.5),transparent 58%),linear-gradient(200deg,#3d3128,#171210)",
+  "radial-gradient(120% 85% at 72% 14%,rgba(112,124,102,.5),transparent 55%),linear-gradient(200deg,#34362b,#15150f)"
+];
+const QS = ["4K", "1080p", "1080p", "HD", "1080p", "4K", "720p", "1080p"];
+const DEFAULT_SYN = "Qahramon o‘z hayotini butunlay o‘zgartiradigan tanlov oldida turadi. Sevgi, sadoqat va yo‘qotish haqidagi bu hikoya tomoshabinni oxirgi kadrgacha ekran oldida ushlab turadi. Tezkino jamoasi tomonidan O‘zbek tilida professional ovozlashtirilgan.";
+const DEFAULT_SYN_RU = "Герой оказывается перед выбором, который навсегда изменит его жизнь. Эта история о любви, верности и потере держит зрителя в напряжении до последнего кадра. Профессиональный дубляж на узбекском языке от команды Tezkino.";
+const PERSON_BIO_UZ = "Iqtidorli aktyor bo‘lib, teatr va kino sohasida keng tanilgan. O‘nlab filmlarda yetakchi rollarni ijro etgan va bir necha nufuzli mukofot sohibi. Tomoshabinlar uni samimiy o‘yini va o‘ziga xos xarizmasi uchun yaxshi ko‘radi.";
+const PERSON_BIO_RU = "Талантливый актёр, широко известный в театре и кино. Сыграл ведущие роли в десятках фильмов и удостоен нескольких престижных наград. Зрители любят его за искреннюю игру и особую харизму.";
+
+class Component extends DCLogic {
+  state = { screen: "home", section: null, current: null, playing: true, query: "", genre: null, year: null, favorites: [], homeDark: false, page: 1, watchQ: "1080p", synLang: "uz", castTab: "cast", liked: false, disliked: false, booked: false, cmtName: "", cmtText: "", userComments: [], person: null, bioLang: "uz", authed: true, profileIdx: 0, lang: "uz", avatarMenu: false, notifOpen: false, plan: "standart", subtitle: "O‘zbek", speed: "1x", season: 1, a11yContrast: false, a11yMotion: false, a11yFont: false, tgAuth: false };
+
+  featured = { title: "Qora tulpor", genre: "Drama", year: 2024, dur: "2 s 14 daq", rating: "8.4", quality: "4K", cast: "Alisher Uzoqov, Nigora Karimova, Bekzod Ergashev", synopsis: "Qurg‘oqchilik cho‘lni egallagan bir davrda, mashhur chavandoz Tursunboy o‘z qishlog‘ining yagona umidiga aylanadi. U afsonaviy qora tulporni asrab qolish uchun boylar bilan ham, shafqatsiz tabiat bilan ham bir vaqtda kurashadi.", orig: "Black Steed", director: "Bekzod Musayev", country: "O‘zbekiston", tags: ["Tarixiy", "Drama", "Sarguzasht"], tone: "radial-gradient(90% 120% at 75% 22%,rgba(217,119,87,.5),transparent 55%),linear-gradient(150deg,#3a2418,#160f0b)" };
+
+  newFilms = [{ title: "Kumush daryo", genre: "Drama", year: 2025 }, { title: "So‘nggi qatnov", genre: "Triller", year: 2024 }, { title: "Osmon ostida", genre: "Drama", year: 2025 }, { title: "Chorraha", genre: "Jangari", year: 2024 }, { title: "Tun qo‘riqchisi", genre: "Triller", year: 2025 }, { title: "Bahor kunlari", genre: "Komediya", year: 2024 }, { title: "Yulduzli tun", genre: "Drama", year: 2025 }];
+  actionFilms = [{ title: "Temir yo‘l", genre: "Jangari", year: 2023 }, { title: "Chegara", genre: "Jangari", year: 2024 }, { title: "Oxirgi zarba", genre: "Jangari", year: 2022 }, { title: "Shamol tezligi", genre: "Jangari", year: 2025 }, { title: "Po‘lat yurak", genre: "Jangari", year: 2023 }, { title: "Qasos", genre: "Jangari", year: 2024 }, { title: "Garovda", genre: "Jangari", year: 2021 }];
+  dramaFilms = [{ title: "Ota yurti", genre: "Drama", year: 2024 }, { title: "Sukunat", genre: "Drama", year: 2023 }, { title: "Uzoq safar", genre: "Drama", year: 2025 }, { title: "Yolg‘iz daraxt", genre: "Drama", year: 2022 }, { title: "Ko‘chalar", genre: "Drama", year: 2024 }, { title: "Qaytish", genre: "Drama", year: 2020 }, { title: "Ikki dunyo", genre: "Drama", year: 2023 }];
+  familyFilms = [{ title: "Bobo bog‘i", genre: "Oilaviy", year: 2024 }, { title: "Kichkina qahramon", genre: "Oilaviy", year: 2025 }, { title: "Yozgi ta‘til", genre: "Oilaviy", year: 2023 }, { title: "Mehmon", genre: "Oilaviy", year: 2022 }, { title: "Katta oila", genre: "Oilaviy", year: 2025 }, { title: "Uydagi bayram", genre: "Oilaviy", year: 2021 }];
+  animFilms = [{ title: "Uchar gilam", genre: "Multfilm", year: 2025 }, { title: "Sehrli o‘rmon", genre: "Multfilm", year: 2024 }, { title: "Yulduzlar bolasi", genre: "Multfilm", year: 2023 }, { title: "Do‘stlar", genre: "Multfilm", year: 2024 }, { title: "Ajdar tog‘i", genre: "Multfilm", year: 2025 }, { title: "Kichik sayyoh", genre: "Multfilm", year: 2022 }];
+  seriesFilms = [{ title: "Ang afsonasi", genre: "Seriallar", year: 2024, ep: "2-fasl 2-qism" }, { title: "Tashqaridan", genre: "Seriallar", year: 2022, ep: "1-4 fasllar to‘liq" }, { title: "Eshref va Ruya", genre: "Seriallar", year: 2025, ep: "Barcha qismlar" }, { title: "Haqiqiylar", genre: "Seriallar", year: 2023, ep: "2-fasl 8-qism" }, { title: "Ko‘zgu", genre: "Seriallar", year: 2024, ep: "5-qism!" }, { title: "Yashirin", genre: "Seriallar", year: 2023, ep: "1-2 fasllar" }];
+  trailerFilms = [{ title: "Qanotli ajal", genre: "Treyler", year: 2026, ep: "Tez kunda" }, { title: "Samuray qo‘shig‘i", genre: "Treyler", year: 2026, ep: "Tez kunda" }, { title: "Tutun odam", genre: "Treyler", year: 2026, ep: "Tez kunda" }, { title: "Izabelga xabar", genre: "Treyler", year: 2026, ep: "Tez kunda" }, { title: "Ko‘zi ojiz Sherlok", genre: "Treyler", year: 2026, ep: "Tez kunda" }, { title: "Jonli efirdagi jang", genre: "Treyler", year: 2026, ep: "Tez kunda" }];
+  premiereFilms = [{ title: "Sovuq quyosh", genre: "Premyera", year: 2026 }, { title: "Oxirgi bekat", genre: "Premyera", year: 2026 }, { title: "Qorli cho‘qqi", genre: "Premyera", year: 2026 }, { title: "Yorug‘ shahar", genre: "Premyera", year: 2026 }, { title: "Tungi reys", genre: "Premyera", year: 2026 }, { title: "Sahnadagi sir", genre: "Premyera", year: 2026 }];
+  ruFilms = [{ title: "Deadpool & Wolverine", genre: "Rus", year: 2024 }, { title: "Fast X", genre: "Rus", year: 2023 }, { title: "John Wick 4", genre: "Rus", year: 2023 }, { title: "Napoleon", genre: "Rus", year: 2023 }, { title: "Oppenheimer", genre: "Rus", year: 2023 }, { title: "Avatar 2", genre: "Rus", year: 2022 }];
+  xorijFilms = [{ title: "Dune: Ikkinchi qism", genre: "Xorij", year: 2024 }, { title: "Gladiator II", genre: "Xorij", year: 2024 }, { title: "The Batman", genre: "Xorij", year: 2022 }, { title: "Tenet", genre: "Xorij", year: 2020 }, { title: "Joker", genre: "Xorij", year: 2019 }, { title: "1917", genre: "Xorij", year: 2019 }];
+  animeFilms = [{ title: "Titanlar hujumi", genre: "Anime", year: 2023, ep: "4-mavsum" }, { title: "Iblis ovchisi", genre: "Anime", year: 2024, ep: "3-mavsum" }, { title: "Mustahkam qalqon", genre: "Anime", year: 2022 }, { title: "Sehrgar shogird", genre: "Anime", year: 2023, ep: "2-mavsum" }, { title: "Ninja yo‘li", genre: "Anime", year: 2021, ep: "Barcha qismlar" }, { title: "Ruhlar makoni", genre: "Anime", year: 2024 }];
+  turkFilms = [{ title: "Qora sevgi", genre: "Turk seriali", year: 2020, ep: "Barcha qismlar" }, { title: "Vatan qasami", genre: "Turk seriali", year: 2022, ep: "5-fasl" }, { title: "Sunbula", genre: "Turk seriali", year: 2023, ep: "40-qism" }, { title: "Ichkuyov", genre: "Turk seriali", year: 2021, ep: "Barcha qismlar" }, { title: "Sen menikisan", genre: "Turk seriali", year: 2024, ep: "1-fasl" }, { title: "Alp Arslon", genre: "Turk seriali", year: 2023, ep: "3-fasl" }];
+  koreyaFilms = [{ title: "Skvid o‘yini", genre: "Koreys dramasi", year: 2024, ep: "2-mavsum" }, { title: "Qor malikasi", genre: "Koreys dramasi", year: 2023 }, { title: "Yashirin sevgi", genre: "Koreys dramasi", year: 2022, ep: "16 qism" }, { title: "Bahor romani", genre: "Koreys dramasi", year: 2024 }, { title: "Mag‘rur yurak", genre: "Koreys dramasi", year: 2023, ep: "Barcha qismlar" }, { title: "Tungi qo‘riqchi", genre: "Koreys dramasi", year: 2021 }];
+  hindFilms = [{ title: "RRR", genre: "Hind kinosi", year: 2022 }, { title: "Dangal", genre: "Hind kinosi", year: 2016 }, { title: "3 ahmoq", genre: "Hind kinosi", year: 2009 }, { title: "Bahubali", genre: "Hind kinosi", year: 2017 }, { title: "Pathaan", genre: "Hind kinosi", year: 2023 }, { title: "Jawan", genre: "Hind kinosi", year: 2023 }];
+  milliyFilms = [{ title: "Ilhaq", genre: "Milliy", year: 2024 }, { title: "Sarvinoz", genre: "Milliy", year: 2023 }, { title: "Otabek", genre: "Milliy", year: 2022 }, { title: "Mehrim sizga", genre: "Milliy", year: 2024 }, { title: "Tegirmon", genre: "Milliy", year: 2023 }, { title: "Sunnat", genre: "Milliy", year: 2021 }];
+  extraFilms = [{ title: "Ajdaho nafasi", genre: "Fantastika", year: 2024 }, { title: "Sehrli qalqon", genre: "Fantastika", year: 2023 }, { title: "Mars chegarasi", genre: "Ilmiy-fantastika", year: 2025 }, { title: "Kvant", genre: "Ilmiy-fantastika", year: 2024 }, { title: "Qorong'u uy", genre: "Qo'rqinchli", year: 2024 }, { title: "Tungi mehmon", genre: "Qo'rqinchli", year: 2023 }, { title: "Yomg'irli kun", genre: "Melodrama", year: 2024 }, { title: "Sokin sevgi", genre: "Melodrama", year: 2023 }, { title: "Izquvar", genre: "Detektiv", year: 2024 }, { title: "So'nggi guvoh", genre: "Detektiv", year: 2023 }, { title: "Shahar qonuni", genre: "Jinoyat", year: 2024 }, { title: "Katta o'yin", genre: "Jinoyat", year: 2022 }, { title: "Sohibqiron", genre: "Tarixiy", year: 2023 }, { title: "Qadim yo'l", genre: "Tarixiy", year: 2022 }, { title: "Front", genre: "Harbiy", year: 2023 }, { title: "So'nggi rubej", genre: "Harbiy", year: 2022 }, { title: "Yashirin xazina", genre: "Sarguzasht", year: 2024 }, { title: "Sirli orol", genre: "Sarguzasht", year: 2023 }, { title: "Tabiat qonuni", genre: "Hujjatli", year: 2024 }, { title: "Buyuk cho'l", genre: "Hujjatli", year: 2023 }, { title: "G'olib", genre: "Sport", year: 2024 }, { title: "Ring", genre: "Sport", year: 2023 }, { title: "Soya kuni", genre: "Mistika", year: 2024 }, { title: "Uyg'onish", genre: "Mistika", year: 2023 }, { title: "Ustoz", genre: "Biografik", year: 2024 }, { title: "Yo'lboshchi", genre: "Biografik", year: 2022 }, { title: "Sahna", genre: "Musiqiy", year: 2024 }, { title: "Ohang", genre: "Musiqiy", year: 2023 }, { title: "Ertaklar shohi", genre: "Fentezi", year: 2024 }, { title: "O'rmon sirlari", genre: "Fentezi", year: 2023 }];
+  baseComments = [{ name: "Doston", date: "12.07.2026", text: "Zo‘r film, o‘zbekcha ovozi juda sifatli chiqibdi. Rahmat Tezkino jamoasiga!", likes: 24 }, { name: "Malika", date: "12.07.2026", text: "Sifat ajoyib, reklama yo‘qligi ayniqsa yoqdi. Yangi qismlarni kutamiz.", likes: 11 }, { name: "Sardor", date: "11.07.2026", text: "1080p da tomosha qildim — rasm ham, ovoz ham top. Telefonga ham yuklab oldim.", likes: 8 }, { name: "Nigora", date: "11.07.2026", text: "Sevimlilarga qo‘shib qo‘ydim, oilaviy ko‘rish uchun juda mos.", likes: 5 }];
+  people = { "Alisher Uzoqov": { role: "Aktyor", birth: "12.06.1984", age: 42, city: "Toshkent", country: "O‘zbekiston", height: "182 sm", relatives: "—", bioUz: "O‘zbekistonning taniqli teatr va kino aktyori. 50 dan ortiq filmda suratga tushgan, jiddiy dramatik rollari bilan mashhur.", bioRu: "Известный узбекский актёр театра и кино. Снялся более чем в 50 фильмах, известен серьёзными драматическими ролями.", tone: TONES[2] }, "Nigora Karimova": { role: "Aktrisa", birth: "22.03.1990", age: 36, city: "Samarqand", country: "O‘zbekiston", height: "168 sm", relatives: "—", bioUz: "Ko‘p qirrali aktrisa. Melodrama va oilaviy filmlardagi rollari bilan tomoshabin mehrini qozongan.", bioRu: "Разноплановая актриса. Завоевала любовь зрителей ролями в мелодрамах и семейных фильмах.", tone: TONES[0] }, "Bekzod Musayev": { role: "Rejissor", birth: "05.09.1979", age: 46, city: "Toshkent", country: "O‘zbekiston", height: "—", relatives: "—", bioUz: "Zamonaviy o‘zbek kinosining yetakchi rejissorlaridan biri. Milliy va tarixiy filmlari bilan tanilgan.", bioRu: "Один из ведущих режиссёров современного узбекского кино. Известен национальными и историческими фильмами.", tone: TONES[5] } };
+  profiles = [{ name: "Aziz", initial: "A", tone: TONES[0], kids: false }, { name: "Laylo", initial: "L", tone: TONES[4], kids: false }, { name: "Jasur", initial: "J", tone: TONES[2], kids: false }, { name: "Bolalar", initial: "B", tone: TONES[3], kids: true }];
+  plans = [{ id: "bepul", name: "Bepul", price: "0", per: "reklama bilan", feats: ["HD 720p sifat", "Reklama bilan", "1 qurilma"], cta: "Tanlash" }, { id: "standart", name: "Standart", price: "29 000", per: "so‘m / oy", feats: ["To‘liq HD 1080p", "Reklamasiz", "2 qurilma", "Oflayn yuklab olish"], cta: "Tanlash", popular: true }, { id: "premium", name: "Premium", price: "49 000", per: "so‘m / oy", feats: ["4K Ultra HD + HDR", "Reklamasiz", "4 qurilma", "Dolby Atmos ovoz", "Oflayn yuklab olish"], cta: "Tanlash" }];
+  payments = ["Payme", "Click", "Uzcard", "Humo", "Visa"];
+  notifs = [{ title: "“Qora tulpor” endi 4K sifatida mavjud", time: "1 soat oldin", unread: true }, { title: "“Eshref va Ruya” — yangi qism chiqdi", time: "3 soat oldin", unread: true }, { title: "Premium obunaga −30% chegirma", time: "Kecha", unread: false }];
+  labels = { uz: { search: "Qidiruv uchun yozing, masalan: Qora tulpor…", years: "Yillar", genres: "Janrlar", home: "Bosh sahifa", fav: "Sevimlilar", cont: "Davom ettirish", sections: "Bo‘limlar", sets: "To‘plamlar", featured: "Haftaning tavsiyasi", watch: "Tomosha qilish", addlist: "Ro‘yxatga", plans: "Obuna", signin: "Kirish", settings: "Sozlamalar", switch: "Profilni almashtirish", signout: "Chiqish", recs: "Siz ko‘rgani uchun tavsiya" }, ru: { search: "Введите запрос, например: Qora tulpor…", years: "Годы", genres: "Жанры", home: "Главная", fav: "Избранное", cont: "Продолжить просмотр", sections: "Разделы", sets: "Подборки", featured: "Рекомендация недели", watch: "Смотреть", addlist: "В список", plans: "Подписка", signin: "Войти", settings: "Настройки", switch: "Сменить профиль", signout: "Выйти", recs: "Так как вы смотрели" } };
+
+  channels = [{ name: "Sevimli", cat: "Ko‘ngilochar", initial: "S", tone: TONES[0] }, { name: "Milliy TV", cat: "Milliy", initial: "M", tone: TONES[2] }, { name: "Kinoteatr HD", cat: "Kino", initial: "K", tone: TONES[5] }, { name: "Bolajon", cat: "Bolalar", initial: "B", tone: TONES[3] }, { name: "Sport 24", cat: "Sport", initial: "S", tone: TONES[4] }, { name: "Yangiliklar", cat: "Axborot", initial: "Y", tone: TONES[1] }, { name: "Dunyo bo‘ylab", cat: "Hujjatli", initial: "D", tone: TONES[6] }, { name: "Navo", cat: "Musiqa", initial: "N", tone: TONES[7] }];
+  collections = [{ name: "Marvel olami", count: 32, tone: TONES[2] }, { name: "Klassika: 90-yillar", count: 48, tone: TONES[3] }, { name: "Oskar sovrindorlari", count: 24, tone: TONES[0] }, { name: "Tungi triller", count: 19, tone: TONES[4] }, { name: "Oilaviy kechalar", count: 27, tone: TONES[1] }, { name: "Yangi yil sehri", count: 15, tone: TONES[5] }];
+
+  openWatch(film) { this.setState({ screen: "watch", current: film, playing: true }); try { window.scrollTo(0, 0); } catch (e) {} }
+  goHome(e) { if (e && e.preventDefault) e.preventDefault(); this.setState({ screen: "home", playing: false }); try { window.scrollTo(0, 0); } catch (e2) {} }
+  openPerson(p) { this.setState({ screen: "person", person: p, bioLang: "uz" }); try { window.scrollTo(0, 0); } catch (e) {} }
+  toSection(s) { this.setState({ section: s, query: "", genre: null, year: null, page: 1 }); try { window.scrollTo(0, 0); } catch (e) {} }
+  goPage(n) { this.setState({ page: n }); try { window.scrollTo(0, 0); } catch (e) {} }
+  toggleFav(t) { this.setState(s => ({ favorites: s.favorites.includes(t) ? s.favorites.filter(x => x !== t) : [...s.favorites, t] })); }
+
+  renderVals() {
+    const accent = this.props.accent || "#c96442";
+    const deep = this.props.watchTone === "Chuqur qora";
+    const motion = (this.props.motion === "O‘chirilgan" || this.state.a11yMotion) ? "off" : "on";
+    const dark = this.state.homeDark;
+    const th = dark
+      ? { hBg: "#141413", hPanel: "#1c1b19", hInk: "#faf9f5", hText: "#b0aea5", hMuted: "#8a897f", hBorder: "#2c2b28", hRule: "#2c2b28" }
+      : { hBg: "#f5f4ed", hPanel: "#faf9f5", hInk: "#141413", hText: "#4d4c48", hMuted: "#87867f", hBorder: "#e6e4d9", hRule: "#e3e1d6" };
+
+    let gi = 0;
+    const favs = this.state.favorites;
+    const dec = (f) => {
+      const tone = f.tone || TONES[gi % TONES.length];
+      const quality = f.quality || QS[gi % QS.length];
+      const rating = f.rating || (7.3 + ((gi * 7) % 11) / 10).toFixed(1);
+      gi++;
+      const o = { ...f, tone, quality, rating, ep: f.ep || "" };
+      o.fav = favs.includes(o.title);
+      o.onFav = () => this.toggleFav(o.title);
+      o.onOpen = () => this.openWatch(o);
+      return o;
+    };
+    const featured = dec(this.featured);
+    const newFilms = this.newFilms.map(dec);
+    const actionFilms = this.actionFilms.map(dec);
+    const dramaFilms = this.dramaFilms.map(dec);
+    const familyFilms = this.familyFilms.map(dec);
+    const animFilms = this.animFilms.map(dec);
+    const seriesFilms = this.seriesFilms.map(dec);
+    const trailerFilms = this.trailerFilms.map(dec);
+    const premiereFilms = this.premiereFilms.map(dec);
+    const ruFilms = this.ruFilms.map(dec);
+    const xorijFilms = this.xorijFilms.map(dec);
+    const animeFilms = this.animeFilms.map(dec);
+    const turkFilms = this.turkFilms.map(dec);
+    const koreyaFilms = this.koreyaFilms.map(dec);
+    const hindFilms = this.hindFilms.map(dec);
+    const milliyFilms = this.milliyFilms.map(dec);
+    const extraFilms = this.extraFilms.map(dec);
+
+    const seen = new Set();
+    const allFilms = [featured, ...newFilms, ...actionFilms, ...dramaFilms, ...familyFilms, ...animFilms, ...seriesFilms, ...trailerFilms, ...premiereFilms, ...ruFilms, ...xorijFilms, ...animeFilms, ...turkFilms, ...koreyaFilms, ...hindFilms, ...milliyFilms, ...extraFilms]
+      .filter(f => { if (seen.has(f.title)) return false; seen.add(f.title); return true; });
+    const byTitle = (list) => list.map(t => allFilms.find(f => f.title === t)).filter(Boolean);
+
+    const trendFilms = byTitle(["Qora tulpor", "Deadpool & Wolverine", "Skvid o‘yini", "RRR", "Qora sevgi", "Titanlar hujumi", "Dune: Ikkinchi qism", "Kumush daryo", "Ilhaq"]);
+    const continueFilms = byTitle(["Qora tulpor", "Dune: Ikkinchi qism", "Eshref va Ruya", "Ota yurti", "Skvid o‘yini"]);
+
+    const q = this.state.query.trim().toLowerCase();
+    const g = this.state.genre;
+    const yr = this.state.year;
+    const sec = this.state.section;
+    const inFilter = !sec && !!(q || g || yr);
+    const isCustom = sec === "tv" || sec === "collection";
+    const isPosterSection = !!sec && !isCustom;
+    const browseHome = !inFilter && !sec;
+
+    let results = allFilms;
+    if (g) results = results.filter(f => f.genre === g);
+    if (yr) results = results.filter(f => f.year === yr);
+    if (q) results = results.filter(f => f.title.toLowerCase().includes(q));
+    const resultLabel = q ? ("“" + this.state.query.trim() + "”") : (g || (yr ? String(yr) : ""));
+
+    const secMap = { fav: allFilms.filter(f => favs.includes(f.title)), davom: continueFilms, Tarjima: allFilms, Milliy: milliyFilms, Xorij: xorijFilms, Rus: ruFilms, Hind: hindFilms, Turk: turkFilms, Koreys: koreyaFilms, Anime: animeFilms, Seriallar: seriesFilms, Multfilm: animFilms, Treyler: trailerFilms, Premyera: premiereFilms, top: [...allFilms].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating)).slice(0, 24), trend: trendFilms, yaqinda: [...premiereFilms, ...trailerFilms], k4: allFilms.filter(f => f.quality === "4K"), bolalar: [...animFilms, ...familyFilms] };
+    const secLabels = { fav: "Sevimlilar", davom: "Davom ettirish", Tarjima: "Tarjima kinolar", Milliy: "O‘zbek milliy kinolari", Xorij: "Xorij kinolar", Rus: "Rus kinolar", Hind: "Hind kinolari", Turk: "Turk seriallari", Koreys: "Koreys dramalari", Anime: "Anime", Seriallar: "Seriallar", Multfilm: "Multfilm", Treyler: "Treylerlar", Premyera: "Premyeralar", top: "TOP-100 · Eng yuqori reyting", trend: "Trend · Haftaning hiti", yaqinda: "Yaqinda chiqadi", k4: "4K Ultra HD", bolalar: "Bolalar rejimi", yuklab: "Yuklab olinganlar" };
+    const sectionFilms = secMap[sec] || [];
+    const emptyMsgs = { fav: { t: "Sevimlilar bo‘sh", m: "Poster ustidagi ♥ tugmasi orqali filmlarni bu yerga qo‘shing." }, yuklab: { t: "Yuklab olinganlar bo‘sh", m: "Film sahifasidagi “Yuklab olish” tugmasi orqali oflayn tomosha uchun saqlang." }, davom: { t: "Hali boshlanmagan", m: "Biror filmni tomosha qilishni boshlang — u shu yerda davom ettiriladi." } };
+    const em = emptyMsgs[sec] || { t: "Ro‘yxat bo‘sh", m: "Hozircha bu bo‘limda kontent yo‘q." };
+
+    const yearsArr = [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019];
+    const years = yearsArr.map(y => ({ label: String(y), active: yr === y, onClick: () => this.setState({ year: yr === y ? null : y, section: null, query: "", page: 1 }) }));
+    const mkGenre = (x) => ({ active: !q && !yr && g === x, onClick: () => this.setState({ genre: g === x ? null : x, section: null, year: null, query: "", page: 1 }) });
+    const GENRES = [["Jangari", "M14.5 3.5 20 9l-2 2-5.5-5.5zM12.5 7 3 16.5V21h4.5L17 11.5"], ["Komediya", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 14s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"], ["Triller", "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6"], ["Drama", "M4 5h7v5.5A3.5 3.5 0 0 1 4 10.5zM13 8h7v5.5a3.5 3.5 0 0 1-7 0z"], ["Oilaviy", "M9 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3.5 20a5.5 5.5 0 0 1 11 0M16 7a3 3 0 0 1 0 6M20.5 20a5.5 5.5 0 0 0-3.5-5.1"], ["Multfilm", "M12 3.5l2.4 5.9 6.1.5-4.6 4 1.4 6-5.3-3.2L6.7 20l1.4-6-4.6-4 6.1-.5z"], ["Fantastika", "M12 3l1.8 4.7L18.5 9l-4.7 1.3L12 15l-1.8-4.7L5.5 9l4.7-1.3zM6 15l.7 1.8 1.8.7-1.8.7L6 21l-.7-1.8L3.5 18.5l1.8-.7z"], ["Ilmiy-fantastika", "M12 3c3 1.5 4.5 4.5 4.5 8L15 15H9l-1.5-4c0-3.5 1.5-6.5 4.5-8zM12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.5 18l1-2M14.5 18l-1-2"], ["Qo'rqinchli", "M6 20v-9a6 6 0 0 1 12 0v9l-2-1.5L14 20l-2-1.5L10 20l-2-1.5zM9.5 11h.01M14.5 11h.01"], ["Melodrama", "M12 21s-7-4.5-9.5-9C1 9 2.5 5.3 6 5.3c2 0 3.2 1.3 4 2.4.8-1.1 2-2.4 4-2.4 3.5 0 5 3.7 3.5 6.7C19 16.5 12 21 12 21z"], ["Detektiv", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"], ["Jinoyat", "M4 8c2-1 5-1 8 1 3-2 6-2 8-1 1 3.5-1.5 6.5-4.5 6.5-1.8 0-2.8-1-3.5-2-.7 1-1.7 2-3.5 2C5.5 14.5 3 11.5 4 8zM8 10.5h.01M16 10.5h.01"], ["Tarixiy", "M4 9l8-4.5L20 9v1H4zM6 11v6M10 11v6M14 11v6M18 11v6M3.5 20h17"], ["Harbiy", "M12 3l7 3v5c0 4-3 7.2-7 9-4-1.8-7-5-7-9V6zM12 8l1 2.2 2.3.2-1.7 1.5.5 2.3L12 13.3l-2.1 1.2.5-2.3-1.7-1.5 2.3-.2z"], ["Sarguzasht", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M14.5 9.5l-1.7 5-5 1.7 1.7-5z"], ["Hujjatli", "M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 10l5-3v10l-5-3z"], ["Sport", "M7 4h10v3a5 5 0 0 1-10 0zM7 5H4.5v1.5a2.5 2.5 0 0 0 2.5 2.5M17 5h2.5v1.5a2.5 2.5 0 0 1-2.5 2.5M10 13h4v3h-4zM8.5 20h7l-.5-4h-6z"], ["Mistika", "M20 13.5A8 8 0 1 1 10.5 4 6.2 6.2 0 0 0 20 13.5z"], ["Biografik", "M5 4h14v16H5zM12 8.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6M8 17a4 4 0 0 1 8 0"], ["Musiqiy", "M9 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M9 15.5V5l9-2v9.5M18 12.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"], ["Fentezi", "M12 3 6.5 15h11zM4.5 18h15v2h-15zM12 6.5l.6 1.6M15 10.5l1.4.5"]];
+    const genres = GENRES.map(a => Object.assign({ label: a[0], d: a[1] }, mkGenre(a[0])));
+
+    const mkNav = (s, label) => ({ label, active: sec === s, onClick: () => this.toSection(s) });
+    const bolim = [mkNav("Tarjima", "Tarjima kinolar"), mkNav("Milliy", "O‘zbek milliy"), mkNav("Xorij", "Xorij kinolar"), mkNav("Rus", "Rus kinolar"), mkNav("Hind", "Hind kinolari"), mkNav("Turk", "Turk seriallari"), mkNav("Koreys", "Koreys dramalari"), mkNav("Anime", "Anime"), mkNav("Seriallar", "Seriallar"), mkNav("Multfilm", "Multfilm")];
+    const toplam = [mkNav("top", "TOP-100"), mkNav("trend", "Trend · Hit"), mkNav("yaqinda", "Yaqinda chiqadi"), mkNav("Treyler", "Treylerlar"), mkNav("Premyera", "Premyeralar"), mkNav("collection", "Kolleksiyalar"), mkNav("k4", "4K hub"), mkNav("tv", "Onlayn TV"), mkNav("bolalar", "Bolalar rejimi"), mkNav("yuklab", "Yuklab olinganlar")];
+
+    const cur0 = this.state.current || featured;
+    const cur = Object.assign({ dur: "1 s 52 daq", rating: "7.9", country: "AQSh", director: "Djon Rassel", orig: "", tags: [cur0.genre || "Drama", "Sarguzasht", "Jangari"], synopsis: DEFAULT_SYN, synopsisRu: DEFAULT_SYN_RU, cast: "Alisher Uzoqov, Nigora Karimova, Sardor Yo‘ldoshev" }, cur0);
+    let related = allFilms.filter(f => f.genre === cur.genre && f.title !== cur.title).slice(0, 8);
+    if (!related.length) related = newFilms.filter(f => f.title !== cur.title).slice(0, 8);
+
+    const PAGE_SIZE = 12;
+    const activeList = inFilter ? results : (isPosterSection ? sectionFilms : []);
+    const totalPages = Math.max(1, Math.ceil(activeList.length / PAGE_SIZE));
+    const page = Math.min(this.state.page, totalPages);
+    const paged = activeList.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const pager = [];
+    const addP = (n) => pager.push({ isPage: true, isDots: false, n, active: n === page, onClick: () => this.goPage(n) });
+    const dotsP = () => pager.push({ isPage: false, isDots: true });
+    if (totalPages <= 7) { for (let i = 1; i <= totalPages; i++) addP(i); }
+    else { addP(1); let s0 = Math.max(2, page - 1), e0 = Math.min(totalPages - 1, page + 1); if (page <= 3) { s0 = 2; e0 = 4; } if (page >= totalPages - 2) { s0 = totalPages - 3; e0 = totalPages - 1; } if (s0 > 2) dotsP(); for (let i = s0; i <= e0; i++) addP(i); if (e0 < totalPages - 1) dotsP(); addP(totalPages); }
+    const bolimKeys = ["Tarjima", "Milliy", "Xorij", "Rus", "Hind", "Turk", "Koreys", "Anime", "Seriallar", "Multfilm"];
+    const crumbGroup = (sec === "fav" || sec === "davom") ? "Kutubxonam" : (bolimKeys.indexOf(sec) >= 0 ? "Bo‘limlar" : "To‘plamlar");
+    const secDesc = { fav: "Siz yoqtirgan va keyinroq ko‘rish uchun saqlagan filmlar.", davom: "Yarim ko‘rilgan filmlaringiz — qolgan joyidan davom ettiring.", Tarjima: "Tezkino jamoasi tomonidan professional o‘zbek tiliga tarjima qilingan jahon kinolari — jangari, drama, fantastika va romantik janrlarda. HD sifatda, reklamasiz.", Milliy: "O‘zbekistonda ishlab chiqarilgan milliy kinolar va mahalliy premyeralar.", Xorij: "Gollivud, Yevropa va Osiyoning eng zo‘r kassa filmlari o‘zbek tilida.", Rus: "Zamonaviy rus kinosining eng yaxshilari o‘zbek dublyaji bilan.", Hind: "Bollivud hitlari — drama, raqs va his-tuyg‘ularga boy filmlar.", Turk: "Netflix, HBO va turk kanallaridan eng ommabop seriallar.", Koreys: "K-drama — dunyoni zabt etgan koreys seriallari o‘zbek tilida.", Anime: "Yaponiya animatsiyasi — eng sara anime seriallar va filmlar.", Seriallar: "Dunyoning eng qiziqarli seriallari, barcha fasllari bilan.", Multfilm: "Disney, Pixar va DreamWorks multfilmlari — bolalar uchun.", Treyler: "Yaqin oylarda ekranga chiqadigan filmlarning rasmiy treylerlari.", Premyera: "2026-yilning eng kutilgan premyeralari — birinchi bo‘lib ko‘ring.", top: "Foydalanuvchilar eng yuqori baholagan filmlar.", trend: "Shu hafta eng ko‘p tomosha qilinayotgan filmlar.", yaqinda: "Kalendar bo‘yicha yaqinda chiqadigan yangi filmlar.", k4: "Eng yuqori — 4K Ultra HD sifatidagi filmlar.", bolalar: "Bolalar uchun xavfsiz — faqat mos yoshdagi kontent.", yuklab: "Oflayn tomosha uchun qurilmangizga saqlangan filmlar." };
+    const catDefs = [["Xorij", "Xorij kinolar", "X"], ["Rus", "Rus kinolar", "R"], ["Hind", "Hind kinolari", "H"], ["Turk", "Turk seriallari", "T"], ["Koreys", "Koreys dramalari", "K"], ["Anime", "Anime", "A"], ["Multfilm", "Multfilm", "M"], ["Seriallar", "Seriallar", "S"]];
+    const catCards = catDefs.map((c, i) => ({ label: c[1], initial: c[2], tone: TONES[i % TONES.length], count: (secMap[c[0]] || []).length, onClick: () => this.toSection(c[0]) }));
+    const pOf = (name, role) => Object.assign({ name, orig: name, initial: name.charAt(0), role: role || "Aktyor", birth: "12.06.1988", age: 37, city: "Toshkent", country: "O‘zbekiston", height: "178 sm", relatives: "—", bioUz: PERSON_BIO_UZ, bioRu: PERSON_BIO_RU, tone: TONES[name.length % TONES.length] }, this.people[name] || {}, { name, initial: name.charAt(0) });
+    const castArr = String(cur.cast).split(",").map(s => s.trim()).filter(Boolean).map(n => ({ name: n, initial: n.charAt(0), role: "Aktyor", onOpen: () => this.openPerson(pOf(n, "Aktyor")) }));
+    const crewArr = [{ name: cur.director, initial: (cur.director || "R").charAt(0), role: "Rejissor", onOpen: () => this.openPerson(pOf(cur.director, "Rejissor")) }];
+    const castMembers = this.state.castTab === "crew" ? crewArr : castArr;
+    const shots = [1, 3, 5, 2, 6].map(i => ({ tone: TONES[i % TONES.length] }));
+    const qualities = ["480p", "720p", "1080p", "4K"].map(qq => ({ label: qq, active: this.state.watchQ === qq, onClick: () => this.setState({ watchQ: qq }) }));
+    const dls = [{ q: "480p", size: "620 MB" }, { q: "720p", size: "1.3 GB" }, { q: "1080p", size: "2.7 GB" }, { q: "4K", size: "6.4 GB" }];
+    const comments = [...this.state.userComments, ...this.baseComments].map(c => ({ ...c, initial: (c.name || "M").charAt(0) }));
+    const person = this.state.person || { name: "", orig: "", initial: "", role: "Aktyor", birth: "", age: "", city: "", country: "", height: "", relatives: "", bioUz: "", bioRu: "", tone: TONES[0] };
+    const personFilms = allFilms.filter(f => f.title !== featured.title).slice(0, 12);
+    const lang = this.state.lang; const t = this.labels[lang] || this.labels.uz;
+    const profile = this.profiles[this.state.profileIdx] || this.profiles[0];
+    const contProg = [35, 62, 18, 80, 47];
+    const continueRail = continueFilms.map((f, i) => ({ ...f, progress: contProg[i % contProg.length] }));
+    const recFilms = allFilms.slice(12, 24);
+    const isSeries = !!cur.ep || cur.genre === "Seriallar";
+    const seasons = isSeries ? [1, 2].map(n => ({ n, label: n + "-fasl", active: n === this.state.season, onClick: () => this.setState({ season: n }) })) : [];
+    const episodes = [];
+    if (isSeries) { for (let e = 1; e <= 8; e++) episodes.push({ n: e, label: this.state.season + "-fasl · " + e + "-qism", dur: "~48 daq", active: e === 1 && this.state.season === 1, onOpen: () => this.setState({ playing: true }) }); }
+    const speeds = ["1x", "1.25x", "1.5x", "2x"]; const subs = ["O‘zbek", "Rus", "O‘chirilgan"];
+
+    return {
+      showHome: this.state.screen === "home",
+      showWatch: this.state.screen === "watch",
+      showHero: browseHome, browseHome, inFilter, isPosterSection,
+      showTV: sec === "tv", showCollection: sec === "collection",
+      accent, watchBg: deep ? "#0a0a09" : "#141413", watchSurf: deep ? "#161513" : "#201e1b", motion,
+      hBg: th.hBg, hPanel: th.hPanel, hInk: th.hInk, hText: th.hText, hMuted: th.hMuted, hBorder: th.hBorder, hRule: th.hRule,
+      homeDark: dark, homeLight: !dark, themeLabel: dark ? "Kunduzgi ko‘rinish" : "Tungi ko‘rinish", toggleTheme: () => this.setState(s => ({ homeDark: !s.homeDark })),
+      newFilms, trendFilms, seriesFilms, turkFilms, animFilms, ruFilms,
+      channels: this.channels, collections: this.collections,
+      years, bolim, toplam,
+      genres,
+      results, resultLabel, resultCount: results.length, hasResults: results.length > 0, noResults: results.length === 0,
+      sectionFilms, sectionLabel: secLabels[sec] || "", sectionCount: sectionFilms.length, sectionHas: sectionFilms.length > 0, sectionEmpty: sectionFilms.length === 0, sectionEmptyTitle: em.t, sectionEmptyMsg: em.m,
+      query: this.state.query,
+      onSearch: (e) => this.setState({ query: e.target.value, genre: null, year: null, section: null, page: 1 }),
+      clearFilter: () => this.setState({ query: "", genre: null, year: null, section: null, page: 1 }),
+      onHome: () => { this.setState({ screen: "home", section: null, query: "", genre: null, year: null, page: 1 }); try { window.scrollTo(0, 0); } catch (e) {} },
+      onFav: () => this.toSection("fav"), onDavom: () => this.toSection("davom"), onTarjima: () => this.toSection("Tarjima"), onRus: () => this.toSection("Rus"), onSeriallar: () => this.toSection("Seriallar"), onMultfilm: () => this.toSection("Multfilm"), onTreyler: () => this.toSection("Treyler"), onTurk: () => this.toSection("Turk"), onTrend: () => this.toSection("trend"),
+      actHome: browseHome, actFav: sec === "fav", actDavom: sec === "davom",
+      playFeatured: () => this.openWatch(featured),
+      goHome: (e) => this.goHome(e),
+      playing: this.state.playing, paused: !this.state.playing,
+      togglePlay: () => this.setState(s => ({ playing: !s.playing })),
+      paged, pager, hasPager: totalPages > 1, hasNext: page < totalPages, nextPage: () => this.goPage(Math.min(totalPages, page + 1)),
+      catCards, crumbGroup, sectionDesc: secDesc[sec] || "",
+      hasOrig: !!cur.orig, castMembers, isCastTab: this.state.castTab !== "crew", isCrewTab: this.state.castTab === "crew", castTabCast: () => this.setState({ castTab: "cast" }), castTabCrew: () => this.setState({ castTab: "crew" }),
+      shots, qualities, watchQ: this.state.watchQ, dls,
+      tags: cur.tags || [], activeSyn: this.state.synLang === "ru" ? (cur.synopsisRu || cur.synopsis) : cur.synopsis, synUz: this.state.synLang !== "ru", synRu: this.state.synLang === "ru", onSynUz: () => this.setState({ synLang: "uz" }), onSynRu: () => this.setState({ synLang: "ru" }),
+      liked: this.state.liked, disliked: this.state.disliked, booked: this.state.booked, likeCount: 197 + (this.state.liked ? 1 : 0), dislikeCount: 14 + (this.state.disliked ? 1 : 0),
+      toggleLike: () => this.setState(s => ({ liked: !s.liked, disliked: false })), toggleDislike: () => this.setState(s => ({ disliked: !s.disliked, liked: false })), toggleBook: () => this.setState(s => ({ booked: !s.booked })),
+      comments, commentCount: comments.length, cmtName: this.state.cmtName, cmtText: this.state.cmtText, onCmtName: (e) => this.setState({ cmtName: e.target.value }), onCmtText: (e) => this.setState({ cmtText: e.target.value }), submitCmt: () => { const t = this.state.cmtText.trim(); if (!t) return; this.setState(s => ({ userComments: [{ name: s.cmtName.trim() || "Mehmon", date: "Hozir", text: t, likes: 0 }, ...s.userComments], cmtName: "", cmtText: "" })); },
+      showPerson: this.state.screen === "person",
+      person, personFilms, personFilmCount: personFilms.length, personFilmsLabel: person.role === "Rejissor" ? "Rejissyorlik qilgan filmlari" : "Ishtirok etgan filmlari",
+      activeBio: this.state.bioLang === "ru" ? (person.bioRu || person.bioUz) : person.bioUz, bioUz: this.state.bioLang !== "ru", bioRu: this.state.bioLang === "ru", onBioUz: () => this.setState({ bioLang: "uz" }), onBioRu: () => this.setState({ bioLang: "ru" }),
+      goWatch: () => { this.setState({ screen: "watch" }); try { window.scrollTo(0, 0); } catch (e) {} },
+      t, lang, langUz: lang !== "ru", langRu: lang === "ru", setLangUz: () => this.setState({ lang: "uz" }), setLangRu: () => this.setState({ lang: "ru" }),
+      a11yFont: this.state.a11yFont, a11yContrast: this.state.a11yContrast,
+      profile, profiles: this.profiles.map((p, i) => ({ ...p, active: i === this.state.profileIdx, onSelect: () => { this.setState({ profileIdx: i, screen: "home", avatarMenu: false }); try { window.scrollTo(0, 0); } catch (e) {} } })),
+      continueRail, recFilms,
+      avatarMenu: this.state.avatarMenu, notifOpen: this.state.notifOpen, notifs: this.notifs, notifCount: this.notifs.filter(n => n.unread).length,
+      toggleAvatar: () => this.setState(s => ({ avatarMenu: !s.avatarMenu, notifOpen: false })), toggleNotif: () => this.setState(s => ({ notifOpen: !s.notifOpen, avatarMenu: false })),
+      openProfiles: () => { this.setState({ screen: "profiles", avatarMenu: false }); try { window.scrollTo(0, 0); } catch (e) {} },
+      openPlans: () => { this.setState({ screen: "plans", avatarMenu: false }); try { window.scrollTo(0, 0); } catch (e) {} },
+      openSettings: () => { this.setState({ screen: "settings", avatarMenu: false }); try { window.scrollTo(0, 0); } catch (e) {} },
+      openAuth: () => { this.setState({ screen: "auth", avatarMenu: false }); try { window.scrollTo(0, 0); } catch (e) {} },
+      tgAuth: this.state.tgAuth, openTg: () => this.setState({ tgAuth: true }), closeTg: () => this.setState({ tgAuth: false }), confirmTg: () => { this.setState({ tgAuth: false, screen: "profiles" }); try { window.scrollTo(0, 0); } catch (e) {} },
+      showAuth: this.state.screen === "auth", showProfiles: this.state.screen === "profiles", showPlans: this.state.screen === "plans", showSettings: this.state.screen === "settings",
+      plans: this.plans.map(p => ({ ...p, active: p.id === this.state.plan, onChoose: () => this.setState({ plan: p.id }) })), payments: this.payments,
+      toggleContrast: () => this.setState(s => ({ a11yContrast: !s.a11yContrast })), toggleA11yMotion: () => this.setState(s => ({ a11yMotion: !s.a11yMotion })), toggleFont: () => this.setState(s => ({ a11yFont: !s.a11yFont })), a11yMotion: this.state.a11yMotion,
+      isSeries, seasons, episodes, season: this.state.season,
+      subtitle: this.state.subtitle, cycleSub: () => this.setState(s => ({ subtitle: subs[(subs.indexOf(s.subtitle) + 1) % subs.length] })), speed: this.state.speed, cycleSpeed: () => this.setState(s => ({ speed: speeds[(speeds.indexOf(s.speed) + 1) % speeds.length] })),
+      cur, related
+    };
+  }
+}
+</script>
+</body>
+</html>
