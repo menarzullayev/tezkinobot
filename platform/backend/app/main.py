@@ -28,6 +28,7 @@ from .routers import (
     auth_router,
     tv_router,
     public_stream_router,
+    catalog_router,
 )
 from .routers.public_stream import public_health_payload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -131,6 +132,7 @@ app.include_router(files_router, prefix="/api")
 app.include_router(folders_router, prefix="/api")
 app.include_router(streaming_router, prefix="/api")
 app.include_router(tv_router, prefix="/api")
+app.include_router(catalog_router, prefix="/api")
 
 
 @app.get("/health")

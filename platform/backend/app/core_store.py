@@ -29,3 +29,9 @@ async def init_core_schema() -> None:
     """core sxemasini yaratadi (create_all). Ilova ishga tushganda bir marta chaqiriladi (alembic yo'q dev'da)."""
     async with core_engine.begin() as conn:
         await conn.run_sync(CoreBase.metadata.create_all)
+
+
+async def get_core_db():
+    """FastAPI dependency — core store sessiyasi (Catalog/Search modullari o'qish uchun ishlatadi)."""
+    async with core_async_session() as session:
+        yield session

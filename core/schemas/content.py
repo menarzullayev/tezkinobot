@@ -1,6 +1,6 @@
 """core content DTO'lari (find/watch). ORM-mode; transport (FastAPI) javob konvertlari YO'Q (ADR-003)."""
 
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -42,3 +42,20 @@ class EpisodeRead(CoreBaseSchema):
     title: str
     telegram_file_id: str
     file_type: str
+
+
+class MediaFileRead(CoreBaseSchema):
+    """Media fayl read DTO (watch stream manbasi)."""
+
+    id: int
+    telegram_file_id: str
+    file_type: str
+    file_size: Optional[int] = None
+    file_name: Optional[str] = None
+
+
+class MediaContentDetail(MediaContentRead):
+    """Kontent to'liq DTO — epizodlar (serial/multfilm) + media fayllar (watch) bilan."""
+
+    episodes: List[EpisodeRead] = []
+    media_files: List[MediaFileRead] = []
