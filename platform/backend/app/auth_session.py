@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
+from .time_utils import utcnow
 
 
 class AuthSession(Base):
@@ -20,16 +21,22 @@ class AuthSession(Base):
     __tablename__ = "auth_sessions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False, index=True)
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger, unique=True, nullable=False, index=True
+    )
     auth_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow
+    )
 
 
 async def get_or_create_auth_session(db: AsyncSession, telegram_id: int) -> AuthSession:
     """telegram_id uchun auth-session'ni oladi yoki yaratadi (flush qiladi; commit — chaqiruvchi zimmasida)."""
     row = (
-        await db.execute(select(AuthSession).where(AuthSession.telegram_id == telegram_id))
+        await db.execute(
+            select(AuthSession).where(AuthSession.telegram_id == telegram_id)
+        )
     ).scalar_one_or_none()
     if row is None:
         row = AuthSession(telegram_id=telegram_id, auth_version=0)
@@ -41,7 +48,11 @@ async def get_or_create_auth_session(db: AsyncSession, telegram_id: int) -> Auth
 async def get_auth_version(db: AsyncSession, telegram_id: int) -> int:
     """Joriy auth_version (session yo'q bo'lsa 0 — eski `User.auth_version` default bilan bir xil)."""
     version = (
-        await db.execute(select(AuthSession.auth_version).where(AuthSession.telegram_id == telegram_id))
+        await db.execute(
+            select(AuthSession.auth_version).where(
+                AuthSession.telegram_id == telegram_id
+            )
+        )
     ).scalar_one_or_none()
     return version if version is not None else 0
 

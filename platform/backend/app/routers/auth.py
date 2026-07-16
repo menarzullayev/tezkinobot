@@ -2,7 +2,7 @@
 Authentication API endpoints.
 """
 
-from datetime import datetime
+from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -30,6 +30,7 @@ from ..auth import (
 )
 from ..auth_session import get_auth_version, bump_auth_version
 from ..telegram import tg_client
+from ..time_utils import utcnow
 
 # Get limiter from main app
 limiter = Limiter(key_func=get_remote_address)
@@ -70,15 +71,17 @@ async def refresh_token(
 
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    
+
     current_version = await get_auth_version(db, telegram_id)
     if token_version is not None and token_version < current_version:
-        raise HTTPException(status_code=401, detail="Refresh token has been invalidated")
+        raise HTTPException(
+            status_code=401, detail="Refresh token has been invalidated"
+        )
 
     # Generate new tokens
     new_access_token = create_access_token(telegram_id, version=current_version)
     new_refresh_token = create_refresh_token(telegram_id, version=current_version)
-    
+
     return Token(
         access_token=new_access_token,
         refresh_token=new_refresh_token,
@@ -128,11 +131,9 @@ async def generate_login_code(
     code = "".join(secrets.choice(alphabet) for _ in range(6))
 
     # Expiry in 5 minutes
-    expires_at = datetime.utcnow().replace(minute=(datetime.utcnow().minute + 5) % 60)
-    if expires_at < datetime.utcnow():  # Handle hour rollover roughly
-        from datetime import timedelta
-
-        expires_at = datetime.utcnow() + timedelta(minutes=5)
+    expires_at = utcnow().replace(minute=(utcnow().minute + 5) % 60)
+    if expires_at < utcnow():  # Handle hour rollover roughly
+        expires_at = utcnow() + timedelta(minutes=5)
 
     login_code = LoginCode(
         code=code,
@@ -166,7 +167,7 @@ async def verify_login_code(
     if not login_code:
         raise HTTPException(status_code=400, detail="Invalid login code")
 
-    if login_code.expires_at < datetime.utcnow():
+    if login_code.expires_at < utcnow():
         await db.delete(login_code)
         await db.commit()
         raise HTTPException(status_code=400, detail="Login code expired")
@@ -189,7 +190,7 @@ async def verify_login_code(
     current_version = await get_auth_version(db, user.telegram_id)
     access_token = create_access_token(user.telegram_id, version=current_version)
     refresh_token = create_refresh_token(user.telegram_id, version=current_version)
-    
+
     # Delete code after successful login
     await db.delete(login_code)
     await db.commit()

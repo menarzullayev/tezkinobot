@@ -2,7 +2,7 @@
 JWT authentication utilities.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Optional
 
 from jose import jwt, JWTError
@@ -16,6 +16,7 @@ from .database import get_db
 from .models import User
 from .schemas import TokenPayload
 from .auth_session import get_auth_version
+from .time_utils import utcnow
 
 settings = get_settings()
 security = HTTPBearer(auto_error=False)
@@ -23,7 +24,7 @@ security = HTTPBearer(auto_error=False)
 
 def create_access_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT access token."""
-    expire = datetime.utcnow() + timedelta(minutes=settings.jwt_expiry_minutes)
+    expire = utcnow() + timedelta(minutes=settings.jwt_expiry_minutes)
     payload = {
         "sub": str(telegram_id),  # Subject must be string
         "exp": expire,
@@ -35,7 +36,7 @@ def create_access_token(telegram_id: int, version: int = 0) -> str:
 
 def create_refresh_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT refresh token (longer expiry)."""
-    expire = datetime.utcnow() + timedelta(days=90)
+    expire = utcnow() + timedelta(days=90)
     payload = {
         "sub": str(telegram_id),  # Subject must be string
         "exp": expire,
@@ -117,7 +118,9 @@ async def get_current_user(
         )
 
     # Check token version for global logout
-    if token_version is not None and token_version < await get_auth_version(db, telegram_id):
+    if token_version is not None and token_version < await get_auth_version(
+        db, telegram_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session has been invalidated",

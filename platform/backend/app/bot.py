@@ -6,7 +6,7 @@ Handles commands, file uploads, and inline callbacks.
 import logging
 import secrets
 import string
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pyrogram import filters
 from pyrogram.types import (
     Message,
@@ -25,6 +25,7 @@ from .auth import create_access_token
 from .auth_session import bump_auth_version
 from .core_identity import upsert_core_user
 from .core_store import core_async_session
+from .time_utils import utcnow
 
 settings = get_settings()
 
@@ -184,10 +185,7 @@ async def start_command(client, message: Message):
             login_code = result.scalar_one_or_none()
 
             if login_code:
-                if (
-                    login_code.expires_at > datetime.utcnow()
-                    and not login_code.telegram_id
-                ):
+                if login_code.expires_at > utcnow() and not login_code.telegram_id:
                     # Claim the code
                     login_code.telegram_id = message.from_user.id
                     await db.commit()
@@ -483,7 +481,7 @@ async def login_command(client, message: Message):
                 )
                 return
 
-            if login_code.expires_at < datetime.utcnow():
+            if login_code.expires_at < utcnow():
                 await message.reply(
                     "❌ **Code expired.**\nPlease generate a new one on your TV."
                 )
@@ -513,7 +511,7 @@ async def login_command(client, message: Message):
         login_code = LoginCode(
             code=code,
             telegram_id=message.from_user.id,
-            expires_at=datetime.utcnow() + timedelta(minutes=5),
+            expires_at=utcnow() + timedelta(minutes=5),
         )
         db.add(login_code)
         await db.commit()
