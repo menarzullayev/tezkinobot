@@ -38,11 +38,13 @@ class MediaContent(Base, AuditMixin):
     __table_args__ = (
         UniqueConstraint("numeric_id", name="uq_mediacontent_numeric_id"),
         UniqueConstraint("custom_code", name="uq_mediacontent_custom_code"),
+        # FTS funksional GIN indeks — FAQAT Postgres'da (SQLite/MySQL'da `to_tsvector` yo'q).
+        # Boshqa dialektlarda find `search_media_content_by_title` ILIKE yo'liga o'tadi (DB-agnostic).
         Index(
             "ix_mediacontent_fts",
             text("to_tsvector('pg_catalog.english', title || ' ' || description)"),
             postgresql_using="gin",
-        ),
+        ).ddl_if(dialect="postgresql"),
         {"comment": "Barcha media kontentlari (filmlar, seriallar, multfilmlar)"},
     )
 
