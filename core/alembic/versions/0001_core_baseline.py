@@ -27,6 +27,8 @@ def _enum_types(is_postgres: bool):
     Postgres: native ENUM type (`create_type=False` — baseline CREATE/DROP TYPE egallaydi, model bilan mos).
     SQLite/MySQL: `native_enum=False` -> VARCHAR + CHECK (model'ning shu dialektlardagi holatiga mos).
     """
+    mct: sa.Enum
+    mft: sa.Enum
     if is_postgres:
         mct = postgresql.ENUM(
             "movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", create_type=False
