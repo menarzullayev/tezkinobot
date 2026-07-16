@@ -46,6 +46,45 @@ class EpisodeRead(CoreBaseSchema):
     file_type: str
 
 
+class MediaContentCreate(CoreBaseSchema):
+    """Admin: yangi katalog kontenti (ADR-008). Subclass maydonlari noto'g'ri tur uchun e'tiborsiz qoldiriladi."""
+
+    content_type: str  # movie | series | cartoon
+    numeric_id: int
+    title: str
+    custom_code: Optional[str] = None
+    description: Optional[str] = None
+    rating: Optional[float] = None
+    genre: Optional[str] = None
+    release_year: Optional[int] = None
+    country: Optional[str] = None
+    thumbnail_file_id: Optional[str] = None
+    language: str = "english"
+    is_published: bool = False
+    # subclass-specific
+    season_count: Optional[int] = None
+    episode_count: Optional[int] = None
+    is_animated_series: Optional[bool] = None
+
+
+class MediaContentUpdate(CoreBaseSchema):
+    """Admin: kontentni yangilash — barcha maydon optional (faqat berilganlar o'zgaradi)."""
+
+    title: Optional[str] = None
+    custom_code: Optional[str] = None
+    description: Optional[str] = None
+    rating: Optional[float] = None
+    genre: Optional[str] = None
+    release_year: Optional[int] = None
+    country: Optional[str] = None
+    thumbnail_file_id: Optional[str] = None
+    language: Optional[str] = None
+    is_published: Optional[bool] = None
+    season_count: Optional[int] = None
+    episode_count: Optional[int] = None
+    is_animated_series: Optional[bool] = None
+
+
 class MediaFileRead(CoreBaseSchema):
     """Media fayl read DTO (watch stream manbasi)."""
 

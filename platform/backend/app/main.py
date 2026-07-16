@@ -29,6 +29,7 @@ from .routers import (
     tv_router,
     public_stream_router,
     catalog_router,
+    admin_catalog_router,
 )
 from .routers.public_stream import public_health_payload
 from .observability import check_readiness, request_context_middleware
@@ -147,6 +148,7 @@ app.include_router(folders_router, prefix="/api")
 app.include_router(streaming_router, prefix="/api")
 app.include_router(tv_router, prefix="/api")
 app.include_router(catalog_router, prefix="/api")
+app.include_router(admin_catalog_router, prefix="/api")
 
 
 @app.get("/livez")
