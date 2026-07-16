@@ -3,7 +3,7 @@ Configuration settings loaded from environment variables.
 """
 
 from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import Field, model_validator
 from functools import lru_cache
 
 
@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     # identity/resume into (core.db.models). Non-breaking; own DB avoids the users table-name collision.
     core_database_url: str = "sqlite:///./data/core.db"
 
+    # Deployment environment — gates production-only safety checks
+    environment: str = Field("development", alias="ENVIRONMENT")
+
     # JWT
     jwt_secret: str = "change-me-in-production"
     jwt_expiry_minutes: int = 10080  # 7 days for persistent sessions
@@ -77,6 +80,21 @@ class Settings(BaseSettings):
 
     # Web (library deep links from bot)
     web_base_url: str = "https://library.tezkino.bugvector.uz"
+
+    @model_validator(mode="after")
+    def _require_prod_secrets(self) -> "Settings":
+        """SEC1: fail fast if a production deploy is running with an empty/placeholder JWT secret.
+
+        The default `jwt_secret` is a non-empty, repo-known placeholder that "works" — a misconfigured
+        prod would silently accept forged tokens for any telegram_id. Dev/test keep the default (no raise).
+        """
+        if self.environment == "production" and (
+            not self.jwt_secret or self.jwt_secret == "change-me-in-production"
+        ):
+            raise ValueError(
+                "JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production"
+            )
+        return self
 
     class Config:
         env_file = ".env"

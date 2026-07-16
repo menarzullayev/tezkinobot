@@ -73,7 +73,8 @@ async def refresh_token(
         raise HTTPException(status_code=401, detail="User not found")
 
     current_version = await get_auth_version(db, telegram_id)
-    if token_version is not None and token_version < current_version:
+    # SEC2: missing `ver` -> treated as version 0 (fail-safe), so old tokens can't skip global logout.
+    if (token_version or 0) < current_version:
         raise HTTPException(
             status_code=401, detail="Refresh token has been invalidated"
         )
