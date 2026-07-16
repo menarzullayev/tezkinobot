@@ -26,7 +26,8 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 | H1 | **Duplicated identity** — `core.User`(telegram_id PK) vs `platform.User`(id PK) + FK'lar `users.id`ga | CONSTITUTION §2 buzilishi; ikki manba drift; PK konflikti | L (non-breaking adapter, ADR-004) | Yuqori — noto'g'ri migratsiya jonli FK'larni buzadi | **1.9** |
 | H2 | ✅ **WatchProgress ↔ ResumePosition** — dublikat DEB o'ylangan | Resume state ikki joyda; drift; §2 | M (adapter + data migratsiya + retire) | O'rta | ✅ **RESOLVED 1.9** — ADR-005: dublikat emas (turli domen) |
 | H3 | **Modul biznes-mantiqi core'da bo'lsin** (ADR-006) — platforma modullari (Catalog…) core'ni chaqirsin; File Manager qayta-ishlatiladigan qismi core'ga | Mantiq takrori/drift; delivery vs domen aralashuvi | L (extract-not-migrate, inkremental) | O'rta — kontrakt saqlansa past | **ADR-006 modullari** (PO tasdig'i bilan) |
-| H4 | **Migration governance** — 2 alohida `Base`, platform'da alembic yo'q | Schema egaligi noaniq; core `users`ni kim yaratadi/migratsiya — hal qilinmagan | M (platform alembic + core externally-managed) | O'rta | **1.9** |
+| H4 | ✅ **Migration governance** — 2 alohida `Base`, platform'da alembic yo'q | Schema egaligi noaniq; core `users`ni kim yaratadi/migratsiya — hal qilinmagan | M (platform alembic + core externally-managed) | O'rta | ✅ **RESOLVED** — platform alembic baseline + round-trip + `check` (core externally-managed) |
+| H4-f | **create_all → alembic startup** — `init_db()` hali `create_all` ishlatadi | Ikki sxema-manba (alembic + create_all) drift qilishi mumkin | S (start'da `alembic upgrade head`) | O'rta — deploy koordinatsiya | Backlog (devops) |
 
 ## 🟡 Medium
 
