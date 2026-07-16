@@ -16,7 +16,9 @@
 ### F1 — Dead adapter: `core_resume.py` (MEDIUM)
 `core_resume.py` yozildi + tested, lekin **hech qanday live flow'ga ulanmagan** (resume mirror wiring qilinmadi). Sabab — F2. Hozircha o'lik seam. Tavsiya: F2 hal bo'lguncha ushlab turiladi; hal bo'lgach ulanadi yoki qayta ramkalanadi.
 
-### F2 — `WatchProgress` va `ResumePosition` — HAQIQIY dublikat EMAS (HIGH — owner qarori kerak)
+### F2 — `WatchProgress` va `ResumePosition` — HAQIQIY dublikat EMAS (RESOLVED → ADR-005)
+> **Hal qilindi (2026-07-17, ADR-005):** platform `File` ≈ core `MediaFile` (storage), `MediaContent` emas. `WatchProgress` (fayl-resume) `ResumePosition` (katalog-resume) bilan dublikat EMAS → `WatchProgress` qoladi; `core_resume.py` katalog uchun deferred. #2 shu asosda qayta ramkalandi.
+
 Verified: platform `WatchProgress` **`file_id`** (platform `File` — storage app) bo'yicha keyed; core `ResumePosition` **`mediacontent_id`** (media katalog) bo'yicha. Ular **turli entity**larga resume yozadi:
 - `WatchProgress` → foydalanuvchi yuklagan/saqlagan **File**larга (Folder/File storage domeni).
 - `ResumePosition` → **katalog kontentiga** (MediaContent — film/serial).
