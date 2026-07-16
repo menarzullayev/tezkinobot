@@ -22,14 +22,21 @@ _sessionmaker: Optional[async_sessionmaker[AsyncSession]] = None
 
 
 def get_db_url() -> str:
-    """DB ulanish URL — kerak bo'lsa Postgres `search_path` schema optioni bilan."""
+    """DB ulanish URL — kerak bo'lsa Postgres `search_path` schema optioni bilan.
+
+    `URL.query` immutable (SQLAlchemy 2.0) — `url_obj.set(query=...)` yangi URL qaytaradi (mutatsiya EMAS, aks
+    holda `TypeError: immutabledict object is immutable`). libpq `options` ichidagi qism qiymatlari **bo'shliq**
+    bilan ajraladi (`&` emas). `render_as_string(hide_password=False)` — parolni saqlaydi (`str(url)` uni `***`
+    qilib maskalaydi va ulanish buziladi).
+    """
     db_url: str = settings.DB_URL
     if settings.DB_SCHEMA_NAME:
         url_obj = make_url(db_url)
-        current_options = url_obj.query.get("options", "")
-        new_options = f"-csearch_path%3D{settings.DB_SCHEMA_NAME}"
-        url_obj.query["options"] = f"{current_options}&{new_options}" if current_options else new_options
-        db_url = str(url_obj)
+        current_options = str(url_obj.query.get("options", ""))
+        search_path_opt = f"-csearch_path={settings.DB_SCHEMA_NAME}"  # literal '='; render_as_string kodlaydi
+        combined = f"{current_options} {search_path_opt}".strip() if current_options else search_path_opt
+        url_obj = url_obj.set(query={**url_obj.query, "options": combined})
+        db_url = url_obj.render_as_string(hide_password=False)
     return db_url
 
 
