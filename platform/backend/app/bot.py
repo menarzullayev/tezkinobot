@@ -125,9 +125,7 @@ async def get_or_create_user(
         return user
 
 
-def get_web_app_button(
-    telegram_id: int, text: str = "🌐 Open Web"
-) -> InlineKeyboardButton:
+def get_web_app_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
     """Create a URL button with authenticated link."""
     from urllib.parse import quote
 
@@ -179,9 +177,7 @@ async def start_command(client, message: Message):
     if len(message.command) > 1:
         code_input = message.command[1].strip().upper()
         async with async_session() as db:
-            result = await db.execute(
-                select(LoginCode).where(LoginCode.code == code_input)
-            )
+            result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
             login_code = result.scalar_one_or_none()
 
             if login_code:
@@ -294,14 +290,7 @@ async def myfiles_command(client, message: Message):
     async with async_session() as db:
         result = await db.execute(
             select(File)
-            .where(
-                File.user_id
-                == (
-                    select(User.id)
-                    .where(User.telegram_id == message.from_user.id)
-                    .scalar_subquery()
-                )
-            )
+            .where(File.user_id == (select(User.id).where(User.telegram_id == message.from_user.id).scalar_subquery()))
             .order_by(File.created_at.desc())
             .limit(10)
         )
@@ -309,17 +298,14 @@ async def myfiles_command(client, message: Message):
 
     if not files:
         await message.reply(
-            "📭 You haven't uploaded any files yet.\n\n"
-            "Send me a video, audio, or document to get started!"
+            "📭 You haven't uploaded any files yet.\n\nSend me a video, audio, or document to get started!"
         )
         return
 
     text = "📁 **Your Recent Files:**\n\n"
 
     for f in files:
-        emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(
-            f.file_type, "📎"
-        )
+        emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(f.file_type, "📎")
         text += f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}"
         if f.duration:
             text += f" • {format_duration(f.duration)}"
@@ -343,9 +329,7 @@ async def folders_command(client, message: Message):
     """Show folder structure."""
     async with async_session() as db:
         # Get user
-        user_result = await db.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
-        )
+        user_result = await db.execute(select(User).where(User.telegram_id == message.from_user.id))
         user = user_result.scalar_one_or_none()
 
         if not user:
@@ -354,9 +338,7 @@ async def folders_command(client, message: Message):
 
         # Get root folders
         result = await db.execute(
-            select(Folder)
-            .where(Folder.user_id == user.id, Folder.parent_id.is_(None))
-            .order_by(Folder.name)
+            select(Folder).where(Folder.user_id == user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
         )
         folders = result.scalars().all()
 
@@ -364,29 +346,17 @@ async def folders_command(client, message: Message):
         await message.reply(
             "📁 You don't have any folders yet.\n\nCreate one with /newfolder <name>",
             reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "➕ Create Folder", callback_data="create_folder"
-                        )
-                    ]
-                ]
+                [[InlineKeyboardButton("➕ Create Folder", callback_data="create_folder")]]
             ),
         )
         return
 
     buttons = []
     for f in folders:
-        buttons.append(
-            [InlineKeyboardButton(f"📂 {f.name}", callback_data=f"folder:{f.id}")]
-        )
-    buttons.append(
-        [InlineKeyboardButton("➕ Create Folder", callback_data="create_folder")]
-    )
+        buttons.append([InlineKeyboardButton(f"📂 {f.name}", callback_data=f"folder:{f.id}")])
+    buttons.append([InlineKeyboardButton("➕ Create Folder", callback_data="create_folder")])
 
-    await message.reply(
-        "📁 **Your Folders:**", reply_markup=InlineKeyboardMarkup(buttons)
-    )
+    await message.reply("📁 **Your Folders:**", reply_markup=InlineKeyboardMarkup(buttons))
 
 
 @tg_client.on_message(filters.command("newfolder") & filters.private)
@@ -400,9 +370,7 @@ async def newfolder_command(client, message: Message):
 
     async with async_session() as db:
         # Get user
-        user_result = await db.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
-        )
+        user_result = await db.execute(select(User).where(User.telegram_id == message.from_user.id))
         user = user_result.scalar_one_or_none()
 
         if not user:
@@ -432,7 +400,8 @@ async def newfolder_command(client, message: Message):
 @tg_client.on_message(filters.command("web") & filters.private)
 async def web_command(client, message: Message):
     """Get authenticated web interface link."""
-    user = await get_or_create_user(
+    # ensure the user exists (side effect); the link below keys off message.from_user.id
+    await get_or_create_user(
         message.from_user.id,
         message.from_user.username,
         message.from_user.first_name,
@@ -470,21 +439,15 @@ async def login_command(client, message: Message):
         code_input = message.command[1].strip().upper()
 
         async with async_session() as db:
-            result = await db.execute(
-                select(LoginCode).where(LoginCode.code == code_input)
-            )
+            result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
             login_code = result.scalar_one_or_none()
 
             if not login_code:
-                await message.reply(
-                    "❌ **Invalid code.**\nPlease check the code displayed on your TV."
-                )
+                await message.reply("❌ **Invalid code.**\nPlease check the code displayed on your TV.")
                 return
 
             if login_code.expires_at < utcnow():
-                await message.reply(
-                    "❌ **Code expired.**\nPlease generate a new one on your TV."
-                )
+                await message.reply("❌ **Code expired.**\nPlease generate a new one on your TV.")
                 return
 
             if login_code.telegram_id:
@@ -517,10 +480,7 @@ async def login_command(client, message: Message):
         await db.commit()
 
     await message.reply(
-        "🔑 **Your Login Code:**\n\n"
-        f"`{code}`\n\n"
-        "Enter this code on the login screen.\n"
-        "__(Expires in 5 minutes)__"
+        f"🔑 **Your Login Code:**\n\n`{code}`\n\nEnter this code on the login screen.\n__(Expires in 5 minutes)__"
     )
 
     return
@@ -548,12 +508,8 @@ async def logout_all_command(client, message: Message):
         reply_markup=InlineKeyboardMarkup(
             [
                 [
-                    InlineKeyboardButton(
-                        "✅ Yes, Logout", callback_data="logout_all_confirm"
-                    ),
-                    InlineKeyboardButton(
-                        "❌ Cancel", callback_data="logout_all_cancel"
-                    ),
+                    InlineKeyboardButton("✅ Yes, Logout", callback_data="logout_all_confirm"),
+                    InlineKeyboardButton("❌ Cancel", callback_data="logout_all_cancel"),
                 ]
             ]
         ),
@@ -563,9 +519,7 @@ async def logout_all_command(client, message: Message):
 # ============== File Handler ==============
 
 
-@tg_client.on_message(
-    filters.private & (filters.video | filters.audio | filters.document | filters.photo)
-)
+@tg_client.on_message(filters.private & (filters.video | filters.audio | filters.document | filters.photo))
 async def handle_file(client, message: Message):
     """Handle uploaded files - forward to channel and save to DB."""
     # Get or create user
@@ -608,9 +562,7 @@ async def handle_file(client, message: Message):
             "duration": getattr(media, "duration", None),
             "width": getattr(media, "width", None),
             "height": getattr(media, "height", None),
-            "thumbnail_file_id": media.thumbs[0].file_id
-            if getattr(media, "thumbs", None)
-            else None,
+            "thumbnail_file_id": media.thumbs[0].file_id if getattr(media, "thumbs", None) else None,
         }
 
         # Save to database
@@ -626,9 +578,7 @@ async def handle_file(client, message: Message):
             await db.refresh(file)
 
         # Build response
-        emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(
-            file_type, "📎"
-        )
+        emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(file_type, "📎")
 
         response = (
             f"✅ **File saved!**\n\n"
@@ -649,20 +599,12 @@ async def handle_file(client, message: Message):
             reply_markup=InlineKeyboardMarkup(
                 [
                     [
-                        InlineKeyboardButton(
-                            "✏️ Rename", callback_data=f"renamefile:{file.id}"
-                        ),
-                        InlineKeyboardButton(
-                            "📂 Move", callback_data=f"move:{file.id}"
-                        ),
+                        InlineKeyboardButton("✏️ Rename", callback_data=f"renamefile:{file.id}"),
+                        InlineKeyboardButton("📂 Move", callback_data=f"move:{file.id}"),
                     ],
                     [
-                        InlineKeyboardButton(
-                            "🗑 Delete", callback_data=f"delfile:{file.id}"
-                        ),
-                        InlineKeyboardButton(
-                            "🔗 Share", callback_data=f"sharefile:{file.id}"
-                        ),
+                        InlineKeyboardButton("🗑 Delete", callback_data=f"delfile:{file.id}"),
+                        InlineKeyboardButton("🔗 Share", callback_data=f"sharefile:{file.id}"),
                     ],
                 ]
             ),
@@ -683,9 +625,7 @@ async def handle_callback(client, callback: CallbackQuery):
     if data == "logout_all_confirm":
         # Perform global logout
         async with async_session() as db:
-            result = await db.execute(
-                select(User).where(User.telegram_id == callback.from_user.id)
-            )
+            result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
             user = result.scalar_one_or_none()
 
             if user:
@@ -713,9 +653,7 @@ async def handle_callback(client, callback: CallbackQuery):
             f"👉 {web_url}\n\n"
             "__(Link expires in 15 minutes)__\n\n"
             "💡 Tap the button below to open directly:",
-            reply_markup=InlineKeyboardMarkup(
-                [[get_web_app_button(callback.from_user.id, "🚀 Open Mini App")]]
-            ),
+            reply_markup=InlineKeyboardMarkup([[get_web_app_button(callback.from_user.id, "🚀 Open Mini App")]]),
         )
         await callback.answer()
 
@@ -725,12 +663,7 @@ async def handle_callback(client, callback: CallbackQuery):
             result = await db.execute(
                 select(File)
                 .where(
-                    File.user_id
-                    == (
-                        select(User.id)
-                        .where(User.telegram_id == callback.from_user.id)
-                        .scalar_subquery()
-                    )
+                    File.user_id == (select(User.id).where(User.telegram_id == callback.from_user.id).scalar_subquery())
                 )
                 .order_by(File.created_at.desc())
                 .limit(10)
@@ -739,8 +672,7 @@ async def handle_callback(client, callback: CallbackQuery):
 
         if not files:
             await callback.message.reply(
-                "📭 You haven't uploaded any files yet.\n\n"
-                "Send me a video, audio, or document to get started!"
+                "📭 You haven't uploaded any files yet.\n\nSend me a video, audio, or document to get started!"
             )
             await callback.answer()
             return
@@ -748,12 +680,8 @@ async def handle_callback(client, callback: CallbackQuery):
         text = "📁 **Your Recent Files:**\n\n"
 
         for f in files:
-            emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(
-                f.file_type, "📎"
-            )
-            text += (
-                f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}\n\n"
-            )
+            emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(f.file_type, "📎")
+            text += f"{emoji} `{f.id}` | {f.file_name}\n   └ {format_size(f.file_size)}\n\n"
 
         text += "💡 Use /file <id> to manage a file"
 
@@ -761,11 +689,7 @@ async def handle_callback(client, callback: CallbackQuery):
             text,
             reply_markup=InlineKeyboardMarkup(
                 [
-                    [
-                        InlineKeyboardButton(
-                            "📂 My Folders", callback_data="back_folders"
-                        )
-                    ],
+                    [InlineKeyboardButton("📂 My Folders", callback_data="back_folders")],
                     [get_web_app_button(callback.from_user.id, "🌐 Open Web")],
                 ]
             ),
@@ -775,17 +699,13 @@ async def handle_callback(client, callback: CallbackQuery):
     elif data == "create_folder":
         # Interactive folder creation using listener
         await callback.message.reply(
-            "📁 **Create New Folder**\n\n"
-            "Send me the folder name:\n"
-            "__(or send /cancel to abort)__"
+            "📁 **Create New Folder**\n\nSend me the folder name:\n__(or send /cancel to abort)__"
         )
         await callback.answer()
 
         try:
             # Wait for user's reply (60 second timeout)
-            reply = await client.wait_for_message(
-                chat_id=callback.message.chat.id, timeout=60
-            )
+            reply = await client.wait_for_message(chat_id=callback.message.chat.id, timeout=60)
 
             if reply.text and reply.text.startswith("/cancel"):
                 await reply.reply("❌ Folder creation cancelled.")
@@ -799,9 +719,7 @@ async def handle_callback(client, callback: CallbackQuery):
 
             # Create folder
             async with async_session() as db:
-                user_result = await db.execute(
-                    select(User).where(User.telegram_id == callback.from_user.id)
-                )
+                user_result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
                 user = user_result.scalar_one_or_none()
 
                 if not user:
@@ -844,9 +762,7 @@ async def handle_callback(client, callback: CallbackQuery):
                 return
 
             # Get files in folder
-            files_result = await db.execute(
-                select(File).where(File.folder_id == folder_id).limit(10)
-            )
+            files_result = await db.execute(select(File).where(File.folder_id == folder_id).limit(10))
             files = files_result.scalars().all()
 
         text = f"📂 **{folder.name}**\n\n"
@@ -867,12 +783,8 @@ async def handle_callback(client, callback: CallbackQuery):
         # Add folder management buttons
         buttons = [
             [
-                InlineKeyboardButton(
-                    "✏️ Rename", callback_data=f"renamefolder:{folder_id}"
-                ),
-                InlineKeyboardButton(
-                    "🗑 Delete", callback_data=f"delfolder:{folder_id}"
-                ),
+                InlineKeyboardButton("✏️ Rename", callback_data=f"renamefolder:{folder_id}"),
+                InlineKeyboardButton("🗑 Delete", callback_data=f"delfolder:{folder_id}"),
             ],
             [InlineKeyboardButton("« Back to Folders", callback_data="back_folders")],
         ]
@@ -882,9 +794,7 @@ async def handle_callback(client, callback: CallbackQuery):
     elif data == "back_folders":
         # Go back to folder list
         async with async_session() as db:
-            user_result = await db.execute(
-                select(User).where(User.telegram_id == callback.from_user.id)
-            )
+            user_result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
             user = user_result.scalar_one_or_none()
 
             if not user:
@@ -892,47 +802,24 @@ async def handle_callback(client, callback: CallbackQuery):
                 return
 
             result = await db.execute(
-                select(Folder)
-                .where(Folder.user_id == user.id, Folder.parent_id.is_(None))
-                .order_by(Folder.name)
+                select(Folder).where(Folder.user_id == user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
             )
             folders = result.scalars().all()
 
         if not folders:
             await callback.message.edit(
-                "📁 You don't have any folders yet.\n\n"
-                "Create one with /newfolder <name>",
+                "📁 You don't have any folders yet.\n\nCreate one with /newfolder <name>",
                 reply_markup=InlineKeyboardMarkup(
-                    [
-                        [
-                            InlineKeyboardButton(
-                                "➕ Create Folder", callback_data="create_folder"
-                            )
-                        ]
-                    ]
+                    [[InlineKeyboardButton("➕ Create Folder", callback_data="create_folder")]]
                 ),
             )
         else:
             buttons = []
             for f in folders:
-                buttons.append(
-                    [
-                        InlineKeyboardButton(
-                            f"📂 {f.name}", callback_data=f"folder:{f.id}"
-                        )
-                    ]
-                )
-            buttons.append(
-                [
-                    InlineKeyboardButton(
-                        "➕ Create Folder", callback_data="create_folder"
-                    )
-                ]
-            )
+                buttons.append([InlineKeyboardButton(f"📂 {f.name}", callback_data=f"folder:{f.id}")])
+            buttons.append([InlineKeyboardButton("➕ Create Folder", callback_data="create_folder")])
 
-            await callback.message.edit(
-                "📁 **Your Folders:**", reply_markup=InlineKeyboardMarkup(buttons)
-            )
+            await callback.message.edit("📁 **Your Folders:**", reply_markup=InlineKeyboardMarkup(buttons))
 
         await callback.answer()
 
@@ -941,9 +828,7 @@ async def handle_callback(client, callback: CallbackQuery):
 
         async with async_session() as db:
             # Get user
-            user_result = await db.execute(
-                select(User).where(User.telegram_id == callback.from_user.id)
-            )
+            user_result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
             user = user_result.scalar_one_or_none()
 
             if not user:
@@ -951,33 +836,17 @@ async def handle_callback(client, callback: CallbackQuery):
                 return
 
             # Get folders
-            folders_result = await db.execute(
-                select(Folder).where(Folder.user_id == user.id).order_by(Folder.name)
-            )
+            folders_result = await db.execute(select(Folder).where(Folder.user_id == user.id).order_by(Folder.name))
             folders = folders_result.scalars().all()
 
         if not folders:
-            await callback.answer(
-                "No folders yet. Create one with /newfolder", show_alert=True
-            )
+            await callback.answer("No folders yet. Create one with /newfolder", show_alert=True)
             return
 
         buttons = []
         for f in folders:
-            buttons.append(
-                [
-                    InlineKeyboardButton(
-                        f"📂 {f.name}", callback_data=f"moveto:{file_id}:{f.id}"
-                    )
-                ]
-            )
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    "📁 Root (no folder)", callback_data=f"moveto:{file_id}:0"
-                )
-            ]
-        )
+            buttons.append([InlineKeyboardButton(f"📂 {f.name}", callback_data=f"moveto:{file_id}:{f.id}")])
+        buttons.append([InlineKeyboardButton("📁 Root (no folder)", callback_data=f"moveto:{file_id}:0")])
 
         await callback.message.edit_reply_markup(InlineKeyboardMarkup(buttons))
         await callback.answer()
@@ -1022,9 +891,7 @@ async def handle_callback(client, callback: CallbackQuery):
         await callback.answer()
 
         try:
-            reply = await client.wait_for_message(
-                chat_id=callback.message.chat.id, timeout=60
-            )
+            reply = await client.wait_for_message(chat_id=callback.message.chat.id, timeout=60)
 
             if reply.text and reply.text.startswith("/cancel"):
                 await reply.reply("❌ Rename cancelled.")
@@ -1066,16 +933,11 @@ async def handle_callback(client, callback: CallbackQuery):
 
         # Ask for confirmation
         await callback.message.edit(
-            f"🗑 **Delete File?**\n\n"
-            f"Are you sure you want to delete:\n"
-            f"`{file_name}`\n\n"
-            "⚠️ This action cannot be undone!",
+            f"🗑 **Delete File?**\n\nAre you sure you want to delete:\n`{file_name}`\n\n⚠️ This action cannot be undone!",
             reply_markup=InlineKeyboardMarkup(
                 [
                     [
-                        InlineKeyboardButton(
-                            "✅ Yes, Delete", callback_data=f"confirmdelfile:{file_id}"
-                        ),
+                        InlineKeyboardButton("✅ Yes, Delete", callback_data=f"confirmdelfile:{file_id}"),
                         InlineKeyboardButton("❌ Cancel", callback_data="canceldel"),
                     ]
                 ]
@@ -1131,9 +993,7 @@ async def handle_callback(client, callback: CallbackQuery):
         await callback.answer()
 
         try:
-            reply = await client.wait_for_message(
-                chat_id=callback.message.chat.id, timeout=60
-            )
+            reply = await client.wait_for_message(chat_id=callback.message.chat.id, timeout=60)
 
             if reply.text and reply.text.startswith("/cancel"):
                 await reply.reply("❌ Rename cancelled.")
@@ -1174,9 +1034,7 @@ async def handle_callback(client, callback: CallbackQuery):
             folder_name = folder.name
 
             # Check if folder has files
-            files_count = await db.execute(
-                select(func.count()).where(File.folder_id == folder_id)
-            )
+            files_count = await db.execute(select(func.count()).where(File.folder_id == folder_id))
             count = files_count.scalar() or 0
 
         # Ask for confirmation
@@ -1217,17 +1075,13 @@ async def handle_callback(client, callback: CallbackQuery):
             # Move files to root first
             from sqlalchemy import update
 
-            await db.execute(
-                update(File).where(File.folder_id == folder_id).values(folder_id=None)
-            )
+            await db.execute(update(File).where(File.folder_id == folder_id).values(folder_id=None))
 
             # Delete folder
             await db.delete(folder)
             await db.commit()
 
-        await callback.message.edit(
-            f"✅ Folder **{folder_name}** deleted successfully!"
-        )
+        await callback.message.edit(f"✅ Folder **{folder_name}** deleted successfully!")
         await callback.answer("Folder deleted", show_alert=True)
 
     elif data.startswith("sharefile:"):
@@ -1235,18 +1089,14 @@ async def handle_callback(client, callback: CallbackQuery):
 
         async with async_session() as db:
             # Verify ownership
-            user_result = await db.execute(
-                select(User).where(User.telegram_id == callback.from_user.id)
-            )
+            user_result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
             user = user_result.scalar_one_or_none()
 
             if not user:
                 await callback.answer("Please use /start first", show_alert=True)
                 return
 
-            result = await db.execute(
-                select(File).where(File.id == file_id, File.user_id == user.id)
-            )
+            result = await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))
             file = result.scalar_one_or_none()
 
             if not file:
@@ -1266,13 +1116,7 @@ async def handle_callback(client, callback: CallbackQuery):
             "Anyone with this link can stream the file.\n"
             "Use the button below to revoke access.",
             reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "🔗 Unshare", callback_data=f"unsharefile:{file_id}"
-                        )
-                    ]
-                ]
+                [[InlineKeyboardButton("🔗 Unshare", callback_data=f"unsharefile:{file_id}")]]
             ),
         )
         await callback.answer("Public link created!", show_alert=True)
@@ -1282,18 +1126,14 @@ async def handle_callback(client, callback: CallbackQuery):
 
         async with async_session() as db:
             # Verify ownership
-            user_result = await db.execute(
-                select(User).where(User.telegram_id == callback.from_user.id)
-            )
+            user_result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
             user = user_result.scalar_one_or_none()
 
             if not user:
                 await callback.answer("Please use /start first", show_alert=True)
                 return
 
-            result = await db.execute(
-                select(File).where(File.id == file_id, File.user_id == user.id)
-            )
+            result = await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))
             file = result.scalar_one_or_none()
 
             if not file:
@@ -1308,13 +1148,7 @@ async def handle_callback(client, callback: CallbackQuery):
             "The file is no longer publicly accessible.\n"
             "You can generate a new link anytime.",
             reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "🔗 Share", callback_data=f"sharefile:{file_id}"
-                        )
-                    ]
-                ]
+                [[InlineKeyboardButton("🔗 Share", callback_data=f"sharefile:{file_id}")]]
             ),
         )
         await callback.answer("Public link revoked!", show_alert=True)
@@ -1342,9 +1176,7 @@ async def file_command(client, message: Message):
 
     async with async_session() as db:
         # Get user
-        user_result = await db.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
-        )
+        user_result = await db.execute(select(User).where(User.telegram_id == message.from_user.id))
         user = user_result.scalar_one_or_none()
 
         if not user:
@@ -1352,24 +1184,16 @@ async def file_command(client, message: Message):
             return
 
         # Get file
-        result = await db.execute(
-            select(File).where(File.id == file_id, File.user_id == user.id)
-        )
+        result = await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))
         file = result.scalar_one_or_none()
 
     if not file:
         await message.reply("❌ File not found or you don't have access.")
         return
 
-    emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(
-        file.file_type, "📎"
-    )
+    emoji = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}.get(file.file_type, "📎")
 
-    text = (
-        f"{emoji} **{file.file_name}**\n\n"
-        f"📦 Size: {format_size(file.file_size)}\n"
-        f"🎭 Type: {file.file_type}\n"
-    )
+    text = f"{emoji} **{file.file_name}**\n\n📦 Size: {format_size(file.file_size)}\n🎭 Type: {file.file_type}\n"
 
     if file.duration:
         text += f"⏱ Duration: {format_duration(file.duration)}\n"
@@ -1377,28 +1201,20 @@ async def file_command(client, message: Message):
     if file.public_hash:
         public_url = f"{settings.web_base_url}/api/stream/s/{file.public_hash}"
         text += f"\n🔗 **Public Link:**\n`{public_url}`\n"
-        share_btn = InlineKeyboardButton(
-            "🔗 Unshare", callback_data=f"unsharefile:{file.id}"
-        )
+        share_btn = InlineKeyboardButton("🔗 Unshare", callback_data=f"unsharefile:{file.id}")
     else:
-        share_btn = InlineKeyboardButton(
-            "🔗 Share", callback_data=f"sharefile:{file.id}"
-        )
+        share_btn = InlineKeyboardButton("🔗 Share", callback_data=f"sharefile:{file.id}")
 
     await message.reply(
         text,
         reply_markup=InlineKeyboardMarkup(
             [
                 [
-                    InlineKeyboardButton(
-                        "✏️ Rename", callback_data=f"renamefile:{file.id}"
-                    ),
+                    InlineKeyboardButton("✏️ Rename", callback_data=f"renamefile:{file.id}"),
                     InlineKeyboardButton("📂 Move", callback_data=f"move:{file.id}"),
                 ],
                 [
-                    InlineKeyboardButton(
-                        "🗑 Delete", callback_data=f"delfile:{file.id}"
-                    ),
+                    InlineKeyboardButton("🗑 Delete", callback_data=f"delfile:{file.id}"),
                     share_btn,
                 ],
             ]
@@ -1417,9 +1233,7 @@ async def deletefolder_command(client, message: Message):
 
     async with async_session() as db:
         # Get user
-        user_result = await db.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
-        )
+        user_result = await db.execute(select(User).where(User.telegram_id == message.from_user.id))
         user = user_result.scalar_one_or_none()
 
         if not user:
@@ -1427,9 +1241,7 @@ async def deletefolder_command(client, message: Message):
             return
 
         # Find folder
-        result = await db.execute(
-            select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name)
-        )
+        result = await db.execute(select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name))
         folder = result.scalar_one_or_none()
 
     if not folder:
@@ -1438,15 +1250,11 @@ async def deletefolder_command(client, message: Message):
 
     # Show confirmation
     await message.reply(
-        f"🗑 **Delete Folder?**\n\n"
-        f"Folder: **{folder_name}**\n\n"
-        "Files in this folder will be moved to root.",
+        f"🗑 **Delete Folder?**\n\nFolder: **{folder_name}**\n\nFiles in this folder will be moved to root.",
         reply_markup=InlineKeyboardMarkup(
             [
                 [
-                    InlineKeyboardButton(
-                        "✅ Yes, Delete", callback_data=f"confirmdelfolder:{folder.id}"
-                    ),
+                    InlineKeyboardButton("✅ Yes, Delete", callback_data=f"confirmdelfolder:{folder.id}"),
                     InlineKeyboardButton("❌ Cancel", callback_data="canceldel"),
                 ]
             ]
