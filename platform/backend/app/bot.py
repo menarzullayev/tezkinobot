@@ -15,6 +15,7 @@ from .database import async_session
 from .models import User, File, Folder, LoginCode
 from .config import get_settings
 from .auth import create_access_token
+from .auth_session import bump_auth_version
 
 settings = get_settings()
 
@@ -605,7 +606,7 @@ async def handle_callback(client, callback: CallbackQuery):
             user = result.scalar_one_or_none()
             
             if user:
-                user.auth_version += 1
+                await bump_auth_version(db, user.telegram_id)
                 await db.commit()
                 await callback.message.edit(
                     "✅ **All sessions invalidated!**\n"
