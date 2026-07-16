@@ -35,9 +35,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     with op.batch_alter_table("auth_sessions", schema=None) as batch_op:
-        batch_op.create_index(
-            batch_op.f("ix_auth_sessions_telegram_id"), ["telegram_id"], unique=True
-        )
+        batch_op.create_index(batch_op.f("ix_auth_sessions_telegram_id"), ["telegram_id"], unique=True)
 
     op.create_table(
         "login_codes",
@@ -68,9 +66,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     with op.batch_alter_table("public_titles", schema=None) as batch_op:
-        batch_op.create_index(
-            batch_op.f("ix_public_titles_tezkino_id"), ["tezkino_id"], unique=True
-        )
+        batch_op.create_index(batch_op.f("ix_public_titles_tezkino_id"), ["tezkino_id"], unique=True)
 
     op.create_table(
         "users",
@@ -84,9 +80,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     with op.batch_alter_table("users", schema=None) as batch_op:
-        batch_op.create_index(
-            batch_op.f("ix_users_telegram_id"), ["telegram_id"], unique=True
-        )
+        batch_op.create_index(batch_op.f("ix_users_telegram_id"), ["telegram_id"], unique=True)
 
     op.create_table(
         "folders",
@@ -101,9 +95,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     with op.batch_alter_table("folders", schema=None) as batch_op:
-        batch_op.create_index(
-            "idx_folder_user_parent", ["user_id", "parent_id"], unique=False
-        )
+        batch_op.create_index("idx_folder_user_parent", ["user_id", "parent_id"], unique=False)
 
     op.create_table(
         "files",
@@ -130,15 +122,9 @@ def upgrade() -> None:
     )
     with op.batch_alter_table("files", schema=None) as batch_op:
         batch_op.create_index("idx_file_type", ["file_type"], unique=False)
-        batch_op.create_index(
-            "idx_file_user_folder", ["user_id", "folder_id"], unique=False
-        )
-        batch_op.create_index(
-            batch_op.f("ix_files_file_unique_id"), ["file_unique_id"], unique=False
-        )
-        batch_op.create_index(
-            batch_op.f("ix_files_public_hash"), ["public_hash"], unique=True
-        )
+        batch_op.create_index("idx_file_user_folder", ["user_id", "folder_id"], unique=False)
+        batch_op.create_index(batch_op.f("ix_files_file_unique_id"), ["file_unique_id"], unique=False)
+        batch_op.create_index(batch_op.f("ix_files_public_hash"), ["public_hash"], unique=True)
 
     op.create_table(
         "watch_progress",
@@ -154,9 +140,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     with op.batch_alter_table("watch_progress", schema=None) as batch_op:
-        batch_op.create_index(
-            "idx_watch_user_file", ["user_id", "file_id"], unique=True
-        )
+        batch_op.create_index("idx_watch_user_file", ["user_id", "file_id"], unique=True)
 
     # ### end Alembic commands ###
 

@@ -88,12 +88,8 @@ class Settings(BaseSettings):
         The default `jwt_secret` is a non-empty, repo-known placeholder that "works" — a misconfigured
         prod would silently accept forged tokens for any telegram_id. Dev/test keep the default (no raise).
         """
-        if self.environment == "production" and (
-            not self.jwt_secret or self.jwt_secret == "change-me-in-production"
-        ):
-            raise ValueError(
-                "JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production"
-            )
+        if self.environment == "production" and (not self.jwt_secret or self.jwt_secret == "change-me-in-production"):
+            raise ValueError("JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production")
         return self
 
     class Config:

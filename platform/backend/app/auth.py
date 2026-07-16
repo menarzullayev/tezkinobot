@@ -92,9 +92,7 @@ async def get_current_user(
     # Verify token
     try:
         payload = verify_token_payload(token)
-        telegram_id = (
-            int(payload.get("sub")) if payload and payload.get("sub") else None
-        )
+        telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
         token_version = payload.get("ver") if payload else None
     except Exception:
         telegram_id = None

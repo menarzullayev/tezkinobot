@@ -27,9 +27,7 @@ async def get_resume(
         ResumePosition.mediacontent_id == mediacontent_id,
     )
     stmt = stmt.where(
-        ResumePosition.episode_id.is_(None)
-        if episode_id is None
-        else ResumePosition.episode_id == episode_id
+        ResumePosition.episode_id.is_(None) if episode_id is None else ResumePosition.episode_id == episode_id
     )
     return (await core_db.execute(stmt)).scalar_one_or_none()
 

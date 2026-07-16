@@ -40,9 +40,7 @@ async def tv_browse(
 
     # Get top-level folders
     folders_query = (
-        select(Folder)
-        .where(Folder.user_id == current_user.id, Folder.parent_id == None)
-        .order_by(Folder.name)
+        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id == None).order_by(Folder.name)
     )
     folders_result = await db.execute(folders_query)
     folders = folders_result.scalars().all()
@@ -121,9 +119,7 @@ async def tv_search(
 
     return {
         "files": [add_urls_to_file(f) for f in files],
-        "folders": [
-            {"id": f.id, "name": f.name, "parent_id": f.parent_id} for f in folders
-        ],
+        "folders": [{"id": f.id, "name": f.name, "parent_id": f.parent_id} for f in folders],
     }
 
 
@@ -140,9 +136,7 @@ async def tv_folder_detail(
     from fastapi import HTTPException
 
     # Get the folder
-    folder_result = await db.execute(
-        select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id)
-    )
+    folder_result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
     folder = folder_result.scalar_one_or_none()
 
     if not folder:
@@ -150,9 +144,7 @@ async def tv_folder_detail(
 
     # Get subfolders
     subfolders_result = await db.execute(
-        select(Folder)
-        .where(Folder.user_id == current_user.id, Folder.parent_id == folder_id)
-        .order_by(Folder.name)
+        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id == folder_id).order_by(Folder.name)
     )
     subfolders = subfolders_result.scalars().all()
 
@@ -169,9 +161,7 @@ async def tv_folder_detail(
     parent_path = []
     current_folder = folder
     while current_folder.parent_id:
-        parent_result = await db.execute(
-            select(Folder).where(Folder.id == current_folder.parent_id)
-        )
+        parent_result = await db.execute(select(Folder).where(Folder.id == current_folder.parent_id))
         parent = parent_result.scalar_one_or_none()
         if parent:
             parent_path.insert(
@@ -181,12 +171,8 @@ async def tv_folder_detail(
                     "name": parent.name,
                     "parent_id": parent.parent_id,
                     "user_id": parent.user_id,
-                    "created_at": parent.created_at.isoformat()
-                    if parent.created_at
-                    else None,
-                    "updated_at": parent.updated_at.isoformat()
-                    if parent.updated_at
-                    else None,
+                    "created_at": parent.created_at.isoformat() if parent.created_at else None,
+                    "updated_at": parent.updated_at.isoformat() if parent.updated_at else None,
                 },
             )
             current_folder = parent

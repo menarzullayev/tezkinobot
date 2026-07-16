@@ -161,9 +161,7 @@ async def create_folder(
     # Validate parent exists if specified
     if folder_data.parent_id:
         parent_result = await db.execute(
-            select(Folder).where(
-                Folder.id == folder_data.parent_id, Folder.user_id == current_user.id
-            )
+            select(Folder).where(Folder.id == folder_data.parent_id, Folder.user_id == current_user.id)
         )
         if not parent_result.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="Parent folder not found")
@@ -177,9 +175,7 @@ async def create_folder(
         )
     )
     if existing.scalar_one_or_none():
-        raise HTTPException(
-            status_code=400, detail="Folder with this name already exists"
-        )
+        raise HTTPException(status_code=400, detail="Folder with this name already exists")
 
     folder = Folder(
         user_id=current_user.id,
@@ -209,9 +205,7 @@ async def update_folder(
     current_user: User = Depends(get_current_user),
 ):
     """Update a folder (rename, move)."""
-    result = await db.execute(
-        select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id)
-    )
+    result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
     folder = result.scalar_one_or_none()
 
     if not folder:
@@ -223,9 +217,7 @@ async def update_folder(
     if update_data.parent_id is not None:
         # Prevent moving folder into itself
         if update_data.parent_id == folder_id:
-            raise HTTPException(
-                status_code=400, detail="Cannot move folder into itself"
-            )
+            raise HTTPException(status_code=400, detail="Cannot move folder into itself")
 
         # Verify target parent folder belongs to current user (security check)
         if update_data.parent_id != 0:
@@ -259,16 +251,12 @@ async def update_folder(
 @router.delete("/{folder_id}")
 async def delete_folder(
     folder_id: int,
-    move_files_to: Optional[int] = Query(
-        None, description="Move files to this folder ID (null = root)"
-    ),
+    move_files_to: Optional[int] = Query(None, description="Move files to this folder ID (null = root)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Delete a folder. Files can be moved to another folder or deleted."""
-    result = await db.execute(
-        select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id)
-    )
+    result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
     folder = result.scalar_one_or_none()
 
     if not folder:
@@ -307,9 +295,7 @@ async def delete_folder(
             files_to_delete = file_result.scalars().all()
 
             # Collect all message IDs for batch deletion
-            message_ids = [
-                f.channel_message_id for f in files_to_delete if f.channel_message_id
-            ]
+            message_ids = [f.channel_message_id for f in files_to_delete if f.channel_message_id]
 
             if message_ids:
                 # Chunk into batches of 100 to avoid Telegram limits/errors
@@ -336,11 +322,7 @@ async def batch_delete_folders(
 ):
     """Delete multiple folders."""
     # Fetch all folders
-    result = await db.execute(
-        select(Folder).where(
-            Folder.id.in_(folder_ids), Folder.user_id == current_user.id
-        )
-    )
+    result = await db.execute(select(Folder).where(Folder.id.in_(folder_ids), Folder.user_id == current_user.id))
     folders = result.scalars().all()
 
     if not folders:
@@ -374,18 +356,14 @@ async def batch_delete_folders(
         files_to_delete = file_result.scalars().all()
 
         # Collect message IDs
-        message_ids = [
-            f.channel_message_id for f in files_to_delete if f.channel_message_id
-        ]
+        message_ids = [f.channel_message_id for f in files_to_delete if f.channel_message_id]
 
         if message_ids:
             # Batch delete from Telegram
             await delete_from_storage_channel(message_ids)
 
         # Delete files from DB
-        await db.execute(
-            sqlalchemy_delete(File).where(File.folder_id.in_(all_affected_folder_ids))
-        )
+        await db.execute(sqlalchemy_delete(File).where(File.folder_id.in_(all_affected_folder_ids)))
 
     # Delete folders from DB
     for folder in folders:
@@ -415,23 +393,15 @@ async def batch_move_folders(
 
     # Verify target parent folder belongs to user
     if target_id is not None:
-        parent_check = await db.execute(
-            select(Folder).where(
-                Folder.id == target_id, Folder.user_id == current_user.id
-            )
-        )
+        parent_check = await db.execute(select(Folder).where(Folder.id == target_id, Folder.user_id == current_user.id))
         if not parent_check.scalar_one_or_none():
-            raise HTTPException(
-                status_code=404, detail="Target parent folder not found"
-            )
+            raise HTTPException(status_code=404, detail="Target parent folder not found")
 
     # Update folders
     from sqlalchemy import update
 
     await db.execute(
-        update(Folder)
-        .where(Folder.id.in_(folder_ids), Folder.user_id == current_user.id)
-        .values(parent_id=target_id)
+        update(Folder).where(Folder.id.in_(folder_ids), Folder.user_id == current_user.id).values(parent_id=target_id)
     )
 
     await db.commit()

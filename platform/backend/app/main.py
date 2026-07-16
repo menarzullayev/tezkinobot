@@ -54,22 +54,15 @@ async def lifespan(app: FastAPI):
         await seed_public_titles(db)
 
     # Telegram is required for play/bot; allow boot without it so tickets/admin/seed land.
-    if (
-        settings.telegram_api_id
-        and settings.telegram_bot_token
-        and settings.telegram_api_hash
-    ):
+    if settings.telegram_api_id and settings.telegram_bot_token and settings.telegram_api_hash:
         try:
             await start_telegram_client()
             logger.info("Telegram client started")
         except Exception as e:
-            logger.error(
-                "Telegram client failed to start (play/bot unavailable): %s", e
-            )
+            logger.error("Telegram client failed to start (play/bot unavailable): %s", e)
     else:
         logger.warning(
-            "Telegram credentials incomplete — skipping MTProto start "
-            "(public index / ticket still available)"
+            "Telegram credentials incomplete — skipping MTProto start (public index / ticket still available)"
         )
 
     yield
@@ -154,11 +147,7 @@ if os.path.exists("app/static/assets"):
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
     """Serve the React SPA for any non-API routes."""
-    if (
-        full_path == "api"
-        or full_path.startswith("api/")
-        or full_path.startswith("v1/")
-    ):
+    if full_path == "api" or full_path.startswith("api/") or full_path.startswith("v1/"):
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="API Endpoint not found")

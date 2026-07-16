@@ -74,9 +74,7 @@ async def refresh_token(
     current_version = await get_auth_version(db, telegram_id)
     # SEC2: missing `ver` -> treated as version 0 (fail-safe), so old tokens can't skip global logout.
     if (token_version or 0) < current_version:
-        raise HTTPException(
-            status_code=401, detail="Refresh token has been invalidated"
-        )
+        raise HTTPException(status_code=401, detail="Refresh token has been invalidated")
 
     # Generate new tokens
     new_access_token = create_access_token(telegram_id, version=current_version)
@@ -157,9 +155,7 @@ async def verify_login_code(
     If claimed, returns access tokens and user info.
     """
     # Find code (case-insensitive)
-    result = await db.execute(
-        select(LoginCode).where(LoginCode.code == code_request.code.upper())
-    )
+    result = await db.execute(select(LoginCode).where(LoginCode.code == code_request.code.upper()))
     login_code = result.scalar_one_or_none()
 
     if not login_code:
@@ -175,9 +171,7 @@ async def verify_login_code(
         raise HTTPException(status_code=400, detail="Code not yet verified")
 
     # Get user
-    result = await db.execute(
-        select(User).where(User.telegram_id == login_code.telegram_id)
-    )
+    result = await db.execute(select(User).where(User.telegram_id == login_code.telegram_id))
     user = result.scalar_one_or_none()
 
     if not user:
@@ -211,6 +205,4 @@ async def login_with_code(
     """Legacy endpoint - use verify-code instead."""
     # Same logic as verify-code but returns only Token
     # ... (reusing logic or redirecting)
-    return await verify_login_code(
-        request, VerifyCodeRequest(code=code_request.code), db
-    )
+    return await verify_login_code(request, VerifyCodeRequest(code=code_request.code), db)
