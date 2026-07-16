@@ -2,12 +2,14 @@
 Configuration settings loaded from environment variables.
 """
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, model_validator
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
     # Telegram
     telegram_api_id: int = 0
     telegram_api_hash: str = ""
@@ -91,10 +93,6 @@ class Settings(BaseSettings):
         if self.environment == "production" and (not self.jwt_secret or self.jwt_secret == "change-me-in-production"):
             raise ValueError("JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production")
         return self
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
 
 
 @lru_cache()
