@@ -52,7 +52,7 @@ class IntEnumWithMeta(DisplayEnumMixin, enum.IntEnum):
         return obj
 
 
-class StrEnumWithMeta(DisplayEnumMixin, str, Enum):
+class StrEnumWithMeta(DisplayEnumMixin, str, Enum):  # type: ignore[misc]
     """Stringli meta-enum."""
 
     def __new__(cls, value: str, display_name: str, description: Optional[str] = None):

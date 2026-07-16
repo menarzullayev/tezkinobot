@@ -7,7 +7,7 @@ delete) — OUT, bu yerda yo'q.
 """
 
 import logging
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,7 +47,13 @@ def _apply_filters(
 
 
 def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
-    col = {"rating": MediaContent.rating, "views_count": MediaContent.views_count}.get(sort_by, MediaContent.created_at)
+    col: Any
+    if sort_by == "rating":
+        col = MediaContent.rating
+    elif sort_by == "views_count":
+        col = MediaContent.views_count
+    else:
+        col = MediaContent.created_at
     return stmt.order_by(col.desc() if sort_order == "desc" else col.asc())
 
 
