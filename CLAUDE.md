@@ -13,8 +13,14 @@ O'zbek tarjima kinoteatr monorepo. Metodologiya: `docs/superpowers/specs/2026-07
 
 ## Build / test
 - Frontend: `npm run dev` / `npm run build` (Vite).
-- Python (core/api — Sprint 1+): `pytest` · `ruff check` · `mypy`.
+- Python core: `python3 -m pytest core/tests -q` · `ruff check core/` · `mypy core/ --config-file core/pyproject.toml`.
+- Python platform: `python3 -m pytest platform/backend/tests -q` (platform ruff/type gate — bosqichma-bosqich, L4).
+- Migratsiya (DB-flexible): core `core/alembic.ini` (`DB_URL`), platform `platform/backend/alembic.ini` (`DATABASE_URL`) — ikki **alohida store** (ADR-004/006). Round-trip testlari SQLite'da; CI'da Postgres ham (enum TYPE + FTS GIN). Mavjud DB: `alembic stamp head` (batafsil: `docs/knowledge/migration-notes/platform-alembic.md`).
+- CI: `.github/workflows/ci.yml` — core (ruff/mypy/pytest) · platform (pytest) · postgres migration round-trip.
 - Setup validatori: `python3 scripts/validate_setup.py`.
+
+## Arxitektura (go-forward)
+- Platforma = asosiy mahsulot, modulli (`Catalog·Streaming·Bot·MiniApp·Web·FileManager·Admin·API`) umumiy `core/` ustida. Batafsil: `docs/adr/ADR-006-platform-target-architecture.md`. Legacy'ni ko'r-ko'rona ko'chirma — faqat qayta ishlatiladigan mantiqni ajrat; yangi mahsulot xatti-harakati PO tasdig'i bilan.
 
 ## Git
 - Branch: `feature/<modul>-<task>`. Commit prefiks: `feat|fix|chore|test|docs(<scope>)`.
