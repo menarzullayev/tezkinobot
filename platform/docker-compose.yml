@@ -39,7 +39,10 @@ services:
   # Backend API + Telegram Bot
   # -----------------------------------------
   backend:
-    build: ./backend
+    # context = repo root so the image can include the local `core` package the platform imports.
+    build:
+      context: ..
+      dockerfile: platform/backend/Dockerfile
     restart: unless-stopped
     depends_on:
       db:
@@ -56,7 +59,10 @@ services:
       TELEGRAM_HELPER_BOT_TOKENS: ${TELEGRAM_HELPER_BOT_TOKENS:-}
       AUTH_USERS: ${AUTH_USERS:-}
 
-      # Security
+      # Deployment env — 'production' makes an empty/placeholder JWT_SECRET fail fast (SEC1)
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+
+      # Security (JWT_SECRET is REQUIRED in production — placeholder will refuse to boot)
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       JWT_EXPIRY_MINUTES: ${JWT_EXPIRY_MINUTES:-10080}
 

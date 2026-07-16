@@ -19,16 +19,26 @@ from .models import PublicTitle
 
 logger = logging.getLogger(__name__)
 
-# Prefer platform/data/public_titles.json; fall back to stream-proxy seed.
-_SEED_CANDIDATES = [
-    Path(__file__).resolve().parent.parent / "data" / "public_titles.json",  # backend/data
-    Path(__file__).resolve().parents[2] / "data" / "public_titles.json",  # platform/data
-    Path(__file__).resolve().parents[3] / "stream-proxy" / "data" / "index.json",
-]
+
+def _seed_candidates() -> list[Path]:
+    """Candidate seed locations, computed lazily + depth-guarded.
+
+    In the container the app lives at /app/app, so the repo-relative `parents[2]`/`parents[3]` ancestors
+    don't exist — accessing them eagerly at import time raised IndexError and crashed startup. The first
+    candidate (`<app_parent>/data/public_titles.json` = /app/data in the image) is what the Dockerfile ships.
+    """
+    here = Path(__file__).resolve()
+    parents = here.parents
+    candidates = [here.parent.parent / "data" / "public_titles.json"]  # backend/data (== /app/data in image)
+    if len(parents) > 2:
+        candidates.append(parents[2] / "data" / "public_titles.json")  # platform/data (repo layout)
+    if len(parents) > 3:
+        candidates.append(parents[3] / "stream-proxy" / "data" / "index.json")  # stream-proxy seed (repo layout)
+    return candidates
 
 
 def find_seed_path() -> Optional[Path]:
-    for path in _SEED_CANDIDATES:
+    for path in _seed_candidates():
         if path.is_file():
             return path
     return None
