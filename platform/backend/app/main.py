@@ -12,7 +12,7 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 import os
 
 logging.getLogger("pyrogram").setLevel(logging.INFO)
@@ -31,6 +31,7 @@ from .routers import (
     catalog_router,
 )
 from .routers.public_stream import public_health_payload
+from .observability import check_readiness, request_context_middleware
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Import bot to register handlers
@@ -125,6 +126,10 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
+# Request-id + access logging (observability). Registered as an HTTP middleware.
+app.middleware("http")(request_context_middleware)
+
+
 # Include routers — /v1/* before SPA catch-all
 app.include_router(public_stream_router)
 app.include_router(auth_router, prefix="/api")
@@ -133,6 +138,21 @@ app.include_router(folders_router, prefix="/api")
 app.include_router(streaming_router, prefix="/api")
 app.include_router(tv_router, prefix="/api")
 app.include_router(catalog_router, prefix="/api")
+
+
+@app.get("/livez")
+async def livez():
+    """Liveness — process is up (no dependencies). For infra restart probes."""
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+async def readyz():
+    """Readiness — platform DB + core store reachable. 503 (fail-closed) if any dependency is down."""
+    ok, deps = await check_readiness()
+    if not ok:
+        return JSONResponse(status_code=503, content={"status": "unready", "dependencies": deps})
+    return {"status": "ready", "dependencies": deps}
 
 
 @app.get("/health")
