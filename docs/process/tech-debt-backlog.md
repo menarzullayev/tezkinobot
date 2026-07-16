@@ -44,7 +44,7 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 |---|---|---|---|---|---|
 | L1 | ✅ **`core/pyproject.toml`da `loguru` — ishlatilmaydi** (stdlib logging ishlatildi) | Noaniq deps ro'yxati | S (pyproject'dan olib tashla) | Yo'q | ✅ **RESOLVED 1.9** |
 | L2 | **`resume` unique konstrainti nullable `episode_id` bilan** — Postgres NULL'larni distinct ko'radi | Film (episode NULL) uchun bir user bir contentga bir nechta resume qatori mumkin | S (partial unique index) | Past | **1.9 / 2.x** |
-| L3 | **Legacy repo drift** — `tezkino-legacy` (external ref) core bilan sinxron emas | Kelajakda legacy'ni manba deб ishlatsa chalkashlik | S (legacy'ni "superseded" deb belgila) | Past | Backlog |
+| L3 | ✅ **Legacy repo drift** — `tezkino-legacy` (external ref) core bilan sinxron emas | Kelajakda legacy'ni manba deб ishlatsa chalkashlik | S (legacy'ni "superseded" deb belgila) | Past | ✅ **RESOLVED** — `docs/knowledge/legacy-status.md` |
 | L4 | **Platform ruff debt** — `platform/backend/app` ~23 xato (E402×10, F401×8, E711/E712, F811, F841, F541) | Legacy kod ruff-gate'da emas; reconciliation davomida shovqin | M (F401/F541 autofix xavfsiz; E402 qayta tuzilma kerak) | Past | Backlog (platform gate qo'shilganda) |
 
 ## Umumiy yo'nalish
