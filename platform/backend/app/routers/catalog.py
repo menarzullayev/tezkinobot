@@ -2,7 +2,8 @@
 
 Reads `MediaContent` (film/serial/multfilm) from the SEPARATE core store via the core query layer. No business
 logic here — pure delivery over `core.db.queries` (ADR-006: modules consume core; core never imports platform).
-Auth-gated (JWT), consistent with the rest of the platform API.
+**PUBLIC** (unauthenticated, published-only) — this is the public cinema surface (ADR-009). Watch/stream is
+separately ticket-gated (public_stream HMAC); admin write is ADMIN_TOKEN-gated.
 """
 
 from typing import List, Optional
@@ -22,9 +23,7 @@ from core.db.queries.media_queries import (
 )
 from core.schemas.content import EpisodeRead, MediaContentDetail, MediaContentRead, MediaFileRead
 
-from ..auth import get_current_user
 from ..core_store import get_core_db
-from ..models import User
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
 
@@ -78,7 +77,6 @@ async def browse_catalog(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
-    current_user: User = Depends(get_current_user),
 ):
     """Browse the catalog with filters, sort and pagination."""
     ct = _parse_content_type(content_type)
@@ -104,7 +102,6 @@ async def search_catalog(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
-    current_user: User = Depends(get_current_user),
 ):
     """Search the catalog by title/description substring (ADR-007: consistent across dialects)."""
     ct = _parse_content_type(content_type)
@@ -115,7 +112,6 @@ async def search_catalog(
 @router.get("/random", response_model=MediaContentRead)
 async def random_content(
     core_db: AsyncSession = Depends(get_core_db),
-    current_user: User = Depends(get_current_user),
 ):
     """A random catalog item (discover)."""
     content = await get_random_media_content(core_db)
@@ -128,7 +124,6 @@ async def random_content(
 async def get_by_code(
     numeric_id: int,
     core_db: AsyncSession = Depends(get_core_db),
-    current_user: User = Depends(get_current_user),
 ):
     """Find content by its numeric code (poster-scan flow), with full detail."""
     content = await get_media_content_by_numeric_id(core_db, numeric_id)
@@ -143,7 +138,6 @@ async def get_by_code(
 async def get_content_detail(
     content_id: int,
     core_db: AsyncSession = Depends(get_core_db),
-    current_user: User = Depends(get_current_user),
 ):
     """Full content detail — episodes (series/cartoon) + media files (watch sources)."""
     content = await get_media_content_by_id(core_db, content_id)

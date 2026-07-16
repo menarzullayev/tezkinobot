@@ -11,7 +11,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.models import User
 from app.routers.catalog import (
     browse_catalog,
     get_by_code,
@@ -22,8 +21,6 @@ from app.routers.catalog import (
 from core.db.models import Base as CoreBase
 from core.db.models.enums import MovieFileType
 from core.db.models.media import Episode, MediaFile, Movie, Series
-
-USER = User(id=1, telegram_id=1, username="u")
 
 
 async def _seed(db: AsyncSession):
@@ -68,7 +65,6 @@ async def _browse(db, **kw):
         limit=20,
         offset=0,
         core_db=db,
-        current_user=USER,
     )
     defaults.update(kw)
     return await browse_catalog(**defaults)
@@ -94,37 +90,35 @@ async def _flow():
         )
 
         # search: partial substring 'aven' finds published 'Avengers'
-        s = await search_catalog(q="aven", content_type=None, limit=20, offset=0, core_db=db, current_user=USER)
+        s = await search_catalog(q="aven", content_type=None, limit=20, offset=0, core_db=db)
         assert [i.numeric_id for i in s.items] == [100]
 
         # search for the DRAFT title returns nothing (published-only)
-        s2 = await search_catalog(
-            q="Secret Draft", content_type=None, limit=20, offset=0, core_db=db, current_user=USER
-        )
+        s2 = await search_catalog(q="Secret Draft", content_type=None, limit=20, offset=0, core_db=db)
         assert s2.items == []
 
         # LIKE wildcard in q must be escaped (a literal '%' should not match everything)
-        s3 = await search_catalog(q="%", content_type=None, limit=20, offset=0, core_db=db, current_user=USER)
+        s3 = await search_catalog(q="%", content_type=None, limit=20, offset=0, core_db=db)
         assert s3.items == []
 
         # by-code detail: movie 100 with its media file
-        detail = await get_by_code(100, core_db=db, current_user=USER)
+        detail = await get_by_code(100, core_db=db)
         assert detail.numeric_id == 100 and detail.content_type == "movie"
         assert [f.telegram_file_id for f in detail.media_files] == ["mf1"]
 
         # by-code for a DRAFT -> 404 (published-only)
         with pytest.raises(HTTPException) as e404:
-            await get_by_code(999, core_db=db, current_user=USER)
+            await get_by_code(999, core_db=db)
         assert e404.value.status_code == 404
 
         # detail by id: series with its episode
-        sdetail = await get_content_detail(series.id, core_db=db, current_user=USER)
+        sdetail = await get_content_detail(series.id, core_db=db)
         assert sdetail.content_type == "series"
         assert [e.episode_number for e in sdetail.episodes] == [1]
 
         # not-found detail -> 404
         with pytest.raises(HTTPException) as e2:
-            await get_content_detail(123456, core_db=db, current_user=USER)
+            await get_content_detail(123456, core_db=db)
         assert e2.value.status_code == 404
 
         # invalid + base-type content_type -> 400
@@ -134,7 +128,7 @@ async def _flow():
             assert e3.value.status_code == 400
 
         # random returns a PUBLISHED item (never the draft)
-        r = await random_content(core_db=db, current_user=USER)
+        r = await random_content(core_db=db)
         assert r.numeric_id in {100, 200}
     await engine.dispose()
 
@@ -143,7 +137,7 @@ async def _flow_empty_random():
     engine, Session = await _new_db()
     async with Session() as db:
         with pytest.raises(HTTPException) as ei:
-            await random_content(core_db=db, current_user=USER)
+            await random_content(core_db=db)
         assert ei.value.status_code == 404
     await engine.dispose()
 
