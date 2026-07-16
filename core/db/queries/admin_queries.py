@@ -21,10 +21,15 @@ _CLASS_BY_TYPE = {
 }
 
 
+# Yozuv-himoyalangan maydonlar (mass-assignment): PK, polimorfik diskriminator, audit ustunlari.
+_WRITE_DENYLIST = {"id", "content_type", "created_at", "updated_at", "created_by", "updated_by"}
+
+
 def _clean_fields(cls: type, fields: Dict[str, Any]) -> Dict[str, Any]:
-    """Faqat `cls`ga tegishli, None bo'lmagan ustunlarni qoldiradi (noto'g'ri-tur maydonlari tashlanadi)."""
-    valid: set[str] = set(sa_inspect(cls).mapper.attrs.keys())
-    return {k: v for k, v in fields.items() if k in valid and v is not None}
+    """REAL allowlist: faqat `cls`ning USTUNLARI (relationship EMAS) minus denylist, non-None (mass-assignment himoya)."""
+    columns: set[str] = set(sa_inspect(cls).mapper.columns.keys())
+    allowed = columns - _WRITE_DENYLIST
+    return {k: v for k, v in fields.items() if k in allowed and v is not None}
 
 
 async def create_content(session: AsyncSession, content_type: MediaContentType, fields: Dict[str, Any]) -> MediaContent:

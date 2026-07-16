@@ -4,14 +4,33 @@ import asyncio
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app import admin_auth
 from app.routers.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
 from core.db.models import Base as CoreBase
+from core.db.models.media import Movie
+from core.db.queries.admin_queries import _clean_fields
 from core.db.queries.media_queries import get_all_media_content, get_media_content_by_id
 from core.schemas.content import MediaContentCreate, MediaContentUpdate
+
+
+# ---- mass-assignment defense (security review): DTO extra=forbid + core-layer allowlist ----
+def test_mass_assignment_defense():
+    # unknown / privileged fields are rejected at the DTO boundary (extra="forbid")
+    with pytest.raises(ValidationError):
+        MediaContentCreate(content_type="movie", numeric_id=1, title="X", created_by=999)
+    # field bounds enforced (numeric_id >= 1)
+    with pytest.raises(ValidationError):
+        MediaContentCreate(content_type="movie", numeric_id=0, title="X")
+    # even a RAW dict into the core write layer drops PK/discriminator/audit/relationships
+    cleaned = _clean_fields(
+        Movie,
+        {"title": "T", "id": 5, "created_by": 999, "content_type": "series", "episodes": [], "updated_at": "x"},
+    )
+    assert cleaned == {"title": "T"}
 
 
 # ---- RBAC dependency (constant-time admin token, fail-closed) ----
