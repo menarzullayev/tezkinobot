@@ -15,6 +15,7 @@ from .config import get_settings
 from .database import get_db
 from .models import User
 from .schemas import TokenPayload
+from .auth_session import get_auth_version
 
 settings = get_settings()
 security = HTTPBearer(auto_error=False)
@@ -116,7 +117,7 @@ async def get_current_user(
         )
 
     # Check token version for global logout
-    if token_version is not None and token_version < user.auth_version:
+    if token_version is not None and token_version < await get_auth_version(db, telegram_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session has been invalidated",
