@@ -11,7 +11,6 @@ from sqlalchemy import (
     Boolean,
     ForeignKey,
     DateTime,
-    Text,
     Index,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship

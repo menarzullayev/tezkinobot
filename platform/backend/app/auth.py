@@ -14,7 +14,6 @@ from sqlalchemy import select
 from .config import get_settings
 from .database import get_db
 from .models import User
-from .schemas import TokenPayload
 from .auth_session import get_auth_version
 from .time_utils import utcnow
 
