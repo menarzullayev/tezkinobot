@@ -8,6 +8,7 @@ migratsiya CREATE/DROP TYPE'ni egallaydi. FTS funksional GIN indeks model metada
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import (
@@ -31,6 +32,16 @@ from core.db.models.base import AuditMixin, Base
 from core.db.models.enums import MediaContentType, MovieFileType
 
 
+def _enum_values(enum_cls: type[Enum]) -> list[str]:
+    """Store the enum `.value` (lowercase, e.g. 'movie'), NOT the member name ('MOVIE').
+
+    SQLAlchemy's default persists the member NAME; without this the ORM would bind 'MOVIE' while the
+    baseline migration + DTOs use the lowercase value → invalid-enum error on Postgres. This aligns the
+    ORM with the migration (`_enum_types`) and the `content_type: str` schema.
+    """
+    return [str(m.value) for m in enum_cls]
+
+
 class MediaContent(Base, AuditMixin):
     """Barcha media kontent (film/serial/multfilm) uchun polimorfik asos model."""
 
@@ -42,7 +53,7 @@ class MediaContent(Base, AuditMixin):
         # Boshqa dialektlarda find `search_media_content_by_title` ILIKE yo'liga o'tadi (DB-agnostic).
         Index(
             "ix_mediacontent_fts",
-            text("to_tsvector('pg_catalog.english', title || ' ' || description)"),
+            text("to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, ''))"),
             postgresql_using="gin",
         ).ddl_if(dialect="postgresql"),
         {"comment": "Barcha media kontentlari (filmlar, seriallar, multfilmlar)"},
@@ -50,7 +61,7 @@ class MediaContent(Base, AuditMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, comment="Noyob IDsi.")
     content_type: Mapped[MediaContentType] = mapped_column(
-        SQLEnum(MediaContentType, name="media_content_type_enum", create_type=False),
+        SQLEnum(MediaContentType, name="media_content_type_enum", create_type=False, values_callable=_enum_values),
         nullable=False,
         comment="Kontent turi (movie/series/cartoon) — polimorfik diskriminator.",
     )
@@ -64,7 +75,7 @@ class MediaContent(Base, AuditMixin):
         String(255), nullable=True, comment="Asosiy media fayl Telegram IDsi."
     )
     file_type: Mapped[Optional[MovieFileType]] = mapped_column(
-        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False),
+        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False, values_callable=_enum_values),
         default=MovieFileType.VIDEO,
         nullable=True,
         comment="Media fayl turi.",
@@ -159,7 +170,9 @@ class MediaFile(Base, AuditMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     telegram_file_id: Mapped[str] = mapped_column(String(255), nullable=False, comment="Telegram fayl IDsi.")
     file_type: Mapped[MovieFileType] = mapped_column(
-        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False), nullable=False, comment="Fayl turi."
+        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False, values_callable=_enum_values),
+        nullable=False,
+        comment="Fayl turi.",
     )
     file_size: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, comment="Fayl hajmi (bayt).")
     file_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="Fayl nomi.")
@@ -200,7 +213,7 @@ class Episode(Base, AuditMixin):
     title: Mapped[str] = mapped_column(String(255), nullable=False, comment="Epizod nomi.")
     telegram_file_id: Mapped[str] = mapped_column(String(255), nullable=False, comment="Epizod fayl Telegram IDsi.")
     file_type: Mapped[MovieFileType] = mapped_column(
-        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False),
+        SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False, values_callable=_enum_values),
         default=MovieFileType.VIDEO,
         nullable=False,
         comment="Epizod fayl turi.",

@@ -112,7 +112,7 @@ def upgrade() -> None:
         op.create_index(
             "ix_mediacontent_fts",
             "mediacontent",
-            [sa.text("to_tsvector('pg_catalog.english', title || ' ' || description)")],
+            [sa.text("to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, ''))")],
             postgresql_using="gin",
         )
 
