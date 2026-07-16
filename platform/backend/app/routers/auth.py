@@ -131,9 +131,7 @@ async def generate_login_code(
     code = "".join(secrets.choice(alphabet) for _ in range(6))
 
     # Expiry in 5 minutes
-    expires_at = utcnow().replace(minute=(utcnow().minute + 5) % 60)
-    if expires_at < utcnow():  # Handle hour rollover roughly
-        expires_at = utcnow() + timedelta(minutes=5)
+    expires_at = utcnow() + timedelta(minutes=5)
 
     login_code = LoginCode(
         code=code,
