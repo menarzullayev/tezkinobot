@@ -19,9 +19,13 @@ from app.models import User  # noqa: F401 (registers table)
 
 def _sessionmaker():
     engine = create_async_engine(
-        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
-    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    return engine, async_sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False
+    )
 
 
 async def _create_all(engine):
@@ -41,7 +45,9 @@ async def _revocation_flow():
         await db.commit()
 
         v0 = await get_auth_version(db, 123)
-        assert v0 == 0  # no session yet -> 0 (identical to old User.auth_version default)
+        assert (
+            v0 == 0
+        )  # no session yet -> 0 (identical to old User.auth_version default)
 
         token = create_access_token(123, version=v0)
         user = await get_current_user(request=None, credentials=_bearer(token), db=db)
@@ -61,7 +67,9 @@ async def _revocation_flow():
 
         # a freshly-issued token (ver=1) is accepted again
         new_token = create_access_token(123, version=await get_auth_version(db, 123))
-        user2 = await get_current_user(request=None, credentials=_bearer(new_token), db=db)
+        user2 = await get_current_user(
+            request=None, credentials=_bearer(new_token), db=db
+        )
         assert user2.telegram_id == 123
     await engine.dispose()
 
