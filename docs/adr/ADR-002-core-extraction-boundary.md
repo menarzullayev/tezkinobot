@@ -1,6 +1,6 @@
 # ADR-002: core/ ajratish chegarasi (extraction boundary)
 
-**Sana:** 2026-07-16 · **Holat:** Accepted (review 1.5 — APPROVED WITH NOTES)
+**Sana:** 2026-07-16 · **Holat:** Accepted (review 1.5 — APPROVED WITH NOTES) · **Kengaytma:** ADR-003 (Metadata/CanWatch/users qarorlari; `CanWatch` seam superseded)
 
 > **Lifecycle:** Draft → Review → **Accepted** (2026-07-16). 4 boundary artefakti (Boundary Map · Dependency
 > Graph · Import Graph · Risk) + evidence layer chiqarildi; review 1.5 CHANGES REQUESTED (5 high) berdi,
