@@ -117,10 +117,9 @@ async def get_current_user(
             detail="User not found",
         )
 
-    # Check token version for global logout
-    if token_version is not None and token_version < await get_auth_version(
-        db, telegram_id
-    ):
+    # Check token version for global logout. SEC2: a missing `ver` claim is treated as version 0
+    # (fail-safe) so pre-versioning tokens are still subject to logout-all instead of bypassing it.
+    if (token_version or 0) < await get_auth_version(db, telegram_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session has been invalidated",
