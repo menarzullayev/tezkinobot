@@ -15,6 +15,7 @@ Task 1 — "core extraction boundary" — **kod emas, analiz**: legacy manbadan 
 
 - **1.0–1.6 = DONE.** 1.1–1.4 (4 artefakt + evidence layer, 82 verdikt / 161 dalil 100% tekshirilgan) → `docs/architecture/core-extraction/`; 1.5 Review = **APPROVED WITH NOTES** (`review-1.5.md`, 5 high → remediatsiya); 1.6 ADR-002 = **Accepted**.
 - **1.7 (Implementation Plan) = READY** — keyingi harakat. 1.8 (Extraction) pending.
+- **ADR-003 (2026-07-16):** 3 dizayn-qarori qotirildi (core `MetaData`, entitlement API-layer `EntitlementService`, `users` core-owned; Preferences OUT). 1.7 rejasiga **platform reconciliation** kiradi: `platform` lokal `User` dedup + `WatchProgress` retire + `auth_version` ko'chirish + FK re-point (`core.users.telegram_id`).
 - Ochiq DoR sharti (write-scope) hal qilindi: analiz artefaktlari `docs/architecture/core-extraction/README.md` bo'yicha Chief Architect/orchestrator yozadi/commit qiladi (backend read-only tayyorlaydi).
 
 _(Quyidagi jadval — dastlabki reja; qator-holatlar tarixiy.)_
