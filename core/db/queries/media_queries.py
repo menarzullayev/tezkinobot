@@ -93,28 +93,16 @@ async def search_media_content_by_title(
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> List[MediaContent]:
-    """Nom bo'yicha find — **dialect-explicit**: Postgres'da FTS (`to_tsvector`), aks holda `ILIKE`.
+    """Nom bo'yicha find — **case-insensitive substring** (`ILIKE '%q%'`) barcha dialektlarda (ADR-007).
 
-    Filtr/sort/pagination bilan. FTS regconfig FIKSIRLANGAN literal (`pg_catalog.english`) — `ix_mediacontent_fts`
-    funksional GIN indeksiga AYNAN mos (indeks ishlaydi) va `language` filtridan AJRATILGAN (uzbek kabi qiymatlar
-    PG regconfig sifatida mavjud emas → xato bo'lardi). `coalesce(description,'')` — NULL-tavsifli qatorlar ham
-    qidiruvga tushadi (indeks bilan bir xil ifoda). Har ikki dialekt title+description bo'yicha qidiradi (izchil).
+    `title` YOKI `coalesce(description,'')` bo'yicha substring — dev (SQLite) va prod (Postgres) **izchil** natija
+    beradi (avvalgi FTS whole-word/stemmed edi → divergent). Filtr/sort/pagination bilan. Katta katalog uchun perf:
+    opt-in `pg_trgm` trigram GIN indeksi (ADR-007; hozir bo'sh katalog → YAGNI).
     """
     like = f"%{query}%"
-    bind = session.bind
-    use_fts = bind is not None and bind.dialect.name == "postgresql"
-    if use_fts:
-        # regconfig LITERAL bo'lishi shart (bound param EMAS): immutable indeks ifodasiga mos + text->regconfig
-        # resolyatsiya xatosidan qochadi. Faqat qidiruv matni bound param. Ifoda ix_mediacontent_fts bilan aynan bir xil.
-        fts_pred = text(
-            "to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, '')) "
-            "@@ plainto_tsquery('pg_catalog.english', :fts_query)"
-        ).bindparams(fts_query=query)
-        stmt = select(MediaContent).where(fts_pred)
-    else:
-        stmt = select(MediaContent).where(
-            MediaContent.title.ilike(like) | func.coalesce(MediaContent.description, "").ilike(like)
-        )
+    stmt = select(MediaContent).where(
+        MediaContent.title.ilike(like) | func.coalesce(MediaContent.description, "").ilike(like)
+    )
     stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
     stmt = _apply_sort(stmt, sort_by, sort_order)
     if limit is not None:

@@ -1,8 +1,7 @@
-"""core baseline — 9 IN jadval + media enum TYPE'lar + FTS funksional GIN indeks (ADR-003 DoD).
+"""core baseline — 9 IN jadval + media enum TYPE'lar (ADR-003 DoD; qidiruv ADR-007 substring ILIKE, FTS yo'q).
 
-Bu baseline QO'LDA yozilgan (autogenerate emas), chunki: (1) enum type'lar `create_type=False` — CREATE/DROP
-TYPE migratsiya zimmasida; (2) `ix_mediacontent_fts` funksional GIN indeks (`to_tsvector`) autogenerate'da
-chiqmaydi. `downgrade()` to'liq teskari (CONSTITUTION §4): indeks + jadvallar + TYPE'lar drop qilinadi.
+Bu baseline QO'LDA yozilgan (autogenerate emas), chunki enum type'lar `create_type=False` — CREATE/DROP TYPE
+migratsiya zimmasida (dialect-aware). `downgrade()` to'liq teskari (CONSTITUTION §4): jadvallar + TYPE'lar drop.
 
 Revision ID: 0001_core_baseline
 Revises:
@@ -107,14 +106,8 @@ def upgrade() -> None:
     )
     op.create_index("ix_mediacontent_numeric_id", "mediacontent", ["numeric_id"])
     op.create_index("ix_mediacontent_custom_code", "mediacontent", ["custom_code"])
-    # FTS funksional GIN indeks — FAQAT Postgres (autogenerate chiqarmaydi; boshqa dialektda find ILIKE'ga o'tadi).
-    if is_pg:
-        op.create_index(
-            "ix_mediacontent_fts",
-            "mediacontent",
-            [sa.text("to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, ''))")],
-            postgresql_using="gin",
-        )
+    # ADR-007: qidiruv substring ILIKE (barcha dialekt) — funksional FTS GIN indeks yo'q. Perf uchun opt-in
+    # pg_trgm trigram indeksi (kelajak migratsiya, katalog to'lganda).
 
     # polimorfik voris jadvallar (joined-table)
     op.create_table(
@@ -224,8 +217,6 @@ def downgrade() -> None:
     op.drop_table("movies")
     bind = op.get_bind()
     is_pg = bind.dialect.name == "postgresql"
-    if is_pg:
-        op.drop_index("ix_mediacontent_fts", table_name="mediacontent", postgresql_using="gin")
     op.drop_table("mediacontent")
     op.drop_table("users")
 
