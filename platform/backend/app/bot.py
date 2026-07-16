@@ -3,6 +3,7 @@ Telegram Bot handlers using PyroTGFork MTProto.
 Handles commands, file uploads, and inline callbacks.
 """
 
+import logging
 import secrets
 import string
 from datetime import datetime, timedelta
@@ -22,6 +23,8 @@ from .models import User, File, Folder, LoginCode
 from .config import get_settings
 from .auth import create_access_token
 from .auth_session import bump_auth_version
+from .core_identity import upsert_core_user
+from .core_store import core_async_session
 
 settings = get_settings()
 
@@ -98,6 +101,25 @@ async def get_or_create_user(
             db.add(user)
             await db.commit()
             await db.refresh(user)
+
+        # Sprint 1.9 phase-1b (Strangler): mirror canonical identity into the separate core store.
+        # Best-effort + non-breaking — if the core store is unavailable, the bot continues normally.
+        try:
+            async with core_async_session() as core_db:
+                await upsert_core_user(
+                    core_db,
+                    telegram_id,
+                    first_name=first_name,
+                    last_name=last_name,
+                    username=username,
+                )
+                await core_db.commit()
+        except Exception:
+            logging.getLogger("tezkino.core_mirror").warning(
+                "core.users mirror failed for telegram_id=%s",
+                telegram_id,
+                exc_info=True,
+            )
 
         return user
 

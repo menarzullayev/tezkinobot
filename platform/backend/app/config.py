@@ -48,6 +48,9 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "sqlite:///./data/tezkino.db"
+    # Sprint 1.9 (Strangler Pattern): separate 'core store' the platform mirrors canonical
+    # identity/resume into (core.db.models). Non-breaking; own DB avoids the users table-name collision.
+    core_database_url: str = "sqlite:///./data/core.db"
 
     # JWT
     jwt_secret: str = "change-me-in-production"
