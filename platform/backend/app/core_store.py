@@ -22,9 +22,7 @@ elif _url.drivername == "sqlite":
     _url = _url.set(drivername="sqlite+aiosqlite")
 
 core_engine = create_async_engine(_url, echo=False, pool_pre_ping=True)
-core_async_session = async_sessionmaker(
-    core_engine, class_=AsyncSession, expire_on_commit=False
-)
+core_async_session = async_sessionmaker(core_engine, class_=AsyncSession, expire_on_commit=False)
 
 
 async def init_core_schema() -> None:

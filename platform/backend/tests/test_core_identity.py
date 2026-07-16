@@ -15,17 +15,13 @@ def _core_sessionmaker():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    return engine, async_sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
 async def _flow():
     engine, Session = _core_sessionmaker()
     async with engine.begin() as conn:
-        await conn.run_sync(
-            CoreBase.metadata.create_all
-        )  # core schema on SQLite (DB-agnostic)
+        await conn.run_sync(CoreBase.metadata.create_all)  # core schema on SQLite (DB-agnostic)
     async with Session() as core_db:
         # missing -> None
         assert await get_core_user(core_db, 999) is None

@@ -61,9 +61,7 @@ def add_urls_to_file(file: File) -> dict:
         "created_at": file.created_at,
         "updated_at": file.updated_at,
         "stream_url": f"/api/stream/{file.id}",
-        "thumbnail_url": f"/api/stream/{file.id}/thumbnail"
-        if file.thumbnail_file_id
-        else None,
+        "thumbnail_url": f"/api/stream/{file.id}/thumbnail" if file.thumbnail_file_id else None,
         "last_pos": file.watch_progress[0].position if file.watch_progress else 0,
     }
 
@@ -87,9 +85,7 @@ async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> List
     return result.scalars().all()
 
 
-async def fetch_continue_watching_files(
-    db: AsyncSession, user_id: int, limit: int
-) -> List[File]:
+async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: int) -> List[File]:
     """Get files with watch progress (not completed)."""
     query = (
         select(File)

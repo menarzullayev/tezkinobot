@@ -27,9 +27,7 @@ _client_semaphores = {}
 def get_client_semaphore(client_index: int) -> asyncio.Semaphore:
     if client_index not in _client_semaphores:
         # Use the configured concurrency limit
-        _client_semaphores[client_index] = asyncio.Semaphore(
-            settings.telegram_client_concurrency
-        )
+        _client_semaphores[client_index] = asyncio.Semaphore(settings.telegram_client_concurrency)
     return _client_semaphores[client_index]
 
 
@@ -114,9 +112,7 @@ async def parallel_stream_generator(
                 # Wait for slot before requesting chunk
                 async with semaphore:
                     data = b""
-                    async for part in client.stream_media(
-                        msg, limit=1, offset=chunk_idx
-                    ):
+                    async for part in client.stream_media(msg, limit=1, offset=chunk_idx):
                         data += part
 
                 if not results[chunk_idx].done():
@@ -157,13 +153,9 @@ async def stream_file(
     bytes_yielded = 0
     bytes_to_skip = from_bytes % CHUNK_SIZE
 
-    logger.debug(
-        "Streaming %d-%d (%d bytes)", from_bytes, until_bytes, total_bytes_needed
-    )
+    logger.debug("Streaming %d-%d (%d bytes)", from_bytes, until_bytes, total_bytes_needed)
 
-    async for chunk in parallel_stream_generator(
-        message, from_bytes, total_bytes_needed
-    ):
+    async for chunk in parallel_stream_generator(message, from_bytes, total_bytes_needed):
         if bytes_to_skip > 0:
             chunk = chunk[bytes_to_skip:]
             bytes_to_skip = 0

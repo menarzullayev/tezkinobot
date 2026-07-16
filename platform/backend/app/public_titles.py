@@ -21,12 +21,8 @@ logger = logging.getLogger(__name__)
 
 # Prefer platform/data/public_titles.json; fall back to stream-proxy seed.
 _SEED_CANDIDATES = [
-    Path(__file__).resolve().parent.parent
-    / "data"
-    / "public_titles.json",  # backend/data
-    Path(__file__).resolve().parents[2]
-    / "data"
-    / "public_titles.json",  # platform/data
+    Path(__file__).resolve().parent.parent / "data" / "public_titles.json",  # backend/data
+    Path(__file__).resolve().parents[2] / "data" / "public_titles.json",  # platform/data
     Path(__file__).resolve().parents[3] / "stream-proxy" / "data" / "index.json",
 ]
 
@@ -68,9 +64,7 @@ def entry_to_fields(tezkino_id: str, entry: dict[str, Any]) -> dict[str, Any]:
 
 async def upsert_public_title(db: AsyncSession, fields: dict[str, Any]) -> PublicTitle:
     tezkino_id = fields["tezkino_id"]
-    result = await db.execute(
-        select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id)
-    )
+    result = await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id))
     row = result.scalar_one_or_none()
     if row is None:
         row = PublicTitle(tezkino_id=tezkino_id)
@@ -113,14 +107,10 @@ async def seed_public_titles(db: AsyncSession) -> int:
 
 
 async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
-    result = await db.execute(
-        select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id)
-    )
+    result = await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id))
     return result.scalar_one_or_none()
 
 
 async def list_public_title_ids(db: AsyncSession) -> list[str]:
-    result = await db.execute(
-        select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id)
-    )
+    result = await db.execute(select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id))
     return [row[0] for row in result.all()]

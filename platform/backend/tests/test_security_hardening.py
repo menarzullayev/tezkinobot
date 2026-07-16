@@ -55,9 +55,7 @@ async def _no_ver_flow():
         await db.commit()
 
         # a legacy-style token with NO `ver` claim
-        no_ver = jwt.encode(
-            {"sub": "123", "type": "access"}, settings.jwt_secret, algorithm="HS256"
-        )
+        no_ver = jwt.encode({"sub": "123", "type": "access"}, settings.jwt_secret, algorithm="HS256")
 
         # before any logout-all (auth_version 0): accepted
         user = await get_current_user(request=None, credentials=_bearer(no_ver), db=db)

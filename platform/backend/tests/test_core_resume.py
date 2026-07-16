@@ -17,9 +17,7 @@ def _core_sessionmaker():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    return engine, async_sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
 async def _flow():
@@ -56,11 +54,5 @@ def test_platform_watchprogress_still_present_unchanged():
     """Non-breaking guard: platform's WatchProgress model is untouched (FK to users.id retained)."""
     from app.models import WatchProgress
 
-    targets = {
-        fk.target_fullname
-        for c in WatchProgress.__table__.columns
-        for fk in c.foreign_keys
-    }
-    assert (
-        "users.id" in targets
-    )  # platform resume still FK-s platform users.id (unchanged)
+    targets = {fk.target_fullname for c in WatchProgress.__table__.columns for fk in c.foreign_keys}
+    assert "users.id" in targets  # platform resume still FK-s platform users.id (unchanged)

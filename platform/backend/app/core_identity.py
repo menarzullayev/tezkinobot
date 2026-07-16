@@ -22,9 +22,7 @@ from core.db.models.user import User as CoreUser
 
 async def get_core_user(core_db: AsyncSession, telegram_id: int) -> Optional[CoreUser]:
     """Canonical identity from core.users by telegram_id (or None)."""
-    result = await core_db.execute(
-        select(CoreUser).where(CoreUser.telegram_id == telegram_id)
-    )
+    result = await core_db.execute(select(CoreUser).where(CoreUser.telegram_id == telegram_id))
     return result.scalar_one_or_none()
 
 

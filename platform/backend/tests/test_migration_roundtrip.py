@@ -29,6 +29,4 @@ def test_platform_alembic_roundtrip_sqlite(tmp_path):
     db_url = f"sqlite:///{tmp_path / 'roundtrip.db'}"
     for args in (["upgrade", "head"], ["downgrade", "base"], ["upgrade", "head"]):
         result = _alembic(args, db_url)
-        assert result.returncode == 0, (
-            f"alembic {' '.join(args)} failed:\n{result.stderr}"
-        )
+        assert result.returncode == 0, f"alembic {' '.join(args)} failed:\n{result.stderr}"
