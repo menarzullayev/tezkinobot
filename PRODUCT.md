@@ -13,4 +13,13 @@
 
 **Manba:** AsilMedia katalogi + Telegram Storage; real hamkorlik filmi "Kalaxari tuzog'i".
 
+## Platforma (modullar) — go-forward
+Joriy platforma **asosiy Tezkino platformasi**ga aylanadi (PO qarori, 2026-07-17). File Manager — mahsulot emas,
+**bitta modul**. Maqsad-arxitektura (modulli monolit, umumiy `core/` domeni ustida — batafsil: [ADR-006](docs/adr/ADR-006-platform-target-architecture.md)):
+
+`Catalog · Streaming · Telegram Bot · Mini App · Web · File Manager · Admin · API`
+
+Prinsip: legacy'ni ko'r-ko'rona ko'chirmaymiz — **faqat qayta ishlatiladigan biznes-mantiqni** `core/`ga ajratamiz;
+yangi mahsulot xatti-harakati PO tasdig'i bilan.
+
 **Agentlar uchun:** har qaror shu JTBD'ga xizmat qilishi kerak — texnik to'g'rilik yetarli emas.
