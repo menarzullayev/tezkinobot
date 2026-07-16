@@ -10,12 +10,15 @@ ratings/preferences/audit_logs/user_activities/search_history) va `get_localized
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from sqlalchemy import BigInteger, Boolean, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.db.models.base import AuditMixin, Base
+
+if TYPE_CHECKING:
+    from core.db.models.library import Favorite, ResumePosition
 
 
 class User(Base, AuditMixin):
@@ -37,6 +40,21 @@ class User(Base, AuditMixin):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
         comment="Oxirgi faollik vaqti (UTC).",
+    )
+
+    # Net-new domen (Task 7) — resume/favorites. `user_telegram_id` FK bilan disambiguation
+    # (AuditMixin created_by/updated_by ham users.telegram_id'ga FK bo'lgani uchun).
+    favorites: Mapped[List["Favorite"]] = relationship(
+        "Favorite",
+        back_populates="user",
+        foreign_keys="Favorite.user_telegram_id",
+        cascade="all, delete-orphan",
+    )
+    resume_positions: Mapped[List["ResumePosition"]] = relationship(
+        "ResumePosition",
+        back_populates="user",
+        foreign_keys="ResumePosition.user_telegram_id",
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self) -> str:
