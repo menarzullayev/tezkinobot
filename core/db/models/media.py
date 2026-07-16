@@ -117,7 +117,7 @@ class Movie(MediaContent):
     """Film."""
 
     __tablename__ = "movies"
-    __table_args__ = {"comment": "Filmlar"}
+    __table_args__ = {"comment": "Filmlar"}  # type: ignore[assignment]
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
     __mapper_args__ = {"polymorphic_identity": MediaContentType.MOVIE}
 
@@ -126,7 +126,7 @@ class Series(MediaContent):
     """Serial."""
 
     __tablename__ = "series"
-    __table_args__ = {"comment": "Seriallar"}
+    __table_args__ = {"comment": "Seriallar"}  # type: ignore[assignment]
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
     season_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Fasllar soni.")
     episode_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Epizodlar soni.")
@@ -137,7 +137,7 @@ class Cartoon(MediaContent):
     """Multfilm."""
 
     __tablename__ = "cartoons"
-    __table_args__ = {"comment": "Multfilmlar"}
+    __table_args__ = {"comment": "Multfilmlar"}  # type: ignore[assignment]
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
     is_animated_series: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, comment="Animatsion serialmi."
