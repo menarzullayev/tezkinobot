@@ -1,0 +1,93 @@
+"""Folder endpoint logic (audit C + D), calling the route coroutines directly with an in-memory DB.
+
+C: delete_folder(move_files_to=X) must reparent files in SUBFOLDERS to X too (not orphan them to root).
+D: file_count must be the DIRECT count in every endpoint (update_folder previously used a recursive count).
+"""
+
+import asyncio
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.database import Base
+from app.models import File, Folder, User  # noqa: F401 (register tables)
+from app.routers.folders import delete_folder, get_folder, update_folder
+from app.schemas import FolderUpdate
+
+
+def _sessionmaker():
+    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+def _file(user_id: int, folder_id, name: str, msg: int) -> File:
+    return File(
+        user_id=user_id,
+        folder_id=folder_id,
+        file_id=f"fid-{name}",
+        file_unique_id=f"uid-{name}",
+        channel_message_id=msg,
+        file_name=name,
+        file_size=1,
+        file_type="video",
+    )
+
+
+async def _flow_reparent():
+    engine, Session = _sessionmaker()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async with Session() as db:
+        user = User(id=1, telegram_id=100, username="u")
+        db.add(user)
+        target = Folder(user_id=1, name="Target")
+        a = Folder(user_id=1, name="A")
+        db.add_all([target, a])
+        await db.flush()
+        b = Folder(user_id=1, name="B", parent_id=a.id)  # nested under A
+        db.add(b)
+        await db.flush()
+        g = _file(1, a.id, "g", 1)  # direct file in A
+        f = _file(1, b.id, "f", 2)  # nested file in B
+        db.add_all([g, f])
+        await db.commit()
+
+        # C: delete A, move files to Target — BOTH direct (g) and nested (f) must land in Target, not root
+        await delete_folder(a.id, move_files_to=target.id, db=db, current_user=user)
+        await db.refresh(g)
+        await db.refresh(f)
+        assert g.folder_id == target.id, f"direct file: {g.folder_id}"
+        assert f.folder_id == target.id, f"nested file should move to target, not root: {f.folder_id}"
+    await engine.dispose()
+
+
+async def _flow_file_count_consistent():
+    engine, Session = _sessionmaker()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async with Session() as db:
+        user = User(id=1, telegram_id=100, username="u")
+        db.add(user)
+        a = Folder(user_id=1, name="A")
+        db.add(a)
+        await db.flush()
+        b = Folder(user_id=1, name="B", parent_id=a.id)
+        db.add(b)
+        await db.flush()
+        db.add_all([_file(1, a.id, "d1", 1), _file(1, a.id, "d2", 2), _file(1, b.id, "nested", 3)])
+        await db.commit()
+
+        # D: update_folder and get_folder must agree — DIRECT count (2), not recursive (3)
+        updated = await update_folder(a.id, FolderUpdate(name="A2"), db=db, current_user=user)
+        fetched = await get_folder(a.id, db=db, current_user=user)
+        assert updated.file_count == 2, f"update_folder direct count: {updated.file_count}"
+        assert fetched.file_count == 2, f"get_folder direct count: {fetched.file_count}"
+    await engine.dispose()
+
+
+def test_delete_folder_reparents_nested_files_to_target():
+    asyncio.run(_flow_reparent())
+
+
+def test_file_count_is_direct_and_consistent():
+    asyncio.run(_flow_file_count_consistent())
