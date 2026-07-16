@@ -92,17 +92,26 @@ async def search_media_content_by_title(
 ) -> List[MediaContent]:
     """Nom bo'yicha find — **dialect-explicit**: Postgres'da FTS (`to_tsvector`), aks holda `ILIKE`.
 
-    Filtr/sort/pagination bilan. Exception-based fallback yo'q (tranzaksiyani ifloslantirmaydi) — dialekt
-    engine'dan aniqlanadi (DB-agnostic; ADR-005 / owner DB-flexible qarori).
+    Filtr/sort/pagination bilan. FTS regconfig FIKSIRLANGAN literal (`pg_catalog.english`) — `ix_mediacontent_fts`
+    funksional GIN indeksiga AYNAN mos (indeks ishlaydi) va `language` filtridan AJRATILGAN (uzbek kabi qiymatlar
+    PG regconfig sifatida mavjud emas → xato bo'lardi). `coalesce(description,'')` — NULL-tavsifli qatorlar ham
+    qidiruvga tushadi (indeks bilan bir xil ifoda). Har ikki dialekt title+description bo'yicha qidiradi (izchil).
     """
-    fts_lang = language or "english"
+    like = f"%{query}%"
     bind = session.bind
     use_fts = bind is not None and bind.dialect.name == "postgresql"
     if use_fts:
-        search_vector = func.to_tsvector(fts_lang, MediaContent.title + " " + MediaContent.description)
-        stmt = select(MediaContent).where(search_vector.op("@@")(func.plainto_tsquery(fts_lang, query)))
+        # regconfig LITERAL bo'lishi shart (bound param EMAS): immutable indeks ifodasiga mos + text->regconfig
+        # resolyatsiya xatosidan qochadi. Faqat qidiruv matni bound param. Ifoda ix_mediacontent_fts bilan aynan bir xil.
+        fts_pred = text(
+            "to_tsvector('pg_catalog.english', title || ' ' || coalesce(description, '')) "
+            "@@ plainto_tsquery('pg_catalog.english', :fts_query)"
+        ).bindparams(fts_query=query)
+        stmt = select(MediaContent).where(fts_pred)
     else:
-        stmt = select(MediaContent).where(MediaContent.title.ilike(f"%{query}%"))
+        stmt = select(MediaContent).where(
+            MediaContent.title.ilike(like) | func.coalesce(MediaContent.description, "").ilike(like)
+        )
     stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
     stmt = _apply_sort(stmt, sort_by, sort_order)
     if limit is not None:
