@@ -27,6 +27,7 @@ from ..auth import (
     verify_token_payload,
     get_current_user,
 )
+from ..auth_session import get_auth_version, bump_auth_version
 from ..telegram import tg_client
 
 # Get limiter from main app
@@ -72,12 +73,13 @@ async def refresh_token(
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     
-    if token_version is not None and token_version < user.auth_version:
+    current_version = await get_auth_version(db, telegram_id)
+    if token_version is not None and token_version < current_version:
         raise HTTPException(status_code=401, detail="Refresh token has been invalidated")
-    
+
     # Generate new tokens
-    new_access_token = create_access_token(telegram_id, version=user.auth_version)
-    new_refresh_token = create_refresh_token(telegram_id, version=user.auth_version)
+    new_access_token = create_access_token(telegram_id, version=current_version)
+    new_refresh_token = create_refresh_token(telegram_id, version=current_version)
     
     return Token(
         access_token=new_access_token,
@@ -91,8 +93,7 @@ async def logout_all(
     db: AsyncSession = Depends(get_db),
 ):
     """Invalidate all active sessions for the current user."""
-    current_user.auth_version += 1
-    db.add(current_user)
+    await bump_auth_version(db, current_user.telegram_id)
     await db.commit()
     return {"message": "All sessions have been invalidated"}
 
@@ -189,8 +190,9 @@ async def verify_login_code(
         raise HTTPException(status_code=404, detail="User not found")
         
     # Generate tokens
-    access_token = create_access_token(user.telegram_id, version=user.auth_version)
-    refresh_token = create_refresh_token(user.telegram_id, version=user.auth_version)
+    current_version = await get_auth_version(db, user.telegram_id)
+    access_token = create_access_token(user.telegram_id, version=current_version)
+    refresh_token = create_refresh_token(user.telegram_id, version=current_version)
     
     # Delete code after successful login
     await db.delete(login_code)
