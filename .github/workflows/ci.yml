@@ -44,7 +44,7 @@ jobs:
         run: python -m pytest platform/backend/tests -q
 
   migrations-postgres:
-    name: migrations on postgres · enum TYPE · FTS GIN
+    name: migrations on postgres · enum TYPE · ORM smoke
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -97,3 +97,26 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platformdb
         run: python -m alembic -c platform/backend/alembic.ini check
+
+  docker-build:
+    name: backend image · build + boot smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Builds from the repo root so the image includes the local `core` package (regression guard for the
+      # "container can't import core / doesn't boot" class of bugs). Then boots it and hits /livez + /readyz.
+      - name: Build backend image
+        run: docker build -f platform/backend/Dockerfile -t tezkino-backend:ci .
+      - name: Boot container + verify /livez and /readyz
+        run: |
+          docker run -d --name backend -e ENVIRONMENT=development tezkino-backend:ci
+          for i in $(seq 1 30); do
+            s=$(docker exec backend python -c "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8000/livez',timeout=2).status)" 2>/dev/null || true)
+            [ "$s" = "200" ] && { echo "booted after ${i}s"; break; }
+            sleep 1
+          done
+          docker exec backend python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/livez',timeout=3).status==200 else 1)"
+          docker exec backend python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/readyz',timeout=5).status==200 else 1)"
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs backend || true
