@@ -47,5 +47,16 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 | L3 | ✅ **Legacy repo drift** — `tezkino-legacy` (external ref) core bilan sinxron emas | Kelajakda legacy'ni manba deб ishlatsa chalkashlik | S (legacy'ni "superseded" deb belgila) | Past | ✅ **RESOLVED** — `docs/knowledge/legacy-status.md` |
 | L4 | ✅ **Platform ruff debt** — `platform/backend/app` ~23 xato (E402×10, F401×8, E711/E712, F811, F841, F541) | Legacy kod ruff-gate'da emas; reconciliation davomida shovqin | M | ✅ **RESOLVED** — F401/F541 autofix + F841 fix; `platform/backend/ruff.toml` (E711/E712 ORM idiomasi ignore, E402 main/streaming per-file, patch.py vendored exclude); CI'ga platform ruff gate qo'shildi (ADR-006) |
 
+## Audit 2026-07-17 — deferred (batafsil: `docs/architecture/exhaustive-audit-2026-07-17.md`)
+Fixed shu sessiya: A (session.py crash, High), B/E (core query dialect/sort), I (constant-time admin), G (WatchProgress race).
+Ochiq:
+| # | Debt | Sev | Nega deferred |
+|---|---|---|---|
+| AUD-C | `delete_folder(move_files_to)` ichki papkadagi fayllar targetga emas, root'ga tushadi | Med | Mahsulot xatti-harakati — rekursiv reparent PO tasdig'i bilan |
+| AUD-D | `file_count` rekursiv (update) vs to'g'ridan (list/get) — nomuvofiq | Low | Mahsulot qarori: rekursivmi/to'g'ridanmi |
+| AUD-F | FTS (PG stemmed) vs ILIKE (SQLite substring) — dialektga qarab turli qidiruv natijasi | Med | Mahsulot qarori: qidiruv semantikasi (prefix/substring vs full-text) |
+| AUD-H | `tv.py` breadcrumb N+1 | Low | Ixtiyoriy perf (yuqoriga rekursiv CTE) |
+| AUD-J | `core_resume.py` o'lik seam (= ADR-005/drift F1) | Med | Catalog moduli qurilganda ulanadi/retire |
+
 ## Umumiy yo'nalish
 **Critical (C1, C2) — ✅ hal qilindi** (1.9). Ochiq High: **H1** (identity — ADR-004 fazali unifikatsiya, mirror tayyor), **H3** (dublikat biznes-mantiq — Sprint 2.0/2.1, bot re-scope'ga bog'liq), **H4** (migration governance — platform alembic yo'q, unblocked). Medium/Low ochiq: M2 (vendored patch.py), M3 (uch transport — RFC), L1 (loguru), L2 (resume partial-unique — DB-flexible'da ehtiyot), L3 (legacy superseded). Barchasi ADR-004 + audit'ga bog'langan.
