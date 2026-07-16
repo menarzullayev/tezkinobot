@@ -510,3 +510,125 @@ export const getFileIcon = (fileType: string): string => {
         default: return '📎';
     }
 };
+
+// ===================== Catalog module (public cinema over core) =====================
+// Mirrors the backend /api/catalog DTOs (ADR-006/007). telegram_file_id is intentionally NOT on the
+// content-level DTO (security); watch sources come from CatalogDetail.media_files (ticket-gated).
+
+export type CatalogContentType = 'movie' | 'series' | 'cartoon';
+
+export interface CatalogItem {
+    id: number;
+    content_type: CatalogContentType;
+    numeric_id: number;
+    custom_code: string | null;
+    title: string;
+    description: string | null;
+    file_type: string | null;
+    rating: number | null;
+    views_count: number;
+    genre: string | null;
+    release_year: number | null;
+    country: string | null;
+    thumbnail_file_id: string | null;
+    language: string;
+    is_published: boolean;
+}
+
+export interface CatalogEpisode {
+    id: number;
+    series_content_id: number;
+    season_number: number;
+    episode_number: number;
+    title: string;
+    telegram_file_id: string;
+    file_type: string;
+}
+
+export interface CatalogMediaFile {
+    id: number;
+    telegram_file_id: string;
+    file_type: string;
+    file_size: number | null;
+    file_name: string | null;
+}
+
+export interface CatalogDetail extends CatalogItem {
+    episodes: CatalogEpisode[];
+    media_files: CatalogMediaFile[];
+}
+
+export interface CatalogPage {
+    items: CatalogItem[];
+    limit: number;
+    offset: number;
+    has_more: boolean;
+}
+
+export interface CatalogBrowseParams {
+    content_type?: CatalogContentType;
+    genre?: string;
+    release_year?: number;
+    country?: string;
+    min_rating?: number;
+    sort_by?: 'rating' | 'views_count' | 'created_at';
+    sort_order?: 'asc' | 'desc';
+    limit?: number;
+    offset?: number;
+}
+
+export const useCatalogBrowse = (params: CatalogBrowseParams = {}) => {
+    return useQuery({
+        queryKey: ['catalog', 'browse', params],
+        queryFn: async () => {
+            const { data } = await api.get<CatalogPage>('/catalog', { params });
+            return data;
+        },
+        staleTime: 30000,
+    });
+};
+
+export const useCatalogSearch = (q: string, params: { content_type?: CatalogContentType; limit?: number; offset?: number } = {}) => {
+    return useQuery({
+        queryKey: ['catalog', 'search', q, params],
+        queryFn: async () => {
+            const { data } = await api.get<CatalogPage>('/catalog/search', { params: { q, ...params } });
+            return data;
+        },
+        enabled: q.trim().length > 0,
+        staleTime: 30000,
+    });
+};
+
+export const useCatalogItem = (contentId: number) => {
+    return useQuery({
+        queryKey: ['catalog', 'item', contentId],
+        queryFn: async () => {
+            const { data } = await api.get<CatalogDetail>(`/catalog/${contentId}`);
+            return data;
+        },
+        enabled: !!contentId,
+    });
+};
+
+export const useCatalogByCode = (numericId: number) => {
+    return useQuery({
+        queryKey: ['catalog', 'code', numericId],
+        queryFn: async () => {
+            const { data } = await api.get<CatalogDetail>(`/catalog/code/${numericId}`);
+            return data;
+        },
+        enabled: !!numericId,
+    });
+};
+
+export const useRandomCatalog = (enabled = false) => {
+    return useQuery({
+        queryKey: ['catalog', 'random'],
+        queryFn: async () => {
+            const { data } = await api.get<CatalogItem>('/catalog/random');
+            return data;
+        },
+        enabled,
+    });
+};
