@@ -25,7 +25,7 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 |---|---|---|---|---|---|
 | H1 | **Duplicated identity** — `core.User`(telegram_id PK) vs `platform.User`(id PK) + FK'lar `users.id`ga | CONSTITUTION §2 buzilishi; ikki manba drift; PK konflikti | L (non-breaking adapter, ADR-004) | Yuqori — noto'g'ri migratsiya jonli FK'larni buzadi | **1.9** |
 | H2 | ✅ **WatchProgress ↔ ResumePosition** — dublikat DEB o'ylangan | Resume state ikki joyda; drift; §2 | M (adapter + data migratsiya + retire) | O'rta | ✅ **RESOLVED 1.9** — ADR-005: dublikat emas (turli domen) |
-| H3 | **Duplicated business logic** — platform routers/services/`bot.py` o'z query'lari (core'ni chaqirmaydi) | find/watch mantiqi 3 joyda; tuzatish 3x; xatti-harakat drift | L (platformni core'ga o'tkazish) | O'rta — kontrakt saqlansa past | **2.0 / 2.1** |
+| H3 | **Modul biznes-mantiqi core'da bo'lsin** (ADR-006) — platforma modullari (Catalog…) core'ni chaqirsin; File Manager qayta-ishlatiladigan qismi core'ga | Mantiq takrori/drift; delivery vs domen aralashuvi | L (extract-not-migrate, inkremental) | O'rta — kontrakt saqlansa past | **ADR-006 modullari** (PO tasdig'i bilan) |
 | H4 | **Migration governance** — 2 alohida `Base`, platform'da alembic yo'q | Schema egaligi noaniq; core `users`ni kim yaratadi/migratsiya — hal qilinmagan | M (platform alembic + core externally-managed) | O'rta | **1.9** |
 
 ## 🟡 Medium

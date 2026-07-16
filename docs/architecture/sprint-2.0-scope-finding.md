@@ -1,7 +1,14 @@
 # Sprint 2.0 Scope Finding — "bot → core" premisi joriy platformaga mos emas
 
-**Sana:** 2026-07-17 · **Turi:** Architecture finding (owner "stop-on-inconsistency" qoidasi) · **Holat:** Product Owner qarorini kutadi
+**Sana:** 2026-07-17 · **Turi:** Architecture finding (owner "stop-on-inconsistency" qoidasi) · **Holat:** ✅ RESOLVED (PO qarori)
 **Manba:** kod tekshiruvi (`platform/backend/app/bot.py`, `routers/*`, `core/db/queries/*`).
+
+## ✅ Qaror (Product Owner, 2026-07-17) → [ADR-006](../adr/ADR-006-platform-target-architecture.md)
+Joriy platforma **asosiy Tezkino platformasi**ga aylanadi; File Manager — bitta **modul**, mahsulot emas.
+Maqsad: modulli platforma (`Catalog · Streaming · Bot · Mini App · Web · File Manager · Admin · API`) umumiy `core/` ustida.
+Core katalog ajratilishi **tasdiqlandi** — Catalog moduli uni iste'mol qiladi. "bot → core find/watch" migratsiya emas:
+Catalog moduli **net-new** (PO tasdig'i bilan). Faqat qayta ishlatiladigan biznes-mantiq ajratiladi (extract-not-migrate).
+Quyidagi tahlil — qaror uchun asos (tarixiy).
 
 ## Qisqa
 Sprint 2.0 rejasi: *"bot → core find/watch query'lariga o'tsin; bot'dagi takroriy katalog mantiqi olib tashlansin"*.
