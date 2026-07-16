@@ -51,7 +51,10 @@ def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
         col = MediaContent.views_count
     else:
         col = MediaContent.created_at
-    return stmt.order_by(col.desc() if sort_order == "desc" else col.asc())
+    # nulls_last: unrated (NULL rating) kontent hech qachon "top" bo'lib chiqmasin — Postgres DESC default'i
+    # NULLS FIRST edi (audit finding E). views_count/created_at NOT NULL, shu sabab bu ular uchun no-op.
+    ordering = col.desc() if sort_order == "desc" else col.asc()
+    return stmt.order_by(ordering.nulls_last())
 
 
 async def get_media_content_by_numeric_id(session: AsyncSession, numeric_id: int) -> Optional[MediaContent]:
@@ -149,12 +152,23 @@ async def get_all_media_content(
 
 
 async def get_random_media_content(session: AsyncSession) -> Optional[MediaContent]:
-    """Tasodifiy kontent (discover) — TABLESAMPLE, aks holda ORDER BY RANDOM()."""
-    stmt = select(MediaContent).from_statement(text("SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01) LIMIT 1"))
-    content = (await session.execute(stmt)).scalars().first()
-    if not content:
-        content = (await session.execute(select(MediaContent).order_by(func.random()).limit(1))).scalars().first()
-    return content
+    """Tasodifiy kontent (discover) — **dialect-aware** (DB-agnostic; qo'shni `search` bilan bir xil naqsh).
+
+    Postgres: `TABLESAMPLE BERNOULLI` (tez), bo'sh namuna bo'lsa `ORDER BY random()`ga tushadi. Boshqa dialektlar
+    to'g'ridan-to'g'ri tasodifiy tartib: SQLite/PG `random()`, MySQL `rand()`. TABLESAMPLE'ni dialekt-guardsiz
+    ishlatish SQLite/MySQL'da sintaksis xatosi berardi (fallback hech qachon ishlamasdi).
+    """
+    bind = session.bind
+    dialect = bind.dialect.name if bind is not None else ""
+    if dialect == "postgresql":
+        stmt = select(MediaContent).from_statement(
+            text("SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01) LIMIT 1")
+        )
+        content = (await session.execute(stmt)).scalars().first()
+        if content:
+            return content
+    rand = func.rand() if dialect == "mysql" else func.random()
+    return (await session.execute(select(MediaContent).order_by(rand).limit(1))).scalars().first()
 
 
 async def count_total_media_content(session: AsyncSession) -> int:
