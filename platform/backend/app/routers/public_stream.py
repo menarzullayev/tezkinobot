@@ -8,6 +8,7 @@ POST /v1/admin/register  → Bearer ADMIN_TOKEN register public title
 
 from __future__ import annotations
 
+import hmac
 import logging
 import re
 import time
@@ -96,10 +97,7 @@ async def create_ticket(
 
     exp = int(time.time()) + settings.ticket_ttl_sec
     sig = sign_play(secret, tezkino_id, str(exp))
-    play_url = (
-        f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}"
-        f"?exp={exp}&sig={sig}"
-    )
+    play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}"
     return {
         "playUrl": play_url,
         "expiresAt": exp,
@@ -153,9 +151,7 @@ async def play_title(
     encoded_name = quote(entry.title or title_id)
 
     async def file_streamer():
-        async for chunk in stream_file_generator(
-            tg_client, message, from_bytes, until_bytes
-        ):
+        async for chunk in stream_file_generator(tg_client, message, from_bytes, until_bytes):
             yield chunk
 
     headers = {
@@ -184,7 +180,9 @@ async def admin_register(
     token = ""
     if authorization and authorization.startswith("Bearer "):
         token = authorization[7:].strip()
-    if not admin_token or token != admin_token:
+    # constant-time compare on the admin secret (matches hmac_sign.verify_play; audit finding I).
+    # `not admin_token` keeps the fail-closed behavior when ADMIN_TOKEN is unset.
+    if not admin_token or not hmac.compare_digest(token.encode(), admin_token.encode()):
         raise HTTPException(status_code=401, detail={"error": "unauthorized"})
 
     tezkino_id = body.id.strip()
@@ -196,9 +194,7 @@ async def admin_register(
         )
 
     raw = {
-        "chatId": body.chatId
-        if body.chatId is not None
-        else settings.telegram_storage_channel_id,
+        "chatId": body.chatId if body.chatId is not None else settings.telegram_storage_channel_id,
         "messageId": body.messageId,
         "fileId": file_id or None,
         "fileUniqueId": body.fileUniqueId,
