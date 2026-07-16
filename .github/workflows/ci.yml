@@ -80,6 +80,10 @@ jobs:
           python -m alembic -c core/alembic.ini upgrade head
           python -m alembic -c core/alembic.ini downgrade base
           python -m alembic -c core/alembic.ini upgrade head
+      - name: core ORM smoke on native enum schema (F1 enum value + F2 FTS GIN index usage)
+        env:
+          DB_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/coredb
+        run: python scripts/pg_orm_smoke.py
       - name: platform migration round-trip
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platformdb
