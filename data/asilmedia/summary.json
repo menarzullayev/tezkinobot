@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-07-16T12:43:07.824833+00:00",
+  "finished_at": "2026-07-16T12:43:21.044536+00:00",
+  "unique_titles": 10347,
+  "with_streams": 9277,
+  "without_streams": 1070,
+  "by_category": {
+    "tarjima_kinolar": 8215,
+    "multfilmlar_multiklar": 952,
+    "serial": 565,
+    "premyera": 524,
+    "rusfilm": 135,
+    "xorijfilm": 48,
+    "dasturlar": 48,
+    "o-yinlar": 48,
+    "onlayn-tv": 48
+  },
+  "listing_complete": true,
+  "streams_complete": true,
+  "max_id": 18404,
+  "min_id": 5
+}

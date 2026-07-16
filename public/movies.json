@@ -1,0 +1,127 @@
+[
+  {
+    "id": "merlin-65",
+    "title": "Merlin — 65-qism",
+    "year": 2012,
+    "genres": ["Fantastika", "Serial"],
+    "synopsis": "Tezkino Storage kanalidan test stream (signed URL + HTTP Range).",
+    "poster": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1600&q=80",
+    "source": "telegram",
+    "featured": true
+  },
+  {
+    "id": "kalaxari-tuzogi",
+    "title": "Kalaxari tuzog'i",
+    "year": 2024,
+    "genres": ["Triller", "Jangari"],
+    "synopsis": "Yosh juftlik Kalahari cho‘lidagi lagerda olib borayotgan gumanitar missiyasini to‘xtatib, qurollangan jangarilar tahdidi sabab qochishga majbur bo‘ladi. Ularni olib chiqishga kontrabandachi uchuvchi rozilik beradi — ammo samolyot halokatga uchraydi.",
+    "poster": "https://asilmedia.org/uploads/mini/fullstory/36/01ed96327ce785831fea97c4daa01e.webp",
+    "source": "asilmedia",
+    "sourceUrl": "https://asilmedia.org/18399-kalaxari-tuzogi-olja-kalaharida-omon-qolish-2024-uzbek-tilida-ozbekcha-tarjima-kino-full-hd-tas-ix-skachat.html",
+    "streams": {
+      "480p": "https://fayllar1.ru/33/kinolar/Kalaxari tuzog'i 2024 480p (asilmedia.net).mp4",
+      "720p": "https://fayllar1.ru/36/kinolar/Kalaxari tuzog'i 2024 720p (asilmedia.net).mp4",
+      "1080p": "https://fayllar1.ru/34/kinolar/Kalaxari tuzog'i 2024 1080p (asilmedia.net).mp4"
+    },
+    "featured": false
+  },
+  {
+    "id": "tun-shahri",
+    "title": "Tun shahri",
+    "year": 2024,
+    "genres": ["Drama", "Jangari"],
+    "synopsis": "Toshkent tunlarida yo‘qolgan do‘stini izlagan detective o‘z o‘tmishi bilan yuzlashadi.",
+    "poster": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "featured": false
+  },
+  {
+    "id": "qum-ustida",
+    "title": "Qum ustida",
+    "year": 2023,
+    "genres": ["Drama"],
+    "synopsis": "Qoraqum chekkasidagi oila suv va umid uchun kurashadi — yovvoyi go‘zallik va og‘ir tanlovlar.",
+    "poster": "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    "featured": false
+  },
+  {
+    "id": "oxirgi-poyezd",
+    "title": "Oxirgi poyezd",
+    "year": 2022,
+    "genres": ["Triller", "Drama"],
+    "synopsis": "Kechki ekspressdagi suhbat haqiqatni ochadi — qaytish yo‘li yo‘q.",
+    "poster": "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "featured": false
+  },
+  {
+    "id": "kulgu-zali",
+    "title": "Kulgu zali",
+    "year": 2025,
+    "genres": ["Komediya"],
+    "synopsis": "Yosh stand-upchilar bir kechada shon-shuhrat va fiasko orasida chalkashib ketishadi.",
+    "poster": "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    "featured": false
+  },
+  {
+    "id": "osmon-chegara",
+    "title": "Osmon chegara",
+    "year": 2021,
+    "genres": ["Fantastika", "Jangari"],
+    "synopsis": "Orbitada qolib ketgan ekipaj Yerga qaytish uchun imkonsiz missiyani boshlaydi.",
+    "poster": "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    "featured": false
+  },
+  {
+    "id": "ikki-daryo",
+    "title": "Ikki daryo",
+    "year": 2020,
+    "genres": ["Drama", "Romantika"],
+    "synopsis": "Ikki shahar, bitta sevgi — Amudaryo va Sirdaryo oralig‘ida cho‘zilgan yo‘l.",
+    "poster": "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    "featured": false
+  },
+  {
+    "id": "soya-ovchisi",
+    "title": "Soya ovchisi",
+    "year": 2024,
+    "genres": ["Jangari", "Triller"],
+    "synopsis": "Maxsus bo‘linma shahar ostidagi tarmoqni yo‘q qilishga urinadi.",
+    "poster": "https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    "featured": false
+  },
+  {
+    "id": "qizil-chiziq",
+    "title": "Qizil chiziq",
+    "year": 2023,
+    "genres": ["Triller"],
+    "synopsis": "Jurnalist bitta fotosurat tufayli o‘zini xavf ostiga qo‘yadi.",
+    "poster": "https://images.unsplash.com/photo-1518676590629-3bfe83f5eaab?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    "featured": false
+  },
+  {
+    "id": "sahar-nashidasi",
+    "title": "Sahar nashidasi",
+    "year": 2025,
+    "genres": ["Musiqiy", "Drama"],
+    "synopsis": "Yosh qo‘shiqchi ovozini topish uchun uyini tark etadi.",
+    "poster": "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1600&q=80",
+    "source": "demo",
+    "demoStream": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",
+    "featured": false
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "name": "tezkinobot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "catalog:build": "python3 scripts/build_catalog_index.py",
+    "prebuild": "python3 scripts/build_catalog_index.py",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

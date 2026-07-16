@@ -1,0 +1,107 @@
+# =========================================
+# Tezkino Platform - Docker Compose
+# =========================================
+#
+# Usage:
+#   1. Copy .env.example to .env and fill in your values
+#   2. Run: docker compose up -d
+#
+# Services:
+#   - db: PostgreSQL database
+#   - backend: FastAPI + Telegram Bot
+#   - web: React library web interface (nginx)
+#
+# Do not start with real secrets until .env is filled.
+# =========================================
+
+services:
+  # -----------------------------------------
+  # PostgreSQL Database
+  # -----------------------------------------
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-tezkino}
+    volumes:
+      - tezkino_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tezkino_network
+
+  # -----------------------------------------
+  # Backend API + Telegram Bot
+  # -----------------------------------------
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-tezkino}
+
+      # Telegram (from .env file)
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_STORAGE_CHANNEL_ID: ${TELEGRAM_STORAGE_CHANNEL_ID}
+      TELEGRAM_HELPER_BOT_TOKENS: ${TELEGRAM_HELPER_BOT_TOKENS:-}
+      AUTH_USERS: ${AUTH_USERS:-}
+
+      # Security
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRY_MINUTES: ${JWT_EXPIRY_MINUTES:-10080}
+
+      # Public cinema HMAC (stream.bugvector.uz cutover → this service :8000)
+      STREAM_SIGNING_SECRET: ${STREAM_SIGNING_SECRET:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TICKET_TTL_SEC: ${TICKET_TTL_SEC:-900}
+      PUBLIC_STREAM_BASE_URL: ${PUBLIC_STREAM_BASE_URL:-https://stream.bugvector.uz}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://tezkino.bugvector.uz,https://library.tezkino.bugvector.uz,http://localhost:5173}
+
+      # Web URL (library deep links from bot)
+      WEB_BASE_URL: ${WEB_BASE_URL:-https://library.tezkino.bugvector.uz}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      # Persist Telegram session
+      - tezkino_telegram_session:/app
+    networks:
+      - tezkino_network
+
+  # -----------------------------------------
+  # Library Web Interface (React + Nginx)
+  # -----------------------------------------
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-80}:80"
+    networks:
+      - tezkino_network
+
+# -----------------------------------------
+# Volumes
+# -----------------------------------------
+volumes:
+  tezkino_postgres_data:
+    driver: local
+  tezkino_telegram_session:
+    driver: local
+
+# -----------------------------------------
+# Networks
+# -----------------------------------------
+networks:
+  tezkino_network:
+    driver: bridge
