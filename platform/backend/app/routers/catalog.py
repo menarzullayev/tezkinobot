@@ -42,9 +42,13 @@ def _parse_content_type(value: Optional[str]) -> Optional[MediaContentType]:
     if value is None:
         return None
     try:
-        return MediaContentType(value)
+        ct = MediaContentType(value)
     except ValueError:
         raise HTTPException(status_code=400, detail=f"Invalid content_type: {value!r}")
+    if ct is MediaContentType.MEDIACONTENT:
+        # the polymorphic base identity is not a browseable concrete type
+        raise HTTPException(status_code=400, detail="content_type must be movie | series | cartoon")
+    return ct
 
 
 def _page(rows, limit: int, offset: int) -> CatalogPage:
@@ -72,7 +76,7 @@ async def browse_catalog(
     sort_by: Optional[str] = Query(None, pattern="^(rating|views_count|created_at)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -98,7 +102,7 @@ async def search_catalog(
     q: str = Query(..., min_length=1, max_length=200),
     content_type: Optional[str] = Query(None),
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
     current_user: User = Depends(get_current_user),
 ):

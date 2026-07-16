@@ -25,9 +25,11 @@ async def _flow():
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with Session() as db:
-        db.add(Movie(numeric_id=1, title="Kalaxari tuzogi", description="sahro film"))
-        db.add(Series(numeric_id=2, title="Serial nomi", description=None))  # NULL description
-        db.add(Cartoon(numeric_id=3, title="Multfilm", description="bolalar", is_animated_series=True))
+        db.add(Movie(numeric_id=1, title="Kalaxari tuzogi", description="sahro film", is_published=True))
+        db.add(Series(numeric_id=2, title="Serial nomi", description=None, is_published=True))  # NULL description
+        db.add(
+            Cartoon(numeric_id=3, title="Multfilm", description="bolalar", is_animated_series=True, is_published=True)
+        )
         await db.commit()
 
         # F1: content_type stored as the lowercase `.value`, NOT the member name — matches the migration/DTO

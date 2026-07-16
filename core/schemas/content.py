@@ -20,7 +20,9 @@ class MediaContentRead(CoreBaseSchema):
     custom_code: Optional[str] = None
     title: str
     description: Optional[str] = None
-    telegram_file_id: Optional[str] = None
+    # NOTE: raw watch-source `telegram_file_id` intentionally NOT serialized at the content level (security
+    # review) — sources are surfaced only via MediaContentDetail.media_files, and streaming must be
+    # ticket-gated. thumbnail_file_id below is a poster image (display), not a stream source.
     file_type: Optional[str] = None
     rating: Optional[float] = None
     views_count: int

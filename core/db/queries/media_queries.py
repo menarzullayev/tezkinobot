@@ -16,6 +16,11 @@ from core.db.models.enums import MediaContentType
 from core.db.models.media import Cartoon, MediaContent, Movie, Series
 
 
+def _escape_like(value: str) -> str:
+    r"""LIKE metabelgilarini ekranlash — foydalanuvchi kiritmasi `%`/`_` wildcard bo'lib ishlamasin (\, %, _)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _apply_filters(
     stmt,
     content_type: Optional[MediaContentType],
@@ -25,7 +30,12 @@ def _apply_filters(
     release_year: Optional[int],
     country: Optional[str],
     language: Optional[str],
+    include_unpublished: bool = False,
 ):
+    # Fail-safe: default FAQAT nashr etilgan kontent (domen qoidasi — nashr etilmagan draft'lar ommaga chiqmasin).
+    # Admin yo'llari `include_unpublished=True` bilan opt-out qiladi.
+    if not include_unpublished:
+        stmt = stmt.where(MediaContent.is_published.is_(True))
     if content_type:
         stmt = stmt.where(MediaContent.content_type == content_type)
     if min_rating is not None:
@@ -33,11 +43,11 @@ def _apply_filters(
     if min_views is not None:
         stmt = stmt.where(MediaContent.views_count >= min_views)
     if genre:
-        stmt = stmt.where(MediaContent.genre.ilike(f"%{genre}%"))
+        stmt = stmt.where(MediaContent.genre.ilike(f"%{_escape_like(genre)}%", escape="\\"))
     if release_year is not None:
         stmt = stmt.where(MediaContent.release_year == release_year)
     if country:
-        stmt = stmt.where(MediaContent.country.ilike(f"%{country}%"))
+        stmt = stmt.where(MediaContent.country.ilike(f"%{_escape_like(country)}%", escape="\\"))
     if language:
         stmt = stmt.where(MediaContent.language == language)
     return stmt
@@ -57,24 +67,36 @@ def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
     return stmt.order_by(ordering.nulls_last())
 
 
-async def get_media_content_by_numeric_id(session: AsyncSession, numeric_id: int) -> Optional[MediaContent]:
-    """Raqamli kod bo'yicha kontent (find — numeric-code seam)."""
-    result = await session.execute(select(MediaContent).where(MediaContent.numeric_id == numeric_id))
-    return result.scalars().first()
+def _published_guard(stmt, include_unpublished: bool):
+    """Fail-safe: default faqat nashr etilgan kontent (admin `include_unpublished=True` bilan opt-out)."""
+    return stmt if include_unpublished else stmt.where(MediaContent.is_published.is_(True))
 
 
-async def get_media_content_by_custom_code(session: AsyncSession, custom_code: str) -> Optional[MediaContent]:
-    """Matnli kod bo'yicha kontent (find)."""
-    result = await session.execute(select(MediaContent).where(MediaContent.custom_code == custom_code))
-    return result.scalars().first()
+async def get_media_content_by_numeric_id(
+    session: AsyncSession, numeric_id: int, *, include_unpublished: bool = False
+) -> Optional[MediaContent]:
+    """Raqamli kod bo'yicha kontent (find — numeric-code seam). Default nashr etilgan."""
+    stmt = _published_guard(select(MediaContent).where(MediaContent.numeric_id == numeric_id), include_unpublished)
+    return (await session.execute(stmt)).scalars().first()
 
 
-async def get_media_content_by_id(session: AsyncSession, content_id: int) -> Optional[MediaContent]:
-    """ID bo'yicha kontent (polimorfik, epizodlar bilan). OUT selectinload(ratings/tags) olib tashlangan."""
+async def get_media_content_by_custom_code(
+    session: AsyncSession, custom_code: str, *, include_unpublished: bool = False
+) -> Optional[MediaContent]:
+    """Matnli kod bo'yicha kontent (find). Default nashr etilgan."""
+    stmt = _published_guard(select(MediaContent).where(MediaContent.custom_code == custom_code), include_unpublished)
+    return (await session.execute(stmt)).scalars().first()
+
+
+async def get_media_content_by_id(
+    session: AsyncSession, content_id: int, *, include_unpublished: bool = False
+) -> Optional[MediaContent]:
+    """ID bo'yicha kontent (polimorfik, epizodlar bilan). Default nashr etilgan."""
     poly = with_polymorphic(MediaContent, [Movie, Series, Cartoon])
-    stmt = select(poly).where(MediaContent.id == content_id).options(selectinload(poly.episodes))
-    result = await session.execute(stmt)
-    return result.scalars().first()
+    stmt = _published_guard(
+        select(poly).where(MediaContent.id == content_id).options(selectinload(poly.episodes)), include_unpublished
+    )
+    return (await session.execute(stmt)).scalars().first()
 
 
 async def search_media_content_by_title(
@@ -92,18 +114,22 @@ async def search_media_content_by_title(
     sort_order: str = "desc",
     limit: Optional[int] = None,
     offset: int = 0,
+    include_unpublished: bool = False,
 ) -> List[MediaContent]:
     """Nom bo'yicha find — **case-insensitive substring** (`ILIKE '%q%'`) barcha dialektlarda (ADR-007).
 
     `title` YOKI `coalesce(description,'')` bo'yicha substring — dev (SQLite) va prod (Postgres) **izchil** natija
-    beradi (avvalgi FTS whole-word/stemmed edi → divergent). Filtr/sort/pagination bilan. Katta katalog uchun perf:
-    opt-in `pg_trgm` trigram GIN indeksi (ADR-007; hozir bo'sh katalog → YAGNI).
+    beradi (avvalgi FTS whole-word/stemmed edi → divergent). LIKE metabelgilar ekranlangan (wildcard-abuse yo'q).
+    Default faqat nashr etilgan (`include_unpublished=False`). Katta katalog perf: opt-in `pg_trgm` (ADR-007; YAGNI).
     """
-    like = f"%{query}%"
+    like = f"%{_escape_like(query)}%"
     stmt = select(MediaContent).where(
-        MediaContent.title.ilike(like) | func.coalesce(MediaContent.description, "").ilike(like)
+        MediaContent.title.ilike(like, escape="\\")
+        | func.coalesce(MediaContent.description, "").ilike(like, escape="\\")
     )
-    stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
+    stmt = _apply_filters(
+        stmt, content_type, min_rating, min_views, genre, release_year, country, language, include_unpublished
+    )
     stmt = _apply_sort(stmt, sort_by, sort_order)
     if limit is not None:
         stmt = stmt.limit(limit)
@@ -126,10 +152,19 @@ async def get_all_media_content(
     sort_order: str = "desc",
     limit: Optional[int] = None,
     offset: int = 0,
+    include_unpublished: bool = False,
 ) -> List[MediaContent]:
-    """Barcha kontent — filtr/sort/pagination bilan (browse)."""
+    """Barcha kontent — filtr/sort/pagination bilan (browse). Default faqat nashr etilgan."""
     stmt = _apply_filters(
-        select(MediaContent), content_type, min_rating, min_views, genre, release_year, country, language
+        select(MediaContent),
+        content_type,
+        min_rating,
+        min_views,
+        genre,
+        release_year,
+        country,
+        language,
+        include_unpublished,
     )
     stmt = _apply_sort(stmt, sort_by, sort_order)
     if limit is not None:
@@ -139,24 +174,28 @@ async def get_all_media_content(
     return list(result.scalars().all())
 
 
-async def get_random_media_content(session: AsyncSession) -> Optional[MediaContent]:
+async def get_random_media_content(
+    session: AsyncSession, *, include_unpublished: bool = False
+) -> Optional[MediaContent]:
     """Tasodifiy kontent (discover) — **dialect-aware** (DB-agnostic; qo'shni `search` bilan bir xil naqsh).
 
     Postgres: `TABLESAMPLE BERNOULLI` (tez), bo'sh namuna bo'lsa `ORDER BY random()`ga tushadi. Boshqa dialektlar
-    to'g'ridan-to'g'ri tasodifiy tartib: SQLite/PG `random()`, MySQL `rand()`. TABLESAMPLE'ni dialekt-guardsiz
-    ishlatish SQLite/MySQL'da sintaksis xatosi berardi (fallback hech qachon ishlamasdi).
+    to'g'ridan-to'g'ri tasodifiy tartib: SQLite/PG `random()`, MySQL `rand()`. Default faqat nashr etilgan.
+    `pub_sql` — statik literal (foydalanuvchi kiritmasi emas), injection yo'q.
     """
     bind = session.bind
     dialect = bind.dialect.name if bind is not None else ""
+    pub_sql = "" if include_unpublished else " WHERE is_published = true"
     if dialect == "postgresql":
         stmt = select(MediaContent).from_statement(
-            text("SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01) LIMIT 1")
+            text(f"SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01){pub_sql} LIMIT 1")
         )
         content = (await session.execute(stmt)).scalars().first()
         if content:
             return content
     rand = func.rand() if dialect == "mysql" else func.random()
-    return (await session.execute(select(MediaContent).order_by(rand).limit(1))).scalars().first()
+    stmt2 = _published_guard(select(MediaContent), include_unpublished).order_by(rand).limit(1)
+    return (await session.execute(stmt2)).scalars().first()
 
 
 async def count_total_media_content(session: AsyncSession) -> int:
