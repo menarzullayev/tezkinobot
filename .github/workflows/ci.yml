@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+# Quality gates for the transport-independent core/ and the platform backend.
+# Commands mirror the local DoD gates (CLAUDE.md) and were verified locally, incl. the
+# Postgres migration paths (enum TYPE + FTS GIN) against a real postgres:16.
+jobs:
+  core:
+    name: core · ruff · mypy · pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install "SQLAlchemy[asyncio]>=2.0" pydantic pydantic-settings "alembic>=1.16" "aiosqlite>=0.19" "pytest>=8" ruff mypy
+      - name: ruff (lint)
+        run: ruff check core/
+      - name: mypy (type check)
+        run: mypy core/ --config-file core/pyproject.toml
+      - name: pytest (import purity · metadata gate · migration round-trip · queries)
+        run: python -m pytest core/tests -q
+
+  platform:
+    name: platform · pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      # Platform tests exercise auth/session, identity/resume/store seams and the alembic
+      # round-trip — NOT the MTProto bot layer, so the pyrogram/TgCrypto runtime is omitted.
+      - run: pip install fastapi "python-jose[cryptography]" "SQLAlchemy[asyncio]>=2.0" "aiosqlite>=0.19" "alembic>=1.16" pydantic pydantic-settings "pytest>=8"
+      - name: pytest (platform backend)
+        run: python -m pytest platform/backend/tests -q
+
+  migrations-postgres:
+    name: migrations on postgres · enum TYPE · FTS GIN
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install "SQLAlchemy[asyncio]>=2.0" asyncpg pydantic pydantic-settings "alembic>=1.16"
+      - name: create separate core + platform databases
+        run: |
+          python - <<'PY'
+          import asyncio, asyncpg
+          async def main():
+              conn = await asyncpg.connect("postgresql://postgres:postgres@localhost:5432/postgres")
+              for db in ("coredb", "platformdb"):
+                  await conn.execute(f"CREATE DATABASE {db}")
+              await conn.close()
+          asyncio.run(main())
+          PY
+      - name: core migration round-trip (enum TYPE + FTS GIN exercised here)
+        env:
+          DB_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/coredb
+        run: |
+          python -m alembic -c core/alembic.ini upgrade head
+          python -m alembic -c core/alembic.ini downgrade base
+          python -m alembic -c core/alembic.ini upgrade head
+      - name: platform migration round-trip
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platformdb
+        run: |
+          python -m alembic -c platform/backend/alembic.ini upgrade head
+          python -m alembic -c platform/backend/alembic.ini downgrade base
+          python -m alembic -c platform/backend/alembic.ini upgrade head
+      - name: alembic check (no drift on postgres)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platformdb
+        run: python -m alembic -c platform/backend/alembic.ini check
