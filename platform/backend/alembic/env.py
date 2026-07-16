@@ -68,8 +68,12 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection) -> None:
+    # batch mode FAQAT SQLite uchun (cheklangan ALTER); Postgres'da keraksiz/destruktiv table-copy'dan qochish (F6).
+    render_as_batch = connection.dialect.name == "sqlite"
     context.configure(
-        connection=connection, target_metadata=target_metadata, render_as_batch=True
+        connection=connection,
+        target_metadata=target_metadata,
+        render_as_batch=render_as_batch,
     )
     with context.begin_transaction():
         context.run_migrations()
