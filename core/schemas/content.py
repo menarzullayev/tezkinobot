@@ -1,0 +1,44 @@
+"""core content DTO'lari (find/watch). ORM-mode; transport (FastAPI) javob konvertlari YO'Q (ADR-003)."""
+
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict
+
+
+class CoreBaseSchema(BaseModel):
+    """ORM-mode asos schema."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MediaContentRead(CoreBaseSchema):
+    """Kontent read DTO — find/watch natijalarini serializatsiya qilish uchun."""
+
+    id: int
+    content_type: str
+    numeric_id: int
+    custom_code: Optional[str] = None
+    title: str
+    description: Optional[str] = None
+    telegram_file_id: Optional[str] = None
+    file_type: Optional[str] = None
+    rating: Optional[float] = None
+    views_count: int
+    genre: Optional[str] = None
+    release_year: Optional[int] = None
+    country: Optional[str] = None
+    thumbnail_file_id: Optional[str] = None
+    language: str
+    is_published: bool
+
+
+class EpisodeRead(CoreBaseSchema):
+    """Epizod read DTO (watch)."""
+
+    id: int
+    series_content_id: int
+    season_number: int
+    episode_number: int
+    title: str
+    telegram_file_id: str
+    file_type: str
