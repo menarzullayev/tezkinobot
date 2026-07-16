@@ -4,6 +4,7 @@ HMAC signing for public cinema play URLs.
 Contract matches stream-proxy/src/sign.js:
   sig = HMAC-SHA256(secret, `${id}:${exp}`).hexdigest()
 """
+
 from __future__ import annotations
 
 import hashlib

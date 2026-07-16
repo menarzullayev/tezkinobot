@@ -1,6 +1,7 @@
 """
 Configuration settings loaded from environment variables.
 """
+
 from pydantic_settings import BaseSettings
 from pydantic import Field
 from functools import lru_cache
@@ -11,13 +12,13 @@ class Settings(BaseSettings):
     telegram_api_id: int = 0
     telegram_api_hash: str = ""
     telegram_bot_token: str = ""
-    
+
     # Use string field to avoid JSON parsing issues with comma-separated env var
     telegram_helper_bot_tokens_str: str = Field("", alias="TELEGRAM_HELPER_BOT_TOKENS")
-    
+
     # Authorized Users (optional - comma separated IDs)
     auth_users_str: str = Field("", alias="AUTH_USERS")
-    
+
     @property
     def auth_users(self) -> list[int]:
         v = self.auth_users_str
@@ -27,14 +28,14 @@ class Settings(BaseSettings):
             return [int(u.strip()) for u in v.split(",") if u.strip()]
         except ValueError:
             return []
-    
+
     @property
     def telegram_helper_bot_tokens(self) -> list[str]:
         v = self.telegram_helper_bot_tokens_str
         if not v:
             return []
         return [t.strip() for t in v.split(",") if t.strip()]
-    
+
     @property
     def all_bot_tokens(self) -> list[str]:
         tokens = []
@@ -42,17 +43,16 @@ class Settings(BaseSettings):
             tokens.append(self.telegram_bot_token)
         tokens.extend(self.telegram_helper_bot_tokens)
         return tokens
-    
+
     telegram_storage_channel_id: int = -1003925522438
-    
+
     # Database
     database_url: str = "sqlite:///./data/tezkino.db"
-    
-    
+
     # JWT
     jwt_secret: str = "change-me-in-production"
     jwt_expiry_minutes: int = 10080  # 7 days for persistent sessions
-    
+
     # Public cinema HMAC (stream-proxy compatible)
     stream_signing_secret: str = Field("", alias="STREAM_SIGNING_SECRET")
     admin_token: str = Field("", alias="ADMIN_TOKEN")
@@ -64,17 +64,17 @@ class Settings(BaseSettings):
         "https://tezkino.bugvector.uz,https://library.tezkino.bugvector.uz",
         alias="CORS_ORIGINS",
     )
-    
+
     # Server
     server_host: str = "0.0.0.0"
     server_port: int = 8000
-    
+
     # Concurrency
     telegram_client_concurrency: int = 3
-    
+
     # Web (library deep links from bot)
     web_base_url: str = "https://library.tezkino.bugvector.uz"
-    
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

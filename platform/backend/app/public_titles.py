@@ -4,6 +4,7 @@ Public cinema title index: tezkino_id → storage channel message / file refs.
 Seeded from JSON (stream-proxy data/index.json compatible) so code can land
 without a live Telegram session. Play still requires MTProto at request time.
 """
+
 from __future__ import annotations
 
 import json
@@ -20,8 +21,12 @@ logger = logging.getLogger(__name__)
 
 # Prefer platform/data/public_titles.json; fall back to stream-proxy seed.
 _SEED_CANDIDATES = [
-    Path(__file__).resolve().parent.parent / "data" / "public_titles.json",  # backend/data
-    Path(__file__).resolve().parents[2] / "data" / "public_titles.json",  # platform/data
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "public_titles.json",  # backend/data
+    Path(__file__).resolve().parents[2]
+    / "data"
+    / "public_titles.json",  # platform/data
     Path(__file__).resolve().parents[3] / "stream-proxy" / "data" / "index.json",
 ]
 
@@ -115,5 +120,7 @@ async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[Public
 
 
 async def list_public_title_ids(db: AsyncSession) -> list[str]:
-    result = await db.execute(select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id))
+    result = await db.execute(
+        select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id)
+    )
     return [row[0] for row in result.all()]

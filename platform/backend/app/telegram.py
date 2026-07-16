@@ -2,6 +2,7 @@
 PyroTGFork MTProto client for Telegram interactions.
 Handles both bot commands and file streaming via a client pool.
 """
+
 from .patch import Client
 from pyrogram.types import Message
 from .config import get_settings
@@ -33,10 +34,11 @@ for i, token in enumerate(tokens):
         bot_token=token,
         ipv6=False,
         max_concurrent_transmissions=settings.telegram_client_concurrency,
-        no_updates=(i > 0),          # only main client receives updates
+        no_updates=(i > 0),  # only main client receives updates
     )
-    client.pool_index = i            # custom attr for logging
+    client.pool_index = i  # custom attr for logging
     clients.append(client)
+
 
 # Main client — used for bot commands, message fetching, forwarding, etc.
 # Placeholder when credentials are missing (code can land; play/bot need real pool).
@@ -46,11 +48,13 @@ class _DisconnectedClient:
     def on_message(self, *args, **kwargs):
         def deco(fn):
             return fn
+
         return deco
 
     def on_callback_query(self, *args, **kwargs):
         def deco(fn):
             return fn
+
         return deco
 
     async def get_messages(self, *args, **kwargs):
@@ -106,6 +110,7 @@ async def stop_telegram_client():
 
 # ── convenience helpers (always use tg_client) ───────────────────────
 
+
 async def get_message_from_channel(message_id: int) -> Message:
     """Get a message from the storage channel by ID."""
     return await tg_client.get_messages(
@@ -119,7 +124,6 @@ async def forward_to_storage_channel(message: Message) -> Message:
     return await message.copy(settings.telegram_storage_channel_id)
 
 
-
 async def delete_from_storage_channel(message_ids: int | list[int]) -> bool:
     """Delete message(s) from the storage channel."""
     try:
@@ -130,4 +134,3 @@ async def delete_from_storage_channel(message_ids: int | list[int]) -> bool:
         return True
     except Exception:
         return False
-

@@ -76,7 +76,10 @@ class PatchedClient(PyroClient):
         return await asyncio.wait_for(future, timeout)
 
     async def wait_for_inline_query(
-        self, user_id: int, filters: Optional[Filter] = None, timeout: Optional[int] = None
+        self,
+        user_id: int,
+        filters: Optional[Filter] = None,
+        timeout: Optional[int] = None,
     ):
         future = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, str(user_id)))
@@ -84,7 +87,10 @@ class PatchedClient(PyroClient):
         return await asyncio.wait_for(future, timeout)
 
     async def wait_for_inline_result(
-        self, user_id: int, filters: Optional[Filter] = None, timeout: Optional[int] = None
+        self,
+        user_id: int,
+        filters: Optional[Filter] = None,
+        timeout: Optional[int] = None,
     ):
         future = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, str(user_id)))
@@ -119,12 +125,15 @@ class PatchedClient(PyroClient):
                     sleep_threshold=sleep_threshold,
                 )
                 return res
-            except (errors.FloodWait) as e:
+            except errors.FloodWait as e:
                 await asyncio.sleep(e.value + 2)  # type: ignore
-                    
+
+
 async def resolve_listener(
     client: PatchedClient,
-    update: Union[types.CallbackQuery, types.Message, types.InlineQuery, types.ChosenInlineResult],
+    update: Union[
+        types.CallbackQuery, types.Message, types.InlineQuery, types.ChosenInlineResult
+    ],
 ):
     if isinstance(update, types.CallbackQuery):
         if update.message:

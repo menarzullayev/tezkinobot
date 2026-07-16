@@ -5,6 +5,7 @@ POST /v1/ticket          → {playUrl, expiresAt, id, title}
 GET  /v1/play/:id?exp&sig → MTProto Range stream
 POST /v1/admin/register  → Bearer ADMIN_TOKEN register public title
 """
+
 from __future__ import annotations
 
 import logging
@@ -195,7 +196,9 @@ async def admin_register(
         )
 
     raw = {
-        "chatId": body.chatId if body.chatId is not None else settings.telegram_storage_channel_id,
+        "chatId": body.chatId
+        if body.chatId is not None
+        else settings.telegram_storage_channel_id,
         "messageId": body.messageId,
         "fileId": file_id or None,
         "fileUniqueId": body.fileUniqueId,

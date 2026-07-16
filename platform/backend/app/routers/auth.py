@@ -1,6 +1,7 @@
 """
 Authentication API endpoints.
 """
+
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,14 +12,14 @@ from slowapi.util import get_remote_address
 from ..database import get_db
 from ..models import User, LoginCode
 from ..schemas import (
-    Token, 
-    UserResponse, 
+    Token,
+    UserResponse,
     LoginCodeRequest,
-    LoginCodeResponse, 
-    VerifyCodeRequest, 
+    LoginCodeResponse,
+    VerifyCodeRequest,
     AuthResponse,
     RefreshTokenRequest,
-    BotInfoResponse
+    BotInfoResponse,
 )
 from ..auth import (
     create_access_token,
@@ -35,7 +36,6 @@ limiter = Limiter(key_func=get_remote_address)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-
 @router.get("/bot/info", response_model=BotInfoResponse)
 async def get_bot_info_endpoint():
     """Get bot username and name for the login screen."""
@@ -44,7 +44,7 @@ async def get_bot_info_endpoint():
         return BotInfoResponse(
             username=me.username,
             name=f"{me.first_name} {me.last_name or ''}".strip(),
-            server_version="1.0.0"
+            server_version="1.0.0",
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -59,26 +59,26 @@ async def refresh_token(
     payload = verify_token_payload(request.refresh_token, token_type="refresh")
     telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
     token_version = payload.get("ver") if payload else None
-    
+
     if not telegram_id:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
-    
+
     # Verify user exists
-    result = await db.execute(
-        select(User).where(User.telegram_id == telegram_id)
-    )
+    result = await db.execute(select(User).where(User.telegram_id == telegram_id))
     user = result.scalar_one_or_none()
-    
+
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    
+
     if token_version is not None and token_version < user.auth_version:
-        raise HTTPException(status_code=401, detail="Refresh token has been invalidated")
-    
+        raise HTTPException(
+            status_code=401, detail="Refresh token has been invalidated"
+        )
+
     # Generate new tokens
     new_access_token = create_access_token(telegram_id, version=user.auth_version)
     new_refresh_token = create_refresh_token(telegram_id, version=user.auth_version)
-    
+
     return Token(
         access_token=new_access_token,
         refresh_token=new_refresh_token,
@@ -124,29 +124,27 @@ async def generate_login_code(
     # Generate unique 6-digit code
     import secrets
     import string
-    
+
     alphabet = string.ascii_uppercase + string.digits
-    code = ''.join(secrets.choice(alphabet) for _ in range(6))
-    
+    code = "".join(secrets.choice(alphabet) for _ in range(6))
+
     # Expiry in 5 minutes
     expires_at = datetime.utcnow().replace(minute=(datetime.utcnow().minute + 5) % 60)
-    if expires_at < datetime.utcnow(): # Handle hour rollover roughly
+    if expires_at < datetime.utcnow():  # Handle hour rollover roughly
         from datetime import timedelta
+
         expires_at = datetime.utcnow() + timedelta(minutes=5)
-        
+
     login_code = LoginCode(
         code=code,
-        telegram_id=None, # Initially null, set by bot
-        expires_at=expires_at
+        telegram_id=None,  # Initially null, set by bot
+        expires_at=expires_at,
     )
     db.add(login_code)
     await db.commit()
     await db.refresh(login_code)
-    
-    return LoginCodeResponse(
-        code=code,
-        expires_at=expires_at
-    )
+
+    return LoginCodeResponse(code=code, expires_at=expires_at)
 
 
 @router.post("/verify-code", response_model=AuthResponse)
@@ -165,45 +163,45 @@ async def verify_login_code(
         select(LoginCode).where(LoginCode.code == code_request.code.upper())
     )
     login_code = result.scalar_one_or_none()
-    
+
     if not login_code:
         raise HTTPException(status_code=400, detail="Invalid login code")
-        
+
     if login_code.expires_at < datetime.utcnow():
         await db.delete(login_code)
         await db.commit()
         raise HTTPException(status_code=400, detail="Login code expired")
-    
+
     # Check if user has claimed it (telegram_id is set)
     if not login_code.telegram_id:
         raise HTTPException(status_code=400, detail="Code not yet verified")
-        
+
     # Get user
     result = await db.execute(
         select(User).where(User.telegram_id == login_code.telegram_id)
     )
     user = result.scalar_one_or_none()
-    
+
     if not user:
         # Should not happen if bot flow is correct
         raise HTTPException(status_code=404, detail="User not found")
-        
+
     # Generate tokens
     access_token = create_access_token(user.telegram_id, version=user.auth_version)
     refresh_token = create_refresh_token(user.telegram_id, version=user.auth_version)
-    
+
     # Delete code after successful login
     await db.delete(login_code)
     await db.commit()
-    
+
     return AuthResponse(
         access_token=access_token,
         refresh_token=refresh_token,
-        user=UserResponse.model_validate(user, from_attributes=True)
+        user=UserResponse.model_validate(user, from_attributes=True),
     )
 
 
-# Keep this for backward compatibility or direct code login if needed, 
+# Keep this for backward compatibility or direct code login if needed,
 # but verify-code is the main one for TV flow now.
 @router.post("/code", response_model=Token)
 async def login_with_code(
@@ -211,11 +209,9 @@ async def login_with_code(
     code_request: LoginCodeRequest,
     db: AsyncSession = Depends(get_db),
 ):
-   """Legacy endpoint - use verify-code instead."""
-   # Same logic as verify-code but returns only Token
-   # ... (reusing logic or redirecting)
-   return await verify_login_code(
-       request,
-       VerifyCodeRequest(code=code_request.code),
-       db
-   )
+    """Legacy endpoint - use verify-code instead."""
+    # Same logic as verify-code but returns only Token
+    # ... (reusing logic or redirecting)
+    return await verify_login_code(
+        request, VerifyCodeRequest(code=code_request.code), db
+    )
