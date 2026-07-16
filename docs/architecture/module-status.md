@@ -12,7 +12,8 @@ har modulning holati, asosiy endpointlari va egasini ko'rsatadi.
 | **File Manager** | ✅ Built | `/api/files/*`, `/api/folders/*` (folders/files/watch-progress) | AUD-C/D fixed (recursive reparent, direct count) |
 | **Streaming** | ✅ Built | `/v1/*` public HMAC ticket + MTProto Range | SEC (constant-time admin compare) |
 | **Telegram Bot** | ✅ Built | aiogram/Pyrogram file-manager bot | mirrors identity to core (Strangler) |
-| **Web / Mini App** | 🟡 Exists (frontend) | `platform/web` Vite SPA + Telegram WebApp | **Katalog/Admin API'larini hali iste'mol qilmaydi** (frontend wiring — keyingi) |
+| **Web (Library)** | ✅ Built | `platform/web` React SPA (dark theme) — shaxsiy File Manager kutubxonasi (`library.tezkino.bugvector.uz`) | Catalog API **client layer** qo'shildi (`src/lib/api.ts`, typed hooks) |
+| **Web (Cinema) / Mini App** | ⬜ Pending | Ommaviy katalog yuzasi (`tezkino.bugvector.uz`, parchment dizayn) — **repoda hali yo'q** | Yangi frontend loyihasi (dizayn + vizual tekshiruv kerak); backend Catalog API + web client tayyor |
 | **API** | ✅ Built | FastAPI app, CORS, security headers, rate-limit | observability + `/livez` `/readyz` |
 | **Background Workers** | ✅ Built | in-process periodic (login-code sweeper) | `app/workers.py`; SEC7 |
 | **Observability** | ✅ Built | `/livez`, `/readyz` (platform DB + core store), request-id access log | prod-readiness |
@@ -22,8 +23,11 @@ har modulning holati, asosiy endpointlari va egasini ko'rsatadi.
 - **Deploy:** `platform/docker-compose.yml` (db + backend + web); backend image **builds+boots verified** (py3.12, core included, HEALTHCHECK, `ENVIRONMENT` prod fail-fast).
 - **Migrations:** core + platform alembic (ikki alohida store, ADR-004/006), Postgres+SQLite round-trip.
 
-## Ochiq (keyingi ish)
-- **Frontend wiring:** Web/Mini App katalog+admin API'larini iste'mol qilsin (yangi Catalog UI).
-- **Security backlog:** SEC3 (verify-code brute-force), SEC4 (proxy IP), SEC5 (token TTL/query-param), SEC6 (refresh rotation), SEC8/9 — ba'zilari mahsulot/deploy qaroriga bog'liq (`docs/process/security-findings.md`).
+## Ochiq (keyingi ish) — kirish/qaror talab qiladi
+- **Cinema frontend (Catalog UI):** yangi yuzasi (`tezkino.bugvector.uz`, parchment dizayn) — dizayn tizimi + vizual tekshiruv kerak. Backend Catalog API + web client **tayyor** (iste'molга tayyor). → frontend specialist / alohida FE sessiya.
+- **CD:** registry push + deploy pipeline — infra secrets kerak. → Product Owner/devops.
+- **Security backlog:** SEC3 (verify-code brute-force — 8-belgi/lockout, UX+schema qarori), SEC4 (proxy IP — deploy config), SEC5 (JSON endpoint'lar `?token=` qabul qilmasin — auth refactor), SEC6 (refresh rotation — feature). Batafsil: `docs/process/security-findings.md`.
 - **Perf:** PERF-search (opt-in `pg_trgm`), AUD-H (tv breadcrumb N+1) — YAGNI/deferred.
-- **CD:** registry push + deploy pipeline (infra secrets kerak — Product Owner/devops).
+
+## Xulosa
+**Backend platforma production-tayyor + tekshirilgan:** barcha API modullari (Catalog/Admin/Auth/FileManager/Streaming/Bot/API/Workers), observability, security (bir necha review), migratsiya (dual-store, PG+SQLite), CI (test/lint/type/migration/**docker-build+boot**), va **tekshirilgan deploy** (image quriladi+ko'tariladi). Ochiq ish — yangi frontend yuzasi, infra secrets, yoki mahsulot qarorlarini talab qiladi.
