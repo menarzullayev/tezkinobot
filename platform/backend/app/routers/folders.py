@@ -5,7 +5,7 @@ Folder management API endpoints.
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text, update, delete
 
 from ..database import get_db
 from ..models import Folder, File, User
@@ -17,23 +17,19 @@ from ..telegram import delete_from_storage_channel
 router = APIRouter(prefix="/folders", tags=["Folders"])
 
 
-async def get_folder_file_count(db: AsyncSession, folder_id: int) -> int:
-    """Get the total number of files in a folder and all its subfolders."""
-    # This is a recursive CTE approach for efficiency
-    from sqlalchemy import text
-
-    query = text("""
+async def _descendant_folder_ids(db: AsyncSession, root_id: int) -> List[int]:
+    """Root folder + barcha ost-papka IDlari (rekursiv CTE; Postgres/SQLite/MySQL). DRY: move+delete ishlatadi."""
+    query = text(
+        """
         WITH RECURSIVE subfolders AS (
             SELECT id FROM folders WHERE id = :root_id
             UNION ALL
-            SELECT f.id FROM folders f
-            INNER JOIN subfolders sf ON f.parent_id = sf.id
+            SELECT f.id FROM folders f INNER JOIN subfolders sf ON f.parent_id = sf.id
         )
-        SELECT COUNT(*) FROM files
-        WHERE folder_id IN (SELECT id FROM subfolders)
-    """)
-    result = await db.execute(query, {"root_id": folder_id})
-    return result.scalar() or 0
+        SELECT id FROM subfolders
+        """
+    )
+    return list((await db.execute(query, {"root_id": root_id})).scalars().all())
 
 
 @router.get("", response_model=List[FolderResponse])
@@ -235,7 +231,10 @@ async def update_folder(
     await db.commit()
     await db.refresh(folder)
 
-    file_count = await get_folder_file_count(db, folder.id)
+    # AUD-D: DIRECT file count (files in this folder only) — consistent with list_folders / get_folder,
+    # which also count only direct children. (Previously this used a recursive count -> same folder
+    # reported different file_count depending on the endpoint.)
+    file_count = (await db.execute(select(func.count(File.id)).where(File.folder_id == folder.id))).scalar() or 0
 
     return FolderResponse(
         id=folder.id,
@@ -262,49 +261,31 @@ async def delete_folder(
     if not folder:
         raise HTTPException(status_code=404, detail="Folder not found")
 
-    # Move files if specified
+    # All folder IDs in the subtree (root + descendants) — files live here.
+    folder_ids = await _descendant_folder_ids(db, folder_id)
+
     if move_files_to is not None:
-        from sqlalchemy import update
-
-        await db.execute(
-            update(File)
-            .where(File.folder_id == folder_id)
-            .values(folder_id=move_files_to if move_files_to != 0 else None)
-        )
+        # AUD-C: reparent EVERY file under the folder (root + subfolders) to the target — not just
+        # direct children. Previously nested files were orphaned to root via ondelete=SET NULL.
+        target = move_files_to if move_files_to != 0 else None
+        if target is not None:
+            if target in folder_ids:
+                raise HTTPException(status_code=400, detail="Cannot move files into a folder being deleted")
+            owns_target = (
+                await db.execute(select(Folder).where(Folder.id == target, Folder.user_id == current_user.id))
+            ).scalar_one_or_none()
+            if not owns_target:
+                raise HTTPException(status_code=404, detail="Target folder not found")
+        await db.execute(update(File).where(File.folder_id.in_(folder_ids)).values(folder_id=target))
     else:
-        # Recursive delete of files in this folder AND subfolders
-        from sqlalchemy import text, delete
-
-        # 1. Get all folder IDs (root + descendents)
-        query = text("""
-            WITH RECURSIVE subfolders AS (
-                SELECT id FROM folders WHERE id = :root_id
-                UNION ALL
-                SELECT f.id FROM folders f
-                INNER JOIN subfolders sf ON f.parent_id = sf.id
-            )
-            SELECT id FROM subfolders
-        """)
-        result = await db.execute(query, {"root_id": folder_id})
-        folder_ids = result.scalars().all()
-
+        # Recursive delete of files in this folder AND subfolders (from Telegram + DB).
         if folder_ids:
-            # 2. Get files to delete from Telegram
-            file_query = select(File).where(File.folder_id.in_(folder_ids))
-            file_result = await db.execute(file_query)
-            files_to_delete = file_result.scalars().all()
-
-            # Collect all message IDs for batch deletion
+            files_to_delete = (await db.execute(select(File).where(File.folder_id.in_(folder_ids)))).scalars().all()
             message_ids = [f.channel_message_id for f in files_to_delete if f.channel_message_id]
-
-            if message_ids:
-                # Chunk into batches of 100 to avoid Telegram limits/errors
-                chunk_size = 100
-                for i in range(0, len(message_ids), chunk_size):
-                    batch = message_ids[i : i + chunk_size]
-                    await delete_from_storage_channel(batch)
-
-            # 3. Delete files from DB
+            # Chunk into batches of 100 to avoid Telegram limits/errors
+            chunk_size = 100
+            for i in range(0, len(message_ids), chunk_size):
+                await delete_from_storage_channel(message_ids[i : i + chunk_size])
             await db.execute(delete(File).where(File.folder_id.in_(folder_ids)))
 
     # Delete folder (cascade will handle child folders)
@@ -328,44 +309,21 @@ async def batch_delete_folders(
     if not folders:
         return {"message": "No folders found to delete"}
 
-    # Recursive delete of files in all these folders
-    from sqlalchemy import text, delete as sqlalchemy_delete
-
-    all_affected_folder_ids = []
+    # Recursive delete of files in all these folders (DRY: same helper as delete_folder).
+    affected: set = set()
     for folder in folders:
-        # Get all subfolder IDs for this folder
-        query = text("""
-            WITH RECURSIVE subfolders AS (
-                SELECT id FROM folders WHERE id = :root_id
-                UNION ALL
-                SELECT f.id FROM folders f
-                INNER JOIN subfolders sf ON f.parent_id = sf.id
-            )
-            SELECT id FROM subfolders
-        """)
-        folder_result = await db.execute(query, {"root_id": folder.id})
-        all_affected_folder_ids.extend(folder_result.scalars().all())
+        affected.update(await _descendant_folder_ids(db, folder.id))
 
-    # Remove duplicates
-    all_affected_folder_ids = list(set(all_affected_folder_ids))
-
-    if all_affected_folder_ids:
-        # Get files to delete from Telegram
-        file_query = select(File).where(File.folder_id.in_(all_affected_folder_ids))
-        file_result = await db.execute(file_query)
-        files_to_delete = file_result.scalars().all()
-
-        # Collect message IDs
+    if affected:
+        ids = list(affected)
+        files_to_delete = (await db.execute(select(File).where(File.folder_id.in_(ids)))).scalars().all()
         message_ids = [f.channel_message_id for f in files_to_delete if f.channel_message_id]
+        # Chunk into batches of 100 (consistent with delete_folder — avoids Telegram limits)
+        chunk_size = 100
+        for i in range(0, len(message_ids), chunk_size):
+            await delete_from_storage_channel(message_ids[i : i + chunk_size])
+        await db.execute(delete(File).where(File.folder_id.in_(ids)))
 
-        if message_ids:
-            # Batch delete from Telegram
-            await delete_from_storage_channel(message_ids)
-
-        # Delete files from DB
-        await db.execute(sqlalchemy_delete(File).where(File.folder_id.in_(all_affected_folder_ids)))
-
-    # Delete folders from DB
     for folder in folders:
         await db.delete(folder)
 
