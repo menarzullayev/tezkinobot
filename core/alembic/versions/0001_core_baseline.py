@@ -20,11 +20,22 @@ down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-# Media enum TYPE'lari — create_type=False (model ustunlari bilan mos); baseline egallaydi.
-media_content_type = postgresql.ENUM(
-    "movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", create_type=False
-)
-movie_file_type = postgresql.ENUM("video", "document", "photo", name="movie_file_type_enum", create_type=False)
+
+def _enum_types(is_postgres: bool):
+    """Dialect-aware media enum turlari (ADR-005 / DB-flexible).
+
+    Postgres: native ENUM type (`create_type=False` — baseline CREATE/DROP TYPE egallaydi, model bilan mos).
+    SQLite/MySQL: `native_enum=False` -> VARCHAR + CHECK (model'ning shu dialektlardagi holatiga mos).
+    """
+    if is_postgres:
+        mct = postgresql.ENUM(
+            "movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", create_type=False
+        )
+        mft = postgresql.ENUM("video", "document", "photo", name="movie_file_type_enum", create_type=False)
+    else:
+        mct = sa.Enum("movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", native_enum=False)
+        mft = sa.Enum("video", "document", "photo", name="movie_file_type_enum", native_enum=False)
+    return mct, mft
 
 
 def _audit_columns() -> list:
@@ -45,8 +56,11 @@ def _audit_fks() -> list:
 
 def upgrade() -> None:
     bind = op.get_bind()
-    media_content_type.create(bind, checkfirst=True)
-    movie_file_type.create(bind, checkfirst=True)
+    is_pg = bind.dialect.name == "postgresql"
+    mct, mft = _enum_types(is_pg)
+    if is_pg:
+        mct.create(bind, checkfirst=True)
+        mft.create(bind, checkfirst=True)
 
     # users (self-ref audit FK)
     op.create_table(
@@ -67,13 +81,13 @@ def upgrade() -> None:
     op.create_table(
         "mediacontent",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("content_type", media_content_type, nullable=False),
+        sa.Column("content_type", mct, nullable=False),
         sa.Column("numeric_id", sa.Integer(), nullable=False),
         sa.Column("custom_code", sa.String(50), nullable=True),
         sa.Column("title", sa.String(255), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("telegram_file_id", sa.String(255), nullable=True),
-        sa.Column("file_type", movie_file_type, nullable=True),
+        sa.Column("file_type", mft, nullable=True),
         sa.Column("rating", sa.Float(), nullable=True),
         sa.Column("views_count", sa.Integer(), nullable=False),
         sa.Column("genre", sa.String(100), nullable=True),
@@ -91,13 +105,14 @@ def upgrade() -> None:
     )
     op.create_index("ix_mediacontent_numeric_id", "mediacontent", ["numeric_id"])
     op.create_index("ix_mediacontent_custom_code", "mediacontent", ["custom_code"])
-    # FTS funksional GIN indeks — QO'LDA (autogenerate buni chiqarmaydi).
-    op.create_index(
-        "ix_mediacontent_fts",
-        "mediacontent",
-        [sa.text("to_tsvector('pg_catalog.english', title || ' ' || description)")],
-        postgresql_using="gin",
-    )
+    # FTS funksional GIN indeks — FAQAT Postgres (autogenerate chiqarmaydi; boshqa dialektda find ILIKE'ga o'tadi).
+    if is_pg:
+        op.create_index(
+            "ix_mediacontent_fts",
+            "mediacontent",
+            [sa.text("to_tsvector('pg_catalog.english', title || ' ' || description)")],
+            postgresql_using="gin",
+        )
 
     # polimorfik voris jadvallar (joined-table)
     op.create_table(
@@ -127,7 +142,7 @@ def upgrade() -> None:
         "media_files",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("telegram_file_id", sa.String(255), nullable=False),
-        sa.Column("file_type", movie_file_type, nullable=False),
+        sa.Column("file_type", mft, nullable=False),
         sa.Column("file_size", sa.BigInteger(), nullable=True),
         sa.Column("file_name", sa.String(255), nullable=True),
         sa.Column("uploaded_at", sa.DateTime(timezone=True), nullable=False),
@@ -149,7 +164,7 @@ def upgrade() -> None:
         sa.Column("episode_number", sa.Integer(), nullable=False),
         sa.Column("title", sa.String(255), nullable=False),
         sa.Column("telegram_file_id", sa.String(255), nullable=False),
-        sa.Column("file_type", movie_file_type, nullable=False),
+        sa.Column("file_type", mft, nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         *_audit_columns(),
         sa.PrimaryKeyConstraint("id"),
@@ -205,11 +220,15 @@ def downgrade() -> None:
     op.drop_table("cartoons")
     op.drop_table("series")
     op.drop_table("movies")
-    op.drop_index("ix_mediacontent_fts", table_name="mediacontent", postgresql_using="gin")
+    bind = op.get_bind()
+    is_pg = bind.dialect.name == "postgresql"
+    if is_pg:
+        op.drop_index("ix_mediacontent_fts", table_name="mediacontent", postgresql_using="gin")
     op.drop_table("mediacontent")
     op.drop_table("users")
 
-    # Enum TYPE'larni drop qilish (CONSTITUTION §4 round-trip — aks holda re-upgrade 'type already exists' bilan sinadi).
-    bind = op.get_bind()
-    movie_file_type.drop(bind, checkfirst=True)
-    media_content_type.drop(bind, checkfirst=True)
+    # Enum TYPE'larni drop qilish (Postgres; §4 round-trip — aks holda re-upgrade 'type already exists' bilan sinadi).
+    if is_pg:
+        mct, mft = _enum_types(is_pg)
+        mft.drop(bind, checkfirst=True)
+        mct.drop(bind, checkfirst=True)
