@@ -37,10 +37,20 @@ async def main() -> None:
         await db.execute(text("TRUNCATE mediacontent RESTART IDENTITY CASCADE"))
         await db.commit()
 
-        # F1: ORM inserts must bind the lowercase enum value against the native migration enum TYPE
-        db.add(Movie(numeric_id=1, title="Kalaxari tuzogi", description="sahro film"))
+        # F1: ORM inserts must bind the lowercase enum value against the native migration enum TYPE.
+        # is_published=True so the published-only default query layer returns them (security fix).
         db.add(
-            Series(numeric_id=2, title="Serial nomi", description=None)
+            Movie(
+                numeric_id=1,
+                title="Kalaxari tuzogi",
+                description="sahro film",
+                is_published=True,
+            )
+        )
+        db.add(
+            Series(
+                numeric_id=2, title="Serial nomi", description=None, is_published=True
+            )
         )  # NULL description
         db.add(
             Cartoon(
@@ -48,6 +58,7 @@ async def main() -> None:
                 title="Multfilm",
                 description="bolalar",
                 is_animated_series=True,
+                is_published=True,
             )
         )
         await db.commit()
