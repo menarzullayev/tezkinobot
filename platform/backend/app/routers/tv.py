@@ -2,14 +2,13 @@
 TV-specific API endpoints optimized for Android TV clients.
 """
 
-from typing import List
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 from sqlalchemy.orm import selectinload
 
 from ..database import get_db
-from ..models import File, User, Folder, WatchProgress
+from ..models import File, User, Folder
 from ..auth import get_current_user
 from ..config import get_settings
 from ..services import (
