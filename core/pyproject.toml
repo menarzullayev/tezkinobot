@@ -9,7 +9,6 @@ dependencies = [
   "pydantic>=2",
   "pydantic-settings>=2",
   "alembic>=1.16",
-  "loguru>=0.7",
 ]
 
 [project.optional-dependencies]
