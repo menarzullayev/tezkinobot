@@ -8,6 +8,7 @@ from .streaming import router as streaming_router
 from .auth import router as auth_router
 from .tv import router as tv_router
 from .public_stream import router as public_stream_router
+from .catalog import router as catalog_router
 
 __all__ = [
     "files_router",
@@ -16,4 +17,5 @@ __all__ = [
     "auth_router",
     "tv_router",
     "public_stream_router",
+    "catalog_router",
 ]
