@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 import secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from ..database import get_db
@@ -29,9 +30,7 @@ settings = get_settings()
 
 @router.get("", response_model=FileListResponse)
 async def list_files(
-    folder_id: Optional[int] = Query(
-        None, description="Filter by folder ID (null for root)"
-    ),
+    folder_id: Optional[int] = Query(None, description="Filter by folder ID (null for root)"),
     file_type: Optional[str] = Query(None, description="Filter by file type"),
     search: Optional[str] = Query(None, description="Search by filename"),
     page: int = Query(1, ge=1),
@@ -40,11 +39,7 @@ async def list_files(
     current_user: User = Depends(get_current_user),
 ):
     """List user's files with optional filtering."""
-    query = (
-        select(File)
-        .where(File.user_id == current_user.id)
-        .options(selectinload(File.watch_progress))
-    )
+    query = select(File).where(File.user_id == current_user.id).options(selectinload(File.watch_progress))
 
     # Apply filters
     if folder_id is not None:
@@ -56,9 +51,7 @@ async def list_files(
     if file_type:
         query = query.where(File.file_type == file_type)
     if search:
-        query = query.where(
-            File.file_name.ilike(f"%{escape_like(search)}%", escape="\\")
-        )
+        query = query.where(File.file_name.ilike(f"%{escape_like(search)}%", escape="\\"))
 
     # Get total count
     count_query = select(func.count()).select_from(query.subquery())
@@ -157,9 +150,7 @@ async def update_file(
     current_user: User = Depends(get_current_user),
 ):
     """Update file metadata (rename, move to folder)."""
-    result = await db.execute(
-        select(File).where(File.id == file_id, File.user_id == current_user.id)
-    )
+    result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
     file = result.scalar_one_or_none()
 
     if not file:
@@ -174,11 +165,7 @@ async def update_file(
     await db.commit()
 
     # Re-fetch with relationships
-    result = await db.execute(
-        select(File)
-        .where(File.id == file_id)
-        .options(selectinload(File.watch_progress))
-    )
+    result = await db.execute(select(File).where(File.id == file_id).options(selectinload(File.watch_progress)))
     file = result.scalar_one()
 
     return FileResponse(**add_urls_to_file(file))
@@ -191,9 +178,7 @@ async def delete_file(
     current_user: User = Depends(get_current_user),
 ):
     """Delete a file from database and Telegram channel."""
-    result = await db.execute(
-        select(File).where(File.id == file_id, File.user_id == current_user.id)
-    )
+    result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
     file = result.scalar_one_or_none()
 
     if not file:
@@ -217,9 +202,7 @@ async def batch_delete_files(
 ):
     """Delete multiple files."""
     # Fetch all files
-    result = await db.execute(
-        select(File).where(File.id.in_(file_ids), File.user_id == current_user.id)
-    )
+    result = await db.execute(select(File).where(File.id.in_(file_ids), File.user_id == current_user.id))
     files = result.scalars().all()
 
     if not files:
@@ -251,22 +234,23 @@ async def update_progress(
 ):
     """Update watch progress. Supports both POST and PUT."""
     # Check file exists
-    result = await db.execute(
-        select(File).where(File.id == file_id, File.user_id == current_user.id)
-    )
+    result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
     file = result.scalar_one_or_none()
     if not file:
         raise HTTPException(status_code=404, detail="File not found")
 
     # Get or create progress
     result = await db.execute(
-        select(WatchProgress).where(
-            WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id
-        )
+        select(WatchProgress).where(WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id)
     )
     watch_progress = result.scalar_one_or_none()
 
-    if not watch_progress:
+    if watch_progress:
+        watch_progress.position = progress.position
+        if progress.duration:
+            watch_progress.duration = int(progress.duration)
+        await db.commit()
+    else:
         watch_progress = WatchProgress(
             user_id=current_user.id,
             file_id=file_id,
@@ -275,12 +259,23 @@ async def update_progress(
             completed=False,
         )
         db.add(watch_progress)
-    else:
-        watch_progress.position = progress.position
-        if progress.duration:
-            watch_progress.duration = int(progress.duration)
-
-    await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            # A concurrent first-write won the unique (user_id, file_id) race (audit G): reload + update
+            # instead of 500-ing on idx_watch_user_file.
+            await db.rollback()
+            watch_progress = (
+                await db.execute(
+                    select(WatchProgress).where(
+                        WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id
+                    )
+                )
+            ).scalar_one()
+            watch_progress.position = progress.position
+            if progress.duration:
+                watch_progress.duration = int(progress.duration)
+            await db.commit()
     await db.refresh(watch_progress)
     return watch_progress
 
@@ -293,9 +288,7 @@ async def get_progress(
 ):
     """Get watch progress for a file."""
     result = await db.execute(
-        select(WatchProgress).where(
-            WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id
-        )
+        select(WatchProgress).where(WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id)
     )
     progress = result.scalar_one_or_none()
 
@@ -333,11 +326,7 @@ async def share_file(
     await db.commit()
 
     # Re-fetch with relationships
-    result = await db.execute(
-        select(File)
-        .where(File.id == file_id)
-        .options(selectinload(File.watch_progress))
-    )
+    result = await db.execute(select(File).where(File.id == file_id).options(selectinload(File.watch_progress)))
     file = result.scalar_one()
 
     return FileResponse(**add_urls_to_file(file))
@@ -365,11 +354,7 @@ async def revoke_share(
     await db.commit()
 
     # Re-fetch with relationships
-    result = await db.execute(
-        select(File)
-        .where(File.id == file_id)
-        .options(selectinload(File.watch_progress))
-    )
+    result = await db.execute(select(File).where(File.id == file_id).options(selectinload(File.watch_progress)))
     file = result.scalar_one()
 
     return FileResponse(**add_urls_to_file(file))
@@ -392,11 +377,7 @@ async def batch_move_files(
     if folder_id is not None:
         from ..models import Folder
 
-        folder_check = await db.execute(
-            select(Folder).where(
-                Folder.id == folder_id, Folder.user_id == current_user.id
-            )
-        )
+        folder_check = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
         if not folder_check.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="Target folder not found")
 
@@ -404,9 +385,7 @@ async def batch_move_files(
     from sqlalchemy import update
 
     await db.execute(
-        update(File)
-        .where(File.id.in_(file_ids), File.user_id == current_user.id)
-        .values(folder_id=folder_id)
+        update(File).where(File.id.in_(file_ids), File.user_id == current_user.id).values(folder_id=folder_id)
     )
 
     await db.commit()
