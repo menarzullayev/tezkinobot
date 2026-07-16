@@ -6,6 +6,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -114,33 +115,35 @@ async def get_current_user_info(
 
 
 @router.post("/generate-code", response_model=LoginCodeResponse)
+@limiter.limit("30/minute")  # SEC7: unauthenticated endpoint — rate-limit to bound abuse/row-growth
 async def generate_login_code(
+    request: Request,  # required by the rate limiter
     db: AsyncSession = Depends(get_db),
 ):
     """
     Generate a new login code for TV/Device authentication.
     The code is displayed to the user and entered in the Telegram bot.
     """
-    # Generate unique 6-digit code
     import secrets
     import string
 
     alphabet = string.ascii_uppercase + string.digits
-    code = "".join(secrets.choice(alphabet) for _ in range(6))
-
-    # Expiry in 5 minutes
     expires_at = utcnow() + timedelta(minutes=5)
 
-    login_code = LoginCode(
-        code=code,
-        telegram_id=None,  # Initially null, set by bot
-        expires_at=expires_at,
-    )
-    db.add(login_code)
-    await db.commit()
-    await db.refresh(login_code)
+    # SEC7: retry on the rare unique-code collision instead of surfacing an IntegrityError as a 500.
+    for _ in range(5):
+        code = "".join(secrets.choice(alphabet) for _ in range(6))
+        login_code = LoginCode(code=code, telegram_id=None, expires_at=expires_at)
+        db.add(login_code)
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            continue
+        await db.refresh(login_code)
+        return LoginCodeResponse(code=code, expires_at=expires_at)
 
-    return LoginCodeResponse(code=code, expires_at=expires_at)
+    raise HTTPException(status_code=503, detail="Could not allocate a login code, please retry")
 
 
 @router.post("/verify-code", response_model=AuthResponse)

@@ -22,7 +22,7 @@ sessiya TTL) PO tasdig'i talab qiladi.
 | SEC4 | Medium | `main.py:41`, `routers/auth.py:36` | Rate-limit `get_remote_address` proxy config'ga bog'liq (nginx orqasida bitta bucket, yoki XFF spoofing limitni buzadi) | Deploy/infra (nginx trusted-proxy) koordinatsiya. |
 | SEC5 | Medium | `config.py:57`, `auth.py:83` | Access token TTL 7 kun + `?token=` orqali qabul → loglarга sizadi, 7 kun revocationsiz | Sessiya TTL — mahsulot qarori (PO). Streaming uchun JWT o'rniga HMAC ticket — refactor. |
 | SEC6 | Medium | `auth.py:37-46`, `routers/auth.py:82` | Refresh token 90 kun, rotation/reuse-detection yo'q → o'g'irlangan refresh 90 kun skeleton-key | jti/family store — feature. |
-| SEC7 | Medium | `routers/auth.py:118-145` | `/generate-code` unauth + rate-siz + cleanup yo'q → DB-bloat DoS; kod-kollizyada 500 | 🟡 **QISMAN**: TTL sweeper background worker qo'shildi (`app/workers.py` — expired login_codes 5 daqiqada tozalanadi, DB-bloat hal). Ochiq: generate-code rate-limit + IntegrityError handle. |
+| SEC7 | Medium | `routers/auth.py:118-145` | `/generate-code` unauth + rate-siz + cleanup yo'q → DB-bloat DoS; kod-kollizyada 500 | ✅ **RESOLVED**: (1) TTL sweeper worker (`app/workers.py`, 5 daq); (2) `@limiter.limit("30/minute")`; (3) IntegrityError → yangi kod bilan retry (503 agar 5 urinishda ham bo'lmasa). Container'da tekshirildi. |
 | SEC8 | Low | `bot.py:180-204` | Session-fixation: generated-device va claiming-account bog'lanmagan (device-pairing tabiati) | SEC3 entropy fix bilan yumshaydi. |
 | SEC9 | Low | `routers/auth.py:160-194` | Claimed kodda double-consume race (bir vaqtda ikki verify) → ikki token to'plami (bir user) | `SELECT ... FOR UPDATE` yoki delete-and-check-rowcount. |
 
