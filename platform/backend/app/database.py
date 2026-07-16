@@ -2,6 +2,7 @@
 Database setup with SQLAlchemy async support.
 Supports both SQLite (for development) and PostgreSQL (for production).
 """
+
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.engine import make_url
@@ -23,12 +24,12 @@ elif url.drivername == "sqlite":
     url = url.set(drivername="sqlite+aiosqlite")
 
 engine = create_async_engine(
-    url, 
+    url,
     echo=False,
     pool_pre_ping=True,
     pool_recycle=1800,  # Recycle connections every 30 minutes
-    pool_size=40,       # Increased pool size for high concurrency
-    max_overflow=20     # Allow more overflow connections
+    pool_size=40,  # Increased pool size for high concurrency
+    max_overflow=20,  # Allow more overflow connections
 )
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 

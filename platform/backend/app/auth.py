@@ -1,6 +1,7 @@
 """
 JWT authentication utilities.
 """
+
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -19,7 +20,6 @@ settings = get_settings()
 security = HTTPBearer(auto_error=False)
 
 
-
 def create_access_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT access token."""
     expire = datetime.utcnow() + timedelta(minutes=settings.jwt_expiry_minutes)
@@ -27,7 +27,7 @@ def create_access_token(telegram_id: int, version: int = 0) -> str:
         "sub": str(telegram_id),  # Subject must be string
         "exp": expire,
         "type": "access",
-        "ver": version
+        "ver": version,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -39,7 +39,7 @@ def create_refresh_token(telegram_id: int, version: int = 0) -> str:
         "sub": str(telegram_id),  # Subject must be string
         "exp": expire,
         "type": "refresh",
-        "ver": version
+        "ver": version,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -60,60 +60,61 @@ def verify_token(token: str, token_type: str = "access") -> Optional[int]:
     payload = verify_token_payload(token, token_type)
     if not payload:
         return None
-    
+
     sub = payload.get("sub")
     return int(sub) if sub is not None else None
-
 
 
 async def get_current_user(
     request: Request = None,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     """Dependency to get current authenticated user. Supports Bearer token or query param."""
     token = None
-    
+
     # Try getting token from Authorization header
     if credentials:
         token = credentials.credentials
-    
+
     # If not in header, try query parameter (for streaming/images)
     if not token and request and "token" in request.query_params:
         token = request.query_params["token"]
-        
+
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing authentication token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     # Verify token
     try:
         payload = verify_token_payload(token)
-        telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
+        telegram_id = (
+            int(payload.get("sub")) if payload and payload.get("sub") else None
+        )
         token_version = payload.get("ver") if payload else None
     except Exception:
         telegram_id = None
         token_version = None
-    
+
     if not telegram_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     result = await db.execute(select(User).where(User.telegram_id == telegram_id))
     user = result.scalar_one_or_none()
-    
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
-    
+
     # Check token version for global logout
     if token_version is not None and token_version < user.auth_version:
         raise HTTPException(
@@ -121,5 +122,5 @@ async def get_current_user(
             detail="Session has been invalidated",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     return user

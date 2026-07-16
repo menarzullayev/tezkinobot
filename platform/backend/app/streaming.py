@@ -2,6 +2,7 @@
 Custom streaming utilities for Telegram media files.
 Multi-client parallel streaming for maximum download speed.
 """
+
 import asyncio
 import logging
 from typing import AsyncGenerator
@@ -22,10 +23,13 @@ logger.setLevel(logging.INFO)
 # Global semaphores to limit concurrency per client across all streams
 _client_semaphores = {}
 
+
 def get_client_semaphore(client_index: int) -> asyncio.Semaphore:
     if client_index not in _client_semaphores:
         # Use the configured concurrency limit
-        _client_semaphores[client_index] = asyncio.Semaphore(settings.telegram_client_concurrency)
+        _client_semaphores[client_index] = asyncio.Semaphore(
+            settings.telegram_client_concurrency
+        )
     return _client_semaphores[client_index]
 
 
@@ -86,10 +90,7 @@ async def parallel_stream_generator(
 
     # Pre-create Futures for ordered yielding
     loop = asyncio.get_running_loop()
-    results = {
-        (start_chunk + i): loop.create_future()
-        for i in range(total_chunks)
-    }
+    results = {(start_chunk + i): loop.create_future() for i in range(total_chunks)}
 
     async def worker(worker_id: int):
         client = clients[worker_id % pool_size]
@@ -128,9 +129,7 @@ async def parallel_stream_generator(
                 task_queue.task_done()
 
     # Launch workers
-    worker_tasks = [
-        asyncio.create_task(worker(i)) for i in range(concurrency)
-    ]
+    worker_tasks = [asyncio.create_task(worker(i)) for i in range(concurrency)]
 
     # Yield results in order
     current_idx = start_chunk
@@ -146,7 +145,7 @@ async def parallel_stream_generator(
 
 
 async def stream_file(
-    client: Client,          # kept for API compat; pool is used instead
+    client: Client,  # kept for API compat; pool is used instead
     message,
     from_bytes: int,
     until_bytes: int,
@@ -158,7 +157,9 @@ async def stream_file(
     bytes_yielded = 0
     bytes_to_skip = from_bytes % CHUNK_SIZE
 
-    logger.debug("Streaming %d-%d (%d bytes)", from_bytes, until_bytes, total_bytes_needed)
+    logger.debug(
+        "Streaming %d-%d (%d bytes)", from_bytes, until_bytes, total_bytes_needed
+    )
 
     async for chunk in parallel_stream_generator(
         message, from_bytes, total_bytes_needed

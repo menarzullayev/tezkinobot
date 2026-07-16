@@ -1,12 +1,14 @@
 """
 Pydantic schemas for API request/response validation.
 """
+
 from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field
 
 
 # ============== User Schemas ==============
+
 
 class UserBase(BaseModel):
     telegram_id: int
@@ -23,11 +25,12 @@ class UserResponse(UserBase):
     id: int
     created_at: datetime
     last_active: datetime
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 
 # ============== Folder Schemas ==============
+
 
 class FolderBase(BaseModel):
     name: str
@@ -49,15 +52,16 @@ class FolderResponse(FolderBase):
     created_at: datetime
     updated_at: datetime
     file_count: int = 0
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 
 class FolderWithChildren(FolderResponse):
     children: List["FolderWithChildren"] = []
-    
+
 
 # ============== File Schemas ==============
+
 
 class FileBase(BaseModel):
     file_name: str
@@ -96,7 +100,7 @@ class FileResponse(FileBase):
     public_hash: Optional[str] = None
     public_stream_url: Optional[str] = None
     last_pos: int = 0
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -108,6 +112,7 @@ class FileListResponse(BaseModel):
 
 
 # ============== Watch Progress Schemas ==============
+
 
 class WatchProgressBase(BaseModel):
     position: int
@@ -124,11 +129,12 @@ class WatchProgressResponse(WatchProgressBase):
     id: int
     file_id: int
     updated_at: datetime
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 
 # ============== Auth Schemas ==============
+
 
 class Token(BaseModel):
     access_token: str
@@ -138,8 +144,9 @@ class Token(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     """Request body for token refresh."""
+
     refresh_token: str = Field(..., alias="refreshToken")
-    
+
     model_config = ConfigDict(populate_by_name=True)
 
 
