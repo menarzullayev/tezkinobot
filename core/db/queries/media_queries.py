@@ -2,11 +2,10 @@
 
 Legacy `media_queries`'dan find/watch READ yo'llari — **audit-decoupled**: `handle_query_exception`/
 `add_audit_log_transactional`/audit importlari OLIB TASHLANGAN, xatolar bare `raise` bilan chiqadi
-(yangi exception taksonomiyasi shart emas). stdlib `logging`; aiogram/fastapi yo'q. Admin CRUD (add/update/
+(yangi exception taksonomiyasi shart emas). aiogram/fastapi yo'q. Admin CRUD (add/update/
 delete) — OUT, bu yerda yo'q.
 """
 
-import logging
 from typing import Any, List, Optional
 
 from sqlalchemy import func, select, text, update
@@ -15,8 +14,6 @@ from sqlalchemy.orm import selectinload, with_polymorphic
 
 from core.db.models.enums import MediaContentType
 from core.db.models.media import Cartoon, MediaContent, Movie, Series
-
-logger = logging.getLogger(__name__)
 
 
 def _apply_filters(
@@ -93,28 +90,26 @@ async def search_media_content_by_title(
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> List[MediaContent]:
-    """Nom bo'yicha find — FTS (to_tsvector) + xatoda ILIKE fallback, filtr/sort/pagination bilan."""
+    """Nom bo'yicha find — **dialect-explicit**: Postgres'da FTS (`to_tsvector`), aks holda `ILIKE`.
+
+    Filtr/sort/pagination bilan. Exception-based fallback yo'q (tranzaksiyani ifloslantirmaydi) — dialekt
+    engine'dan aniqlanadi (DB-agnostic; ADR-005 / owner DB-flexible qarori).
+    """
     fts_lang = language or "english"
-    try:
+    bind = session.bind
+    use_fts = bind is not None and bind.dialect.name == "postgresql"
+    if use_fts:
         search_vector = func.to_tsvector(fts_lang, MediaContent.title + " " + MediaContent.description)
         stmt = select(MediaContent).where(search_vector.op("@@")(func.plainto_tsquery(fts_lang, query)))
-        stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
-        stmt = _apply_sort(stmt, sort_by, sort_order)
-        if limit is not None:
-            stmt = stmt.limit(limit)
-        stmt = stmt.offset(offset)
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-    except Exception:
-        logger.warning("FTS search failed for %r; falling back to ILIKE", query, exc_info=True)
+    else:
         stmt = select(MediaContent).where(MediaContent.title.ilike(f"%{query}%"))
-        stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
-        stmt = _apply_sort(stmt, sort_by, sort_order)
-        if limit is not None:
-            stmt = stmt.limit(limit)
-        stmt = stmt.offset(offset)
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
+    stmt = _apply_filters(stmt, content_type, min_rating, min_views, genre, release_year, country, language)
+    stmt = _apply_sort(stmt, sort_by, sort_order)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    stmt = stmt.offset(offset)
+    result = await session.execute(stmt)
+    return list(result.scalars().all())
 
 
 async def get_all_media_content(
