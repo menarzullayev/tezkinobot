@@ -8,7 +8,7 @@ Admin sees unpublished drafts (include_unpublished) — unlike the public /api/c
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db.models.enums import MediaContentType
@@ -54,6 +54,9 @@ async def admin_create(payload: MediaContentCreate, core_db: AsyncSession = Depe
     except IntegrityError:
         await core_db.rollback()
         raise HTTPException(status_code=409, detail="numeric_id or custom_code already exists")
+    except DataError:
+        await core_db.rollback()
+        raise HTTPException(status_code=400, detail="Invalid field value")
     await core_db.refresh(obj)
     return MediaContentRead.model_validate(obj)
 
@@ -64,7 +67,14 @@ async def admin_update(content_id: int, payload: MediaContentUpdate, core_db: As
     obj = await update_content(core_db, content_id, payload.model_dump(exclude_unset=True))
     if obj is None:
         raise HTTPException(status_code=404, detail="Content not found")
-    await core_db.commit()
+    try:
+        await core_db.commit()
+    except IntegrityError:
+        await core_db.rollback()
+        raise HTTPException(status_code=409, detail="custom_code already exists")
+    except DataError:
+        await core_db.rollback()
+        raise HTTPException(status_code=400, detail="Invalid field value")
     await core_db.refresh(obj)
     return MediaContentRead.model_validate(obj)
 

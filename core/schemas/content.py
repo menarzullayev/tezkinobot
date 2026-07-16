@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CoreBaseSchema(BaseModel):
@@ -47,41 +47,48 @@ class EpisodeRead(CoreBaseSchema):
 
 
 class MediaContentCreate(CoreBaseSchema):
-    """Admin: yangi katalog kontenti (ADR-008). Subclass maydonlari noto'g'ri tur uchun e'tiborsiz qoldiriladi."""
+    """Admin: yangi katalog kontenti (ADR-008). `extra=forbid` — noma'lum maydonlar 422 (mass-assignment himoya).
+
+    Subclass maydonlari (season_count/…) noto'g'ri tur uchun core write qatlamida e'tiborsiz qoldiriladi.
+    """
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     content_type: str  # movie | series | cartoon
-    numeric_id: int
-    title: str
-    custom_code: Optional[str] = None
+    numeric_id: int = Field(ge=1)
+    title: str = Field(min_length=1, max_length=255)
+    custom_code: Optional[str] = Field(default=None, max_length=50)
     description: Optional[str] = None
-    rating: Optional[float] = None
-    genre: Optional[str] = None
-    release_year: Optional[int] = None
-    country: Optional[str] = None
-    thumbnail_file_id: Optional[str] = None
-    language: str = "english"
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
+    genre: Optional[str] = Field(default=None, max_length=100)
+    release_year: Optional[int] = Field(default=None, ge=1888, le=2100)
+    country: Optional[str] = Field(default=None, max_length=100)
+    thumbnail_file_id: Optional[str] = Field(default=None, max_length=255)
+    language: str = Field(default="english", max_length=50)
     is_published: bool = False
     # subclass-specific
-    season_count: Optional[int] = None
-    episode_count: Optional[int] = None
+    season_count: Optional[int] = Field(default=None, ge=0)
+    episode_count: Optional[int] = Field(default=None, ge=0)
     is_animated_series: Optional[bool] = None
 
 
 class MediaContentUpdate(CoreBaseSchema):
-    """Admin: kontentni yangilash — barcha maydon optional (faqat berilganlar o'zgaradi)."""
+    """Admin: kontentni yangilash — barcha maydon optional (faqat berilganlar o'zgaradi). `extra=forbid`."""
 
-    title: Optional[str] = None
-    custom_code: Optional[str] = None
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    title: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    custom_code: Optional[str] = Field(default=None, max_length=50)
     description: Optional[str] = None
-    rating: Optional[float] = None
-    genre: Optional[str] = None
-    release_year: Optional[int] = None
-    country: Optional[str] = None
-    thumbnail_file_id: Optional[str] = None
-    language: Optional[str] = None
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
+    genre: Optional[str] = Field(default=None, max_length=100)
+    release_year: Optional[int] = Field(default=None, ge=1888, le=2100)
+    country: Optional[str] = Field(default=None, max_length=100)
+    thumbnail_file_id: Optional[str] = Field(default=None, max_length=255)
+    language: Optional[str] = Field(default=None, max_length=50)
     is_published: Optional[bool] = None
-    season_count: Optional[int] = None
-    episode_count: Optional[int] = None
+    season_count: Optional[int] = Field(default=None, ge=0)
+    episode_count: Optional[int] = Field(default=None, ge=0)
     is_animated_series: Optional[bool] = None
 
 
