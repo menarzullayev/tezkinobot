@@ -49,6 +49,14 @@ Core + platform each have alembic (dual store, ADR-004/006). For a fresh DB run 
 (see `docs/knowledge/migration-notes/platform-alembic.md`). The backend lifespan still uses `create_all` for
 dev convenience — switching startup to `alembic upgrade head` is tracked as **H4-f** (needs this deploy step).
 
+## Catalog data
+Real content comes from the AsilMedia ingest. For a demo/first-run catalog, seed via the Admin API (idempotent):
+```bash
+API_BASE=http://localhost:8000 ADMIN_TOKEN=<token> python3 scripts/seed_catalog.py
+```
+Verified end-to-end: seed → the public cinema (`cinema` nginx → backend → core store) then serves the titles at
+`/api/catalog` and `/api/catalog/search`.
+
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
 - Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.
