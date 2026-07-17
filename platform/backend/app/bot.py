@@ -465,9 +465,9 @@ async def login_command(client, message: Message):
             )
         return
 
-    # Use secrets for cryptographically strong random number generation
+    # Use secrets for cryptographically strong random number generation (SEC3: 8-char keyspace)
     alphabet = string.ascii_uppercase + string.digits
-    code = "".join(secrets.choice(alphabet) for _ in range(6))
+    code = "".join(secrets.choice(alphabet) for _ in range(8))
 
     async with async_session() as db:
         # Save code
