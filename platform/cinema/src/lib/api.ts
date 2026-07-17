@@ -204,6 +204,35 @@ export function useRandomCatalog(enabled = true) {
 }
 
 // ---------------------------------------------------------------------------
+// Complaint / takedown (POST /api/complaints)
+// ---------------------------------------------------------------------------
+
+/** Public complaint body. `reporter_ref` is the Telegram user id when trivially known; omit = anonymous. */
+export interface ComplaintPayload {
+    numeric_id: number
+    reason: string
+    reporter_ref?: number
+}
+
+/** Constant ack from the backend — deliberately reveals nothing about the film. */
+export interface ComplaintAck {
+    status: string
+}
+
+/**
+ * Submit a copyright / abuse report against a title. Public, rate-limited, anonymous OK.
+ * Goes through the catalog `api` instance (base `/api`) → POST /api/complaints.
+ */
+export function useSubmitComplaint() {
+    return useMutation<ComplaintAck, AxiosError, ComplaintPayload>({
+        mutationFn: async (payload) => {
+            const { data } = await api.post<ComplaintAck>('/complaints', payload)
+            return data
+        },
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Watch — ticket (POST /v1/ticket)
 // ---------------------------------------------------------------------------
 

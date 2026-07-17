@@ -5,6 +5,7 @@ import { isNotFound } from '../lib/api'
 import { contentTypeLabel, formatViews, metaLine } from '../lib/format'
 import PosterPlaceholder from './PosterPlaceholder'
 import Rating from './Rating'
+import ReportButton from './ReportButton'
 import { StateView } from './StateViews'
 import WatchPlayer from './WatchPlayer'
 
@@ -120,6 +121,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                     {data.description && <p className="detail__desc">{data.description}</p>}
 
                     <WatchPlayer watchId={data.watch_id ?? null} isWatchable={Boolean(data.is_watchable)} />
+                    <ReportButton numericId={data.numeric_id} />
                 </div>
             </div>
 

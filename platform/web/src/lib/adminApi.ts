@@ -292,3 +292,62 @@ export const usePromoDetail = (code: string | null) => {
         retry: false,
     });
 };
+
+// ============================== Complaints ==============================
+
+/** Complaint lifecycle: open -> dismissed | actioned. */
+export type ComplaintStatus = 'open' | 'dismissed' | 'actioned';
+/** Admin disposition: hide unpublishes the film, delete removes it, dismiss closes with no content change. */
+export type ComplaintAction = 'hide' | 'delete' | 'dismiss';
+
+/** Mirrors ComplaintRead (the action response). */
+export interface AdminComplaint {
+    id: number;
+    numeric_id: number;
+    reason: string;
+    reporter_ref: number | null;
+    status: string;
+    action_taken: string | null;
+    created_at: string;
+    reviewed_at: string | null;
+}
+
+/** Mirrors ComplaintListItem — a complaint plus how many complaints target the same film. */
+export interface AdminComplaintItem extends AdminComplaint {
+    film_complaint_count: number;
+}
+
+const COMPLAINTS_KEY = ['admin', 'complaints'] as const;
+
+export interface AdminComplaintListParams {
+    status?: ComplaintStatus;
+    limit?: number;
+    offset?: number;
+}
+
+export const useAdminComplaints = (params: AdminComplaintListParams = {}) => {
+    return useQuery({
+        queryKey: [...COMPLAINTS_KEY, params],
+        queryFn: async () => {
+            const query: Record<string, unknown> = {
+                limit: params.limit ?? 50,
+                offset: params.offset ?? 0,
+            };
+            if (params.status) query.status = params.status;
+            const { data } = await adminApi.get<AdminComplaintItem[]>('/admin/complaints', { params: query });
+            return data;
+        },
+        retry: false,
+    });
+};
+
+export const useActionComplaint = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ id, action }: { id: number; action: ComplaintAction }) => {
+            const { data } = await adminApi.post<AdminComplaint>(`/admin/complaints/${id}/action`, { action });
+            return data;
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: COMPLAINTS_KEY }),
+    });
+};
