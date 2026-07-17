@@ -376,6 +376,44 @@ h3 {
     color: var(--ink);
 }
 
+/* Second toolbar row: advanced browse filters (janr / yil / davlat / reyting). */
+.toolbar--filters {
+    padding-top: 0;
+    gap: 10px;
+}
+
+.filter-input {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 999px;
+    width: 130px;
+    transition: border-color 0.15s ease;
+}
+
+.filter-input::placeholder {
+    color: var(--text-3);
+    font-weight: 500;
+}
+
+.filter-input:hover {
+    border-color: var(--sand-strong);
+}
+
+.chip--clear {
+    color: var(--accent);
+    border-color: var(--border);
+}
+
+.chip--clear:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
 /* ---- Section heads ------------------------------------------------------ */
 
 .section-head {
