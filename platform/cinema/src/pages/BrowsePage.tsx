@@ -8,9 +8,14 @@ import {
     type SortOrder,
 } from '../lib/api'
 import { contentTypeLabel, metaLine } from '../lib/format'
+import { useDebouncedValue } from '../lib/useDebouncedValue'
 import TitleCard from '../components/TitleCard'
 import SearchBar from '../components/SearchBar'
 import FilterChips from '../components/FilterChips'
+import BrowseFilters, {
+    EMPTY_BROWSE_FILTERS,
+    type BrowseFilterValues,
+} from '../components/BrowseFilters'
 import PosterPlaceholder from '../components/PosterPlaceholder'
 import Rating from '../components/Rating'
 import { GridSkeleton, StateView } from '../components/StateViews'
@@ -66,10 +71,24 @@ export default function BrowsePage() {
     const navigate = useNavigate()
     const [contentType, setContentType] = useState<CatalogContentType | null>(null)
     const [sortKey, setSortKey] = useState<SortKey>('newest')
+    const [filters, setFilters] = useState<BrowseFilterValues>(EMPTY_BROWSE_FILTERS)
+
+    // Text fields are debounced so we don't refetch on every keystroke.
+    const genre = useDebouncedValue(filters.genre.trim())
+    const country = useDebouncedValue(filters.country.trim())
+    const yearRaw = useDebouncedValue(filters.year.trim())
+
+    // Only send release_year once it's a full 4-digit year (partial input sends nothing).
+    const releaseYear = yearRaw.length === 4 ? Number(yearRaw) : undefined
+    const minRating = filters.minRating ? Number(filters.minRating) : undefined
 
     const sort = SORT_OPTIONS[sortKey]
     const query = useCatalogBrowseInfinite({
         content_type: contentType ?? undefined,
+        genre: genre || undefined,
+        country: country || undefined,
+        release_year: releaseYear,
+        min_rating: minRating,
         sort_by: sort.sort_by,
         sort_order: sort.sort_order,
     })
@@ -107,6 +126,8 @@ export default function BrowsePage() {
                     ))}
                 </select>
             </div>
+
+            <BrowseFilters values={filters} onChange={setFilters} />
 
             {query.isPending ? (
                 <GridSkeleton count={12} />
