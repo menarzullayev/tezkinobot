@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     stream_signing_secret: str = Field("", alias="STREAM_SIGNING_SECRET")
     admin_token: str = Field("", alias="ADMIN_TOKEN")
     ticket_ttl_sec: int = Field(900, alias="TICKET_TTL_SEC")
+    # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
+    # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
+    entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
     # Optional absolute base for playUrl (e.g. https://stream.bugvector.uz)
     public_stream_base_url: str = Field("", alias="PUBLIC_STREAM_BASE_URL")
     # Extra CORS origins (comma-separated), always merged with cinema + localhost defaults
