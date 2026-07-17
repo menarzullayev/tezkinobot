@@ -155,10 +155,6 @@ class TokenPayload(BaseModel):
     exp: datetime
 
 
-class LoginCodeRequest(BaseModel):
-    code: str
-
-
 class LoginCodeResponse(BaseModel):
     code: str
     expires_at: datetime
