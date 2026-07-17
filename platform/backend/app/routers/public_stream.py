@@ -16,7 +16,7 @@ from typing import Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -158,7 +158,22 @@ async def play_title(
         raise HTTPException(status_code=403, detail={"error": "forbidden"})
 
     entry = await get_public_title(db, title_id)
-    if not entry or entry.channel_message_id is None:
+    if not entry:
+        raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    # ADR-013 hybrid serving: the HMAC `verify_play` gate above ALREADY authorized access (the ticket was
+    # signed by tezkino_id behind the EntitlementService gate). Dispatch by source_type:
+    #   - 'proxy' → 302 to the crawled public source URL. The gate is what protects access; the URL itself is a
+    #     public source, so a post-verification redirect needs zero backend bandwidth. NOTE: if a source enforces
+    #     hotlink protection (Referer/token/origin), this must become a full backend proxy stream instead.
+    #   - 'telegram' (default) → the existing MTProto Range stream below (unchanged).
+    # Anything else (unset/misconfigured source) → 404 fail-closed.
+    if getattr(entry, "source_type", "telegram") == "proxy":
+        if not entry.stream_url:
+            raise HTTPException(status_code=404, detail={"error": "not_found"})
+        return RedirectResponse(entry.stream_url, status_code=302)
+
+    if entry.channel_message_id is None:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
 
     if not getattr(tg_client, "is_connected", False):

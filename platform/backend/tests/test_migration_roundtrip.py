@@ -30,3 +30,14 @@ def test_platform_alembic_roundtrip_sqlite(tmp_path):
     for args in (["upgrade", "head"], ["downgrade", "base"], ["upgrade", "head"]):
         result = _alembic(args, db_url)
         assert result.returncode == 0, f"alembic {' '.join(args)} failed:\n{result.stderr}"
+
+
+def test_platform_alembic_no_drift_sqlite(tmp_path):
+    """`alembic check` after upgrade head must report NO pending autogenerate ops — i.e. the migration chain and
+    the ORM models (incl. ADR-013 `source_type`/`stream_url`) are in sync. Guards against a hand-written migration
+    drifting from the model definition."""
+    db_url = f"sqlite:///{tmp_path / 'drift.db'}"
+    up = _alembic(["upgrade", "head"], db_url)
+    assert up.returncode == 0, f"alembic upgrade head failed:\n{up.stderr}"
+    check = _alembic(["check"], db_url)
+    assert check.returncode == 0, f"alembic check found model/migration drift:\n{check.stdout}\n{check.stderr}"
