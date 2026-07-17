@@ -98,14 +98,33 @@ async def browse_catalog(
 @router.get("/search", response_model=CatalogPage)
 async def search_catalog(
     q: str = Query(..., min_length=1, max_length=200),
-    content_type: Optional[str] = Query(None),
+    content_type: Optional[str] = Query(None, description="movie | series | cartoon"),
+    genre: Optional[str] = Query(None),
+    release_year: Optional[int] = Query(None),
+    country: Optional[str] = Query(None),
+    min_rating: Optional[float] = Query(None, ge=0, le=10),
+    sort_by: Optional[str] = Query(None, pattern="^(rating|views_count|created_at)$"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
 ):
-    """Search the catalog by title/description substring (ADR-007: consistent across dialects)."""
+    """Search the catalog by title/description substring, with the same filters/sort as browse (ADR-007:
+    consistent across dialects). Title-substring matches rank above description-only matches (relevance)."""
     ct = _parse_content_type(content_type)
-    rows = await search_media_content_by_title(core_db, q, content_type=ct, limit=limit + 1, offset=offset)
+    rows = await search_media_content_by_title(
+        core_db,
+        q,
+        content_type=ct,
+        min_rating=min_rating,
+        genre=genre,
+        release_year=release_year,
+        country=country,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=limit + 1,
+        offset=offset,
+    )
     return _page(rows, limit, offset)
 
 
