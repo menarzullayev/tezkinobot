@@ -5,7 +5,7 @@ Authentication API endpoints.
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.exc import IntegrityError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -157,15 +157,20 @@ async def verify_login_code(
     Check if the login code has been claimed by a user via Telegram bot.
     If claimed, returns access tokens and user info.
     """
-    # Find code (case-insensitive)
-    result = await db.execute(select(LoginCode).where(LoginCode.code == code_request.code.upper()))
+    code = code_request.code.upper()
+    now = utcnow()
+
+    # Classify the code first (invalid / expired / not-yet-claimed) so error shapes and the TV-polling
+    # semantics (an unclaimed code must survive repeated polls) are preserved. The actual consume below
+    # is what's made atomic — this SELECT is only for classification, never trusted to gate the mint.
+    result = await db.execute(select(LoginCode).where(LoginCode.code == code))
     login_code = result.scalar_one_or_none()
 
     if not login_code:
         raise HTTPException(status_code=400, detail="Invalid login code")
 
-    if login_code.expires_at < utcnow():
-        await db.delete(login_code)
+    if login_code.expires_at < now:
+        await db.execute(delete(LoginCode).where(LoginCode.code == code))
         await db.commit()
         raise HTTPException(status_code=400, detail="Login code expired")
 
@@ -181,14 +186,28 @@ async def verify_login_code(
         # Should not happen if bot flow is correct
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Generate tokens
+    # SEC9: atomically claim (consume) the code so exactly one concurrent verify can win. A single
+    # DELETE ... WHERE targeting the unique `code` is atomic per-statement on both SQLite (writes are
+    # serialized) and Postgres (row-level write lock; the loser re-evaluates and matches nothing). The
+    # winner sees rowcount==1 and proceeds to mint; a racing loser sees rowcount==0 and gets the normal
+    # used/invalid-code error instead of a second token set. This replaces the old check-then-delete.
+    claim = await db.execute(
+        delete(LoginCode).where(
+            LoginCode.code == code,
+            LoginCode.telegram_id.is_not(None),
+            LoginCode.expires_at >= now,
+        )
+    )
+    await db.commit()
+
+    if claim.rowcount != 1:
+        # A concurrent verify already consumed this code -> behave exactly like an invalid/used code.
+        raise HTTPException(status_code=400, detail="Invalid login code")
+
+    # Generate tokens (only after we exclusively own the consume)
     current_version = await get_auth_version(db, user.telegram_id)
     access_token = create_access_token(user.telegram_id, version=current_version)
     refresh_token = create_refresh_token(user.telegram_id, version=current_version)
-
-    # Delete code after successful login
-    await db.delete(login_code)
-    await db.commit()
 
     return AuthResponse(
         access_token=access_token,
