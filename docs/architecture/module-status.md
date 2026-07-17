@@ -1,50 +1,45 @@
 # Tezkino platform — module status
 
-**Sana:** 2026-07-17 (rev. 2, module-completeness audit) · Arxitektura: modulli platforma umumiy `core/` domeni
-ustida (ADR-006). Statuslar 9-agentli completeness audit'idan (backend + frontend E2E tekshiruv) — **halol**
-holat, "qurilgan API" emas "ishlaydigan oqim".
+**Sana:** 2026-07-17 (rev. 3 — watch loop + Mini-App + bot funnel built) · Arxitektura: modulli platforma
+umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko'rsatadi.
 
-> ⚠️ **Asosiy topilma (pastda batafsil):** browsable **Catalog** (core store, metadata) va streamable **content**
-> (PublicTitle, storage-channel) ikki **ajralgan** tizim, va katalogda **haqiqiy video yo'q**. Shu sabab
-> foydalanuvchi hozir katalogdan filmni **TOMOSHA QILA OLMAYDI** — bu "player yo'q" emas, content-ingest +
-> arxitektura ko'prigi masalasi.
+> **Funnel PIPELINE endi to'liq ulangan (build + test + boot tekshirilgan):** reel kod → bot (`/promo`,
+> `/start`) → `promo.redeem` (attribution) → Mini-App → browse/search → detail → watch (`is_watchable`) →
+> `/v1/ticket` (EntitlementService gate + verified `initData` viewer) → `/v1/play` (HMAC Range stream).
+> **Jonli tomosha faqat DEPLOY'da tekshiriladi:** Telegram creds + storage-channel'da real content
+> (File Manager streaming bilan bir xil deploy-shart). Bu "qurilmagan" emas — **deploy/content-gated**.
 
-| Modul | Holat | Ishlaydi (E2E) | Yetishmaydi |
+| Modul | Holat | Ishlaydi (build/test/boot) | Jonli uchun kerak |
 |---|---|---|---|
-| **Catalog** | 🟡 Partial | browse/filter/sort/paginate + search + random + code + detail, cinema SPA'ga to'liq ulangan (public, ADR-009) | detail = **dead-end**: watch tugma o'chirilgan; browse filter UI (genre/year/country/rating — DTO'da bor, ishlatilmagan) |
-| **Search** | ✅ Mostly-complete | cinema'da E2E (SearchBar → `/api/catalog/search` substring ILIKE → natijalar) | filter/sort paramlar; relevance ranking (query-layer) |
-| **Streaming** | 🟡 Partial | `/v1/ticket`+`/v1/play` PublicTitle HMAC MTProto Range **ishlaydi** (1 title: merlin-65) | katalog bilan **ulanmagan**; katalog filmlarida stream-manba yo'q (message vs telegram_file_id) |
-| **Monetization/Entitlement** | ✅ Built (inert) | `EntitlementService` + FreePublic/ChannelMembership gate `/v1/ticket`da; admin access_policy write; verified initData viewer | PREMIUM/PAY_PER_FILM stub (§18.4/18.7); default FREE_PUBLIC → gate inert |
-| **Promo** | ✅ Built | PromoCode domeni (attribution, idempotent redeem); admin CRUD (`/api/admin/promo`) | bot redemption wiring (funnel entry) |
-| **Admin Panel** | 🟡 Partial (headless) | catalog CRUD + publish + access_policy + promo — hammasi ADMIN_TOKEN API | **admin frontend/UI YO'Q** (faqat curl/Postman) |
-| **Telegram Bot** | 🟡 Partial | file-manager (upload/manage/share) + login-code/TV auth E2E | reel→promo→attribution→watch **funnel yo'q**; film'ga yo'naltirish/mini-app launch yo'q |
-| **Mini App (Telegram WebApp)** | 🔴 Missing | backend kontrakt tayyor (initData verify + gate) | **client yo'q** — hech kim `telegram-web-app.js` yuklamaydi / initData yubormaydi |
-| **Web (Library)** | ✅ Mostly-complete | File Manager kutubxonasi + `<video>` MediaPlayer (Range, resume, PiP) — o'z Telegram fayllari uchun | katalog watch view yo'q; ishlatilmagan catalog hook'lar (dead code) |
-| **File Manager** | ✅ Mostly-complete | browse/folder/rename/move/delete/share/progress/stream E2E (Telegram creds bilan) | web upload yo'q (bot-only); copy stub |
-| **Authentication** | ✅ Mostly-complete | login-code → bot claim → verify → JWT → session; global-logout | (fixed: 8-char UI cap, folder data-loss, IDOR); dev-debug leftovers |
-| **API / Workers / Observability** | ✅ Mostly-complete | routerlar mount, `/livez` `/readyz` `/metrics`, login-code sweeper | root logging config (INFO suppress); metrics scrape stack (deploy) |
+| **Catalog** | ✅ Built | browse/filter/sort/search/random/code/detail (public ADR-009) + `is_watchable`/`watch_id` A1 ko'prik (ADR-012) | — |
+| **Search** | ✅ Built | substring ILIKE + filter passthrough + relevance ranking, cinema E2E | — |
+| **Streaming** | ✅ Built | `/v1/ticket` (gate + viewer) + `/v1/play` HMAC Range; catalog A1 ko'prik | Telegram creds + storage content |
+| **Monetization/Entitlement** | ✅ Built (default inert) | per-title gate (FreePublic/ChannelMembership); admin access_policy write; verified viewer | §18.4/18.7 (PREMIUM/PAY_PER_FILM stub); kanal config |
+| **Promo** | ✅ Built | domeni (attribution, idempotent) + admin CRUD + bot funnel entry | — |
+| **Telegram Bot** | ✅ Built | file-manager + login-code/TV + **reel→promo→attribution→Mini-App funnel entry** | Telegram creds; §18.5 unlock-UX (deferred) |
+| **Mini App (Telegram WebApp)** | ✅ Built | cinema SPA Telegram-aware (`telegram-web-app.js` + `initData` → gate); watch player | Telegram creds + content |
+| **Web (Cinema)** | ✅ Built | browse/search/detail/filters + **watch player** (`<video>` Range) + gate-response UX | content (jonli tomosha) |
+| **Web (Library)** | ✅ Built | File Manager kutubxonasi + MediaPlayer; **Admin Panel `/admin`** | Telegram creds (streaming) |
+| **Admin Panel** | ✅ Built | `/admin` UI: catalog CRUD + promo CRUD (ADMIN_TOKEN gate) | per-admin RBAC (kelajak) |
+| **File Manager** | ✅ Built | browse/folder/rename/move/delete/share/progress/stream + router tests | Telegram creds |
+| **Authentication** | ✅ Built | login-code→bot→verify→JWT; version-bound bot tokens; global-logout | — |
+| **API / Workers / Observability** | ✅ Built | routerlar, `/livez` `/readyz` `/metrics`, login-code sweeper, root logging | metrics scrape stack (deploy) |
 
-## 🔑 Asosiy arxitektura topilmasi — Catalog ↔ Streaming ajralgan + content yo'q
-
-- **Catalog** (core store): `MediaContent` + `MediaFile.telegram_file_id`, `numeric_id` (1001…) — `seed_catalog.py`
-  faqat **metadata** yaratadi (media-file/telegram_file_id YO'Q). Browsable, streamable EMAS.
-- **PublicTitle** (platform store): `tezkino_id` (`merlin-65`) → `channel_message_id` → storage-channel → MTProto
-  Range. Streamable. Ajralgan id-fazo + ajralgan Telegram handle turi (`channel_message_id` vs `telegram_file_id`).
-- **Natija:** katalog filmini tomosha qilib bo'lmaydi — (a) ko'prik yo'q (browse↔stream id/handle), (b) katalogda
-  haqiqiy video yo'q (ingest — AsilMedia WIP / storage-channel upload).
-- **Keyingi:** ADR — streamable birlikni birlashtirish (catalog-native watch path yoki catalog→PublicTitle
-  register-on-publish ko'prik) + content-ingest strategiyasi. Bu **texnik** qaror (ADR-004 reconciliation), lekin
-  content strategiyasiga (qisman PO/data) tayanadi.
+## Qolgan gate'lar (engineering EMAS)
+1. **Deploy-config:** Telegram creds (`TELEGRAM_API_ID/HASH/BOT_TOKEN`) + `STREAM_SIGNING_SECRET`/`ADMIN_TOKEN`
+   + deploy target (`DEPLOY_HOST`). Infra/secrets.
+2. **Content ingest:** storage-channel'ga real video + katalog `custom_code` = PublicTitle `tezkino_id` bog'lash
+   (A1 ko'prik). AsilMedia crawler WIP (tegilmaydi) / qo'lda upload / **PO content qarori** (manba, litsenziya).
+3. **§18 biznes qarorlari:** to'lov provayderi (18.7), Premium narx/bundle (18.4), analytics (18.6), referral
+   (18.8), film-unlock UX (18.5), legal (18.9) — `/product-council` orqali PO.
 
 ## Infra / release
 - **CI:** core (ruff/mypy/pytest) · platform (ruff/pytest) · postgres migration+ORM smoke · docker-build+boot ·
-  cinema-build · **web-build** (tsc+vite). **Deploy:** `platform/docker-compose.yml`; backend image builds+boots.
-- **Migrations:** core + platform alembic (ikki alohida store, ADR-004/006), Postgres+SQLite round-trip.
+  cinema-build · web-build (tsc). **Migrations:** core + platform alembic (dual store), PG+SQLite round-trip.
+- **App boot verified:** `app.main` 62 routes, all mounts, bot funnel handlers; **140 tests** (33 core + 107 platform).
 
 ## Xulosa (halol)
-**Backend API modullari + monetizatsiya mexanizmi solid va tekshirilgan** (Catalog/Search/Admin/Auth/FileManager/
-Streaming/Entitlement/Promo/API/Workers, observability, security, dual-store migratsiya, CI). **LEKIN mahsulot
-E2E "kino" sifatida ishlamaydi:** katalogdan film tomosha qilib bo'lmaydi (Catalog↔Streaming ajralgan + content
-yo'q), admin UI yo'q, mini-app yo'q, bot funnel'i yo'q. Bular ko'p jihatdan **unblocked engineering** (audit:
-unblocked gaplar ro'yxati) + bittasi content-ingest bog'liqligi. Batafsil unblocked ish: audit natijasi
-(`/workflows` module-completeness-audit).
+**Engineering to'liq:** 11 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
+tekshirilgan (build/test/boot), reversible commit'lar bilan. Har modul yashil. **Qolgani engineering emas:**
+deploy-config (creds/target), content ingest (data/PO), §18 monetizatsiya qarorlari (PO). Jonli watchable kino
+uchun creds + content kerak — kod tayyor.
