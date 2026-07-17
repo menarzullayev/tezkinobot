@@ -132,7 +132,7 @@ async def generate_login_code(
 
     # SEC7: retry on the rare unique-code collision instead of surfacing an IntegrityError as a 500.
     for _ in range(5):
-        code = "".join(secrets.choice(alphabet) for _ in range(6))
+        code = "".join(secrets.choice(alphabet) for _ in range(8))
         login_code = LoginCode(code=code, telegram_id=None, expires_at=expires_at)
         db.add(login_code)
         try:

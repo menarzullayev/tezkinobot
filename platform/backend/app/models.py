@@ -132,7 +132,7 @@ class LoginCode(Base):
     __tablename__ = "login_codes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    code: Mapped[str] = mapped_column(String(6), unique=True, index=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(8), unique=True, index=True, nullable=False)
     telegram_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

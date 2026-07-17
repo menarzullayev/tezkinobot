@@ -18,7 +18,7 @@ sessiya TTL) PO tasdig'i talab qiladi.
 ## Defer — security backlog (dizayn/PO/deploy koordinatsiya kerak)
 | ID | Severity | Joy | Muammo | Nega defer |
 |---|---|---|---|---|
-| SEC3 | Medium | `routers/auth.py:148-200` | verify-code brute-force (36^6, IP-based `40/min` distributed hujumchi uchun zaif; claimed kod token beradi) → takeover | Global rate-limit + per-code lockout (schema) yoki kodni 8+ belgi (UX/display o'zgarishi) — dizayn kerak. |
+| SEC3 | Medium | `routers/auth.py:148-200` | verify-code brute-force (36^6, IP-based `40/min` distributed hujumchi uchun zaif; claimed kod token beradi) → takeover | 🟡 **QISMAN**: kod **8 belgi** qilindi (36^8 ≈ 2.8e12, ~1300x keyspace) — models `String(8)` + migratsiya 0002 (SQLite+PG tekshirilgan) + generate/bot. IP rate-limit (40/min) + 5-daq expiry mavjud. Ochiq: global cap/per-code lockout (agar kerak bo'lsa). |
 | SEC4 | Medium | `main.py:41`, `routers/auth.py:36` | Rate-limit `get_remote_address` proxy config'ga bog'liq (nginx orqasida bitta bucket, yoki XFF spoofing limitni buzadi) | Deploy/infra (nginx trusted-proxy) koordinatsiya. |
 | SEC5 | Medium | `config.py:57`, `auth.py:83` | Access token TTL 7 kun + `?token=` orqali qabul → loglarга sizadi, 7 kun revocationsiz | Sessiya TTL — mahsulot qarori (PO). Streaming uchun JWT o'rniga HMAC ticket — refactor. |
 | SEC6 | Medium | `auth.py:37-46`, `routers/auth.py:82` | Refresh token 90 kun, rotation/reuse-detection yo'q → o'g'irlangan refresh 90 kun skeleton-key | jti/family store — feature. |
