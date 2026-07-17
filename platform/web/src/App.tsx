@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useCurrentUser, useBotInfo, useGenerateLoginCode, useVerifyLoginCode } from './lib/api';
 import FileBrowser from './components/FileBrowser';
 import GlobalContextMenu from './components/GlobalContextMenu';
+import AdminPanel from './admin/AdminPanel';
 import logo from './assets/logo.png';
 
 function AuthCallback() {
@@ -294,6 +295,8 @@ function App() {
             <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth" element={<AuthCallback />} />
+                {/* Admin panel has its own ADMIN_TOKEN gate — NOT the user-JWT ProtectedRoute. */}
+                <Route path="/admin" element={<AdminPanel />} />
                 <Route
                     path="/*"
                     element={
