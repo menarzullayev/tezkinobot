@@ -26,6 +26,7 @@ from .auth import create_access_token
 from .auth_session import bump_auth_version, get_auth_version
 from .core_identity import upsert_core_user
 from .core_store import core_async_session
+from .promo import PromoStatus, redeem as promo_redeem
 from .time_utils import utcnow
 
 settings = get_settings()
@@ -149,6 +150,40 @@ async def get_web_app_button(telegram_id: int, text: str = "🌐 Open Web") -> I
     return InlineKeyboardButton(text, web_app=WebAppInfo(url=web_url))
 
 
+async def dispatch_promo_code(message: Message, code: str) -> None:
+    """Redeem a promo code (records attribution) and route the user to the Mini-App.
+
+    Reel→promo funnel entry (ADR-010 §18.1). Attribution is the point: ``promo.redeem`` writes the
+    PromoRedemption row exactly once per (code, user) and is idempotent on a repeat (ALREADY_REDEEMED).
+    Promo lives in the PLATFORM store, so we use the same ``async_session`` the bot uses elsewhere.
+
+    Response is intentionally MINIMAL: the elaborate unlock UX (preview/trailer/auto-play) is the open
+    §18.5 PO decision and is NOT implemented here.
+    """
+    async with async_session() as db:
+        result = await promo_redeem(db, code, user_ref=message.from_user.id)
+
+    if result.ok:
+        # REDEEMED / ALREADY_REDEEMED — access granted (new or idempotent repeat).
+        ack = "✅ Kod qabul qilindi — tomosha uchun ilovani oching"
+        content_id = result.promo_code.content_id if result.promo_code is not None else None
+        if content_id is not None:
+            # DEFERRED (§18.5): film-specific deep-link routing. For now we only surface the film id;
+            # the Mini-App button opens at the cinema root, not the specific title.
+            ack += f"\nFilm: {content_id}"
+        web_button = await get_web_app_button(message.from_user.id, "🎬 Tomosha qilish")
+        await message.reply(ack, reply_markup=InlineKeyboardMarkup([[web_button]]))
+        return
+
+    # Not-ok paths — one line, no button.
+    if result.status == PromoStatus.EXPIRED:
+        await message.reply("Bu kodning muddati o'tgan.")
+    elif result.status == PromoStatus.EXHAUSTED:
+        await message.reply("Bu kod chegarasi to'lgan.")
+    else:  # NOT_FOUND / INACTIVE
+        await message.reply("Bunday kod topilmadi.")
+
+
 # ============== Authorization Middleware ==============
 
 
@@ -187,7 +222,9 @@ async def start_command(client, message: Message):
         message.from_user.last_name,
     )
 
-    # Check for deep-linked login codes (e.g. /start ABCDEF)
+    # Check for deep-linked codes (e.g. /start ABCDEF).
+    # Disambiguation (no BotLink/web change needed): a code is a LOGIN code iff a row exists in
+    # login_codes; otherwise it is a reel→promo funnel code (ADR-010) and is redeemed as such.
     if len(message.command) > 1:
         code_input = message.command[1].strip().upper()
         async with async_session() as db:
@@ -212,6 +249,10 @@ async def start_command(client, message: Message):
                 else:
                     await message.reply("❌ This code has expired.")
                     return
+
+        # Not a login code → treat the payload as a promo code (redeem + route to Mini-App).
+        await dispatch_promo_code(message, code_input)
+        return
 
     web_button = await get_web_app_button(message.from_user.id, "🌐 Mening kutubxonam")
     await message.reply(
@@ -244,6 +285,27 @@ async def start_command(client, message: Message):
             ]
         ),
     )
+
+
+@tg_client.on_message(filters.command("promo") & filters.private)
+async def promo_command(client, message: Message):
+    """Redeem a promo code sent as a command (reel→promo funnel entry, ADR-010).
+
+    Unambiguous entry point (`/promo <code>`) that cannot hijack the login/file-management handlers.
+    """
+    await get_or_create_user(
+        message.from_user.id,
+        message.from_user.username,
+        message.from_user.first_name,
+        message.from_user.last_name,
+    )
+
+    if len(message.command) < 2:
+        await message.reply("Foydalanish: /promo <kod>")
+        return
+
+    code_input = message.command[1].strip().upper()
+    await dispatch_promo_code(message, code_input)
 
 
 @tg_client.on_message(filters.command("help") & filters.private)
