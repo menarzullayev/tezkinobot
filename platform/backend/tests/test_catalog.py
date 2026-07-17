@@ -1,7 +1,8 @@
 """Catalog + Search module — endpoint logic over an in-memory CORE schema.
 
-Calls the route coroutines directly (passing a core session + user), seeding core MediaContent. Verifies
-browse/search/random/by-code/detail, the published-only rule (drafts hidden), and 400/404 edges.
+Calls the route coroutines directly (passing a core session + a platform session), seeding core MediaContent.
+Verifies browse/search/random/by-code/detail, the published-only rule (drafts hidden), 400/404 edges, and the
+ADR-012 A1 streaming bridge (`is_watchable`/`watch_id` resolved via a platform-store PublicTitle lookup).
 """
 
 import asyncio
@@ -11,6 +12,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.database import Base as PlatformBase
+from app.models import PublicTitle
 from app.routers.catalog import (
     browse_catalog,
     get_by_code,
@@ -58,6 +61,14 @@ async def _new_db():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
+async def _new_platform_db():
+    """Separate in-memory PLATFORM store (PublicTitle lives here) — the bridge crosses the two stores."""
+    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(PlatformBase.metadata.create_all)
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
 async def _browse(db, **kw):
     defaults = dict(
         content_type=None,
@@ -95,7 +106,8 @@ async def _search(db, **kw):
 
 async def _flow():
     engine, Session = await _new_db()
-    async with Session() as db:
+    pengine, PSession = await _new_platform_db()
+    async with Session() as db, PSession() as pdb:
         movie, series, draft = await _seed(db)
 
         # browse: only PUBLISHED items (draft 999 hidden), honest has_more
@@ -137,27 +149,30 @@ async def _flow():
         assert {i.numeric_id for i in s_genre.items} == {100}
 
         # by-code detail: movie 100 with its media file
-        detail = await get_by_code(100, core_db=db)
+        detail = await get_by_code(100, core_db=db, db=pdb)
         assert detail.numeric_id == 100 and detail.content_type == "movie"
         # media file surfaced as metadata (id/file_type), but the raw watch-source handle must NOT leak on the
         # public detail (ADR-009 public catalog; watch resolves the source server-side via the ticket path).
         assert len(detail.media_files) == 1 and detail.media_files[0].file_type == "video"
         assert not any(hasattr(f, "telegram_file_id") for f in detail.media_files)
         assert not any(hasattr(e, "telegram_file_id") for e in detail.episodes)
+        # no custom_code + no PublicTitle -> ADR-012 bridge fields default off (unchanged behavior)
+        assert detail.is_watchable is False and detail.watch_id is None
 
         # by-code for a DRAFT -> 404 (published-only)
         with pytest.raises(HTTPException) as e404:
-            await get_by_code(999, core_db=db)
+            await get_by_code(999, core_db=db, db=pdb)
         assert e404.value.status_code == 404
 
         # detail by id: series with its episode
-        sdetail = await get_content_detail(series.id, core_db=db)
+        sdetail = await get_content_detail(series.id, core_db=db, db=pdb)
         assert sdetail.content_type == "series"
         assert [e.episode_number for e in sdetail.episodes] == [1]
+        assert sdetail.is_watchable is False and sdetail.watch_id is None
 
         # not-found detail -> 404
         with pytest.raises(HTTPException) as e2:
-            await get_content_detail(123456, core_db=db)
+            await get_content_detail(123456, core_db=db, db=pdb)
         assert e2.value.status_code == 404
 
         # invalid + base-type content_type -> 400
@@ -170,6 +185,7 @@ async def _flow():
         r = await random_content(core_db=db)
         assert r.numeric_id in {100, 200}
     await engine.dispose()
+    await pengine.dispose()
 
 
 async def _flow_empty_random():
@@ -181,9 +197,55 @@ async def _flow_empty_random():
     await engine.dispose()
 
 
+async def _flow_bridge():
+    """ADR-012 A1: catalog film ↔ streamable PublicTitle bridge (cross-store, resolved on the detail page)."""
+    engine, Session = await _new_db()
+    pengine, PSession = await _new_platform_db()
+    async with Session() as db, PSession() as pdb:
+        # core catalog films with varying custom_code
+        watchable = Movie(numeric_id=300, title="Watchable", custom_code="x", is_published=True)
+        null_msg = Movie(numeric_id=301, title="Seeded no message", custom_code="y", is_published=True)
+        no_code = Movie(numeric_id=302, title="No custom code", is_published=True)
+        unmatched = Movie(numeric_id=303, title="No PublicTitle", custom_code="z", is_published=True)
+        db.add_all([watchable, null_msg, no_code, unmatched])
+        await db.commit()
+        watchable_id = watchable.id
+
+        # platform PublicTitles: 'x' is streamable (has a storage message), 'y' is not (NULL message)
+        pdb.add(PublicTitle(tezkino_id="x", channel_message_id=5))
+        pdb.add(PublicTitle(tezkino_id="y", channel_message_id=None))
+        await pdb.commit()
+
+        # watchable: custom_code 'x' -> PublicTitle with channel_message_id -> True, watch_id == tezkino_id
+        d = await get_by_code(300, core_db=db, db=pdb)
+        assert d.is_watchable is True and d.watch_id == "x"
+
+        # same resolution on the by-id detail path
+        d_by_id = await get_content_detail(watchable_id, core_db=db, db=pdb)
+        assert d_by_id.is_watchable is True and d_by_id.watch_id == "x"
+
+        # PublicTitle exists but channel_message_id IS NULL (not streamable) -> not watchable
+        d_nullmsg = await get_by_code(301, core_db=db, db=pdb)
+        assert d_nullmsg.is_watchable is False and d_nullmsg.watch_id is None
+
+        # film has no custom_code -> never watchable (no id to bridge on)
+        d_nocode = await get_by_code(302, core_db=db, db=pdb)
+        assert d_nocode.is_watchable is False and d_nocode.watch_id is None
+
+        # custom_code 'z' but no PublicTitle row at all -> not watchable
+        d_unmatched = await get_by_code(303, core_db=db, db=pdb)
+        assert d_unmatched.is_watchable is False and d_unmatched.watch_id is None
+    await engine.dispose()
+    await pengine.dispose()
+
+
 def test_catalog_browse_search_detail_published_only():
     asyncio.run(_flow())
 
 
 def test_catalog_random_empty_404():
     asyncio.run(_flow_empty_random())
+
+
+def test_catalog_streaming_bridge_watchability():
+    asyncio.run(_flow_bridge())

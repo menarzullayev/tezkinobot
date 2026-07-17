@@ -24,6 +24,8 @@ from core.db.queries.media_queries import (
 from core.schemas.content import EpisodeRead, MediaContentDetail, MediaContentRead, MediaFileRead
 
 from ..core_store import get_core_db
+from ..database import get_db
+from ..public_titles import get_watchable_public_title
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
 
@@ -35,6 +37,19 @@ class CatalogPage(BaseModel):
     limit: int
     offset: int
     has_more: bool
+
+
+class CatalogDetail(MediaContentDetail):
+    """Platform detail response = core catalog fields + the streaming bridge (ADR-012 A1).
+
+    `is_watchable`/`watch_id` are resolved by a platform-store lookup and are NOT part of the core
+    `MediaContentDetail` schema — core stays streaming-agnostic (ADR-003). A film is watchable when a platform
+    `PublicTitle` exists whose `tezkino_id == content.custom_code` AND has a non-null `channel_message_id`;
+    `watch_id` is that `tezkino_id` — the id the client passes to `POST /v1/ticket`.
+    """
+
+    is_watchable: bool = False
+    watch_id: Optional[str] = None
 
 
 def _parse_content_type(value: Optional[str]) -> Optional[MediaContentType]:
@@ -56,13 +71,29 @@ def _page(rows, limit: int, offset: int) -> CatalogPage:
     return CatalogPage(items=items, limit=limit, offset=offset, has_more=has_more)
 
 
-def _detail(content, files) -> MediaContentDetail:
+def _detail(content, files, *, is_watchable: bool = False, watch_id: Optional[str] = None) -> CatalogDetail:
     base = MediaContentRead.model_validate(content).model_dump()
-    return MediaContentDetail(
+    return CatalogDetail(
         **base,
         episodes=[EpisodeRead.model_validate(e) for e in content.episodes],
         media_files=[MediaFileRead.model_validate(f) for f in files],
+        is_watchable=is_watchable,
+        watch_id=watch_id,
     )
+
+
+async def _resolve_watch(db: AsyncSession, custom_code: Optional[str]) -> tuple[bool, Optional[str]]:
+    """ADR-012 A1 bridge: resolve (`is_watchable`, `watch_id`) for a catalog film via one platform-store lookup.
+
+    Watchable when a `PublicTitle(tezkino_id == custom_code)` exists with a non-null `channel_message_id`
+    (streamable via `/v1/ticket`). No `custom_code` → never watchable. One lookup per detail call.
+    """
+    if not custom_code:
+        return False, None
+    title = await get_watchable_public_title(db, custom_code)
+    if title is None:
+        return False, None
+    return True, title.tezkino_id
 
 
 @router.get("", response_model=CatalogPage)
@@ -139,28 +170,32 @@ async def random_content(
     return MediaContentRead.model_validate(content)
 
 
-@router.get("/code/{numeric_id}", response_model=MediaContentDetail)
+@router.get("/code/{numeric_id}", response_model=CatalogDetail)
 async def get_by_code(
     numeric_id: int,
     core_db: AsyncSession = Depends(get_core_db),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Find content by its numeric code (poster-scan flow), with full detail."""
+    """Find content by its numeric code (poster-scan flow), with full detail + streaming bridge (ADR-012 A1)."""
     content = await get_media_content_by_numeric_id(core_db, numeric_id)
     if not content:
         raise HTTPException(status_code=404, detail="Content not found")
     full = await get_media_content_by_id(core_db, content.id)  # polymorphic + episodes loaded
     files = await get_media_files_for_content(core_db, content.id)
-    return _detail(full, files)
+    is_watchable, watch_id = await _resolve_watch(db, full.custom_code)
+    return _detail(full, files, is_watchable=is_watchable, watch_id=watch_id)
 
 
-@router.get("/{content_id}", response_model=MediaContentDetail)
+@router.get("/{content_id}", response_model=CatalogDetail)
 async def get_content_detail(
     content_id: int,
     core_db: AsyncSession = Depends(get_core_db),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Full content detail — episodes (series/cartoon) + media files (watch sources)."""
+    """Full content detail — episodes + media files (metadata) + streaming bridge (ADR-012 A1)."""
     content = await get_media_content_by_id(core_db, content_id)
     if not content:
         raise HTTPException(status_code=404, detail="Content not found")
     files = await get_media_files_for_content(core_db, content_id)
-    return _detail(content, files)
+    is_watchable, watch_id = await _resolve_watch(db, content.custom_code)
+    return _detail(content, files, is_watchable=is_watchable, watch_id=watch_id)
