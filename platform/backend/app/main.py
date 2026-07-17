@@ -32,7 +32,7 @@ from .routers import (
     admin_catalog_router,
 )
 from .routers.public_stream import public_health_payload
-from .observability import check_readiness, request_context_middleware
+from .observability import check_readiness, metrics_response, request_context_middleware
 from .core_store import init_core_schema
 from .workers import BackgroundWorkers, DEFAULT_JOBS
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -149,6 +149,12 @@ app.include_router(streaming_router, prefix="/api")
 app.include_router(tv_router, prefix="/api")
 app.include_router(catalog_router, prefix="/api")
 app.include_router(admin_catalog_router, prefix="/api")
+
+
+@app.get("/metrics")
+async def metrics():
+    """Prometheus metrics (request counts + latency by route template). Scrape target."""
+    return metrics_response()
 
 
 @app.get("/livez")
