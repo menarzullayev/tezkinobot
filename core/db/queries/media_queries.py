@@ -8,7 +8,7 @@ delete) — OUT, bu yerda yo'q.
 
 from typing import Any, List, Optional
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import case, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, with_polymorphic
 
@@ -121,16 +121,24 @@ async def search_media_content_by_title(
     `title` YOKI `coalesce(description,'')` bo'yicha substring — dev (SQLite) va prod (Postgres) **izchil** natija
     beradi (avvalgi FTS whole-word/stemmed edi → divergent). LIKE metabelgilar ekranlangan (wildcard-abuse yo'q).
     Default faqat nashr etilgan (`include_unpublished=False`). Katta katalog perf: opt-in `pg_trgm` (ADR-007; YAGNI).
+
+    Relevance: `title` mos kelgan qatorlar FAQAT `description` bo'yicha mos kelganlardan OLDIN keladi (dialekt-xavfsiz
+    `CASE WHEN title ILIKE %q% THEN 0 ELSE 1` — SQLite/Postgres bir xil). Keyin joriy `sort_by/sort_order`, oxirida
+    `id` — determik (bir xil relevance/sort qiymatlarida tartib barqaror). Browse bilan bir xil filtrlarni qo'llaydi.
     """
     like = f"%{_escape_like(query)}%"
+    title_match = MediaContent.title.ilike(like, escape="\\")
     stmt = select(MediaContent).where(
-        MediaContent.title.ilike(like, escape="\\")
-        | func.coalesce(MediaContent.description, "").ilike(like, escape="\\")
+        title_match | func.coalesce(MediaContent.description, "").ilike(like, escape="\\")
     )
     stmt = _apply_filters(
         stmt, content_type, min_rating, min_views, genre, release_year, country, language, include_unpublished
     )
+    # Relevance PRIMARY: title-substring (rank 0) description-only (rank 1) dan oldin — created_at DESC ustidan
+    # hukmron (audit gap: title mosligi prioritetsiz edi). CASE — standart SQL, SQLite+Postgres bir xil rendered.
+    stmt = stmt.order_by(case((title_match, 0), else_=1))
     stmt = _apply_sort(stmt, sort_by, sort_order)
+    stmt = stmt.order_by(MediaContent.id)  # barqaror yakuniy tiebreaker (dialektlar aro determik)
     if limit is not None:
         stmt = stmt.limit(limit)
     stmt = stmt.offset(offset)

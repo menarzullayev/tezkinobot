@@ -25,7 +25,12 @@ from core.db.models.media import Episode, MediaFile, Movie, Series
 
 async def _seed(db: AsyncSession):
     movie = Movie(
-        numeric_id=100, title="Avengers Endgame", description="superhero finale", rating=9.0, is_published=True
+        numeric_id=100,
+        title="Avengers Endgame",
+        description="superhero finale",
+        genre="action",
+        rating=9.0,
+        is_published=True,
     )
     series = Series(numeric_id=200, title="Loki", description="time variance", is_published=True)
     draft = Movie(numeric_id=999, title="Secret Draft Movie", description="unreleased", is_published=False)
@@ -70,6 +75,24 @@ async def _browse(db, **kw):
     return await browse_catalog(**defaults)
 
 
+async def _search(db, **kw):
+    defaults = dict(
+        q="",
+        content_type=None,
+        genre=None,
+        release_year=None,
+        country=None,
+        min_rating=None,
+        sort_by=None,
+        sort_order="desc",
+        limit=20,
+        offset=0,
+        core_db=db,
+    )
+    defaults.update(kw)
+    return await search_catalog(**defaults)
+
+
 async def _flow():
     engine, Session = await _new_db()
     async with Session() as db:
@@ -89,17 +112,29 @@ async def _flow():
             not hasattr(page.items[0], "telegram_file_id") or getattr(page.items[0], "telegram_file_id", None) is None
         )
 
-        # search: partial substring 'aven' finds published 'Avengers'
-        s = await search_catalog(q="aven", content_type=None, limit=20, offset=0, core_db=db)
+        # search: partial substring 'aven' finds published 'Avengers' (bare ?q= unchanged)
+        s = await _search(db, q="aven")
         assert [i.numeric_id for i in s.items] == [100]
 
         # search for the DRAFT title returns nothing (published-only)
-        s2 = await search_catalog(q="Secret Draft", content_type=None, limit=20, offset=0, core_db=db)
+        s2 = await _search(db, q="Secret Draft")
         assert s2.items == []
 
         # LIKE wildcard in q must be escaped (a literal '%' should not match everything)
-        s3 = await search_catalog(q="%", content_type=None, limit=20, offset=0, core_db=db)
+        s3 = await _search(db, q="%")
         assert s3.items == []
+
+        # 'a' matches the movie (title) and the series (description 'time variance') -> both surface
+        s_all = await _search(db, q="a")
+        assert {i.numeric_id for i in s_all.items} == {100, 200}
+
+        # content_type filter narrows the same query to movies only
+        s_movie = await _search(db, q="a", content_type="movie")
+        assert {i.numeric_id for i in s_movie.items} == {100}
+
+        # genre filter (mirrors browse) narrows to the action movie
+        s_genre = await _search(db, q="a", genre="action")
+        assert {i.numeric_id for i in s_genre.items} == {100}
 
         # by-code detail: movie 100 with its media file
         detail = await get_by_code(100, core_db=db)
