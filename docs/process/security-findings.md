@@ -24,7 +24,7 @@ sessiya TTL) PO tasdig'i talab qiladi.
 | SEC6 | Medium | `auth.py:37-46`, `routers/auth.py:82` | Refresh token 90 kun, rotation/reuse-detection yo'q → o'g'irlangan refresh 90 kun skeleton-key | jti/family store — feature. |
 | SEC7 | Medium | `routers/auth.py:118-145` | `/generate-code` unauth + rate-siz + cleanup yo'q → DB-bloat DoS; kod-kollizyada 500 | ✅ **RESOLVED**: (1) TTL sweeper worker (`app/workers.py`, 5 daq); (2) `@limiter.limit("30/minute")`; (3) IntegrityError → yangi kod bilan retry (503 agar 5 urinishda ham bo'lmasa). Container'da tekshirildi. |
 | SEC8 | Low | `bot.py:180-204` | Session-fixation: generated-device va claiming-account bog'lanmagan (device-pairing tabiati) | SEC3 entropy fix bilan yumshaydi. |
-| SEC9 | Low | `routers/auth.py:160-194` | Claimed kodda double-consume race (bir vaqtda ikki verify) → ikki token to'plami (bir user) | `SELECT ... FOR UPDATE` yoki delete-and-check-rowcount. |
+| SEC9 | Low | `routers/auth.py:160-194` | Claimed kodda double-consume race (bir vaqtda ikki verify) → ikki token to'plami (bir user) | ✅ **RESOLVED**: atomik consume — `DELETE ... WHERE code=? AND telegram_id IS NOT NULL AND expires_at>=now` + `rowcount==1` g'olib (aks holda "Invalid login code"). Statement-per-atomic SQLite (write-serialize) va Postgres (row-lock) ikkalasida. Klassifikatsiya SELECT'i faqat error-shape + polling semantikasi uchun; mint faqat rowcount==1 dan keyin. Test: `test_login_code_race.py` (6 test). |
 
 ## Entitlement review topilmalari (2026-07-17 · `/product-council` funnel fazasi, EntitlementService adversarial review)
 | ID | Severity | Joy | Muammo | Holat |
