@@ -96,6 +96,19 @@ services:
     networks:
       - tezkino_network
 
+  # -----------------------------------------
+  # Public Cinema Interface (React + Nginx) — public catalog surface
+  # -----------------------------------------
+  cinema:
+    build: ./cinema
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${CINEMA_PORT:-8080}:80"
+    networks:
+      - tezkino_network
+
 # -----------------------------------------
 # Volumes
 # -----------------------------------------
