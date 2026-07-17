@@ -165,8 +165,10 @@ attribution + kampaniya + expiry + max_uses. `numeric_id`ni qayta ishlatish emas
 **18.2 — Monetizatsiya modeli.** ✅ **HAL QILINDI → ADR-010** (2026-07-17, product-council). **Hybrid:**
 kanal-a'zolik = bepul kirish + Premium (oylik) + tanlangan pay-per-film. **Reklama — kechiktiriladi** (auditoriya yetguncha).
 
-**18.3 — Kanal-a'zolik siyosati.** ✅ **HAL QILINDI → ADR-010** (2026-07-17). Birlamchi bepul-gate = kanal-a'zolik
-+ promo kod; a'zolik **davriy tekshiriladi** (bir marta emas); Premium bypass qiladi. *Ochiq:* qaysi kanal(lar) — deploy config.
+**18.3 — Kanal-a'zolik siyosati.** ✅ **HAL QILINDI → ADR-010 + ADR-011** (2026-07-17). Birlamchi bepul-gate =
+kanal-a'zolik + promo kod; a'zolik **davriy tekshiriladi**; Premium bypass qiladi. Gate **PLAY (ticket)
+chegarasida**, per-title access-policy bilan (`FREE_PUBLIC`/`CHANNEL_GATED`/`PREMIUM`/`PAY_PER_FILM`); katalog
+ko'rish ochiq qoladi (ADR-009). *Ochiq:* qaysi kanal (`entitlement_channel_id` config) + viewer-identity plumbing.
 
 **18.4 — Premium nima beradi + narx.** 🟡 **QISMAN → ADR-010.** Model tasdiqlandi (Premium = gate-siz/friksiyasiz
 bypass). *Ochiq (keyingi kengash):* aniq bundle (reklamasiz/eksklyuziv/4K) + oylik narx — bozor tekshiruvi (siz).
