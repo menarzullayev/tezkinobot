@@ -1,6 +1,6 @@
 # ADR-012: Catalog ↔ Streaming reconciliation — how a browsable film becomes watchable
 
-**Sana:** 2026-07-17 · **Holat:** Proposed
+**Sana:** 2026-07-17 · **Holat:** Accepted (A1 tanlandi, 2026-07-17) · A2 keyingi sprint (Proposed)
 
 > Module-completeness audit (2026-07-17) topilmasi: browsable **Catalog** (core store) va streamable
 > **content** (PublicTitle, storage-channel) ikki **ajralgan** tizim — foydalanuvchi katalogdan film tomosha
@@ -36,6 +36,27 @@ Katalog film "watchable" bo'ladi FAQAT uning manbasi storage-channel'da (`channe
 **3 — Entitlement izchilligi:** gate PLAY chegarasida qoladi (ADR-011). A1'da PublicTitle'ning `access_policy`
 katalog film'ga tegishli bo'ladi; A2'da policy core content'ga ko'chadi (baribir API-layerda hal qilinadi,
 core payment-agnostic — ADR-003).
+
+## A1 — qurilgan konvensiya (implemented 2026-07-17)
+
+**Ko'prik konvensiyasi (aniq):** katalog film **watchable** — agar platform store'da shunday `PublicTitle`
+mavjud bo'lsaki, uning `tezkino_id == content.custom_code` VA `channel_message_id IS NOT NULL` (ya'ni
+storage-channel message bor → `/v1/ticket`+`/v1/play` orqali oqiladi). Bunda `watch_id = tezkino_id`.
+`custom_code` None bo'lsa → hech qachon watchable (ko'prik idsi yo'q). `channel_message_id` NULL bo'lgan
+qator (metadata-only / file_id-only seed) oqilmaydi → watchable emas.
+
+**Qatlamlar (platform-only, core toza):**
+- Query: `app/public_titles.py::get_watchable_public_title(db, tezkino_id)` — `channel_message_id IS NOT NULL`
+  filtri bilan (API DB'ga to'g'ridan tegmaydi — CONSTITUTION Qoida 3).
+- Response: `app/routers/catalog.py::CatalogDetail(MediaContentDetail)` — `is_watchable: bool`,
+  `watch_id: Optional[str]`. Core `MediaContentDetail` schema'siga TEGILMADI (core streaming-agnostic, ADR-003).
+- Endpoint: `GET /catalog/{id}` va `GET /catalog/code/{numeric_id}` — bitta platform-store lookup (bitta detail
+  chaqiruvi, N+1 yo'q). Browse/list javoblari o'zgarmadi (watchability faqat detail sahifada hal qilinadi).
+- Ticket yo'li o'zgarmadi: `POST /v1/ticket {id: <watch_id>}` allaqachon `get_public_title`'ni `tezkino_id`
+  bo'yicha yechadi (ADR-011 gate PLAY chegarasida). HMAC/`/v1/play` tegilmadi.
+
+**Chegaralanган (A1 dan tashqarida):** QAYSI filmlar content oladi — data-ops/ingest qarori (storage-channel
+upload / AsilMedia WIP). Ko'prik mexanizmi tayyor; real E2E watch content kelganda ishlaydi.
 
 ## Oqibatlar
 **(+)** Isbotlangan stream mexanizmi ustiga quriladi (yangi fragile file_id yo'li yo'q); gate/ticket qayta

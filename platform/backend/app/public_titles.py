@@ -125,6 +125,23 @@ async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[Public
     return result.scalar_one_or_none()
 
 
+async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+    """ADR-012 A1 bridge lookup: return the PublicTitle for `tezkino_id` ONLY when it has a storage-channel
+    message (`channel_message_id` NOT NULL) — i.e. it is actually streamable via `/v1/ticket`+`/v1/play`.
+
+    A catalog film is "watchable" when such a row exists whose `tezkino_id == content.custom_code`. A row with
+    a NULL `channel_message_id` (e.g. metadata-only / file_id-only seed) is NOT streamable, so it does not
+    make the film watchable.
+    """
+    result = await db.execute(
+        select(PublicTitle).where(
+            PublicTitle.tezkino_id == tezkino_id,
+            PublicTitle.channel_message_id.is_not(None),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
 async def list_public_title_ids(db: AsyncSession) -> list[str]:
     result = await db.execute(select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id))
     return [row[0] for row in result.all()]
