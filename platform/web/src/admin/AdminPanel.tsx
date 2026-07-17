@@ -7,14 +7,15 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Film, LogOut, ShieldCheck, Ticket, ArrowLeft, Info } from 'lucide-react';
+import { Film, LogOut, ShieldCheck, Ticket, ArrowLeft, Info, Flag } from 'lucide-react';
 import { clearAdminToken, getAdminToken, setAdminAuthErrorHandler } from '../lib/adminApi';
 import AdminLogin from './AdminLogin';
 import CatalogSection from './CatalogSection';
 import PromoSection from './PromoSection';
+import ComplaintsSection from './ComplaintsSection';
 import Toasts from '../components/Toasts';
 
-type Tab = 'catalog' | 'promo';
+type Tab = 'catalog' | 'promo' | 'complaints';
 
 export default function AdminPanel() {
     const [authed, setAuthed] = useState<boolean>(() => !!getAdminToken());
@@ -91,9 +92,14 @@ export default function AdminPanel() {
                     <TabButton active={tab === 'promo'} onClick={() => setTab('promo')} icon={<Ticket className="w-4 h-4" />}>
                         Promo codes
                     </TabButton>
+                    <TabButton active={tab === 'complaints'} onClick={() => setTab('complaints')} icon={<Flag className="w-4 h-4" />}>
+                        Complaints
+                    </TabButton>
                 </nav>
 
-                {tab === 'catalog' ? <CatalogSection /> : <PromoSection />}
+                {tab === 'catalog' && <CatalogSection />}
+                {tab === 'promo' && <PromoSection />}
+                {tab === 'complaints' && <ComplaintsSection />}
 
                 <div className="mt-8 flex items-start gap-2 text-xs text-dark-500 border-t border-white/[0.06] pt-4">
                     <Info className="w-4 h-4 shrink-0 mt-0.5" />

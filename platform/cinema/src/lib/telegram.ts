@@ -39,6 +39,25 @@ export function getTelegramInitData(): string | null {
     return webApp()?.initData || null
 }
 
+/**
+ * Best-effort Telegram user id, parsed from the `user` param inside `initData`.
+ * Used only as an optional `reporter_ref` on complaints — never for trust decisions
+ * (that stays server-side via the signed init-data). Returns null in a plain browser
+ * or when the field is absent/malformed, so the report simply stays anonymous.
+ */
+export function getTelegramUserId(): number | null {
+    const initData = getTelegramInitData()
+    if (!initData) return null
+    try {
+        const userRaw = new URLSearchParams(initData).get('user')
+        if (!userRaw) return null
+        const user = JSON.parse(userRaw) as { id?: unknown }
+        return typeof user.id === 'number' && Number.isFinite(user.id) ? user.id : null
+    } catch {
+        return null
+    }
+}
+
 /** Signal readiness + request full height. Safe no-op outside Telegram. */
 export function initTelegramWebApp(): void {
     const app = webApp()
