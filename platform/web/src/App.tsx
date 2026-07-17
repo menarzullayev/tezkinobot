@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { useCurrentUser, useLoginWithCode, useBotInfo, useGenerateLoginCode, useVerifyLoginCode } from './lib/api';
+import { useCurrentUser, useBotInfo, useGenerateLoginCode, useVerifyLoginCode } from './lib/api';
 import FileBrowser from './components/FileBrowser';
 import GlobalContextMenu from './components/GlobalContextMenu';
 import logo from './assets/logo.png';
@@ -15,7 +15,6 @@ function AuthCallback() {
     useEffect(() => {
         if (token) {
             try {
-                console.log('Token received:', token.substring(0, 20) + '...');
                 localStorage.setItem('access_token', token);
                 const check = localStorage.getItem('access_token');
                 if (check === token) {
@@ -50,30 +49,6 @@ function AuthCallback() {
             <div className="text-center max-w-lg">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
                 <p className="text-dark-50 text-lg mb-4">{status}</p>
-
-                {token && !saved && (
-                    <div className="mt-4 p-4 bg-dark-800 rounded-lg text-left">
-                        <p className="text-dark-400 text-sm mb-2">Token received (click to copy):</p>
-                        <button
-                            onClick={() => {
-                                navigator.clipboard.writeText(token);
-                                setStatus('Token copied! Open browser DevTools console and run:\nlocalStorage.setItem("access_token", "paste-token-here")');
-                            }}
-                            className="text-xs text-primary-400 break-all text-left hover:text-primary-300"
-                        >
-                            {token.substring(0, 50)}...
-                        </button>
-                        <div className="mt-4">
-                            <a
-                                href="/"
-                                className="inline-block px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded text-white text-sm"
-                                onClick={() => localStorage.setItem('access_token', token)}
-                            >
-                                Try Manual Login →
-                            </a>
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -86,7 +61,9 @@ function AuthCallback() {
 // It does NOT import lucide-react icons. I'll use text or existing SVG.
 
 function LoginPage() {
-    const { mutate: loginByCode, isPending: isVerifying } = useLoginWithCode();
+    // Manual submit and background polling use separate mutation instances so the
+    // "Verifying..." state only reflects an explicit submit, not the silent 3s polls.
+    const { mutate: verifyManualCode, isPending: isVerifying } = useVerifyLoginCode();
     const { mutate: generateCode, isPending: isGenerating } = useGenerateLoginCode();
     const { mutate: verifyCode } = useVerifyLoginCode();
     
@@ -134,7 +111,7 @@ function LoginPage() {
         e.preventDefault();
         if (!code) return;
 
-        loginByCode(code, {
+        verifyManualCode(code, {
             onSuccess: (data) => {
                 localStorage.setItem('access_token', data.access_token);
                 localStorage.setItem('refresh_token', data.refresh_token);
@@ -263,16 +240,10 @@ function BotLink({ code }: { code?: string }) {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-    const { data: user, isLoading, error } = useCurrentUser();
+    const { isLoading, error } = useCurrentUser();
     const token = localStorage.getItem('access_token');
 
-    console.log('[ProtectedRoute] Token exists:', !!token);
-    console.log('[ProtectedRoute] isLoading:', isLoading);
-    console.log('[ProtectedRoute] error:', error);
-    console.log('[ProtectedRoute] user:', user);
-
     if (!token) {
-        console.log('[ProtectedRoute] No token, redirecting to login');
         return <Navigate to="/login" replace />;
     }
 
@@ -288,7 +259,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     }
 
     if (error) {
-        console.log('[ProtectedRoute] Auth error, showing error message');
         // Show error instead of immediately redirecting
         return (
             <div className="min-h-screen flex items-center justify-center bg-dark-950 p-4">

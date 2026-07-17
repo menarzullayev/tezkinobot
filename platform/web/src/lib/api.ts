@@ -209,15 +209,6 @@ export const useCurrentUser = () => {
     });
 };
 
-export const useLoginWithCode = () => {
-    return useMutation({
-        mutationFn: async (code: string) => {
-            const { data } = await api.post<{ access_token: string; refresh_token: string }>('/auth/code', { code });
-            return data;
-        },
-    });
-};
-
 export const useLogoutAll = () => {
     return useMutation({
         mutationFn: async () => {

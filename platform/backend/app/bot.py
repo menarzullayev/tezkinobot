@@ -16,13 +16,14 @@ from pyrogram.types import (
     WebAppInfo,
 )
 from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .telegram import tg_client, forward_to_storage_channel
 from .database import async_session
 from .models import User, File, Folder, LoginCode
 from .config import get_settings
 from .auth import create_access_token
-from .auth_session import bump_auth_version
+from .auth_session import bump_auth_version, get_auth_version
 from .core_identity import upsert_core_user
 from .core_store import core_async_session
 from .time_utils import utcnow
@@ -125,11 +126,24 @@ async def get_or_create_user(
         return user
 
 
-def get_web_app_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
-    """Create a URL button with authenticated link."""
+async def mint_web_login_token(db: AsyncSession, telegram_id: int) -> str:
+    """Mint a web/mini-app access token carrying telegram_id's CURRENT auth_version.
+
+    Mirrors the verify-code flow (routers/auth.py): without the version claim,
+    `get_current_user` treats the token as `ver=0` and rejects it after any logout-all
+    (SEC2). Passing the live version lets bot-minted links behave like every other session
+    token — accepted now, revoked by global logout.
+    """
+    version = await get_auth_version(db, telegram_id)
+    return create_access_token(telegram_id, version=version)
+
+
+async def get_web_app_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
+    """Create a URL button with an authenticated (version-aware) link."""
     from urllib.parse import quote
 
-    token = create_access_token(telegram_id)
+    async with async_session() as db:
+        token = await mint_web_login_token(db, telegram_id)
     encoded_token = quote(token, safe="")
     web_url = f"{settings.web_base_url}/auth?token={encoded_token}"
     return InlineKeyboardButton(text, web_app=WebAppInfo(url=web_url))
@@ -199,6 +213,7 @@ async def start_command(client, message: Message):
                     await message.reply("❌ This code has expired.")
                     return
 
+    web_button = await get_web_app_button(message.from_user.id, "🌐 Mening kutubxonam")
     await message.reply(
         "📺 **Welcome to Tezkino!**\n\n"
         "Your personal media library — Mening kutubxonam.\n"
@@ -221,7 +236,7 @@ async def start_command(client, message: Message):
         "Use `/file <id>` to rename, move, or delete.",
         reply_markup=InlineKeyboardMarkup(
             [
-                [get_web_app_button(message.from_user.id, "🌐 Mening kutubxonam")],
+                [web_button],
                 [
                     InlineKeyboardButton("📁 My Files", callback_data="show_files"),
                     InlineKeyboardButton("📂 My Folders", callback_data="back_folders"),
@@ -313,12 +328,13 @@ async def myfiles_command(client, message: Message):
 
     text += "💡 Use /file <id> to manage a file"
 
+    web_button = await get_web_app_button(message.from_user.id, "🌐 Open Web")
     await message.reply(
         text,
         reply_markup=InlineKeyboardMarkup(
             [
                 [InlineKeyboardButton("📁 My Folders", callback_data="back_folders")],
-                [get_web_app_button(message.from_user.id, "🌐 Open Web")],
+                [web_button],
             ]
         ),
     )
@@ -408,7 +424,8 @@ async def web_command(client, message: Message):
         message.from_user.last_name,
     )
 
-    token = create_access_token(message.from_user.id)
+    async with async_session() as db:
+        token = await mint_web_login_token(db, message.from_user.id)
     web_url = f"{settings.web_base_url}/auth?token={token}"
 
     await message.reply(
@@ -646,14 +663,16 @@ async def handle_callback(client, callback: CallbackQuery):
 
     elif data == "get_web_link":
         # Fallback for old messages - show link and also provide Mini App button
-        token = create_access_token(callback.from_user.id)
+        async with async_session() as db:
+            token = await mint_web_login_token(db, callback.from_user.id)
         web_url = f"{settings.web_base_url}/auth?token={token}"
+        web_button = await get_web_app_button(callback.from_user.id, "🚀 Open Mini App")
         await callback.message.reply(
             f"🌐 **Web Interface**\n\n"
             f"👉 {web_url}\n\n"
             "__(Link expires in 15 minutes)__\n\n"
             "💡 Tap the button below to open directly:",
-            reply_markup=InlineKeyboardMarkup([[get_web_app_button(callback.from_user.id, "🚀 Open Mini App")]]),
+            reply_markup=InlineKeyboardMarkup([[web_button]]),
         )
         await callback.answer()
 
@@ -685,12 +704,13 @@ async def handle_callback(client, callback: CallbackQuery):
 
         text += "💡 Use /file <id> to manage a file"
 
+        web_button = await get_web_app_button(callback.from_user.id, "🌐 Open Web")
         await callback.message.reply(
             text,
             reply_markup=InlineKeyboardMarkup(
                 [
                     [InlineKeyboardButton("📂 My Folders", callback_data="back_folders")],
-                    [get_web_app_button(callback.from_user.id, "🌐 Open Web")],
+                    [web_button],
                 ]
             ),
         )

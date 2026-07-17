@@ -15,7 +15,32 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 import os
 
-logging.getLogger("pyrogram").setLevel(logging.INFO)
+
+def configure_logging() -> None:
+    """Set up root logging so the app's INFO logs actually surface in production.
+
+    Uvicorn configures only its own `uvicorn.*` loggers (propagate=False) and never the root
+    logger, so without this the `tezkino.access` access-log line and background-worker INFO logs
+    fall through to Python's last-resort handler (WARNING) and are silently dropped. Driven by
+    the LOG_LEVEL env var (default INFO). Idempotent: if the root logger already has handlers
+    (e.g. a prior config or a re-import) we only realign the level instead of stacking a second
+    handler, so log lines are never duplicated.
+    """
+    level_name = os.getenv("LOG_LEVEL", "INFO").upper()
+    level = getattr(logging, level_name, logging.INFO)
+    root = logging.getLogger()
+    if root.handlers:
+        root.setLevel(level)
+    else:
+        logging.basicConfig(
+            level=level,
+            format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        )
+    # Keep pyrogram chatty at INFO regardless of the root level (existing behavior).
+    logging.getLogger("pyrogram").setLevel(logging.INFO)
+
+
+configure_logging()
 
 from .config import get_settings
 from .database import init_db, async_session, get_db

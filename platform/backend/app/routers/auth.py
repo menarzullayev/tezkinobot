@@ -15,7 +15,6 @@ from ..models import User, LoginCode
 from ..schemas import (
     Token,
     UserResponse,
-    LoginCodeRequest,
     LoginCodeResponse,
     VerifyCodeRequest,
     AuthResponse,
@@ -214,17 +213,3 @@ async def verify_login_code(
         refresh_token=refresh_token,
         user=UserResponse.model_validate(user, from_attributes=True),
     )
-
-
-# Keep this for backward compatibility or direct code login if needed,
-# but verify-code is the main one for TV flow now.
-@router.post("/code", response_model=Token)
-async def login_with_code(
-    request: Request,
-    code_request: LoginCodeRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    """Legacy endpoint - use verify-code instead."""
-    # Same logic as verify-code but returns only Token
-    # ... (reusing logic or redirecting)
-    return await verify_login_code(request, VerifyCodeRequest(code=code_request.code), db)
