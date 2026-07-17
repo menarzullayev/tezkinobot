@@ -1,35 +1,39 @@
 # Tezkino — Blocker Report (Product Owner decisions)
 
-**Date:** 2026-07-17 · **Author:** CTO/Architect (autonomous) · **Status:** awaiting PO
+**Date:** 2026-07-17 (rev. 2) · **Author:** CTO/Architect (autonomous) · **Status:** awaiting PO
 
-The autonomous engineering backlog is drained: 11 modules build/boot/serve (verified E2E), CI/CD is green,
-security findings SEC1–3/SEC7 + audit A–H are fixed, observability (`/livez`, `/readyz`, Prometheus `/metrics`)
-and release readiness (CHANGELOG + auto GitHub Release notes, gated deploy) are done. What remains is **not**
-engineering — it is a set of decisions only the Product Owner can make. Each one below unblocks a concrete build
-thread. Nothing further should be built until the relevant decision lands, because it would be **new product
-behavior** (reserved to the PO per Sprint 2.0 direction).
+The autonomous engineering backlog is drained. Since rev. 1 the **free-tier funnel mechanism is now built,
+adversarially reviewed, and committed** via the `/product-council` gate: ADR-010 (Hybrid model) + ADR-011
+(per-title access) → `PromoCode` domain (attribution) → `EntitlementService` + `FreePublic`/`ChannelMembership`
+gates → admin access-policy write path → verified mini-app `initData` viewer identity. Security along the way:
+SEC9 (login-code race), SEC10 (public catalog `telegram_file_id` leak). 111 tests green, zero behavior change
+(every title defaults `FREE_PUBLIC`; the machine is **built but inert**).
+
+What remains is **not engineering** — it is decisions only the Product Owner can make, plus deploy/ops config.
+Building past them would be **new product behavior** (reserved to the PO; and the PO built the `/product-council`
+gate precisely to prevent unilateral business calls). Each below unblocks a concrete thread.
 
 Format per blocker: **what · why blocked · recommended · alternatives · consequences · exact decision needed.**
 
 ---
 
-## B1 — Monetization & access model (THE primary blocker)
+## B1 — Remaining monetization decisions + funnel activation (THE primary blocker)
 
-- **What:** The Marketing → Promo Code → Access Gate → Watch → Monetization funnel. Concretely: the
-  `EntitlementService`, `PromoCode` domain, access-gate policy (channel-membership vs. payment vs. premium),
-  subscription, referral, and the analytics funnel.
-- **Why blocked:** Core is deliberately **payment-agnostic** (ADR-003 — entitlement lives at the API layer).
-  None of the above exists yet, by design: they encode business rules the PO must set. Building them now would
-  hard-code guesses about how Tezkino makes money and who gets access.
-- **Recommended:** Approve the recommendations already written per-item in **`BUSINESS.md §18`** (10 decisions,
-  each with options + trade-offs + a recommended default). §18 is the decision surface — this report does not
-  duplicate it.
-- **Alternatives:** (a) approve §18 as-is; (b) approve with edits; (c) approve a subset now (e.g. channel-membership
-  gate first, payment later) so build can start incrementally.
-- **Consequences:** Until decided, the platform is a **public catalog with admin management** — no gating, no
-  revenue, no promo funnel. The funnel the PO called the product's "spine" cannot exist.
-- **Exact decision needed:** Sign off on `BUSINESS.md §18` (all / edited / subset). On sign-off I write the ADRs
-  and build the entitlement + promo + gate + analytics layer against them.
+- **What:** The mechanism exists; four things remain. **(a) Activation:** which Telegram channel
+  (`ENTITLEMENT_CHANNEL_ID`) and which titles get classified `CHANNEL_GATED` vs `FREE_PUBLIC`. **(b) Payment
+  provider** (§18.7, Payme/Click/Stars) — unblocks the `PAY_PER_FILM` + Premium stubs. **(c) Premium** price +
+  exact bundle (§18.4). **(d) Analytics/referral/UX/legal** (§18.5/6/8/9).
+- **Why blocked:** These are monetization, pricing, and access-policy calls — business, not technical. `core`
+  stays payment-agnostic (ADR-003); the paid gates are deliberate deny-stubs awaiting the provider + pricing.
+- **Recommended:** Run the `/product-council` on each in order of leverage: **activation first** (makes the
+  built funnel real), then **payment provider** (unblocks both paid branches at once), then Premium pricing,
+  then analytics/referral/UX/legal. Per-item options + recommended defaults are in **`BUSINESS.md §18`**.
+- **Alternatives:** (a) activate the channel gate now on a chosen channel + a few pilot titles, defer payment;
+  (b) settle payment + Premium first for revenue; (c) approve `§18` as a batch and I build straight through.
+- **Consequences:** Until decided, the platform is a **public catalog + a ready-but-inert gate** — no live
+  gating, no revenue, no promo-driven funnel. The "spine" is wired but switched off.
+- **Exact decision needed:** Pick the next `/product-council` topic (or approve `§18` as a batch). Each decision
+  → ADR → I build the corresponding layer against it, same reviewed pipeline as PromoCode/EntitlementService.
 
 ## B2 — Deploy target
 
