@@ -13,3 +13,19 @@ from datetime import datetime, timezone
 def utcnow() -> datetime:
     """Current UTC time as a naive datetime — drop-in replacement for the deprecated ``datetime.utcnow()``."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def as_naive_utc(value: datetime | None) -> datetime | None:
+    """Coerce an optional datetime to naive UTC so it is safe to store in / compare against the platform's
+    naive ``DateTime`` columns.
+
+    A tz-aware value assigned to a naive column silently drops tzinfo on SQLite (dev/test) but crashes the
+    asyncpg ``INSERT`` on Postgres (prod) — the classic green-on-SQLite/broken-on-Postgres asymmetry. Callers
+    that accept a caller-supplied datetime (e.g. a campaign ``expires_at``) should normalize at the boundary
+    with this. A naive input is assumed to already be UTC and returned unchanged.
+    """
+    if value is None:
+        return None
+    if value.tzinfo is not None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
