@@ -171,7 +171,11 @@ async def play_title(
     if getattr(entry, "source_type", "telegram") == "proxy":
         if not entry.stream_url:
             raise HTTPException(status_code=404, detail={"error": "not_found"})
-        return RedirectResponse(entry.stream_url, status_code=302)
+        # Encode unsafe chars (crawled source URLs contain spaces / parens, e.g. ".../Film 2026 (host).mp4");
+        # a raw space in the Location header breaks playback in many clients. `safe` keeps URL structure and
+        # existing %XX intact (no double-encoding).
+        safe_url = quote(entry.stream_url, safe=":/?#[]@!$&'()*+,;=~%")
+        return RedirectResponse(safe_url, status_code=302)
 
     if entry.channel_message_id is None:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
