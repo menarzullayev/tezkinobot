@@ -3,7 +3,12 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { initTelegramWebApp } from './lib/telegram'
 import './styles.css'
+
+// Signal readiness + expand to full height when opened as a Telegram Mini App.
+// No-op in a plain browser, so the standalone web experience is unchanged.
+initTelegramWebApp()
 
 const queryClient = new QueryClient({
     defaultOptions: {

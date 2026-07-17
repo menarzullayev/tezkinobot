@@ -1,12 +1,17 @@
 /**
- * Public catalog API client + React Query hooks for the Tezkino cinema SPA.
+ * API client + React Query hooks for the Tezkino cinema SPA.
  *
- * This surface is READ-ONLY and PUBLIC: no auth headers, no writes. It mirrors
- * the backend /api/catalog DTOs. Note there is no thumbnail URL — `thumbnail_file_id`
- * is an opaque Telegram id we never fetch; posters fall back to a generated placeholder.
+ * Two surfaces live here:
+ *  - `/api/catalog` — READ-ONLY, PUBLIC, no auth headers. Mirrors the backend catalog
+ *    DTOs. There is no thumbnail URL (`thumbnail_file_id` is an opaque Telegram id we
+ *    never fetch); posters fall back to a generated placeholder.
+ *  - `/v1/ticket` — the watch-boundary write. It gates entitlement and, when the SPA runs
+ *    inside the Telegram Mini App, forwards the signed `X-Telegram-Init-Data` so the
+ *    backend can identify a verified viewer (ADR-011). A plain browser sends no header.
  */
 import axios, { AxiosError } from 'axios'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { getTelegramInitData } from './telegram'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,6 +59,11 @@ export interface CatalogMediaFile {
 export interface CatalogDetail extends CatalogItem {
     episodes: CatalogEpisode[]
     media_files: CatalogMediaFile[]
+    // Watch-boundary contract (parallel backend task). `is_watchable` gates the enabled
+    // "Tomosha qilish" button; `watch_id` is the opaque id passed to POST /v1/ticket.
+    // Optional here so the SPA stays type-safe and shows "Tez orada" until the field ships.
+    is_watchable?: boolean
+    watch_id?: string | null
 }
 
 export interface CatalogPage {
@@ -90,6 +100,11 @@ export interface CatalogSearchParams {
 const baseURL = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api`
 
 export const api = axios.create({ baseURL })
+
+// The watch-boundary surface lives under /v1 (same origin; proxied to the backend by
+// nginx in prod and vite in dev). Kept on its own instance so the catalog GETs stay
+// header-free while ticket writes can attach the Telegram init-data header.
+const v1 = axios.create({ baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1` })
 
 /** Build query params, dropping undefined / empty values. */
 function toParams(input: Record<string, string | number | undefined>): Record<string, string | number> {
@@ -185,5 +200,71 @@ export function useRandomCatalog(enabled = true) {
         // The featured pick is stable for the session so the hero doesn't flicker.
         staleTime: Infinity,
         retry: false,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Watch — ticket (POST /v1/ticket)
+// ---------------------------------------------------------------------------
+
+/** Gate outcomes the backend returns on a 403 (ADR-011 entitlement `required_action`). */
+export type RequiredAction = 'login' | 'join_channel' | 'premium_required' | 'purchase_required'
+
+export interface TicketResponse {
+    playUrl: string
+    expiresAt: number
+    id: string
+    title: string
+}
+
+/**
+ * A structured ticket failure so the UI can branch instead of showing a generic error:
+ *  - status 403 → a gate; read `requiredAction` (may be null for a bare "forbidden")
+ *  - status 404 → the title is not registered for streaming
+ *  - status 0   → network / non-HTTP failure
+ */
+export class TicketError extends Error {
+    readonly status: number
+    readonly code: string
+    readonly requiredAction: RequiredAction | null
+
+    constructor(status: number, code: string, requiredAction: RequiredAction | null) {
+        super(code)
+        this.name = 'TicketError'
+        this.status = status
+        this.code = code
+        this.requiredAction = requiredAction
+    }
+}
+
+/** Normalize any thrown value into a TicketError, unwrapping FastAPI's `{ detail: {...} }`. */
+function toTicketError(err: unknown): TicketError {
+    if (err instanceof AxiosError && err.response) {
+        const detail = (err.response.data as { detail?: { error?: string; required_action?: RequiredAction | null } })
+            ?.detail
+        return new TicketError(err.response.status, detail?.error ?? 'error', detail?.required_action ?? null)
+    }
+    return new TicketError(0, 'network_error', null)
+}
+
+/**
+ * Request a signed play ticket for a title. Inside the Telegram Mini App the raw,
+ * HMAC-signed init-data is forwarded so the backend can identify a verified viewer;
+ * in a plain browser no header is sent (anonymous — FREE_PUBLIC titles still play).
+ * Rejects with a {@link TicketError} so callers can distinguish 403 gates from 404.
+ */
+export function useCreateTicket() {
+    return useMutation<TicketResponse, TicketError, { id: string }>({
+        mutationFn: async ({ id }) => {
+            const headers: Record<string, string> = {}
+            const initData = getTelegramInitData()
+            if (initData) headers['X-Telegram-Init-Data'] = initData
+            try {
+                const { data } = await v1.post<TicketResponse>('/ticket', { id }, { headers })
+                return data
+            } catch (err) {
+                throw toTicketError(err)
+            }
+        },
     })
 }

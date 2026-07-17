@@ -6,6 +6,7 @@ import { contentTypeLabel, formatViews, metaLine } from '../lib/format'
 import PosterPlaceholder from './PosterPlaceholder'
 import Rating from './Rating'
 import { StateView } from './StateViews'
+import WatchPlayer from './WatchPlayer'
 
 interface DetailViewProps {
     data: CatalogDetail | undefined
@@ -118,12 +119,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
 
                     {data.description && <p className="detail__desc">{data.description}</p>}
 
-                    <div className="detail__actions">
-                        <button className="btn btn--primary" disabled title="Tez orada">
-                            ▶ Tomosha qilish
-                        </button>
-                        <span className="detail__hint">Tomosha bot orqali — tez orada shu yerda.</span>
-                    </div>
+                    <WatchPlayer watchId={data.watch_id ?? null} isWatchable={Boolean(data.is_watchable)} />
                 </div>
             </div>
 
