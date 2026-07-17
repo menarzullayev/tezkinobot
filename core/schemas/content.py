@@ -20,9 +20,10 @@ class MediaContentRead(CoreBaseSchema):
     custom_code: Optional[str] = None
     title: str
     description: Optional[str] = None
-    # NOTE: raw watch-source `telegram_file_id` intentionally NOT serialized at the content level (security
-    # review) — sources are surfaced only via MediaContentDetail.media_files, and streaming must be
-    # ticket-gated. thumbnail_file_id below is a poster image (display), not a stream source.
+    # NOTE: raw watch-source `telegram_file_id` is intentionally NEVER serialized on any public DTO (security).
+    # The catalog is public (ADR-009) and the client watches via the ticket/stream path, which resolves the
+    # source server-side — so neither the content level NOR MediaContentDetail.media_files/episodes expose it.
+    # thumbnail_file_id below is a poster image (display), not a stream source.
     file_type: Optional[str] = None
     rating: Optional[float] = None
     views_count: int
@@ -35,14 +36,14 @@ class MediaContentRead(CoreBaseSchema):
 
 
 class EpisodeRead(CoreBaseSchema):
-    """Epizod read DTO (watch)."""
+    """Epizod read DTO (public detail). Raw `telegram_file_id` EXCLUDED — watch resolves the source
+    server-side via the ticket path, never client-side (security; ADR-009 public catalog)."""
 
     id: int
     series_content_id: int
     season_number: int
     episode_number: int
     title: str
-    telegram_file_id: str
     file_type: str
 
 
@@ -93,10 +94,10 @@ class MediaContentUpdate(CoreBaseSchema):
 
 
 class MediaFileRead(CoreBaseSchema):
-    """Media fayl read DTO (watch stream manbasi)."""
+    """Media fayl read DTO (public detail — metadata only). Raw `telegram_file_id` EXCLUDED: the client never
+    receives the stream handle; watch resolves it server-side via the ticket path (security; ADR-009)."""
 
     id: int
-    telegram_file_id: str
     file_type: str
     file_size: Optional[int] = None
     file_name: Optional[str] = None

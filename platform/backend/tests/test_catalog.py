@@ -104,7 +104,11 @@ async def _flow():
         # by-code detail: movie 100 with its media file
         detail = await get_by_code(100, core_db=db)
         assert detail.numeric_id == 100 and detail.content_type == "movie"
-        assert [f.telegram_file_id for f in detail.media_files] == ["mf1"]
+        # media file surfaced as metadata (id/file_type), but the raw watch-source handle must NOT leak on the
+        # public detail (ADR-009 public catalog; watch resolves the source server-side via the ticket path).
+        assert len(detail.media_files) == 1 and detail.media_files[0].file_type == "video"
+        assert not any(hasattr(f, "telegram_file_id") for f in detail.media_files)
+        assert not any(hasattr(e, "telegram_file_id") for e in detail.episodes)
 
         # by-code for a DRAFT -> 404 (published-only)
         with pytest.raises(HTTPException) as e404:

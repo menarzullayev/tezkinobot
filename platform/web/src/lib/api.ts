@@ -512,8 +512,9 @@ export const getFileIcon = (fileType: string): string => {
 };
 
 // ===================== Catalog module (public cinema over core) =====================
-// Mirrors the backend /api/catalog DTOs (ADR-006/007). telegram_file_id is intentionally NOT on the
-// content-level DTO (security); watch sources come from CatalogDetail.media_files (ticket-gated).
+// Mirrors the backend /api/catalog DTOs (ADR-006/007). The raw watch-source telegram_file_id is intentionally
+// NOT on any catalog DTO (security); the catalog is public (ADR-009) and watch resolves the source server-side
+// via the ticket path — the client never receives the stream handle.
 
 export type CatalogContentType = 'movie' | 'series' | 'cartoon';
 
@@ -541,13 +542,11 @@ export interface CatalogEpisode {
     season_number: number;
     episode_number: number;
     title: string;
-    telegram_file_id: string;
     file_type: string;
 }
 
 export interface CatalogMediaFile {
     id: number;
-    telegram_file_id: string;
     file_type: string;
     file_size: number | null;
     file_name: string | null;
