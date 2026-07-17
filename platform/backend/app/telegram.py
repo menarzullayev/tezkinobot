@@ -63,6 +63,10 @@ class _DisconnectedClient:
     async def delete_messages(self, *args, **kwargs):
         raise RuntimeError("Telegram client not configured")
 
+    async def get_chat_member(self, *args, **kwargs):
+        # Entitlement membership check (ADR-011) fails closed when the client isn't configured.
+        raise RuntimeError("Telegram client not configured")
+
 
 tg_client = clients[0] if clients else _DisconnectedClient()
 

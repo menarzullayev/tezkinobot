@@ -22,6 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..database import get_db
+from ..entitlement import (
+    EntitlementContext,
+    EntitlementService,
+    parse_access_policy,
+)
 from ..hmac_sign import sign_play, verify_play
 from ..public_titles import (
     entry_to_fields,
@@ -34,6 +39,9 @@ from ..telegram import get_message_from_channel, tg_client
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+# Stateless gate composition (ADR-011). Channel-id + membership check resolve lazily at evaluate-time.
+entitlement_service = EntitlementService()
 
 router = APIRouter(tags=["Public Cinema"])
 
@@ -94,6 +102,21 @@ async def create_ticket(
     entry = await get_public_title(db, tezkino_id)
     if not entry:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    # ADR-011 watch-boundary gate. viewer=None for now: this anonymous endpoint has NO verified identity yet
+    # (do NOT trust any client-supplied id — mini-app `initData` plumbing is a separate follow-up). FREE_PUBLIC
+    # (all existing titles) → allow → zero behavior-change; gated policies → 403 until their deps land.
+    policy = parse_access_policy(getattr(entry, "access_policy", None))
+    if policy is None:  # unknown/misconfigured stored policy → fail closed
+        logger.warning(
+            "Ticket deny: unknown access_policy %r for %s", getattr(entry, "access_policy", None), tezkino_id
+        )
+        raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": None})
+    ctx = EntitlementContext(content_id=tezkino_id, access_policy=policy, viewer=None)
+    decision = await entitlement_service.evaluate(ctx)
+    if not decision.allow:
+        action = decision.required_action.value if decision.required_action else None
+        raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": action})
 
     exp = int(time.time()) + settings.ticket_ttl_sec
     sig = sign_play(secret, tezkino_id, str(exp))

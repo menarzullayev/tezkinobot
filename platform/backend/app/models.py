@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     DateTime,
     Index,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
@@ -145,6 +146,12 @@ class PublicTitle(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tezkino_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    # Per-title watch-access policy (ADR-011). Default 'free_public' → existing titles play anonymously
+    # (zero behavior-change). Values are `app.entitlement.AccessPolicy` members. server_default backfills
+    # existing rows in migration 0004; NOT NULL keeps the ticket-path read total.
+    access_policy: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="free_public", server_default=text("'free_public'")
+    )
     chat_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     channel_message_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     file_id: Mapped[Optional[str]] = mapped_column(String(512))
