@@ -174,19 +174,21 @@ export default function FileBrowser() {
                 await deleteFilesMutation.mutateAsync(ids);
             } else if (type === 'folder') {
                 const ids = items.map(i => i.id);
+                // moveFilesTo: 0 (root) so files are reparented, not destroyed — matches the modal copy.
                 if (ids.length > 1) {
-                    await deleteFoldersMutation.mutateAsync(ids);
+                    await deleteFoldersMutation.mutateAsync({ ids, moveFilesTo: 0 });
                 } else {
-                    await deleteFolderMutation.mutateAsync({ id: ids[0] });
+                    await deleteFolderMutation.mutateAsync({ id: ids[0], moveFilesTo: 0 });
                 }
             } else if (type === 'multiple') {
                  // Split into files and folders
                  const fileIds = items.filter(i => 'file_name' in i).map(i => i.id);
                  const folderIds = items.filter(i => 'name' in i && !('file_name' in i)).map(i => i.id);
-                 
+
                  const promises = [];
                  if (fileIds.length > 0) promises.push(deleteFilesMutation.mutateAsync(fileIds));
-                 if (folderIds.length > 0) promises.push(deleteFoldersMutation.mutateAsync(folderIds));
+                 // Reparent folder files to root (moveFilesTo: 0) rather than deleting them.
+                 if (folderIds.length > 0) promises.push(deleteFoldersMutation.mutateAsync({ ids: folderIds, moveFilesTo: 0 }));
                  
                  await Promise.all(promises);
             }

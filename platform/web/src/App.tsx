@@ -186,10 +186,10 @@ function LoginPage() {
                             <div className="relative">
                                 <input
                                     type="text"
-                                    placeholder="6-DIGIT CODE"
+                                    placeholder="8-CHARACTER CODE"
                                     value={code}
                                     onChange={(e) => setCode(e.target.value.toUpperCase())}
-                                    maxLength={6}
+                                    maxLength={8}
                                     className="w-full bg-dark-950 border border-white/[0.08] rounded-xl px-4 py-4 text-center text-xl tracking-[0.15em] sm:text-2xl sm:tracking-[0.35em] font-mono text-dark-50 placeholder:text-sm placeholder:tracking-normal placeholder:font-sans placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500/50 transition-all duration-200 uppercase"
                                 />
                                 {isGenerating && (
@@ -200,7 +200,7 @@ function LoginPage() {
                             </div>
                             <button
                                 type="submit"
-                                disabled={code.length < 6 || isVerifying}
+                                disabled={code.length !== 8 || isVerifying}
                                 className="btn-primary w-full py-3 text-base disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {isVerifying ? (
