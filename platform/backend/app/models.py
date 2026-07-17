@@ -152,6 +152,16 @@ class PublicTitle(Base):
     access_policy: Mapped[str] = mapped_column(
         String(32), nullable=False, default="free_public", server_default=text("'free_public'")
     )
+    # ADR-013 hybrid serving: which source backs this title's playback. `telegram` (default → existing rows like
+    # merlin-65 stay on the proven MTProto Range path via `channel_message_id`), `proxy` (302-redirect to
+    # `stream_url`, a crawled public source), `youtube_embed` (reserved for Phase 3, not wired yet). NOT NULL +
+    # server_default backfills existing rows in migration 0005 so the ticket/play read stays total.
+    source_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="telegram", server_default=text("'telegram'")
+    )
+    # Proxy source URL (crawled mp4/m3u8) for `source_type='proxy'`. Resolved server-side AFTER the ticket gate
+    # (302 in /v1/play); never exposed on the public catalog DTO. NULL for telegram-sourced titles.
+    stream_url: Mapped[Optional[str]] = mapped_column(String(2048))
     chat_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     channel_message_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     file_id: Mapped[Optional[str]] = mapped_column(String(512))

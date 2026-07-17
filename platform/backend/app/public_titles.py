@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import PublicTitle
@@ -126,17 +126,33 @@ async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[Public
 
 
 async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
-    """ADR-012 A1 bridge lookup: return the PublicTitle for `tezkino_id` ONLY when it has a storage-channel
-    message (`channel_message_id` NOT NULL) — i.e. it is actually streamable via `/v1/ticket`+`/v1/play`.
+    """ADR-012 A1 bridge lookup: return the PublicTitle for `tezkino_id` ONLY when it has a valid streamable
+    source — i.e. it is actually playable via `/v1/ticket`+`/v1/play`.
 
-    A catalog film is "watchable" when such a row exists whose `tezkino_id == content.custom_code`. A row with
-    a NULL `channel_message_id` (e.g. metadata-only / file_id-only seed) is NOT streamable, so it does not
-    make the film watchable.
+    ADR-013 hybrid serving makes "streamable source" source-type aware:
+      - `source_type='telegram'` → streamable iff `channel_message_id IS NOT NULL` (storage-channel message,
+        the proven MTProto Range path);
+      - `source_type='proxy'`    → streamable iff `stream_url IS NOT NULL` (a crawled public source the play
+        endpoint 302-redirects to after the gate).
+    `youtube_embed` is reserved (Phase 3) and matches neither branch, so it is not watchable yet.
+
+    A catalog film is "watchable" when such a row exists whose `tezkino_id == content.custom_code`. A row whose
+    source column is NULL (metadata-only telegram seed, or a proxy row missing its URL) is NOT streamable, so it
+    does not make the film watchable.
     """
     result = await db.execute(
         select(PublicTitle).where(
             PublicTitle.tezkino_id == tezkino_id,
-            PublicTitle.channel_message_id.is_not(None),
+            or_(
+                and_(
+                    PublicTitle.source_type == "telegram",
+                    PublicTitle.channel_message_id.is_not(None),
+                ),
+                and_(
+                    PublicTitle.source_type == "proxy",
+                    PublicTitle.stream_url.is_not(None),
+                ),
+            ),
         )
     )
     return result.scalar_one_or_none()
