@@ -26,6 +26,13 @@ sessiya TTL) PO tasdig'i talab qiladi.
 | SEC8 | Low | `bot.py:180-204` | Session-fixation: generated-device va claiming-account bog'lanmagan (device-pairing tabiati) | SEC3 entropy fix bilan yumshaydi. |
 | SEC9 | Low | `routers/auth.py:160-194` | Claimed kodda double-consume race (bir vaqtda ikki verify) → ikki token to'plami (bir user) | `SELECT ... FOR UPDATE` yoki delete-and-check-rowcount. |
 
+## Entitlement review topilmalari (2026-07-17 · `/product-council` funnel fazasi, EntitlementService adversarial review)
+| ID | Severity | Joy | Muammo | Holat |
+|---|---|---|---|---|
+| SEC10 | **High** | `core/schemas/content.py` (`MediaFileRead`/`EpisodeRead`), `routers/catalog.py` | ADR-009 katalog detail'ini public qildi, lekin `MediaContentDetail` xom watch-source `telegram_file_id`ni serializatsiya qilardi → autentifikatsiyasiz `GET /api/catalog/{id}` va `/code/{numeric_id}` stream-handle'ni sizdirardi (schema'ning o'z security-note'iga zid). | ✅ **RESOLVED** (`e1588cf`): `telegram_file_id` public DTO'lardan olib tashlandi (hech bir router/frontend ishlatmasdi; watch server-side ticket orqali resolve qiladi). Test regression-guard'ga aylantirildi; cinema+web mirror'lar sync. ADR-009 saqlanadi. |
+| SEC11 | Low | `routers/streaming.py:163` (`GET /api/stream/s/{public_hash}`) | File Manager public share xuddi shu storage-kanaldan (`telegram_storage_channel_id`) entitlement tekshiruvisiz media beradi; ticket sig `(title_id, exp)`ga bog'langan, `channel_message_id`ga emas. **Lekin** exploit hozir yetib bo'lmaydi: `files` va gated `public_titles` da bir xil `channel_message_id`ni yaratadigan oqim yo'q — faqat qo'lda o'zaro-zid misconfig. | 🟡 **LOGGED**: File Manager modulini entitlement gate bilan yarashtirganda ko'rib chiqilsin (ADR-006 modul reconciliation). Hozir real risk yo'q (system oqimlari bilan trigger yo'q). |
+
 ## Reja
 1. SEC1 + SEC2 — shu sessiyada (review agentlar tugagach, fayl konflikti bo'lmasin). Test bilan.
 2. SEC3–SEC9 — security-hardening epic (PO/deploy input kerak bo'lganlar belgilangan).
+3. SEC10 ✅ bajarildi. SEC11 — File Manager ↔ entitlement reconciliation'da (kelajak modul ishi).
