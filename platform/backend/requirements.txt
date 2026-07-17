@@ -30,3 +30,6 @@ aiofiles>=23.2.0
 slowapi>=0.1.9
 
 
+
+# Observability
+prometheus-client>=0.20.0

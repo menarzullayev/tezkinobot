@@ -10,7 +10,9 @@ import logging
 import time
 import uuid
 
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from sqlalchemy import text
+from starlette.responses import Response
 
 from .core_store import core_async_session
 from .database import async_session
@@ -18,7 +20,22 @@ from .database import async_session
 logger = logging.getLogger("tezkino.access")
 
 # Infra-polled paths — don't spam the access log with probe traffic.
-_QUIET_PATHS = {"/livez", "/readyz", "/health"}
+_QUIET_PATHS = {"/livez", "/readyz", "/health", "/metrics"}
+
+# Prometheus metrics. Label `path` uses the ROUTE TEMPLATE (e.g. /api/catalog/{content_id}) — never the raw
+# URL — to keep cardinality bounded.
+_REQUESTS = Counter("tezkino_http_requests_total", "HTTP requests", ["method", "path", "status"])
+_LATENCY = Histogram("tezkino_http_request_duration_seconds", "HTTP request latency (s)", ["method", "path"])
+
+
+def _route_template(request) -> str:
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or "unmatched"
+
+
+def metrics_response() -> Response:
+    """Prometheus scrape endpoint payload (for GET /metrics)."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 async def request_context_middleware(request, call_next):
@@ -29,10 +46,12 @@ async def request_context_middleware(request, call_next):
     try:
         response = await call_next(request)
     except Exception:
-        duration_ms = (time.perf_counter() - start) * 1000
-        logger.exception("%s %s -> ERROR (%.1fms) rid=%s", request.method, request.url.path, duration_ms, request_id)
+        elapsed = time.perf_counter() - start
+        _record_metrics(request, 500, elapsed)
+        logger.exception("%s %s -> ERROR (%.1fms) rid=%s", request.method, request.url.path, elapsed * 1000, request_id)
         raise
-    duration_ms = (time.perf_counter() - start) * 1000
+    elapsed = time.perf_counter() - start
+    _record_metrics(request, response.status_code, elapsed)
     response.headers["X-Request-ID"] = request_id
     if request.url.path not in _QUIET_PATHS:
         logger.info(
@@ -40,10 +59,18 @@ async def request_context_middleware(request, call_next):
             request.method,
             request.url.path,
             response.status_code,
-            duration_ms,
+            elapsed * 1000,
             request_id,
         )
     return response
+
+
+def _record_metrics(request, status: int, elapsed_s: float) -> None:
+    if request.url.path == "/metrics":  # don't count the scrape itself
+        return
+    tmpl = _route_template(request)
+    _REQUESTS.labels(request.method, tmpl, str(status)).inc()
+    _LATENCY.labels(request.method, tmpl).observe(elapsed_s)
 
 
 async def _ping(sessionmaker) -> bool:
