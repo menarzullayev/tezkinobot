@@ -56,6 +56,8 @@ from .routers import (
     catalog_router,
     admin_catalog_router,
     promo_admin_router,
+    complaints_router,
+    admin_complaints_router,
 )
 from .routers.public_stream import public_health_payload
 from .observability import check_readiness, metrics_response, request_context_middleware
@@ -176,6 +178,8 @@ app.include_router(tv_router, prefix="/api")
 app.include_router(catalog_router, prefix="/api")
 app.include_router(admin_catalog_router, prefix="/api")
 app.include_router(promo_admin_router, prefix="/api")
+app.include_router(complaints_router, prefix="/api")
+app.include_router(admin_complaints_router, prefix="/api")
 
 
 @app.get("/metrics")
