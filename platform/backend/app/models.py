@@ -172,3 +172,30 @@ class PublicTitle(Base):
     duration: Mapped[Optional[int]] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Complaint(Base):
+    """User-submitted notice-and-takedown report against a catalog film (ADR-013 Faza 2 / BUSINESS.md §18.9).
+
+    The legal safety valve for the auto-published AsilMedia proxy catalog: a user (or an anonymous visitor)
+    flags a film by its PUBLIC numeric code; an admin reviews and either hides (unpublish), deletes, or
+    dismisses. This row is the platform-side record of the report + the admin's disposition — the actual
+    content takedown reaches into the SEPARATE core store's write layer (set_published / delete_content).
+
+    `numeric_id` is the film's public code the user sees (indexed) — deliberately NOT a FK: the film lives in
+    the separate core store (may already be gone), and submit accepts ANY numeric_id so we never leak whether a
+    film exists. `reporter_ref` is a Telegram id, nullable (anonymous reports allowed). `status` is
+    open|dismissed|actioned; `action_taken` is hidden|deleted (only once actioned). Naive-UTC timestamps to
+    match the rest of the platform schema (DateTime without tz).
+    """
+
+    __tablename__ = "complaints"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    numeric_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    reporter_ref: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    action_taken: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
