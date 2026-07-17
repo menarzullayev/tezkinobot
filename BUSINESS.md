@@ -183,7 +183,10 @@ bypass). *Ochiq (keyingi kengash):* aniq bundle (reklamasiz/eksklyuziv/4K) + oyl
 
 **18.8 — Referral & fraud siyosati.** double-sided bonus ha/yo'q + cap; kod-abuz chegaralari. **Tavsiya:** double-sided, per-user cap.
 
-**18.9 — Legal/takedown SLA.** Takedown muddати + huquq-metadata majburiymi. **Tavsiya:** darhol unpublish + audit; litsenziya maydoni.
+**18.9 — Legal/takedown SLA.** ✅ **HAL QILINDI → ADR-013** (2026-07-17, product-council). **Notice-and-takedown:**
+har filmda shikoyat/mualliflik-huquqi knopkasi (bot + mini-app) → admin ko'rib chiqadi → `set_published(false)`
+yoki delete (audit bilan). Content: Hybrid serving (proxy default + premium download) · manba AsilMedia+Uzmovie
+(litsenziya)+YouTube embed · to'liq avto-ingest 10,347 title. Batafsil: ADR-013.
 
 **18.10 — Eksklyuziv oyna.** Bor/yo'q + davomiyligi (masalan premium'ga 7 kun erta). **Tavsiya:** ixtiyoriy per-film oyna.
 
