@@ -13,7 +13,7 @@ har modulning holati, asosiy endpointlari va egasini ko'rsatadi.
 | **Streaming** | ✅ Built | `/v1/*` public HMAC ticket + MTProto Range | SEC (constant-time admin compare) |
 | **Telegram Bot** | ✅ Built | aiogram/Pyrogram file-manager bot | mirrors identity to core (Strangler) |
 | **Web (Library)** | ✅ Built | `platform/web` React SPA (dark theme) — shaxsiy File Manager kutubxonasi (`library.tezkino.bugvector.uz`) | Catalog API **client layer** qo'shildi (`src/lib/api.ts`, typed hooks) |
-| **Web (Cinema) / Mini App** | ⬜ Pending | Ommaviy katalog yuzasi (`tezkino.bugvector.uz`, parchment dizayn) — **repoda hali yo'q** | Yangi frontend loyihasi (dizayn + vizual tekshiruv kerak); backend Catalog API + web client tayyor |
+| **Web (Cinema) / Mini App** | ✅ Built (build-verified) | `platform/cinema` Vite+React+TS SPA (parchment/terracotta, Newsreader+Manrope) — ommaviy katalog (`tezkino.bugvector.uz`) | ADR-009 public catalog; browse/search/detail/code; `npm run build` yashil + CI job; compose service. **Vizual/pixel polish browserда qolgan** |
 | **API** | ✅ Built | FastAPI app, CORS, security headers, rate-limit | observability + `/livez` `/readyz` |
 | **Background Workers** | ✅ Built | in-process periodic (login-code sweeper) | `app/workers.py`; SEC7 |
 | **Observability** | ✅ Built | `/livez`, `/readyz` (platform DB + core store), request-id access log | prod-readiness |
