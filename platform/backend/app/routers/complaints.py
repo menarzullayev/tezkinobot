@@ -36,7 +36,7 @@ from ..admin_auth import require_admin
 from ..core_store import get_core_db
 from ..database import get_db
 from ..models import Complaint
-from ..public_titles import get_public_title
+from ..public_titles import get_public_title_for_admin
 from ..time_utils import utcnow
 
 # Per-endpoint limiter instance (same pattern as routers/auth.py). Enforcement is bound to THIS instance, so it
@@ -187,17 +187,26 @@ async def action_complaint(
         if content is not None:
             await set_published(core_db, content.id, False)
             await core_db.commit()
+            # Legal takedown: unpublishing from BROWSE is NOT enough — the film stays directly streamable via
+            # POST /v1/ticket → GET /v1/play. Suspend SERVING too by flipping the matching PublicTitle's
+            # is_active off (A1 bridge: tezkino_id == custom_code, unfiltered lookup so this is idempotent even
+            # if the row was already suspended). Persisted by the final `db.commit()` below.
+            if content.custom_code:
+                public_title = await get_public_title_for_admin(db, content.custom_code)
+                if public_title is not None:
+                    public_title.is_active = False
         complaint.action_taken = "hidden"
     else:  # delete
         if content is not None:
             # Capture the serving key BEFORE delete: the A1 bridge (ADR-012) links a film to its PublicTitle via
             # custom_code == tezkino_id. Removing the MediaContent alone would still leave a directly-streamable
-            # PublicTitle row, so we drop it too — a full takedown closes the /v1/play hole.
+            # PublicTitle row, so we drop it too — a full takedown closes the /v1/play hole. Unfiltered lookup so
+            # a row a prior `hide` already suspended (is_active=False) is still found and removed (no orphan).
             custom_code = content.custom_code
             await delete_content(core_db, content.id)
             await core_db.commit()
             if custom_code:
-                public_title = await get_public_title(db, custom_code)
+                public_title = await get_public_title_for_admin(db, custom_code)
                 if public_title is not None:
                     await db.delete(public_title)
         complaint.action_taken = "deleted"

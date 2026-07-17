@@ -210,17 +210,20 @@ async def _flow_bridge():
         # ADR-013 hybrid serving: proxy-sourced films (no storage message, a stream_url instead)
         proxy_ok = Movie(numeric_id=304, title="Proxy Watchable", custom_code="p", is_published=True)
         proxy_nourl = Movie(numeric_id=305, title="Proxy no url", custom_code="q", is_published=True)
-        db.add_all([watchable, null_msg, no_code, unmatched, proxy_ok, proxy_nourl])
+        # ADR-013 Faza 2 takedown: a film whose PublicTitle was SUSPENDED (is_active=False) by a copyright hide
+        suspended = Movie(numeric_id=306, title="Suspended", custom_code="s", is_published=True)
+        db.add_all([watchable, null_msg, no_code, unmatched, proxy_ok, proxy_nourl, suspended])
         await db.commit()
         watchable_id = watchable.id
 
         # platform PublicTitles: 'x' is streamable (telegram storage message), 'y' is not (NULL message);
         # 'p' is a proxy source with a stream_url (streamable, no channel message); 'q' is a proxy row missing
-        # its URL (NOT streamable).
+        # its URL (NOT streamable); 's' is otherwise-streamable but SUSPENDED (is_active=False → not watchable).
         pdb.add(PublicTitle(tezkino_id="x", channel_message_id=5))
         pdb.add(PublicTitle(tezkino_id="y", channel_message_id=None))
         pdb.add(PublicTitle(tezkino_id="p", source_type="proxy", stream_url="https://cdn.example/p.mp4"))
         pdb.add(PublicTitle(tezkino_id="q", source_type="proxy", stream_url=None))
+        pdb.add(PublicTitle(tezkino_id="s", channel_message_id=7, is_active=False))
         await pdb.commit()
 
         # watchable: custom_code 'x' -> telegram PublicTitle with channel_message_id -> True, watch_id ==
@@ -253,6 +256,11 @@ async def _flow_bridge():
         # ADR-013: proxy row missing its stream_url -> NOT streamable -> not watchable
         d_proxy_nourl = await get_by_code(305, core_db=db, db=pdb)
         assert d_proxy_nourl.is_watchable is False and d_proxy_nourl.watch_id is None
+
+        # ADR-013 Faza 2: an otherwise-streamable row that was SUSPENDED (is_active=False, copyright hide) is
+        # NOT watchable — consistent with /v1/ticket + /v1/play 404ing on it.
+        d_suspended = await get_by_code(306, core_db=db, db=pdb)
+        assert d_suspended.is_watchable is False and d_suspended.watch_id is None
     await engine.dispose()
     await pengine.dispose()
 

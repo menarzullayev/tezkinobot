@@ -121,6 +121,23 @@ async def seed_public_titles(db: AsyncSession) -> int:
 
 
 async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+    """Serving-path lookup (used by /v1/ticket create_ticket AND /v1/play play_title). Filters
+    `is_active` so a SUSPENDED title (copyright `hide` takedown, ADR-013 Faza 2) returns None → BOTH endpoints
+    404, i.e. serving is stopped, not just BROWSE. Admin/takedown code must use `get_public_title_for_admin`
+    instead (it needs to find a suspended row to delete/reactivate it)."""
+    result = await db.execute(
+        select(PublicTitle).where(
+            PublicTitle.tezkino_id == tezkino_id,
+            PublicTitle.is_active.is_(True),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_public_title_for_admin(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+    """Admin/takedown lookup — like `get_public_title` but WITHOUT the `is_active` serving filter, so an already
+    SUSPENDED row is still found. Used by the complaint action path: `hide` suspends the row, and `delete` must
+    still remove a row that a prior `hide` already suspended (otherwise an orphan streaming row would leak)."""
     result = await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == tezkino_id))
     return result.scalar_one_or_none()
 
@@ -143,6 +160,9 @@ async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Optio
     result = await db.execute(
         select(PublicTitle).where(
             PublicTitle.tezkino_id == tezkino_id,
+            # A suspended title (copyright `hide` takedown, ADR-013 Faza 2) is not streamable → the catalog detail
+            # shows is_watchable=False, consistent with /v1/ticket + /v1/play 404ing on it.
+            PublicTitle.is_active.is_(True),
             or_(
                 and_(
                     PublicTitle.source_type == "telegram",

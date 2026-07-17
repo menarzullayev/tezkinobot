@@ -131,3 +131,40 @@ def test_play_telegram_source_still_streams(monkeypatch):
     monkeypatch.setattr(ps, "get_message_from_channel", _fake_get_message)
     monkeypatch.setattr(ps, "stream_file_generator", _fake_stream)
     asyncio.run(_telegram_flow())
+
+
+# ----------------------------------------------------------------------------- suspended title (takedown)
+
+
+async def _suspended_flow():
+    """ADR-013 Faza 2 takedown: a SUSPENDED title (is_active=False) stops SERVING — the serving-path lookup
+    filters it, so both /v1/ticket (create_ticket) and /v1/play (play_title) 404, even with a valid ticket."""
+    engine, Session = await _new_db()
+    async with Session() as db:
+        # an otherwise-streamable proxy title, but suspended by a copyright hide
+        db.add(
+            PublicTitle(
+                tezkino_id="taken-down",
+                source_type="proxy",
+                stream_url="https://cdn.asilmedia.example/gone.mp4",
+                is_active=False,
+            )
+        )
+        await db.commit()
+
+        # /v1/play with a VALID ticket → 404 (get_public_title filters the suspended row → not found).
+        exp, sig = _valid_sig("taken-down")
+        with pytest.raises(ps.HTTPException) as ei_play:
+            await ps.play_title("taken-down", _DummyRequest(), exp=exp, sig=sig, db=db)
+        assert ei_play.value.status_code == 404
+
+        # /v1/ticket for it → 404 as well (serving fully stopped, not just BROWSE).
+        with pytest.raises(ps.HTTPException) as ei_ticket:
+            await ps.create_ticket(ps.TicketRequest(id="taken-down"), _DummyRequest(), db)
+        assert ei_ticket.value.status_code == 404
+    await engine.dispose()
+
+
+def test_suspended_title_stops_serving(monkeypatch):
+    monkeypatch.setattr(ps.settings, "stream_signing_secret", SECRET)
+    asyncio.run(_suspended_flow())

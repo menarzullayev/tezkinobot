@@ -27,6 +27,7 @@ from app.database import Base as PlatformBase
 from app.database import get_db
 from app.models import Complaint, PublicTitle
 from app.core_store import get_core_db
+from app.public_titles import get_public_title
 from app.routers import complaints as complaints_module
 from app.routers.complaints import admin_router, limiter, router, submit_complaint
 from core.db.models import Base as CoreBase
@@ -172,9 +173,12 @@ async def _flow_action_hide():
     p_engine, P = await _new_engine(PlatformBase)
     c_engine, C = await _new_engine(CoreBase)
     app = _make_app(P, C)
-    await _seed_movie(C, numeric_id=555, published=True)
+    # film with a custom_code + a matching serving row (A1 bridge: tezkino_id == custom_code). A copyright hide
+    # must suspend BOTH: unpublish from BROWSE (is_published) AND stop SERVING (PublicTitle.is_active).
+    await _seed_movie(C, numeric_id=555, published=True, custom_code="film-555")
     async with P() as db:
         db.add(Complaint(numeric_id=555, reason="dmca", status="open"))
+        db.add(PublicTitle(tezkino_id="film-555", channel_message_id=42, source_type="telegram"))
         await db.commit()
 
     async with _client(app) as client:
@@ -183,11 +187,19 @@ async def _flow_action_hide():
         body = r.json()
         assert body["status"] == "actioned" and body["action_taken"] == "hidden" and body["reviewed_at"] is not None
 
-    # the film's MediaContent.is_published flipped to False in the core store
+    # the film's MediaContent.is_published flipped to False in the core store (left BROWSE)
     async with C() as core:
         assert await get_media_content_by_numeric_id(core, 555, include_unpublished=False) is None  # hidden
         still = await get_media_content_by_numeric_id(core, 555, include_unpublished=True)
         assert still is not None and still.is_published is False
+
+    # AND the matching PublicTitle is now SUSPENDED (is_active=False) → serving stopped. The row still exists
+    # (hide, not delete), but the serving-path lookup filters it: get_public_title -> None is exactly the
+    # condition under which POST /v1/ticket (and GET /v1/play) 404 for "film-555".
+    async with P() as db:
+        raw = (await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == "film-555"))).scalar_one_or_none()
+        assert raw is not None and raw.is_active is False
+        assert await get_public_title(db, "film-555") is None  # serving lookup filters suspended -> ticket 404
     await p_engine.dispose()
     await c_engine.dispose()
 
@@ -217,6 +229,42 @@ async def _flow_action_delete():
         assert (
             await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == "film-666"))
         ).scalar_one_or_none() is None
+    await p_engine.dispose()
+    await c_engine.dispose()
+
+
+async def _flow_hide_then_delete_escalation():
+    """Escalation: a film hidden earlier (PublicTitle suspended, is_active=False) is later DELETED. The delete
+    must still remove the suspended serving row — the admin lookup is unfiltered, so no orphan streaming row
+    survives a hide→delete sequence."""
+    p_engine, P = await _new_engine(PlatformBase)
+    c_engine, C = await _new_engine(CoreBase)
+    app = _make_app(P, C)
+    await _seed_movie(C, numeric_id=777, published=True, custom_code="film-777")
+    async with P() as db:
+        db.add(Complaint(numeric_id=777, reason="first", status="open"))  # id 1 -> hide
+        db.add(Complaint(numeric_id=777, reason="escalate", status="open"))  # id 2 -> delete
+        db.add(PublicTitle(tezkino_id="film-777", channel_message_id=42, source_type="telegram"))
+        await db.commit()
+
+    async with _client(app) as client:
+        hide = await client.post("/api/admin/complaints/1/action", headers=AUTH, json={"action": "hide"})
+        assert hide.status_code == 200 and hide.json()["action_taken"] == "hidden"
+        # after hide the row is suspended (is_active=False) but still present
+        async with P() as db:
+            row = (
+                await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == "film-777"))
+            ).scalar_one_or_none()
+            assert row is not None and row.is_active is False
+
+        # now escalate to delete -> the suspended row must be removed too (unfiltered admin lookup)
+        dele = await client.post("/api/admin/complaints/2/action", headers=AUTH, json={"action": "delete"})
+        assert dele.status_code == 200 and dele.json()["action_taken"] == "deleted"
+
+    async with P() as db:
+        assert (
+            await db.execute(select(PublicTitle).where(PublicTitle.tezkino_id == "film-777"))
+        ).scalar_one_or_none() is None  # no orphan serving row left behind
     await p_engine.dispose()
     await c_engine.dispose()
 
@@ -298,6 +346,12 @@ def test_action_hide_unpublishes_film(monkeypatch):
     monkeypatch.setattr(limiter, "enabled", False)
     monkeypatch.setattr(admin_auth.settings, "admin_token", ADMIN_TOKEN)
     asyncio.run(_flow_action_hide())
+
+
+def test_action_hide_then_delete_removes_suspended_row(monkeypatch):
+    monkeypatch.setattr(limiter, "enabled", False)
+    monkeypatch.setattr(admin_auth.settings, "admin_token", ADMIN_TOKEN)
+    asyncio.run(_flow_hide_then_delete_escalation())
 
 
 def test_action_delete_removes_film_and_public_title(monkeypatch):
