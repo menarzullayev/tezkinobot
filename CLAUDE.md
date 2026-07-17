@@ -29,3 +29,9 @@ O'zbek tarjima kinoteatr monorepo. Metodologiya: `docs/superpowers/specs/2026-07
 ## Agentlar
 - 9 doimiy agent: `.claude/agents/`. Chegaralar: `docs/ai/agent-matrix.md`.
 - Yangi arxitektura g'oyasi → `docs/rfc/` (spec FROZEN).
+
+## Biznes qarorlari (PO gate)
+- Mahsulot/biznes qarori (monetizatsiya, narx, promo kod, premium, reklama, referral, to'lov, analytics,
+  access-policy, funnel'ga ta'sir qiluvchi UX) — **hech qachon o'zboshimchalik bilan hal qilinmaydi**.
+  `/product-council` skill'i ishga tushadi: kengash (6 linza) → trade-off matritsa → tavsiya →
+  `AskUserQuestion` (PO qaror qiladi) → ADR → davom. Sof texnik/qaytariladigan qarorlar bundan mustasno.
