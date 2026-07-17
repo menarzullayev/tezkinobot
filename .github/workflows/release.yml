@@ -55,6 +55,26 @@ jobs:
             ${{ env.REGISTRY }}/${{ github.repository_owner }}/tezkino-web:${{ github.ref_name }}
             ${{ env.REGISTRY }}/${{ github.repository_owner }}/tezkino-web:latest
 
+  github-release:
+    name: publish GitHub Release (auto-generated notes)
+    needs: publish-images
+    runs-on: ubuntu-latest
+    # Cut a GitHub Release for the tag with notes auto-generated from commits/PRs since the previous tag.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            Container images published to GHCR (`tezkino-backend`, `tezkino-cinema`, `tezkino-web`) at tag
+            `${{ github.ref_name }}` and `latest`. See `CHANGELOG.md` for the curated change list and
+            `docs/DEPLOYMENT.md` for the deploy runbook.
+
   deploy:
     name: deploy to server (gated on DEPLOY_HOST var)
     needs: publish-images
