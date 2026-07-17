@@ -22,4 +22,8 @@ Joriy platforma **asosiy Tezkino platformasi**ga aylanadi (PO qarori, 2026-07-17
 Prinsip: legacy'ni ko'r-ko'rona ko'chirmaymiz — **faqat qayta ishlatiladigan biznes-mantiqni** `core/`ga ajratamiz;
 yangi mahsulot xatti-harakati PO tasdig'i bilan.
 
-**Agentlar uchun:** har qaror shu JTBD'ga xizmat qilishi kerak — texnik to'g'rilik yetarli emas.
+## Biznes arxitekturasi
+Marketing → Promo Code → Access → Monetization oqimi va monetizatsiya/analytics/promo-kod/access-policy qarorlari:
+**[BUSINESS.md](BUSINESS.md)** (biznes arxitekturasini muzlatish; §18 — Product Owner qarorlari kutilmoqda).
+
+**Agentlar uchun:** har qaror shu JTBD'ga + biznes funnelга (BUSINESS.md) xizmat qilishi kerak — texnik to'g'rilik yetarli emas.
