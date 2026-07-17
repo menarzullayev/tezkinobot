@@ -1,0 +1,202 @@
+"""POST /v1/admin/register access_policy write path + end-to-end CHANNEL_GATED ticket flow (ADR-011 plumbing).
+
+Build 1: admin can classify a title (access_policy round-trips through register → DB → gate); invalid policy →
+400; omitted → column default free_public (zero behavior-change). Build 2: a CHANNEL_GATED title + a VERIFIED
+mini-app initData reaches the membership gate — member → 200 playUrl, non-member → 403 join_channel — proving
+the viewer-identity plumbing makes the gate enforceable end to end.
+
+Route coroutines are called directly (the established platform test style), with an injected membership checker
+so the gate never touches real Telegram.
+"""
+
+import asyncio
+import hashlib
+import hmac
+import json
+import time
+from urllib.parse import urlencode
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+import app.routers.public_stream as ps
+from app.database import Base
+from app.entitlement import (
+    AccessPolicy,
+    ChannelMembershipGate,
+    EntitlementService,
+    FreePublicGate,
+)
+from app.public_titles import get_public_title
+
+ADMIN_TOKEN = "test-admin-token"
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
+
+
+# ----------------------------------------------------------------------------- helpers
+
+
+class _DummyRequest:
+    """Minimal Request stand-in; `public_base_url` returns early when `public_stream_base_url` is set."""
+
+    headers: dict = {}
+
+    class url:  # noqa: N801 — mimic Starlette Request.url.scheme access
+        scheme = "https"
+
+
+async def _new_db():
+    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+def _sign_init_data(bot_token: str, user_id: int, auth_date: int | None = None) -> str:
+    fields = {
+        "auth_date": str(auth_date if auth_date is not None else int(time.time())),
+        "user": json.dumps({"id": user_id, "first_name": "Test"}, separators=(",", ":")),
+    }
+    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    digest = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+    return urlencode({**fields, "hash": digest})
+
+
+def _member_checker(result: bool):
+    async def _check(channel_id: int, telegram_id: int) -> bool:
+        return result
+
+    return _check
+
+
+# ----------------------------------------------------------------------------- Build 1: admin write path
+
+
+async def _admin_flow():
+    engine, Session = await _new_db()
+    async with Session() as db:
+        # 1. Register WITH access_policy=channel_gated → stored and normalized.
+        res = await ps.admin_register(
+            ps.AdminRegisterRequest(id="gated", messageId=10, access_policy="channel_gated"),
+            db,
+            authorization=f"Bearer {ADMIN_TOKEN}",
+        )
+        assert res["entry"]["accessPolicy"] == "channel_gated"
+        row = await get_public_title(db, "gated")
+        assert row.access_policy == "channel_gated"
+
+        # POST /v1/ticket for it (no initData → viewer=None) → 403 gate denies (login).
+        with pytest.raises(ps.HTTPException) as ei:
+            await ps.create_ticket(ps.TicketRequest(id="gated"), _DummyRequest(), db)
+        assert ei.value.status_code == 403
+        assert ei.value.detail == {"error": "forbidden", "required_action": "login"}
+
+        # 2. Invalid policy → 400 invalid_access_policy (never silently coalesced to a default).
+        with pytest.raises(ps.HTTPException) as ei2:
+            await ps.admin_register(
+                ps.AdminRegisterRequest(id="bad", messageId=11, access_policy="nonsense"),
+                db,
+                authorization=f"Bearer {ADMIN_TOKEN}",
+            )
+        assert ei2.value.status_code == 400
+        assert ei2.value.detail == {"error": "invalid_access_policy"}
+        assert await get_public_title(db, "bad") is None  # rejected before persist
+
+        # 3. Omitted → column default free_public (zero behavior-change), ticket allowed anonymously.
+        res3 = await ps.admin_register(
+            ps.AdminRegisterRequest(id="plain", messageId=12),
+            db,
+            authorization=f"Bearer {ADMIN_TOKEN}",
+        )
+        assert res3["entry"]["accessPolicy"] == "free_public"
+        ok = await ps.create_ticket(ps.TicketRequest(id="plain"), _DummyRequest(), db)
+        assert ok["id"] == "plain"
+        assert "sig=" in ok["playUrl"]
+
+        # 4. Re-register the gated title WITHOUT the field → stored policy is NOT clobbered.
+        await ps.admin_register(
+            ps.AdminRegisterRequest(id="gated", messageId=10, title="Renamed"),
+            db,
+            authorization=f"Bearer {ADMIN_TOKEN}",
+        )
+        row2 = await get_public_title(db, "gated")
+        assert row2.access_policy == "channel_gated"
+        assert row2.title == "Renamed"
+
+        # 5. Re-register the gated title with an EMPTY access_policy → 400 (must NOT silently downgrade the gate).
+        # "" is not a valid policy; the read-path coalesce ""→FREE_PUBLIC must not leak into the write boundary.
+        with pytest.raises(ps.HTTPException) as ei5:
+            await ps.admin_register(
+                ps.AdminRegisterRequest(id="gated", messageId=10, access_policy=""),
+                db,
+                authorization=f"Bearer {ADMIN_TOKEN}",
+            )
+        assert ei5.value.status_code == 400
+        assert ei5.value.detail == {"error": "invalid_access_policy"}
+        row3 = await get_public_title(db, "gated")
+        assert row3.access_policy == "channel_gated"  # unchanged — no silent downgrade
+    await engine.dispose()
+
+
+def test_admin_register_access_policy_write_path(monkeypatch):
+    monkeypatch.setattr(ps.settings, "admin_token", ADMIN_TOKEN)
+    monkeypatch.setattr(ps.settings, "stream_signing_secret", "test-secret")
+    monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
+    asyncio.run(_admin_flow())
+
+
+# ----------------------------------------------------------------------------- Build 2: end-to-end gated flow
+
+
+async def _e2e_flow(member: bool):
+    engine, Session = await _new_db()
+    async with Session() as db:
+        await ps.admin_register(
+            ps.AdminRegisterRequest(id="film-x", messageId=99, access_policy="channel_gated"),
+            db,
+            authorization=f"Bearer {ADMIN_TOKEN}",
+        )
+        init_data = _sign_init_data(BOT_TOKEN, user_id=555)
+        result = await ps.create_ticket(
+            ps.TicketRequest(id="film-x"), _DummyRequest(), db, x_telegram_init_data=init_data
+        )
+    await engine.dispose()
+    return result
+
+
+def _install_gate(monkeypatch, member: bool):
+    monkeypatch.setattr(ps.settings, "admin_token", ADMIN_TOKEN)
+    monkeypatch.setattr(ps.settings, "stream_signing_secret", "test-secret")
+    monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
+    monkeypatch.setattr(ps.settings, "telegram_bot_token", BOT_TOKEN)
+    monkeypatch.setattr(ps.settings, "webapp_initdata_max_age_seconds", 86400)
+    monkeypatch.setattr(
+        ps,
+        "entitlement_service",
+        EntitlementService(
+            gates={
+                AccessPolicy.FREE_PUBLIC: FreePublicGate(),
+                AccessPolicy.CHANNEL_GATED: ChannelMembershipGate(
+                    channel_id=-100123, is_member=_member_checker(member)
+                ),
+            }
+        ),
+    )
+
+
+def test_e2e_channel_gated_member_gets_playurl(monkeypatch):
+    _install_gate(monkeypatch, member=True)
+    result = asyncio.run(_e2e_flow(member=True))
+    assert result["id"] == "film-x"
+    assert result["playUrl"].startswith("https://stream.test/v1/play/film-x?exp=")
+    assert "sig=" in result["playUrl"]
+
+
+def test_e2e_channel_gated_non_member_403_join(monkeypatch):
+    _install_gate(monkeypatch, member=False)
+    with pytest.raises(ps.HTTPException) as ei:
+        asyncio.run(_e2e_flow(member=False))
+    assert ei.value.status_code == 403
+    assert ei.value.detail == {"error": "forbidden", "required_action": "join_channel"}

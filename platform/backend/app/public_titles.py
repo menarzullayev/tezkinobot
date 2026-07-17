@@ -69,6 +69,9 @@ def entry_to_fields(tezkino_id: str, entry: dict[str, Any]) -> dict[str, Any]:
         "mime_type": entry.get("mime") or entry.get("mime_type") or "video/mp4",
         "title": entry.get("title") or tezkino_id,
         "duration": entry.get("duration"),
+        # Per-title watch-access policy (ADR-011). None here → whitelist skips it below, so the DB column
+        # default ('free_public') applies on insert and an existing row is NOT clobbered on update.
+        "access_policy": entry.get("access_policy") or entry.get("accessPolicy"),
     }
 
 
@@ -89,6 +92,7 @@ async def upsert_public_title(db: AsyncSession, fields: dict[str, Any]) -> Publi
         "mime_type",
         "title",
         "duration",
+        "access_policy",
     ):
         if key in fields and fields[key] is not None:
             setattr(row, key, fields[key])
