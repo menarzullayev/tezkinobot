@@ -1,0 +1,195 @@
+# Tezkino — Business Architecture
+
+**Sana:** 2026-07-17 · **Holat:** DRAFT — Product Owner tasdig'ini kutadi · **Maqsad:** `PRODUCT.md` (vizyon) va
+`docs/architecture/` (texnik) orasidagi bo'shliqni to'ldirish — **biznes oqimini muzlatish**.
+
+> Bu hujjat qaror QABUL QILMAYDI — har biznes qarori uchun variant + trade-off + tavsiya beradi va oxirida
+> **faqat Product Owner tasdiqlashi kerak** bo'lgan qarorlar ro'yxatini chiqaradi (§18). Texnik platforma tayyor
+> (11 modul, `docs/architecture/module-status.md`); yetishmayotgani — **biznes modeli muzlatilishi**.
+
+---
+
+## 1. Biznes mohiyati
+Tezkino — kino KO'RSATISH xizmati EMAS. U **marketing → kirish → monetizatsiya funneli**. Asosiy aktiv — kino emas,
+balki **oqim**: ijtimoiy tarmoqdagi ko'rish → botga kelgan foydalanuvchi → ochilgan film → to'lov. Kino — o'lja
+(hook), biznes — funnel + auditoriya + monetizatsiya.
+
+## 2. Asosiy oqim (core funnel)
+```
+Instagram/TikTok reels  →  qisqa promo video + KOD (masalan "38124")
+        ↓
+Telegram bot (/start 38124  yoki  kod yuborish)
+        ↓
+KIRISH DARVOZASI (access gate):  [kanalga a'zolik]  va/yoki  [to'lov]  va/yoki  [premium]
+        ↓
+Preview / trailer  (ixtiyoriy)
+        ↓
+To'liq tomosha (stream — HMAC ticket bilan)
+```
+**Har o'q — o'lchanadigan konversiya nuqtasi** (§12). Bu funnel butun mahsulotning umurtqasi: katalog, bot,
+payment, access policy, analytics — hammasi shunga xizmat qiladi.
+
+## 3. Foydalanuvchi personalari
+| Persona | Kim | JTBD | Monetizatsiya roli |
+|---|---|---|---|
+| **Skaner** | Reels ko'rib kod bilan kelgan yangi foydalanuvchi | "Shu filmни hoziroq ko'ray" | Funnel kirishi; kanal-a'zolik/to'lov konversiyasi |
+| **Qidiruvchi** | Katalogni brauzer qiladigan qaytgan foydalanuvchi | "Nima ko'rsam?" | Retention; premium nomzodi |
+| **Premium** | Pullik obunachi | "Reklamasiz, tez, eksklyuziv" | Barqaror daromad (MRR) |
+| **Kontent-menejer** | Admin (film + kod qo'shadi) | "Katalogni boshqarish" | Operatsion (daromad emas) |
+| **Homiy kanal** | Majburiy-a'zolik kanali egasi | "Obunachi o'sishi" | Reklama/o'sish inventari |
+
+## 4. User Journeys (asosiy yo'llar)
+- **Kod bilan kirish:** reels → kod → bot → [gate] → tomosha. (Skaner) — **eng muhim yo'l.**
+- **Katalog brauzer:** cinema web/mini-app → browse/search → detail → [gate] → tomosha. (Qidiruvchi)
+- **Premium:** obuna → gate'siz to'g'ridan tomosha + eksklyuziv. (Premium)
+- **Admin:** login → film qo'shish (Admin API, ADR-008) → kod biriktirish → nashr. (Kontent-menejer)
+
+## 5. Access Policy — kirish darvozasi (state machine)
+Har film uchun kirish holati (kombinatsiyalanadi):
+```
+ PUBLIC ──────────────► WATCH            (bepul, ochiq)
+ CODE_GATED ──kod──────► [keyingi gate yoki WATCH]
+ CHANNEL_GATED ──a'zo──► [keyingi gate yoki WATCH]
+ PAID ──to'lov─────────► WATCH
+ PREMIUM_ONLY ──obuna──► WATCH           (faqat premium)
+ Premium foydalanuvchi ─► barcha gate'larni O'TKAZIB YUBORADI (policy qarori — §18.4)
+```
+**Texnik holat:** core `EntitlementService` API-layerda (ADR-003 — core payment-agnostik). Bu darvoza hali
+QURILMAGAN — biznes qarori muzlagach quriladi. Katalog o'qish allaqachon ommaviy (ADR-009); gate WATCH oldida.
+
+## 6. Promo Code tizimi (PO savollariga variantlar)
+| Savol | Variantlar | Tavsiya (trade-off) |
+|---|---|---|
+| Bir filmga nechta kod? | (a) 1 universal kod · (b) kampaniya bo'yicha ko'p kod | **(b)** — har reels/kanal uchun alohida kod → attribution (§12); narx: ko'proq boshqaruv |
+| Bir martalikmi/qayta? | (a) reusable (ommaviy) · (b) one-time (per-user) · (c) N-marta | **(a) reusable + per-user claim** — kod ommaviy, lekin kirish user'ga bog'lanadi (abuz §15) |
+| Kim yaratadi? | admin / kontent-menejer | **Admin** (Admin API kengaytmasi) — kod↔film mapping |
+| Kim o'chiradi? | admin | Admin; + avto-expiry |
+| Muddati tugaydimi? | (a) doimiy · (b) kampaniya muddati | **(b) ixtiyoriy expiry** — kampaniya nazorati; doimiy default |
+| Ijt. tarmoq bo'yicha farq? | (a) bir kod hamma joyda · (b) kanal bo'yicha kod | **(b)** — Instagram vs TikTok vs kanal attribution |
+
+> **DIQQAT:** hozirgi `LoginCode` (TV/device login, 8-belgi) — bu **BOSHQA** narsa. **Promo/film kodi** (numeric_id
+> "38124" kabi) yangi domen: `PromoCode(code, mediacontent_id, campaign, source, expires_at, max_uses, uses)`.
+> Katalogda `numeric_id` allaqachon bor (poster-scan) — promo kod shunga yoki alohida jadvalga bog'lanadi (§18.1).
+
+## 7. Monetizatsiya modellari (levers)
+| Model | Qanday | Daromad | Trade-off |
+|---|---|---|---|
+| **Kanal-a'zolik** | tomosha uchun homiy kanallarga a'zo bo'lish | bilvosita (kanal o'sishi → reklama sotish) | UX friksiya; abuz (a'zo bo'lib chiqish); o'sish kuchli |
+| **Pay-per-film** | kod/film to'lov bilan ochiladi | to'g'ridan | past konversiya; impulsiv xarid mumkin |
+| **Obuna (Premium)** | oylik to'lov → gate'siz + eksklyuziv | barqaror MRR | eng yaxshi LTV; boshda past adoption |
+| **Reklama (pre-roll)** | bepul tierda reklama | CPM | UX; inventar kerak |
+**Tavsiya (hybrid):** bepul katalog + **kanal-a'zolik gate** (o'sish dvigateli) + **Premium** (reklamasiz, gate'siz,
+eksklyuziv) + tanlangan filmlarга **pay-per-film**. Reklama — keyingi bosqich. (§18.2 — PO tasdig'i)
+
+## 8. Premium / Obuna
+Premium NIMA beradi (variant to'plami — §18.4): reklamasiz · kanal-a'zoliksiz · kodsiz to'g'ridan tomosha ·
+eksklyuziv/erta kirish · yuqori sifat (4K). **Trade-off:** premium hamma gate'ni o'tkazsa — sodda UX, lekin
+kanal-o'sish (homiy) premium'da yo'qoladi. Narx/davr (oylik/yillik) — PO qarori.
+
+## 9. Referral
+Premium foydalanuvchi boshqasini olib kelsa: (a) ikkalasiga bonus kun · (b) taklif qiluvchiga kredit · (c) yo'q.
+**Tavsiya:** (a) double-sided (viral koeffitsient), fraud-cap bilan (§15). Analytics: referral funnel (§12).
+
+## 10. Reklama modeli
+Bepul tier: pre-roll (film oldidan) yoki homiy-kanal (§7). Inventar = auditoriya (funneldan). O'lchash: impression,
+CTR. **Trade-off:** to'g'ridan reklama (CPM) vs kanal-o'sish (homiylik) — ikkinchisi Telegram ekotizimiga mos.
+
+## 11. Kontent hayotiy sikli (content lifecycle)
+```
+Admin qo'shadi (draft, is_published=false)
+   → kod/kanal/narx biriktiriladi (access policy)
+   → NASHR (is_published=true → ommaviy katalog, ADR-009)
+   → [eksklyuziv oyna: erta/premium-only]
+   → umumiy katalog
+   → takedown (huquq egasi so'rovi / muddat tugashi)
+```
+**Texnik:** Admin API (ADR-008) create/update/**set_published**/delete tayyor. Eksklyuziv-oyna + access-policy
+biriktirish — yangi (§18). Takedown = `set_published(false)` yoki delete (audit bilan).
+
+## 12. Analytics / Funnel / KPIlar
+**Eng katta aktiv — funnel o'lchovi.** Har bosqich event sifatida yoziladi:
+```
+reels_view → bot_start(code) → gate_shown → gate_passed(channel/pay) → preview → watch_start → watch_complete → payment
+   1.2M          43k              38k(kod)        18k                     12k        9k            6.3k             820
+```
+**KPIlar:** kod→bot konversiya · gate→tomosha · tomosha→to'lov · CAC (reels bo'yicha) · LTV · MRR · retention (D1/D7/D30)
+· referral koeffitsient. **Attribution:** har event kod/kampaniya/source bilan teglanadi → qaysi video/kod/kanal
+ishlayotganini bilish. **Texnik:** yangi `AnalyticsEvent` (yoki tashqi — PostHog/ClickHouse) — §18.6.
+
+## 13. Admin Workflow
+Kontent-menejer 100 film qo'shsa: (1) Admin API bilan film create (ADR-008) · (2) har filmga promo kod(lar) yaratish
+(kampaniya/source bilan) · (3) access policy (kanal/narx/premium) belgilash · (4) nashr. **Kim kod yaratadi:** admin
+(default) yoki avtomatlashtirilgan (film qo'shilganda auto-kod). Kod-boshqaruv UI (Admin Panel kengaytmasi) — kerak.
+
+## 14. Fraud / Abuse Prevention
+| Xavf | Mitigatsiya |
+|---|---|
+| Kod Telegram kanallarda tarqaldi | per-user claim + rate-limit + max_uses + expiry; premium'ga surish |
+| Kanalga a'zo bo'lib darrov chiqish | tomosha oynasida a'zolik tekshiruvi (bir marta emas, davriy §18.3) |
+| Multi-account (bepul abuz) | device/IP + telegram_id heuristik; premium konversiya |
+| To'lov firibgarligi | provayder (Payme/Click) + idempotent + reconciliation |
+
+## 15. Legal & Moderation
+Film egasi olib tashlashni so'rasa → **takedown SLA** (set_published=false darhol + audit). Kontent huquqlari
+(litsenziya) — har film uchun (metadata). Yosh-cheklovi (rating) — mavjud `rating` maydoni + policy. DMCA-uslub
+jarayon — PO/legal.
+
+## 16. Growth Strategy
+Kanal-a'zolik gate = o'z-o'zini kuchaytiruvchi o'sish (homiy kanallar obunachi oladi → reklama inventari). Referral
+(§9). Reels kampaniyalari (attribution bilan optimallashtiriladi — §12). Viral: "kod bilan ulash".
+
+## 17. Texnik moslik (biznes → kod)
+| Biznes | Bor | Kerak |
+|---|---|---|
+| Katalog/qidiruv | ✅ (ADR-006/007/009) | — |
+| Admin (kontent) | ✅ (ADR-008) | promo-kod boshqaruvi |
+| Stream (himoyalangan) | ✅ (HMAC ticket) | entitlement-check ticket oldidan |
+| Auth/identity | ✅ (JWT + telegram) | — |
+| **Entitlement/Access gate** | ❌ (core payment-agnostic, ADR-003) | `EntitlementService` (API-layer) |
+| **Promo code (film)** | ❌ | `PromoCode` domeni + bot flow |
+| **Payment** | ❌ (deferred) | Payme/Click integratsiya + reconciliation |
+| **Subscription/Premium** | ❌ | obuna domeni + billing |
+| **Channel-membership gate** | ❌ | Telegram getChatMember tekshiruvi |
+| **Analytics** | ❌ | event pipeline |
+> Muhim: core **to'lovni bilmaydi** (ADR-003 D2) — bularning HAMMASI API/platform qatlamida quriladi. Kod tayyor
+> zamin (katalog + admin + stream + auth) ustiga monetizatsiya qatlami qo'shiladi.
+
+---
+
+## 18. 🚦 Product Owner Decision List (faqat siz tasdiqlaysiz)
+Har biri texnik ishni ochadi/yopadi. Tavsiya berilgan — "tasdiqlang" desangiz shunga qurilaman.
+
+**18.1 — Promo kod domeni.** Kod↔film: (a) mavjud `numeric_id`ni promo-kod deb ishlatish · (b) alohida `PromoCode`
+jadval (campaign/source/expiry/max_uses). **Tavsiya: (b)** — attribution + kampaniya nazorati. *Ochadi:* promo domeni + bot flow.
+
+**18.2 — Monetizatsiya modeli.** (a) faqat kanal-a'zolik · (b) kanal + Premium · (c) + pay-per-film · (d) + reklama.
+**Tavsiya: (b) dan boshlash, keyin (c)/(d).** *Ochadi:* entitlement + billing yo'nalishi.
+
+**18.3 — Kanal-a'zolik siyosati.** Har film uchunmi / bir marta / premium o'tkazadimi; a'zolik qachon tekshiriladi
+(faqat kirishda / davriy). **Tavsiya:** bir marta (global set) + premium o'tkazadi + tomosha boshida tekshirish.
+
+**18.4 — Premium nima beradi + narx.** Reklamasiz / gate'siz / eksklyuziv / 4K to'plami + oylik narx + davr.
+**Tavsiya:** gate'siz + reklamasiz + eksklyuziv-oyna; narx — bozor tekshiruvi (siz).
+
+**18.5 — Film ochilishi UX.** Kod kiritilgach: (a) avto-tomosha · (b) preview → gate · (c) trailer → gate → tomosha.
+**Tavsiya: (b)** — preview retention + gate konversiya.
+
+**18.6 — Analytics yondashuvi.** (a) ichki `AnalyticsEvent` jadval · (b) tashqi (PostHog/Umami) · (c) ikkalasi.
+**Tavsiya: (b) tashqi + minimal ichki funnel** — tez, boshqaruvsiz.
+
+**18.7 — To'lov provayderi.** Payme / Click / ikkalasi (O'zbekiston). **Tavsiya:** ikkalasi (qamrov). *Ochadi:* billing integratsiya.
+
+**18.8 — Referral & fraud siyosati.** double-sided bonus ha/yo'q + cap; kod-abuz chegaralari. **Tavsiya:** double-sided, per-user cap.
+
+**18.9 — Legal/takedown SLA.** Takedown muddати + huquq-metadata majburiymi. **Tavsiya:** darhol unpublish + audit; litsenziya maydoni.
+
+**18.10 — Eksklyuziv oyna.** Bor/yo'q + davomiyligi (masalan premium'ga 7 kun erta). **Tavsiya:** ixtiyoriy per-film oyna.
+
+---
+
+## 19. Keyingi qadam (tavsiya)
+1. Siz §18 dagi qarorlarni tasdiqlang (yoki tuzating).
+2. Men qaror bo'yicha texnik dizayn (ADR) yozaman: `EntitlementService`, `PromoCode` domeni, channel-gate, billing, analytics.
+3. Har birini modul sifatida quraman (mavjud toza zamin ustiga) — review + test + verify bilan.
+
+Bu hujjat — **biznes arxitekturasini muzlatish** uchun asos. Texnik qarorlar (§17) shu oqimga tayanadi.
