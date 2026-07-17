@@ -41,13 +41,11 @@ export interface CatalogEpisode {
     season_number: number
     episode_number: number
     title: string
-    telegram_file_id: string
     file_type: string
 }
 
 export interface CatalogMediaFile {
     id: number
-    telegram_file_id: string
     file_type: string
     file_size: number | null
     file_name: string | null
