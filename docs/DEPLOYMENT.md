@@ -1,0 +1,54 @@
+# Deployment & release runbook
+
+Modular stack (`platform/docker-compose.yml`): **db** (Postgres) · **backend** (FastAPI + bot + core) ·
+**web** (library SPA) · **cinema** (public catalog SPA). Backend serves `/api/*` + `/v1/*` (public HMAC stream);
+web/cinema are nginx SPAs that proxy `/api` → backend.
+
+## Local (dev)
+```bash
+cd platform
+cp .env.example .env      # fill secrets (see below)
+docker compose build      # builds backend (context=repo root, includes core/), web, cinema
+docker compose up -d
+```
+Health: `curl localhost:8000/livez` · `curl localhost:8000/readyz` (→ database + core_store ok).
+
+## Release → CD (automated image publish)
+Push a version tag; `.github/workflows/release.yml` builds and pushes all three images to **GHCR** using the
+built-in `GITHUB_TOKEN` (no extra secret):
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+Produces `ghcr.io/<owner>/tezkino-{backend,cinema,web}:v1.0.0` (+ `:latest`).
+
+## Deploy to a server
+The compose services carry both `build:` (dev) and `image:` (prod pull). On the target host:
+```bash
+export GHCR_OWNER=<owner> IMAGE_TAG=v1.0.0
+docker compose -f platform/docker-compose.yml pull
+docker compose -f platform/docker-compose.yml up -d
+```
+**Automated deploy:** set the repo variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` and the secret
+`DEPLOY_SSH_KEY`. The `deploy` job in `release.yml` (gated on `DEPLOY_HOST`; no-op until set) then SSHes in and
+runs the pull+up above on each tag.
+
+## Required config (env / secrets)
+| Var | Where | Notes |
+|---|---|---|
+| `JWT_SECRET` | backend env | **required in prod** — placeholder fails fast (SEC1, `ENVIRONMENT=production`) |
+| `ENVIRONMENT` | backend env | `production` (default in compose) enables the JWT-secret guard |
+| `ADMIN_TOKEN` | backend env | admin API bearer (empty ⇒ admin API disabled, fail-closed) |
+| `STREAM_SIGNING_SECRET` | backend env | public stream HMAC ticket |
+| `TELEGRAM_API_ID/HASH/BOT_TOKEN` | backend env | bot/MTProto (app still boots without them — play/bot disabled) |
+| `POSTGRES_PASSWORD` | db + backend | Postgres |
+| `DEPLOY_HOST/USER/PATH` (vars) + `DEPLOY_SSH_KEY` (secret) | GitHub repo | activate the automated deploy job |
+
+## Migrations in production
+Core + platform each have alembic (dual store, ADR-004/006). For a fresh DB run `alembic upgrade head`
+(core: `DB_URL=…`, platform: `DATABASE_URL=…`); for an existing create_all DB, `alembic stamp head` first
+(see `docs/knowledge/migration-notes/platform-alembic.md`). The backend lifespan still uses `create_all` for
+dev convenience — switching startup to `alembic upgrade head` is tracked as **H4-f** (needs this deploy step).
+
+## Monitoring
+- Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
+- Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.

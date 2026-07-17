@@ -39,6 +39,8 @@ services:
   # Backend API + Telegram Bot
   # -----------------------------------------
   backend:
+    # `image` lets prod `docker compose pull` the GHCR-published image; `build` covers local dev.
+    image: ghcr.io/${GHCR_OWNER:-menarzullayev}/tezkino-backend:${IMAGE_TAG:-latest}
     # context = repo root so the image can include the local `core` package the platform imports.
     build:
       context: ..
@@ -87,6 +89,7 @@ services:
   # Library Web Interface (React + Nginx)
   # -----------------------------------------
   web:
+    image: ghcr.io/${GHCR_OWNER:-menarzullayev}/tezkino-web:${IMAGE_TAG:-latest}
     build: ./web
     restart: unless-stopped
     depends_on:
@@ -100,6 +103,7 @@ services:
   # Public Cinema Interface (React + Nginx) — public catalog surface
   # -----------------------------------------
   cinema:
+    image: ghcr.io/${GHCR_OWNER:-menarzullayev}/tezkino-cinema:${IMAGE_TAG:-latest}
     build: ./cinema
     restart: unless-stopped
     depends_on:
