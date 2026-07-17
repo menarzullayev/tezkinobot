@@ -465,8 +465,9 @@ export const useDeleteFolder = () => {
 export const useDeleteFolders = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (ids: number[]) => {
-            await api.post('/folders/batch-delete', ids as any);
+        mutationFn: async ({ ids, moveFilesTo }: { ids: number[]; moveFilesTo?: number | null }) => {
+            const params = moveFilesTo !== undefined ? { move_files_to: moveFilesTo } : {};
+            await api.post('/folders/batch-delete', ids as any, { params });
         },
         onSuccess: () => {
              queryClient.invalidateQueries({ queryKey: ['folders'] });

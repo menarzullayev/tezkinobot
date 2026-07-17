@@ -298,10 +298,11 @@ async def delete_folder(
 @router.post("/batch-delete")
 async def batch_delete_folders(
     folder_ids: List[int],
+    move_files_to: Optional[int] = Query(None, description="Move files to this folder ID (null = delete files)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Delete multiple folders."""
+    """Delete multiple folders. Files can be moved to another folder (0 = root) or deleted."""
     # Fetch all folders
     result = await db.execute(select(Folder).where(Folder.id.in_(folder_ids), Folder.user_id == current_user.id))
     folders = result.scalars().all()
@@ -309,13 +310,28 @@ async def batch_delete_folders(
     if not folders:
         return {"message": "No folders found to delete"}
 
-    # Recursive delete of files in all these folders (DRY: same helper as delete_folder).
+    # All folder IDs in every subtree (roots + descendants) — files live here (DRY: same helper as delete_folder).
     affected: set = set()
     for folder in folders:
         affected.update(await _descendant_folder_ids(db, folder.id))
+    ids = list(affected)
 
-    if affected:
-        ids = list(affected)
+    if move_files_to is not None:
+        # Reparent EVERY file under the deleted folders (root + subfolders) to the target — mirrors
+        # delete_folder. Prevents data loss when the UI promises "files moved to root".
+        target = move_files_to if move_files_to != 0 else None
+        if target is not None:
+            if target in affected:
+                raise HTTPException(status_code=400, detail="Cannot move files into a folder being deleted")
+            owns_target = (
+                await db.execute(select(Folder).where(Folder.id == target, Folder.user_id == current_user.id))
+            ).scalar_one_or_none()
+            if not owns_target:
+                raise HTTPException(status_code=404, detail="Target folder not found")
+        if ids:
+            await db.execute(update(File).where(File.folder_id.in_(ids)).values(folder_id=target))
+    elif ids:
+        # Recursive delete of files in all these folders (from Telegram + DB).
         files_to_delete = (await db.execute(select(File).where(File.folder_id.in_(ids)))).scalars().all()
         message_ids = [f.channel_message_id for f in files_to_delete if f.channel_message_id]
         # Chunk into batches of 100 (consistent with delete_folder — avoids Telegram limits)

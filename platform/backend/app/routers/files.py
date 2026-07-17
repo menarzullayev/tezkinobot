@@ -160,7 +160,18 @@ async def update_file(
     if update_data.file_name is not None:
         file.file_name = sanitize_filename(update_data.file_name)
     if update_data.folder_id is not None:
-        file.folder_id = update_data.folder_id if update_data.folder_id != 0 else None
+        target_folder_id = update_data.folder_id if update_data.folder_id != 0 else None
+        # IDOR guard: verify the target folder belongs to current_user before moving into it
+        # (mirrors batch_move_files). Without this a user could move a file into another user's folder.
+        if target_folder_id is not None:
+            from ..models import Folder
+
+            folder_check = await db.execute(
+                select(Folder).where(Folder.id == target_folder_id, Folder.user_id == current_user.id)
+            )
+            if not folder_check.scalar_one_or_none():
+                raise HTTPException(status_code=404, detail="Target folder not found")
+        file.folder_id = target_folder_id
 
     await db.commit()
 
