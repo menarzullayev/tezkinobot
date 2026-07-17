@@ -157,15 +157,19 @@ async def tv_folder_detail(
     )
     files = files_result.scalars().all()
 
-    # Build parent path for breadcrumb navigation
+    # Build parent path for breadcrumb navigation. AUD-H: fetch the owner's folders ONCE and walk the
+    # ancestor chain in memory (was an O(depth) N+1 — one SELECT per ancestor). ORM-typed, dialect-safe.
     parent_path = []
-    current_folder = folder
-    while current_folder.parent_id:
-        parent_result = await db.execute(select(Folder).where(Folder.id == current_folder.parent_id))
-        parent = parent_result.scalar_one_or_none()
-        if parent:
-            parent_path.insert(
-                0,
+    if folder.parent_id:
+        owner_folders = (await db.execute(select(Folder).where(Folder.user_id == folder.user_id))).scalars().all()
+        by_id = {f.id: f for f in owner_folders}
+        chain = []
+        node = by_id.get(folder.parent_id)
+        while node is not None:
+            chain.append(node)
+            node = by_id.get(node.parent_id) if node.parent_id else None
+        for parent in reversed(chain):  # root -> immediate parent
+            parent_path.append(
                 {
                     "id": parent.id,
                     "name": parent.name,
@@ -173,11 +177,8 @@ async def tv_folder_detail(
                     "user_id": parent.user_id,
                     "created_at": parent.created_at.isoformat() if parent.created_at else None,
                     "updated_at": parent.updated_at.isoformat() if parent.updated_at else None,
-                },
+                }
             )
-            current_folder = parent
-        else:
-            break
 
     return {
         "folder": {
