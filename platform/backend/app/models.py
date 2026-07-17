@@ -162,6 +162,12 @@ class PublicTitle(Base):
     # Proxy source URL (crawled mp4/m3u8) for `source_type='proxy'`. Resolved server-side AFTER the ticket gate
     # (302 in /v1/play); never exposed on the public catalog DTO. NULL for telegram-sourced titles.
     stream_url: Mapped[Optional[str]] = mapped_column(String(2048))
+    # Serving suspension flag (ADR-013 Faza 2 takedown / BUSINESS.md §18.9). True = servable. A copyright `hide`
+    # takedown sets this False so the film stops SERVING (`get_public_title` filters it → /v1/ticket + /v1/play
+    # 404) in addition to leaving BROWSE (MediaContent.is_published=False) — hiding must never leave a title
+    # directly streamable. NOT NULL, default True. Migration 0007 backfills existing rows to active via UPDATE
+    # (no persisted server_default → dialect-safe, no boolean-default drift). Admin re-register does NOT reset it.
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     chat_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     channel_message_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     file_id: Mapped[Optional[str]] = mapped_column(String(512))
