@@ -25,6 +25,7 @@ from ..database import get_db
 from ..entitlement import (
     EntitlementContext,
     EntitlementService,
+    ViewerIdentity,
     parse_access_policy,
 )
 from ..hmac_sign import sign_play, verify_play
@@ -36,6 +37,7 @@ from ..public_titles import (
 )
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
+from ..webapp_auth import verify_init_data
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -60,6 +62,9 @@ class AdminRegisterRequest(BaseModel):
     mime: Optional[str] = "video/mp4"
     title: Optional[str] = None
     duration: Optional[int] = None
+    # Per-title watch-access policy (ADR-011). Omitted → do NOT change the stored policy (new rows default to
+    # free_public via the column default). Provided → validated against AccessPolicy or 400 invalid_access_policy.
+    access_policy: Optional[str] = None
 
 
 def parse_range_header(range_header: str | None, file_size: int) -> tuple[int, int]:
@@ -93,6 +98,7 @@ async def create_ticket(
     body: TicketRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
+    x_telegram_init_data: Optional[str] = Header(None),
 ):
     secret = require_signing_secret()
     tezkino_id = body.id.strip()
@@ -103,16 +109,26 @@ async def create_ticket(
     if not entry:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
 
-    # ADR-011 watch-boundary gate. viewer=None for now: this anonymous endpoint has NO verified identity yet
-    # (do NOT trust any client-supplied id — mini-app `initData` plumbing is a separate follow-up). FREE_PUBLIC
-    # (all existing titles) → allow → zero behavior-change; gated policies → 403 until their deps land.
+    # ADR-011 §4 viewer identity: the ONLY trusted id is a telegram_id extracted from a VERIFIED mini-app
+    # `initData` (HMAC-signed by Telegram). No header / bad signature / empty bot token → viewer=None (anonymous).
+    # We never trust a raw client-supplied id. FREE_PUBLIC ignores the viewer → zero behavior-change.
+    viewer: Optional[ViewerIdentity] = None
+    if x_telegram_init_data:
+        tid = verify_init_data(
+            x_telegram_init_data, settings.telegram_bot_token, settings.webapp_initdata_max_age_seconds
+        )
+        if tid is not None:
+            viewer = ViewerIdentity(telegram_id=tid)
+
+    # ADR-011 watch-boundary gate. FREE_PUBLIC (all existing titles) → allow → zero behavior-change; gated
+    # policies consult the viewer above and 403 (with a required_action) until their deps land.
     policy = parse_access_policy(getattr(entry, "access_policy", None))
     if policy is None:  # unknown/misconfigured stored policy → fail closed
         logger.warning(
             "Ticket deny: unknown access_policy %r for %s", getattr(entry, "access_policy", None), tezkino_id
         )
         raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": None})
-    ctx = EntitlementContext(content_id=tezkino_id, access_policy=policy, viewer=None)
+    ctx = EntitlementContext(content_id=tezkino_id, access_policy=policy, viewer=viewer)
     decision = await entitlement_service.evaluate(ctx)
     if not decision.allow:
         action = decision.required_action.value if decision.required_action else None
@@ -226,6 +242,16 @@ async def admin_register(
         "title": body.title or tezkino_id,
         "duration": body.duration,
     }
+    # access_policy (ADR-011): validate + normalize to the enum value only when the caller sends it. Omitted →
+    # left out of `raw` so upsert keeps the stored value (new rows fall back to the column default free_public).
+    if body.access_policy is not None:
+        policy = parse_access_policy(body.access_policy)
+        # Reject unknown strings AND blank ("" / whitespace): parse_access_policy coalesces ""→FREE_PUBLIC for the
+        # READ path (NULL column = default), but at the WRITE boundary that would silently DOWNGRADE a gated title
+        # to free_public. A caller who wants "leave unchanged" omits the field entirely (None), never sends blank.
+        if policy is None or not body.access_policy.strip():
+            raise HTTPException(status_code=400, detail={"error": "invalid_access_policy"})
+        raw["access_policy"] = policy.value
     fields = entry_to_fields(tezkino_id, raw)
     row = await upsert_public_title(db, fields)
     return {
@@ -240,6 +266,7 @@ async def admin_register(
             "mime": row.mime_type,
             "title": row.title,
             "duration": row.duration,
+            "accessPolicy": row.access_policy,
         },
     }
 

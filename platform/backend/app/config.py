@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
+    # Max accepted age of a Telegram WebApp initData `auth_date` (replay protection, ADR-011 §4). Older →
+    # rejected → viewer treated as anonymous. Default 24h matches Telegram's own initData validity guidance.
+    webapp_initdata_max_age_seconds: int = Field(86400, alias="WEBAPP_INITDATA_MAX_AGE")
     # Optional absolute base for playUrl (e.g. https://stream.bugvector.uz)
     public_stream_base_url: str = Field("", alias="PUBLIC_STREAM_BASE_URL")
     # Extra CORS origins (comma-separated), always merged with cinema + localhost defaults
