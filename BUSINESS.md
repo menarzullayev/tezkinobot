@@ -159,17 +159,17 @@ Kanal-a'zolik gate = o'z-o'zini kuchaytiruvchi o'sish (homiy kanallar obunachi o
 ## 18. 🚦 Product Owner Decision List (faqat siz tasdiqlaysiz)
 Har biri texnik ishni ochadi/yopadi. Tavsiya berilgan — "tasdiqlang" desangiz shunga qurilaman.
 
-**18.1 — Promo kod domeni.** Kod↔film: (a) mavjud `numeric_id`ni promo-kod deb ishlatish · (b) alohida `PromoCode`
-jadval (campaign/source/expiry/max_uses). **Tavsiya: (b)** — attribution + kampaniya nazorati. *Ochadi:* promo domeni + bot flow.
+**18.1 — Promo kod domeni.** ✅ **HAL QILINDI → ADR-010** (2026-07-17). Alohida `PromoCode` jadval (b) —
+attribution + kampaniya + expiry + max_uses. `numeric_id`ni qayta ishlatish emas. *Ochadi:* promo domeni + bot flow.
 
-**18.2 — Monetizatsiya modeli.** (a) faqat kanal-a'zolik · (b) kanal + Premium · (c) + pay-per-film · (d) + reklama.
-**Tavsiya: (b) dan boshlash, keyin (c)/(d).** *Ochadi:* entitlement + billing yo'nalishi.
+**18.2 — Monetizatsiya modeli.** ✅ **HAL QILINDI → ADR-010** (2026-07-17, product-council). **Hybrid:**
+kanal-a'zolik = bepul kirish + Premium (oylik) + tanlangan pay-per-film. **Reklama — kechiktiriladi** (auditoriya yetguncha).
 
-**18.3 — Kanal-a'zolik siyosati.** Har film uchunmi / bir marta / premium o'tkazadimi; a'zolik qachon tekshiriladi
-(faqat kirishda / davriy). **Tavsiya:** bir marta (global set) + premium o'tkazadi + tomosha boshida tekshirish.
+**18.3 — Kanal-a'zolik siyosati.** ✅ **HAL QILINDI → ADR-010** (2026-07-17). Birlamchi bepul-gate = kanal-a'zolik
++ promo kod; a'zolik **davriy tekshiriladi** (bir marta emas); Premium bypass qiladi. *Ochiq:* qaysi kanal(lar) — deploy config.
 
-**18.4 — Premium nima beradi + narx.** Reklamasiz / gate'siz / eksklyuziv / 4K to'plami + oylik narx + davr.
-**Tavsiya:** gate'siz + reklamasiz + eksklyuziv-oyna; narx — bozor tekshiruvi (siz).
+**18.4 — Premium nima beradi + narx.** 🟡 **QISMAN → ADR-010.** Model tasdiqlandi (Premium = gate-siz/friksiyasiz
+bypass). *Ochiq (keyingi kengash):* aniq bundle (reklamasiz/eksklyuziv/4K) + oylik narx — bozor tekshiruvi (siz).
 
 **18.5 — Film ochilishi UX.** Kod kiritilgach: (a) avto-tomosha · (b) preview → gate · (c) trailer → gate → tomosha.
 **Tavsiya: (b)** — preview retention + gate konversiya.
