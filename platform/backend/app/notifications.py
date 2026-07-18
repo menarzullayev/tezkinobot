@@ -167,6 +167,20 @@ def compose_reminder(*, title: str, numeric_id: int) -> str:
     return f'⏳ "{title}" ni tomosha qilishni tugatmadingiz. Davom eting 👉 {url}'
 
 
+def compose_first_watch_upsell() -> str:
+    """ADR-017 first-watch CTA (Uzbek). GENERIC on purpose — it never names the title watched (over-the-shoulder
+    privacy: the DM is often visible on a shared screen). Peak-intent follow + a SOFT premium mention framed
+    'tez orada' (D3 payments isn't live yet, so no purchase flow is promised). Plain text like the other
+    compose_* messages (sent verbatim via `send_to`, no markup)."""
+    channel = settings.entitlement_channel_url.strip()
+    follow = (
+        f"Kanalga a'zo bo'lib, yangi kinolarni birinchi bo'lib ko'ring 👉 {channel}"
+        if channel
+        else "Kanalga a'zo bo'lib, yangi kinolarni birinchi bo'lib ko'ring."
+    )
+    return f"Yoqdimi? 🍿\n{follow}\n\nTez orada — Premium: reklamasiz va yuqori sifat."
+
+
 async def send_to(telegram_id: int, text: str) -> bool:
     """Best-effort delivery via the bot. Returns True if sent. No-op (False) when the bot isn't connected —
     so the engine is safe to run without live credentials; it simply logs skips. Handles Telegram FloodWait by
@@ -241,6 +255,24 @@ async def notify_new_content(
     recipients = await opted_in_recipients(db, "new_content")
     text = compose_new_content(title=title, numeric_id=numeric_id, content_type=content_type)
     return await _deliver(db, recipients, "new_content", key, text, dry_run)
+
+
+async def notify_first_watch_upsell(
+    db: AsyncSession, *, telegram_id: int, category: str = "promos", dry_run: bool = False
+) -> dict[str, int]:
+    """ADR-017 — deliver the one-time first-watch CTA to a single VERIFIED viewer (telegram_id from initData).
+
+    Gated on that viewer's opt-in for `category` (opted out → no send) and deduped once-ever by the
+    `first_watch_upsell:<telegram_id>` key, so the CTA fires at most once per user forever regardless of how many
+    times they watch. Returns {recipients, sent, skipped}."""
+    if category not in PREF_FIELDS:
+        raise ValueError(f"unknown category: {category!r}")
+    prefs = await get_prefs(db, telegram_id)
+    if not prefs[category]:
+        return {"recipients": 0, "sent": 0, "skipped": 0}  # opted out → respect it, never send
+    key = f"first_watch_upsell:{telegram_id}"
+    text = compose_first_watch_upsell()
+    return await _deliver(db, [telegram_id], "first_watch_upsell", key, text, dry_run)
 
 
 async def resume_reminder_candidates(

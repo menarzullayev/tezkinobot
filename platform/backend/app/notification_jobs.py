@@ -27,12 +27,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .core_store import core_async_session
 from .database import async_session
 from .models import NotificationJob
-from .notifications import broadcast, notify_new_content, run_reminders
+from .notifications import broadcast, notify_first_watch_upsell, notify_new_content, run_reminders
 from .time_utils import utcnow
 
 logger = logging.getLogger("tezkino.notification_jobs")
 
-VALID_KINDS = ("reminders", "new_content", "broadcast")
+VALID_KINDS = ("reminders", "new_content", "broadcast", "first_watch_upsell")
 # Bounded crash/error retries: a job re-picked this many times (across crashes or transient errors) is marked
 # `failed` instead of retried, so a poison job can't loop forever.
 MAX_ATTEMPTS = 3
@@ -111,6 +111,13 @@ async def _execute(kind: str, params_str: str, db: AsyncSession, core_session_fa
             return await run_reminders(
                 core_db, db, stale_days=int(params.get("stale_days", 3)), dry_run=bool(params.get("dry_run", False))
             )
+    if kind == "first_watch_upsell":
+        return await notify_first_watch_upsell(
+            db,
+            telegram_id=int(params["telegram_id"]),
+            category=params.get("category", "promos"),
+            dry_run=bool(params.get("dry_run", False)),
+        )
     raise ValueError(f"unknown notification job kind: {kind!r}")
 
 
