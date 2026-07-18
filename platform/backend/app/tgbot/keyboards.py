@@ -9,7 +9,7 @@ from aiogram.types import InlineKeyboardButton, WebAppInfo
 from ..bot_common import build_web_auth_url
 
 
-async def web_entry_button(telegram_id: int, text: str = "🌐 Open Web") -> InlineKeyboardButton:
+async def web_entry_button(telegram_id: int, text: str = "🌐 Web'da ochish") -> InlineKeyboardButton:
     """An authenticated web/Mini-App entry button, HTTPS-safe.
 
     Telegram only accepts ``WebAppInfo`` URLs served over HTTPS (an ``http://`` URL is rejected with

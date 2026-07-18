@@ -31,6 +31,7 @@ from ..config import get_settings
 from ..database import async_session
 from ..models import File, Folder, User
 from ..telegram import delete_from_storage_channel, forward_to_storage_channel
+from .i18n import t
 from .keyboards import web_entry_button
 from .markup import md_escape
 
@@ -45,6 +46,27 @@ router.message.filter(F.chat.type == ChatType.PRIVATE)
 router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 
 _TYPE_EMOJI = {"video": "🎬", "audio": "🎵", "document": "📄", "image": "🖼"}
+_TYPE_LABEL = {"video": "Video", "audio": "Audio", "document": "Hujjat", "image": "Rasm"}
+
+
+def _type_label(file_type: str) -> str:
+    """Uzbek display label for a file's technical type (the DB ``file_type`` value is left untouched)."""
+    return _TYPE_LABEL.get(file_type, file_type)
+
+
+def _cb_int(data: str, index: int = 1) -> int | None:
+    """Parse the integer id at ``index`` of a colon-delimited ``callback_data``; None if malformed/stale.
+
+    A cached inline keyboard from an older build can deliver ``callback_data`` whose id segment is missing or
+    non-numeric (e.g. ``folder:abc``). Such a callback still matches the ``folder:`` prefix handler, so each
+    handler validates its id here rather than letting ``int(...)`` raise. Mirrors the ``/file`` arg guard.
+    """
+    parts = data.split(":")
+    # .isdecimal() (not .isdigit()) — .isdigit() admits unicode digits like "²" that int() then rejects,
+    # which would re-raise the very ValueError this guard exists to prevent.
+    if len(parts) <= index or not parts[index].isdecimal():
+        return None
+    return int(parts[index])
 
 
 # ─────────────────────────────── FSM states (interactive prompts) ───────────────────────────────
@@ -76,23 +98,21 @@ async def myfiles_command(message: Message) -> None:
         files = result.scalars().all()
 
     if not files:
-        await message.answer(
-            "📭 You haven't uploaded any files yet.\n\nSend me a video, audio, or document to get started!"
-        )
+        await message.answer(t("files.empty"))
         return
 
-    text = "📁 **Your Recent Files:**\n\n"
+    text = t("files.header")
     for f in files:
         emoji = _TYPE_EMOJI.get(f.file_type, "📎")
         text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}"
         if f.duration:
             text += f" • {format_duration(f.duration)}"
         text += "\n\n"
-    text += "💡 Use /file <id> to manage a file"
+    text += t("files.manage_hint")
 
     kb = InlineKeyboardBuilder()
-    kb.row(InlineKeyboardButton(text="📁 My Folders", callback_data="back_folders"))
-    kb.row(await _web_button(message.from_user.id))
+    kb.row(InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"))
+    kb.row(await _web_button(message.from_user.id, t("btn.open_web")))
     await message.answer(text, reply_markup=kb.as_markup())
 
 
@@ -104,7 +124,7 @@ async def folders_command(message: Message) -> None:
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
         if not user:
-            await message.answer("Please use /start first.")
+            await message.answer(t("common.start_first"))
             return
         folders = (
             (
@@ -118,17 +138,14 @@ async def folders_command(message: Message) -> None:
 
     kb = InlineKeyboardBuilder()
     if not folders:
-        kb.row(InlineKeyboardButton(text="➕ Create Folder", callback_data="create_folder"))
-        await message.answer(
-            "📁 You don't have any folders yet.\n\nCreate one with /newfolder <name>",
-            reply_markup=kb.as_markup(),
-        )
+        kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
+        await message.answer(t("folders.empty"), reply_markup=kb.as_markup())
         return
 
     for f in folders:
         kb.row(InlineKeyboardButton(text=f"📂 {f.name}", callback_data=f"folder:{f.id}"))
-    kb.row(InlineKeyboardButton(text="➕ Create Folder", callback_data="create_folder"))
-    await message.answer("📁 **Your Folders:**", reply_markup=kb.as_markup())
+    kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
+    await message.answer(t("folders.header"), reply_markup=kb.as_markup())
 
 
 # ─────────────────────────────── /newfolder ───────────────────────────────
@@ -138,13 +155,13 @@ async def folders_command(message: Message) -> None:
 async def newfolder_command(message: Message, command: CommandObject) -> None:
     folder_name = (command.args or "").strip()
     if not folder_name:
-        await message.answer("Usage: /newfolder <folder_name>")
+        await message.answer(t("newfolder.usage"))
         return
 
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
         if not user:
-            await message.answer("Please use /start first.")
+            await message.answer(t("common.start_first"))
             return
         exists = (
             await db.execute(
@@ -152,11 +169,11 @@ async def newfolder_command(message: Message, command: CommandObject) -> None:
             )
         ).scalar_one_or_none()
         if exists:
-            await message.answer(f"❌ Folder **{md_escape(folder_name)}** already exists.")
+            await message.answer(t("folder.exists", name=md_escape(folder_name)))
             return
         db.add(Folder(user_id=user.id, name=folder_name))
         await db.commit()
-    await message.answer(f"✅ Folder **{md_escape(folder_name)}** created!")
+    await message.answer(t("folder.created", name=md_escape(folder_name)))
 
 
 # ─────────────────────────────── file upload → pyrotgfork forward ───────────────────────────────
@@ -164,7 +181,7 @@ async def newfolder_command(message: Message, command: CommandObject) -> None:
 
 @router.message(F.photo)
 async def reject_photo(message: Message) -> None:
-    await message.answer("❌ Photos are not supported yet.")
+    await message.answer(t("upload.photo_unsupported"))
 
 
 @router.message(F.video | F.audio | F.document)
@@ -186,7 +203,7 @@ async def handle_file(message: Message) -> None:
     else:
         return
 
-    status_msg = await message.answer("📥 Processing file...")
+    status_msg = await message.answer(t("upload.processing"))
     try:
         # MTProto copy into the storage channel (by chat_id + message_id — no pyrogram Message needed).
         forwarded = await forward_to_storage_channel(message.chat.id, message.message_id)
@@ -217,31 +234,32 @@ async def handle_file(message: Message) -> None:
             await db.refresh(file)
 
         emoji = _TYPE_EMOJI.get(file_type, "📎")
-        response = (
-            f"✅ **File saved!**\n\n"
-            f"{emoji} **{md_escape(file_info['file_name'])}**\n"
-            f"🆔 File ID: `{file.id}`\n"
-            f"📦 Size: {format_size(file_info['file_size'])}\n"
-            f"🎭 Type: {file_type}\n"
+        response = t(
+            "upload.saved",
+            emoji=emoji,
+            name=md_escape(file_info["file_name"]),
+            id=file.id,
+            size=format_size(file_info["file_size"]),
+            type=_type_label(file_type),
         )
         if file_info["duration"]:
-            response += f"⏱ Duration: {format_duration(file_info['duration'])}\n"
-        response += "\n📁 Folder: / (root)\n\n"
-        response += f"💡 Use `/file {file.id}` to manage this file"
+            response += t("common.duration_line", duration=format_duration(file_info["duration"]))
+        response += t("upload.folder_root")
+        response += t("upload.manage_hint", id=file.id)
 
         kb = InlineKeyboardBuilder()
         kb.row(
-            InlineKeyboardButton(text="✏️ Rename", callback_data=f"renamefile:{file.id}"),
-            InlineKeyboardButton(text="📂 Move", callback_data=f"move:{file.id}"),
+            InlineKeyboardButton(text=t("btn.rename"), callback_data=f"renamefile:{file.id}"),
+            InlineKeyboardButton(text=t("btn.move"), callback_data=f"move:{file.id}"),
         )
         kb.row(
-            InlineKeyboardButton(text="🗑 Delete", callback_data=f"delfile:{file.id}"),
-            InlineKeyboardButton(text="🔗 Share", callback_data=f"sharefile:{file.id}"),
+            InlineKeyboardButton(text=t("btn.delete"), callback_data=f"delfile:{file.id}"),
+            InlineKeyboardButton(text=t("btn.share"), callback_data=f"sharefile:{file.id}"),
         )
         await status_msg.edit_text(response, reply_markup=kb.as_markup())
     except Exception as e:  # noqa: BLE001
         logger.warning("file upload failed for %s: %s", message.from_user.id, e)
-        await status_msg.edit_text(f"❌ Failed to process file: {md_escape(str(e))}")
+        await status_msg.edit_text(t("upload.failed", error=md_escape(str(e))))
 
 
 # ─────────────────────────────── /file ───────────────────────────────
@@ -251,46 +269,49 @@ async def handle_file(message: Message) -> None:
 async def file_command(message: Message, command: CommandObject) -> None:
     arg = (command.args or "").strip()
     if not arg:
-        await message.answer("Usage: /file <file_id>")
+        await message.answer(t("file.usage"))
         return
     try:
         file_id = int(arg)
     except ValueError:
-        await message.answer("❌ Invalid file ID.")
+        await message.answer(t("file.invalid_id"))
         return
 
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
         if not user:
-            await message.answer("Please use /start first.")
+            await message.answer(t("common.start_first"))
             return
         file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
 
     if not file:
-        await message.answer("❌ File not found or you don't have access.")
+        await message.answer(t("file.not_found_access"))
         return
 
     emoji = _TYPE_EMOJI.get(file.file_type, "📎")
-    text = (
-        f"{emoji} **{md_escape(file.file_name)}**\n\n"
-        f"📦 Size: {format_size(file.file_size)}\n🎭 Type: {file.file_type}\n"
+    text = t(
+        "file.detail",
+        emoji=emoji,
+        name=md_escape(file.file_name),
+        size=format_size(file.file_size),
+        type=_type_label(file.file_type),
     )
     if file.duration:
-        text += f"⏱ Duration: {format_duration(file.duration)}\n"
+        text += t("common.duration_line", duration=format_duration(file.duration))
 
     if file.public_hash:
         public_url = f"{settings.web_base_url}/api/stream/s/{file.public_hash}"
-        text += f"\n🔗 **Public Link:**\n`{public_url}`\n"
-        share_btn = InlineKeyboardButton(text="🔗 Unshare", callback_data=f"unsharefile:{file.id}")
+        text += t("file.public_link", url=public_url)
+        share_btn = InlineKeyboardButton(text=t("btn.unshare"), callback_data=f"unsharefile:{file.id}")
     else:
-        share_btn = InlineKeyboardButton(text="🔗 Share", callback_data=f"sharefile:{file.id}")
+        share_btn = InlineKeyboardButton(text=t("btn.share"), callback_data=f"sharefile:{file.id}")
 
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✏️ Rename", callback_data=f"renamefile:{file.id}"),
-        InlineKeyboardButton(text="📂 Move", callback_data=f"move:{file.id}"),
+        InlineKeyboardButton(text=t("btn.rename"), callback_data=f"renamefile:{file.id}"),
+        InlineKeyboardButton(text=t("btn.move"), callback_data=f"move:{file.id}"),
     )
-    kb.row(InlineKeyboardButton(text="🗑 Delete", callback_data=f"delfile:{file.id}"), share_btn)
+    kb.row(InlineKeyboardButton(text=t("btn.delete"), callback_data=f"delfile:{file.id}"), share_btn)
     await message.answer(text, reply_markup=kb.as_markup())
 
 
@@ -301,31 +322,28 @@ async def file_command(message: Message, command: CommandObject) -> None:
 async def deletefolder_command(message: Message, command: CommandObject) -> None:
     folder_name = (command.args or "").strip()
     if not folder_name:
-        await message.answer("Usage: /deletefolder <folder_name>")
+        await message.answer(t("deletefolder.usage"))
         return
 
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
         if not user:
-            await message.answer("Please use /start first.")
+            await message.answer(t("common.start_first"))
             return
         folder = (
             await db.execute(select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name))
         ).scalar_one_or_none()
 
     if not folder:
-        await message.answer(f"❌ Folder **{md_escape(folder_name)}** not found.")
+        await message.answer(t("folder.not_found_named", name=md_escape(folder_name)))
         return
 
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✅ Yes, Delete", callback_data=f"confirmdelfolder:{folder.id}"),
-        InlineKeyboardButton(text="❌ Cancel", callback_data="canceldel"),
+        InlineKeyboardButton(text=t("btn.yes_delete"), callback_data=f"confirmdelfolder:{folder.id}"),
+        InlineKeyboardButton(text=t("btn.cancel"), callback_data="canceldel"),
     )
-    await message.answer(
-        f"🗑 **Delete Folder?**\n\nFolder: **{md_escape(folder_name)}**\n\nFiles in this folder will be moved to root.",
-        reply_markup=kb.as_markup(),
-    )
+    await message.answer(t("folder.delete_confirm", name=md_escape(folder_name)), reply_markup=kb.as_markup())
 
 
 # ─────────────────────────────── FSM: create-folder / rename prompts ───────────────────────────────
@@ -335,18 +353,18 @@ async def deletefolder_command(message: Message, command: CommandObject) -> None
 async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
     if message.text and message.text.startswith("/cancel"):
         await state.clear()
-        await message.answer("❌ Folder creation cancelled.")
+        await message.answer(t("folder.create_cancelled"))
         return
     folder_name = (message.text or "").strip()
     await state.clear()
     if not folder_name:
-        await message.answer("❌ Invalid folder name.")
+        await message.answer(t("folder.invalid_name"))
         return
 
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
         if not user:
-            await message.answer("Please use /start first.")
+            await message.answer(t("common.start_first"))
             return
         exists = (
             await db.execute(
@@ -354,11 +372,11 @@ async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
             )
         ).scalar_one_or_none()
         if exists:
-            await message.answer(f"❌ Folder **{md_escape(folder_name)}** already exists.")
+            await message.answer(t("folder.exists", name=md_escape(folder_name)))
             return
         db.add(Folder(user_id=user.id, name=folder_name))
         await db.commit()
-    await message.answer(f"✅ Folder **{md_escape(folder_name)}** created!")
+    await message.answer(t("folder.created", name=md_escape(folder_name)))
 
 
 @router.message(StateFilter(FileManagerStates.waiting_rename_file))
@@ -367,21 +385,21 @@ async def receive_rename_file(message: Message, state: FSMContext) -> None:
     file_id = data.get("file_id")
     if message.text and message.text.startswith("/cancel"):
         await state.clear()
-        await message.answer("❌ Rename cancelled.")
+        await message.answer(t("rename.cancelled"))
         return
     new_name = (message.text or "").strip()
     await state.clear()
     if not new_name:
-        await message.answer("❌ Invalid name.")
+        await message.answer(t("rename.invalid_name"))
         return
     async with async_session() as db:
         file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
         if file:
             file.file_name = new_name
             await db.commit()
-            await message.answer(f"✅ File renamed to **{md_escape(new_name)}**")
+            await message.answer(t("file.renamed", name=md_escape(new_name)))
         else:
-            await message.answer("❌ File not found.")
+            await message.answer(t("file.not_found"))
 
 
 @router.message(StateFilter(FileManagerStates.waiting_rename_folder))
@@ -390,21 +408,21 @@ async def receive_rename_folder(message: Message, state: FSMContext) -> None:
     folder_id = data.get("folder_id")
     if message.text and message.text.startswith("/cancel"):
         await state.clear()
-        await message.answer("❌ Rename cancelled.")
+        await message.answer(t("rename.cancelled"))
         return
     new_name = (message.text or "").strip()
     await state.clear()
     if not new_name:
-        await message.answer("❌ Invalid name.")
+        await message.answer(t("rename.invalid_name"))
         return
     async with async_session() as db:
         folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
         if folder:
             folder.name = new_name
             await db.commit()
-            await message.answer(f"✅ Folder renamed to **{md_escape(new_name)}**")
+            await message.answer(t("folder.renamed", name=md_escape(new_name)))
         else:
-            await message.answer("❌ Folder not found.")
+            await message.answer(t("folder.not_found"))
 
 
 # ─────────────────────────────── callbacks ───────────────────────────────
@@ -430,21 +448,19 @@ async def cb_show_files(callback: CallbackQuery) -> None:
         )
 
     if not files:
-        await callback.message.answer(
-            "📭 You haven't uploaded any files yet.\n\nSend me a video, audio, or document to get started!"
-        )
+        await callback.message.answer(t("files.empty"))
         await callback.answer()
         return
 
-    text = "📁 **Your Recent Files:**\n\n"
+    text = t("files.header")
     for f in files:
         emoji = _TYPE_EMOJI.get(f.file_type, "📎")
         text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}\n\n"
-    text += "💡 Use /file <id> to manage a file"
+    text += t("files.manage_hint")
 
     kb = InlineKeyboardBuilder()
-    kb.row(InlineKeyboardButton(text="📂 My Folders", callback_data="back_folders"))
-    kb.row(await _web_button(callback.from_user.id))
+    kb.row(InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"))
+    kb.row(await _web_button(callback.from_user.id, t("btn.open_web")))
     await callback.message.answer(text, reply_markup=kb.as_markup())
     await callback.answer()
 
@@ -452,37 +468,38 @@ async def cb_show_files(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == "create_folder")
 async def cb_create_folder(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(FileManagerStates.waiting_new_folder_name)
-    await callback.message.answer(
-        "📁 **Create New Folder**\n\nSend me the folder name:\n__(or send /cancel to abort)__"
-    )
+    await callback.message.answer(t("folder.create_prompt"))
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("folder:"))
 async def cb_open_folder(callback: CallbackQuery) -> None:
-    folder_id = int(callback.data.split(":")[1])
+    folder_id = _cb_int(callback.data)
+    if folder_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
         if not folder:
-            await callback.answer("Folder not found", show_alert=True)
+            await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         files = (await db.execute(select(File).where(File.folder_id == folder_id).limit(10))).scalars().all()
 
-    text = f"📂 **{md_escape(folder.name)}**\n\n"
+    text = t("folder.open_header", name=md_escape(folder.name))
     if not files:
-        text += "__No files in this folder__\n"
+        text += t("folder.open_empty")
     else:
         for f in files:
             emoji = _TYPE_EMOJI.get(f.file_type, "📎")
             text += f"{emoji} `{f.id}` | {md_escape(f.file_name)}\n   └ {format_size(f.file_size)}\n\n"
-        text += "💡 Use /file <id> to manage a file"
+        text += t("files.manage_hint")
 
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✏️ Rename", callback_data=f"renamefolder:{folder_id}"),
-        InlineKeyboardButton(text="🗑 Delete", callback_data=f"delfolder:{folder_id}"),
+        InlineKeyboardButton(text=t("btn.rename"), callback_data=f"renamefolder:{folder_id}"),
+        InlineKeyboardButton(text=t("btn.delete"), callback_data=f"delfolder:{folder_id}"),
     )
-    kb.row(InlineKeyboardButton(text="« Back to Folders", callback_data="back_folders"))
+    kb.row(InlineKeyboardButton(text=t("btn.back_folders"), callback_data="back_folders"))
     await callback.message.edit_text(text, reply_markup=kb.as_markup())
     await callback.answer()
 
@@ -492,7 +509,7 @@ async def cb_back_folders(callback: CallbackQuery) -> None:
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
         if not user:
-            await callback.answer("Please use /start first", show_alert=True)
+            await callback.answer(t("toast.start_first"), show_alert=True)
             return
         folders = (
             (
@@ -506,90 +523,98 @@ async def cb_back_folders(callback: CallbackQuery) -> None:
 
     kb = InlineKeyboardBuilder()
     if not folders:
-        kb.row(InlineKeyboardButton(text="➕ Create Folder", callback_data="create_folder"))
-        await callback.message.edit_text(
-            "📁 You don't have any folders yet.\n\nCreate one with /newfolder <name>",
-            reply_markup=kb.as_markup(),
-        )
+        kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
+        await callback.message.edit_text(t("folders.empty"), reply_markup=kb.as_markup())
     else:
         for f in folders:
             kb.row(InlineKeyboardButton(text=f"📂 {f.name}", callback_data=f"folder:{f.id}"))
-        kb.row(InlineKeyboardButton(text="➕ Create Folder", callback_data="create_folder"))
-        await callback.message.edit_text("📁 **Your Folders:**", reply_markup=kb.as_markup())
+        kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
+        await callback.message.edit_text(t("folders.header"), reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("move:"))
 async def cb_move(callback: CallbackQuery) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
         if not user:
-            await callback.answer("Please use /start first", show_alert=True)
+            await callback.answer(t("toast.start_first"), show_alert=True)
             return
         folders = (
             (await db.execute(select(Folder).where(Folder.user_id == user.id).order_by(Folder.name))).scalars().all()
         )
 
     if not folders:
-        await callback.answer("No folders yet. Create one with /newfolder", show_alert=True)
+        await callback.answer(t("move.no_folders"), show_alert=True)
         return
     kb = InlineKeyboardBuilder()
     for f in folders:
         kb.row(InlineKeyboardButton(text=f"📂 {f.name}", callback_data=f"moveto:{file_id}:{f.id}"))
-    kb.row(InlineKeyboardButton(text="📁 Root (no folder)", callback_data=f"moveto:{file_id}:0"))
+    kb.row(InlineKeyboardButton(text=t("btn.root"), callback_data=f"moveto:{file_id}:0"))
     await callback.message.edit_reply_markup(reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("moveto:"))
 async def cb_moveto(callback: CallbackQuery) -> None:
-    _, file_id_s, folder_id_s = callback.data.split(":")
-    file_id = int(file_id_s)
-    folder_id = int(folder_id_s) if folder_id_s != "0" else None
+    # moveto:<file_id>:<folder_id> — a stale/malformed payload (wrong arity or non-numeric) is dismissed.
+    parts = callback.data.split(":")
+    if len(parts) != 3 or not parts[1].isdecimal() or not parts[2].isdecimal():
+        await callback.answer()
+        return
+    file_id = int(parts[1])
+    folder_id = int(parts[2]) if parts[2] != "0" else None
     async with async_session() as db:
         file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
         if file:
             file.folder_id = folder_id
             await db.commit()
-            await callback.answer("✅ File moved!", show_alert=True)
+            await callback.answer(t("toast.file_moved"), show_alert=True)
         else:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("renamefile:"))
 async def cb_rename_file(callback: CallbackQuery, state: FSMContext) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
         if not file:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         current_name = file.file_name
     await state.set_state(FileManagerStates.waiting_rename_file)
     await state.update_data(file_id=file_id)
-    await callback.message.answer(
-        f"✏️ **Rename File**\n\nCurrent name: `{md_escape(current_name)}`\n\nSend me the new name:\n__(or send /cancel to abort)__"
-    )
+    await callback.message.answer(t("file.rename_prompt", name=md_escape(current_name)))
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("delfile:"))
 async def cb_del_file(callback: CallbackQuery) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
         if not file:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         file_name = file.file_name
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✅ Yes, Delete", callback_data=f"confirmdelfile:{file_id}"),
-        InlineKeyboardButton(text="❌ Cancel", callback_data="canceldel"),
+        InlineKeyboardButton(text=t("btn.yes_delete"), callback_data=f"confirmdelfile:{file_id}"),
+        InlineKeyboardButton(text=t("btn.cancel"), callback_data="canceldel"),
     )
     await callback.message.edit_text(
-        f"🗑 **Delete File?**\n\nAre you sure you want to delete:\n`{md_escape(file_name)}`\n\n⚠️ This action cannot be undone!",
+        t("file.delete_confirm", name=md_escape(file_name)),
         reply_markup=kb.as_markup(),
     )
     await callback.answer()
@@ -597,57 +622,63 @@ async def cb_del_file(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("confirmdelfile:"))
 async def cb_confirm_del_file(callback: CallbackQuery) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
         if not file:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         file_name = file.file_name
         channel_msg_id = file.channel_message_id
         await db.delete(file)
         await db.commit()
     await delete_from_storage_channel(channel_msg_id)  # pyrotgfork MTProto
-    await callback.message.edit_text(f"✅ File **{md_escape(file_name)}** deleted successfully!")
-    await callback.answer("File deleted", show_alert=True)
+    await callback.message.edit_text(t("file.deleted", name=md_escape(file_name)))
+    await callback.answer(t("toast.file_deleted"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("renamefolder:"))
 async def cb_rename_folder(callback: CallbackQuery, state: FSMContext) -> None:
-    folder_id = int(callback.data.split(":")[1])
+    folder_id = _cb_int(callback.data)
+    if folder_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
         if not folder:
-            await callback.answer("Folder not found", show_alert=True)
+            await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         current_name = folder.name
     await state.set_state(FileManagerStates.waiting_rename_folder)
     await state.update_data(folder_id=folder_id)
-    await callback.message.answer(
-        f"✏️ **Rename Folder**\n\nCurrent name: `{md_escape(current_name)}`\n\nSend me the new name:\n"
-        "__(or send /cancel to abort)__"
-    )
+    await callback.message.answer(t("folder.rename_prompt", name=md_escape(current_name)))
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("delfolder:"))
 async def cb_del_folder(callback: CallbackQuery) -> None:
-    folder_id = int(callback.data.split(":")[1])
+    folder_id = _cb_int(callback.data)
+    if folder_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
         if not folder:
-            await callback.answer("Folder not found", show_alert=True)
+            await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         folder_name = folder.name
         count = (await db.execute(select(func.count()).where(File.folder_id == folder_id))).scalar() or 0
 
-    text = f"🗑 **Delete Folder?**\n\nFolder: **{md_escape(folder_name)}**\n"
+    text = t("folder.delete_confirm_base", name=md_escape(folder_name))
     if count > 0:
-        text += f"\n⚠️ This folder contains **{count} file(s)**.\nFiles will be moved to root folder."
+        text += t("folder.delete_confirm_count", count=count)
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✅ Yes, Delete", callback_data=f"confirmdelfolder:{folder_id}"),
-        InlineKeyboardButton(text="❌ Cancel", callback_data="back_folders"),
+        InlineKeyboardButton(text=t("btn.yes_delete"), callback_data=f"confirmdelfolder:{folder_id}"),
+        InlineKeyboardButton(text=t("btn.cancel"), callback_data="back_folders"),
     )
     await callback.message.edit_text(text, reply_markup=kb.as_markup())
     await callback.answer()
@@ -655,31 +686,37 @@ async def cb_del_folder(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("confirmdelfolder:"))
 async def cb_confirm_del_folder(callback: CallbackQuery) -> None:
-    folder_id = int(callback.data.split(":")[1])
+    folder_id = _cb_int(callback.data)
+    if folder_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
         if not folder:
-            await callback.answer("Folder not found", show_alert=True)
+            await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         folder_name = folder.name
         await db.execute(update(File).where(File.folder_id == folder_id).values(folder_id=None))
         await db.delete(folder)
         await db.commit()
-    await callback.message.edit_text(f"✅ Folder **{md_escape(folder_name)}** deleted successfully!")
-    await callback.answer("Folder deleted", show_alert=True)
+    await callback.message.edit_text(t("folder.deleted", name=md_escape(folder_name)))
+    await callback.answer(t("toast.folder_deleted"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("sharefile:"))
 async def cb_share_file(callback: CallbackQuery) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
         if not user:
-            await callback.answer("Please use /start first", show_alert=True)
+            await callback.answer(t("toast.start_first"), show_alert=True)
             return
         file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
         if not file:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         file.public_hash = secrets.token_hex(16)
         await db.commit()
@@ -687,41 +724,36 @@ async def cb_share_file(callback: CallbackQuery) -> None:
         public_url = f"{settings.web_base_url}/api/stream/s/{file.public_hash}"
 
     kb = InlineKeyboardBuilder()
-    kb.row(InlineKeyboardButton(text="🔗 Unshare", callback_data=f"unsharefile:{file_id}"))
-    await callback.message.answer(
-        f"🔗 **Public Link Generated!**\n\nStream URL:\n`{public_url}`\n\n"
-        "Anyone with this link can stream the file.\nUse the button below to revoke access.",
-        reply_markup=kb.as_markup(),
-    )
-    await callback.answer("Public link created!", show_alert=True)
+    kb.row(InlineKeyboardButton(text=t("btn.unshare"), callback_data=f"unsharefile:{file_id}"))
+    await callback.message.answer(t("share.generated", url=public_url), reply_markup=kb.as_markup())
+    await callback.answer(t("toast.share_created"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("unsharefile:"))
 async def cb_unshare_file(callback: CallbackQuery) -> None:
-    file_id = int(callback.data.split(":")[1])
+    file_id = _cb_int(callback.data)
+    if file_id is None:
+        await callback.answer()
+        return
     async with async_session() as db:
         user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
         if not user:
-            await callback.answer("Please use /start first", show_alert=True)
+            await callback.answer(t("toast.start_first"), show_alert=True)
             return
         file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
         if not file:
-            await callback.answer("File not found", show_alert=True)
+            await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         file.public_hash = None
         await db.commit()
 
     kb = InlineKeyboardBuilder()
-    kb.row(InlineKeyboardButton(text="🔗 Share", callback_data=f"sharefile:{file_id}"))
-    await callback.message.answer(
-        "🔗 **Public link revoked!**\n\nThe file is no longer publicly accessible.\n"
-        "You can generate a new link anytime.",
-        reply_markup=kb.as_markup(),
-    )
-    await callback.answer("Public link revoked!", show_alert=True)
+    kb.row(InlineKeyboardButton(text=t("btn.share"), callback_data=f"sharefile:{file_id}"))
+    await callback.message.answer(t("share.revoked"), reply_markup=kb.as_markup())
+    await callback.answer(t("toast.share_revoked"), show_alert=True)
 
 
 @router.callback_query(F.data == "canceldel")
 async def cb_cancel_del(callback: CallbackQuery) -> None:
-    await callback.message.edit_text("❌ Deletion cancelled.")
+    await callback.message.edit_text(t("cancel.deletion"))
     await callback.answer()
