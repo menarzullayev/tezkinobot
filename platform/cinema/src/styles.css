@@ -2461,6 +2461,79 @@ h3 {
     justify-content: flex-end;
 }
 
+/* "Davom ettirdik — M:SS" — brief resume toast, top-left over the video, auto-dismissed. */
+.resume-banner {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: rgba(32, 30, 27, 0.92);
+    border: 1px solid var(--watch-line);
+    border-left: 3px solid var(--accent);
+    color: #faf9f5;
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+    animation: resume-banner-in 0.24s ease both;
+}
+
+@keyframes resume-banner-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Unsupported-codec / load-failure panel — centered over the (black) video frame. Gate-safe:
+   the only remedy offered is another in-app quality or a retry, never an external handoff. */
+.wplayer__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 24px;
+    background: rgba(11, 9, 8, 0.86);
+    backdrop-filter: blur(2px);
+}
+
+.wplayer__fallback-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    color: #faf9f5;
+}
+
+.wplayer__fallback-note {
+    margin: 0 0 4px;
+    font-size: 13.5px;
+    color: #c2c0b6;
+    max-width: 34ch;
+}
+
+.wplayer__fallback .btn--ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #faf9f5;
+}
+
+.wplayer__fallback .btn--ghost:hover {
+    border-color: rgba(255, 255, 255, 0.34);
+}
+
 /* Dark gate + ghost button overrides scoped to the watch screen. */
 .tscreen .watch-gate {
     background: var(--watch-surf);

@@ -158,6 +158,23 @@ export async function pullResume(now: number): Promise<void> {
     }
 }
 
+/** The stored resume entry for a title, or undefined when there's nothing to resume. */
+export function getResume(id: number): ResumeItem | undefined {
+    return cache.find((r) => r.id === id)
+}
+
+/**
+ * Seek target (seconds) for an INITIAL open, or null when resuming isn't worthwhile.
+ * Kept pure (no storage access) so the thresholds are unit-testable: skips trivial opens
+ * (≤ MIN_POSITION) and near-finished positions (≥ DONE_RATIO of a known duration). `duration`
+ * is the live <video> metadata value; when it's unknown (0) only the lower bound applies.
+ */
+export function resumeSeekTarget(position: number | undefined, duration: number): number | null {
+    if (position === undefined || !Number.isFinite(position) || position <= MIN_POSITION) return null
+    if (Number.isFinite(duration) && duration > 0 && position >= duration * DONE_RATIO) return null
+    return position
+}
+
 /** Remove a title from Continue (e.g. a manual "dismiss"). */
 export function removeResume(id: number): void {
     const next = cache.filter((r) => r.id !== id)
