@@ -39,9 +39,29 @@ runs the pull+up above on each tag.
 | `ENVIRONMENT` | backend env | `production` (default in compose) enables the JWT-secret guard |
 | `ADMIN_TOKEN` | backend env | admin API bearer (empty ⇒ admin API disabled, fail-closed) |
 | `STREAM_SIGNING_SECRET` | backend env | public stream HMAC ticket |
-| `TELEGRAM_API_ID/HASH/BOT_TOKEN` | backend env | bot/MTProto (app still boots without them — play/bot disabled) |
+| `TELEGRAM_API_ID/HASH/BOT_TOKEN` | backend env | bot/MTProto (app still boots without them — play/bot disabled). aiogram owns updates + pyrotgfork no_updates (hybrid) — one bot token, no getUpdates conflict |
+| `ENTITLEMENT_CHANNEL_URL` | backend env | public `https://t.me/...` for the CHANNEL_GATED "Join channel" button (ADR-016); empty ⇒ button hidden |
 | `POSTGRES_PASSWORD` | db + backend | Postgres |
 | `DEPLOY_HOST/USER/PATH` (vars) + `DEPLOY_SSH_KEY` (secret) | GitHub repo | activate the automated deploy job |
+
+## Go-live readiness (2026-07-19)
+
+Live-verified: the aiogram+pyrotgfork **hybrid boots healthy** against a real bot (`@tezkinotopbot`) — pool up,
+`telegram preflight: token=True pool=True/1 storage=ok`, aiogram polling with **no getUpdates conflict**; all
+routers (funnel · File Manager · payments · fallback) + Uzbek i18n load cleanly. Migration head is now **0011**
+(`transactions` + `entitlement_grants`).
+
+**Bot go-live:** the token/api creds live in `platform/.env` (not `platform/backend/.env`); the backend reads the
+`.env` in its working dir — run from `platform/` (compose) or copy the three `TELEGRAM_*` vars into the backend env.
+
+**⚠️ Payments (PAY_PER_FILM/PREMIUM) — DO NOT enable revenue until ALL clear (ADR-018, memory `payments-go-live-blockers`):**
+1. Play-time viewer-proof cookie (`<video>` split-origin — anti-sharing lever not yet closed).
+2. Legacy Node `stream-proxy/src/server.js` decommissioned / not sharing the live `STREAM_SIGNING_SECRET` (it is
+   gate/VETO/tid-blind).
+3. Live bot token + real Stars (invoice handlers are dormant until a purchase trigger).
+4. Price / free-limit model — `/product-council` PO sub-decision (§18.4); config default is a placeholder.
+The credential-free payments core is built + 3× security-reviewed; paid gates stay deny-stubs (no grant can exist)
+until the above land.
 
 ## Migrations in production
 Core + platform each have alembic (dual store, ADR-004/006). For a fresh DB run `alembic upgrade head`
