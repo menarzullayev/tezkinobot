@@ -16,5 +16,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+# Compiled gettext catalogs — build artifact of the .po sources (ADR-019); auto-compiled at runtime.
+platform/backend/app/tgbot/locales/**/*.mo
 claudeDesign/**/uploads/*.png
 *.log
+.secrets/

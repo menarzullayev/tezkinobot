@@ -1,270 +1,250 @@
-"""Bot UI string catalog + ``t()`` lookup — Uzbek-only, with a seam for a later locale.
+"""Bot UI string catalog — gettext/`.po`, symbolic dotted-key, per-user locale (ADR-019).
 
-CLAUDE.md rule: *UI matnlari o'zbekcha, sentence-case, qisqa.* Every user-facing message the funnel and File
-Manager send is authored here in Uzbek so the copy lives in one warm, consistent place — the audience is cold
-reel/TikTok visitors, so the tone is short and clear.
+The bot's user-facing copy lives in `locales/<code>/LC_MESSAGES/bot.po`, one file per language. The **msgid is a
+symbolic dotted key** (`login.code_used`), the **msgstr is the translation** — so the ~247 handler call sites keep
+writing ``t("login.code_used")`` unchanged while the copy scales to 100+ languages (drop in a `.po`, restart).
 
-The handlers keep the tiny legacy-Markdown dialect (``**bold**`` / ``\\`code\\``` / ``__italic__``): the
-templates below still carry those markers and :func:`app.tgbot.markup.md_to_html` converts them at the send
-boundary. Interpolated *user* values (file/folder names, URLs) are still wrapped in
-:func:`app.tgbot.markup.md_escape` **at the call site** — never escape the catalog template itself.
+`uz` is the **reference** (msgstr = the authored Uzbek, 100% filled). `ru`/`en`/`kk` are skeletons that fall back
+to `uz` per-key until translated: the fallback chain is *requested locale → uz → the key itself* (dev fail-loud).
+A genuinely-unknown key (in NO catalog) raises :class:`KeyError`; an *untranslated* key resolves to the uz text.
 
-Second-locale seam (RU is a later PO decision, ADR-pending): :data:`_CATALOG` is keyed by locale and
-:func:`t` takes a keyword-only ``locale``. Today only ``'uz'`` exists and it is the default; adding ``'ru'``
-later is a drop-in — a second dict plus locale resolution — with **zero** handler changes.
+The handlers keep the tiny legacy-Markdown dialect (``**bold**`` / ``\\`code\\``` / ``__italic__``): the templates
+still carry those markers and :func:`app.tgbot.markup.md_to_html` converts them at the send boundary. Interpolated
+*user* values are wrapped in :func:`app.tgbot.markup.md_escape` **at the call site** — never escape the template.
+
+Locale resolution is a :data:`current_locale` **contextvar** the aiogram locale middleware sets per update
+(:func:`app.tgbot.middleware.LocaleMiddleware`); :func:`t` reads it, so no call site passes a locale. Default is
+always ``uz`` (first contact / anonymous) — auto ``language_code`` detection is deliberately NOT used (ADR-019).
+
+`.po → .mo` is compiled with Babel at import (only when the `.mo` is missing or older than the `.po`), so dropping
+a new/edited `.po` and restarting just works. Prod may pre-compile the `.mo`; the auto-compile is a dev convenience.
 """
 
+from __future__ import annotations
+
+import contextvars
+import gettext as _gettext
+import logging
+import threading
+from pathlib import Path
+from typing import Any
+
+from babel.messages.mofile import write_mo
+from babel.messages.pofile import read_po
+
+logger = logging.getLogger("tezkino.tgbot.i18n")
+
 DEFAULT_LOCALE = "uz"
+_DOMAIN = "bot"
+_LOCALES_DIR = Path(__file__).resolve().parent / "locales"
+_PO_NAME = f"{_DOMAIN}.po"
+_MO_NAME = f"{_DOMAIN}.mo"
 
-# Flat, dotted keys grouped by area. Braces are ``str.format`` placeholders; substituted values are inserted
-# verbatim (str.format does not recurse into them), so a filename containing ``{`` cannot inject a field.
-_UZ: dict[str, str] = {
-    # ── auth allow-list ──────────────────────────────────────────────────────────────────────────────
-    "auth.restricted": (
-        "🚫 **Ruxsat cheklangan**\n\n"
-        "Kechirasiz, bu bot faqat ruxsat berilgan foydalanuvchilar uchun.\n"
-        "Telegram ID'ingiz: `{uid}`"
-    ),
-    # ── /start ───────────────────────────────────────────────────────────────────────────────────────
-    "start.welcome": (
-        "📺 **Tezkinoga xush kelibsiz!**\n\n"
-        "Bu — shaxsiy media kutubxonangiz. Fayllarni shu yerga yuklang, "
-        "web va TV'da tomosha qiling. Ommaviy filmlar Kinoteatrda.\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "🚀 **Tez boshlash**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "1️⃣ Yuklash uchun istalgan media faylni yuboring\n"
-        "2️⃣ Kutubxonani ochish uchun /web\n"
-        "3️⃣ Tezkino TV ilovasida /login\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📝 **Buyruqlar**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "/myfiles — fayllaringiz va ID'lari\n"
-        "/file `<id>` — faylni boshqarish\n"
-        "/folders — jildlarni ko'rish\n"
-        "/newfolder `<nom>` — yangi jild\n"
-        "/help — to'liq yordam\n\n"
-        "💡 Yuklagandan so'ng **fayl ID** olasiz.\n"
-        "Nomini o'zgartirish, ko'chirish yoki o'chirish uchun `/file <id>`."
-    ),
-    # ── login (device / TV) ──────────────────────────────────────────────────────────────────────────
-    "login.success_device": (
-        "✅ **Muvaffaqiyatli!**\nQurilmangizga muvaffaqiyatli kirdingiz.\nEndi bemalol tomosha qilishingiz mumkin! 🍿"
-    ),
-    "login.success_tv": (
-        "✅ **Muvaffaqiyatli!**\nTV'ga muvaffaqiyatli kirdingiz.\nEndi telefonni qo'yib, bemalol tomosha qiling! 🍿"
-    ),
-    "login.code_used": "⚠️ Bu kod allaqachon ishlatilgan.",
-    "login.code_expired": "❌ Bu kodning muddati o'tgan.",
-    "login.invalid": "❌ **Kod noto'g'ri.**\nTV ekranidagi kodni tekshiring.",
-    "login.expired": "❌ **Kod muddati o'tgan.**\nTV'da yangi kod oling.",
-    "login.already_used": "❌ **Kod allaqachon ishlatilgan.**",
-    "login.code_generated": (
-        "🔑 **Kirish kodingiz:**\n\n`{code}`\n\nBu kodni kirish oynasiga kiriting.\n__(5 daqiqada eskiradi)__"
-    ),
-    # ── /promo ───────────────────────────────────────────────────────────────────────────────────────
-    "promo.usage": "Foydalanish: /promo <kod>",
-    # ── Stars payments (ADR-018 step 4) ──────────────────────────────────────────────────────────────
-    # Invoice title/description are PLAIN text (Telegram doesn't render markup here) — no ** markers.
-    "stars.film_title": "Filmni sotib olish",
-    "stars.film_desc": "Bu filmni cheksiz tomosha qilish uchun bir martalik to'lov.",
-    "stars.premium_title": "Premium obuna",
-    "stars.premium_desc": "Barcha filmlarni tomosha qilish uchun obuna.",
-    "stars.price_label": "Tomosha",
-    # pre_checkout error_message is PLAIN text shown by Telegram as-is — no markup markers.
-    "stars.pre_checkout_failed": "To'lovni tasdiqlab bo'lmadi. Buyurtma topilmadi yoki eskirgan.",
-    # These go via message.answer → markup is converted at send, so ** is fine.
-    "stars.payment_ok": "✅ **To'lov qabul qilindi!**\nEndi tomosha qilishingiz mumkin. 🍿",
-    "stars.payment_problem": "❌ To'lovda muammo bo'ldi.\nAgar hisobingizdan yechilgan bo'lsa, biz bilan bog'laning.",
-    # ── /help ────────────────────────────────────────────────────────────────────────────────────────
-    "help.guide": (
-        "📖 **Tezkino yordam**\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📤 **Fayl yuklash**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "Istalgan video, audio, rasm yoki hujjatni menga yuboring.\n"
-        "Men uni kutubxonangizga saqlayman.\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📋 **Buyruqlar**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n\n"
-        "**Umumiy:**\n"
-        "• /start — boshlang'ich xabar\n"
-        "• /help — shu yordam\n"
-        "• /web — web havola olish\n"
-        "• /login — TV uchun kirish kodi\n"
-        "• /logout_all — barcha seanslardan chiqish\n\n"
-        "**Fayllar:**\n"
-        "• /myfiles — so'nggi fayllar va ID'lar\n"
-        "• /file `<id>` — faylni boshqarish\n"
-        "  ↳ nomini o'zgartirish, ko'chirish, o'chirish, web'da ochish\n\n"
-        "**Jildlar:**\n"
-        "• /folders — barcha jildlar\n"
-        "• /newfolder `<nom>` — jild yaratish\n"
-        "• /deletefolder `<nom>` — jildni o'chirish\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "🎛 **Interaktiv amallar**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "Tugmalarni bosganingizda men ma'lumot so'rayman:\n"
-        "• **Nomini o'zgartirish** — yangi nomni yuboring\n"
-        "• **Jild yaratish** — jild nomini yuboring\n"
-        "• **O'chirish** — tasdiqlang yoki bekor qiling\n"
-        "• **Ko'chirish** — jildni tanlang\n\n"
-        "💡 Amalni bekor qilish uchun /cancel\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📁 **Qo'llab-quvvatlanadigan fayllar**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "• 🎬 Video: MP4, MKV, AVI, MOV, WEBM\n"
-        "• 🎵 Audio: MP3, FLAC, AAC, OGG, WAV\n"
-        "• 🖼 Rasm: JPG, PNG, GIF, WEBP\n"
-        "• 📄 Hujjat: PDF, TXT, DOCX va h.k.\n"
-        "• ⚠️ Maksimal hajm: har fayl 2GB\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📺 **TV va web'da tomosha**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "• Xavfsiz havola uchun /web\n"
-        "• Ulanish uchun TV ilovada /login\n"
-        "• Tomosha holati barcha qurilmalarda sinxron\n"
-    ),
-    # ── /web ─────────────────────────────────────────────────────────────────────────────────────────
-    "web.link": (
-        "🌐 **Web interfeys**\n\n"
-        "Fayllaringizga kirish uchun havolani bosing:\n"
-        "👉 {url}\n\n"
-        "__(Havola 15 daqiqada eskiradi)__"
-    ),
-    "web.link_fallback": (
-        "🌐 **Web interfeys**\n\n"
-        "👉 {url}\n\n"
-        "__(Havola 15 daqiqada eskiradi)__\n\n"
-        "💡 To'g'ridan-to'g'ri ochish uchun pastdagi tugmani bosing:"
-    ),
-    # ── /logout_all ──────────────────────────────────────────────────────────────────────────────────
-    "logout.confirm": (
-        "⚠️ **Barcha qurilmalardan chiqish**\n\n"
-        "Rostdan ham **barcha** qurilmalardan chiqmoqchimisiz?\n"
-        "Bu quyidagilardagi seansni bekor qiladi:\n"
-        "• Web ilova\n"
-        "• Android TV\n"
-        "• Mobil ilova"
-    ),
-    "logout.done": ("✅ **Barcha seanslar bekor qilindi!**\nWeb, TV va mobil qurilmalarning barchasidan chiqdingiz."),
-    "logout.cancelled": "❌ **Chiqish bekor qilindi.**",
-    "logout.user_not_found": "Foydalanuvchi topilmadi",
-    # ── File Manager: /myfiles, /folders ─────────────────────────────────────────────────────────────
-    "files.empty": "📭 Hali fayl yuklamagansiz.\n\nBoshlash uchun video, audio yoki hujjat yuboring!",
-    "files.header": "📁 **So'nggi fayllaringiz:**\n\n",
-    "files.manage_hint": "💡 Faylni boshqarish uchun /file <id>",
-    "folders.empty": "📁 Hali jildlaringiz yo'q.\n\n/newfolder <nom> bilan yarating",
-    "folders.header": "📁 **Jildlaringiz:**",
-    "folder.open_header": "📂 **{name}**\n\n",
-    "folder.open_empty": "__Bu jildda fayllar yo'q__\n",
-    # ── /newfolder, folder create/rename ─────────────────────────────────────────────────────────────
-    "newfolder.usage": "Foydalanish: /newfolder <jild_nomi>",
-    "common.start_first": "Avval /start ni bosing.",
-    "folder.exists": "❌ **{name}** jild allaqachon mavjud.",
-    "folder.created": "✅ **{name}** jild yaratildi!",
-    "folder.create_prompt": "📁 **Yangi jild**\n\nJild nomini yuboring:\n__(bekor qilish uchun /cancel)__",
-    "folder.create_cancelled": "❌ Jild yaratish bekor qilindi.",
-    "folder.invalid_name": "❌ Jild nomi noto'g'ri.",
-    "folder.rename_prompt": (
-        "✏️ **Jildni qayta nomlash**\n\nJoriy nom: `{name}`\n\nYangi nomni yuboring:\n__(bekor qilish uchun /cancel)__"
-    ),
-    "folder.renamed": "✅ Jild nomi **{name}** ga o'zgartirildi",
-    "folder.not_found": "❌ Jild topilmadi.",
-    "folder.not_found_named": "❌ **{name}** jild topilmadi.",
-    "folder.delete_confirm": (
-        "🗑 **Jildni o'chirasizmi?**\n\nJild: **{name}**\n\nJilddagi fayllar asosiy jildga ko'chiriladi."
-    ),
-    "folder.delete_confirm_base": "🗑 **Jildni o'chirasizmi?**\n\nJild: **{name}**\n",
-    "folder.delete_confirm_count": "\n⚠️ Bu jildda **{count} ta fayl** bor.\nFayllar asosiy jildga ko'chiriladi.",
-    "folder.deleted": "✅ **{name}** jildi o'chirildi!",
-    # ── file upload ──────────────────────────────────────────────────────────────────────────────────
-    "upload.photo_unsupported": "❌ Rasmlar hozircha qo'llab-quvvatlanmaydi.",
-    "upload.processing": "📥 Fayl qayta ishlanmoqda...",
-    "upload.saved": (
-        "✅ **Fayl saqlandi!**\n\n{emoji} **{name}**\n🆔 Fayl ID: `{id}`\n📦 Hajmi: {size}\n🎭 Turi: {type}\n"
-    ),
-    "upload.folder_root": "\n📁 Jild: / (asosiy)\n\n",
-    "upload.manage_hint": "💡 Boshqarish uchun `/file {id}`",
-    "upload.failed": "❌ Faylni qayta ishlashda xatolik: {error}",
-    "common.duration_line": "⏱ Davomiyligi: {duration}\n",
-    # ── /file ────────────────────────────────────────────────────────────────────────────────────────
-    "file.usage": "Foydalanish: /file <fayl_id>",
-    "file.invalid_id": "❌ Fayl ID noto'g'ri.",
-    "file.not_found_access": "❌ Fayl topilmadi yoki sizda ruxsat yo'q.",
-    "file.detail": "{emoji} **{name}**\n\n📦 Hajmi: {size}\n🎭 Turi: {type}\n",
-    "file.public_link": "\n🔗 **Ommaviy havola:**\n`{url}`\n",
-    "file.rename_prompt": (
-        "✏️ **Faylni qayta nomlash**\n\nJoriy nom: `{name}`\n\nYangi nomni yuboring:\n__(bekor qilish uchun /cancel)__"
-    ),
-    "file.renamed": "✅ Fayl nomi **{name}** ga o'zgartirildi",
-    "file.not_found": "❌ Fayl topilmadi.",
-    "file.delete_confirm": (
-        "🗑 **Faylni o'chirasizmi?**\n\nRostdan ham o'chirmoqchimisiz:\n`{name}`\n\n⚠️ Bu amalni qaytarib bo'lmaydi!"
-    ),
-    "file.deleted": "✅ **{name}** fayli o'chirildi!",
-    # ── rename FSM (shared cancel/invalid) ───────────────────────────────────────────────────────────
-    "rename.cancelled": "❌ Nomni o'zgartirish bekor qilindi.",
-    "rename.invalid_name": "❌ Nom noto'g'ri.",
-    # ── /deletefolder ────────────────────────────────────────────────────────────────────────────────
-    "deletefolder.usage": "Foydalanish: /deletefolder <jild_nomi>",
-    # ── move ─────────────────────────────────────────────────────────────────────────────────────────
-    "move.no_folders": "Hali jild yo'q. /newfolder bilan yarating",
-    # ── share ────────────────────────────────────────────────────────────────────────────────────────
-    "share.generated": (
-        "🔗 **Ommaviy havola yaratildi!**\n\n"
-        "Stream havolasi:\n"
-        "`{url}`\n\n"
-        "Bu havolaga ega har kim faylni tomosha qila oladi.\n"
-        "Ruxsatni bekor qilish uchun pastdagi tugmani bosing."
-    ),
-    "share.revoked": (
-        "🔗 **Havola bekor qilindi!**\n\nFayl endi ommaviy emas.\nIstalgan vaqtda yangi havola yaratishingiz mumkin."
-    ),
-    # ── generic cancel + stale-keyboard fallback ─────────────────────────────────────────────────────
-    "cancel.deletion": "❌ O'chirish bekor qilindi.",
-    "stale.button": "Bu tugma eskirgan. /start ni bosing.",
-    # ── callback toasts (plain text — shown via callback.answer, not HTML-rendered) ──────────────────
-    "toast.file_not_found": "Fayl topilmadi",
-    "toast.folder_not_found": "Jild topilmadi",
-    "toast.start_first": "Avval /start ni bosing",
-    "toast.file_deleted": "Fayl o'chirildi",
-    "toast.folder_deleted": "Jild o'chirildi",
-    "toast.file_moved": "Fayl ko'chirildi!",
-    "toast.share_created": "Ommaviy havola yaratildi!",
-    "toast.share_revoked": "Havola bekor qilindi!",
-    # ── inline-button labels ─────────────────────────────────────────────────────────────────────────
-    "btn.my_library": "🌐 Mening kutubxonam",
-    "btn.my_files": "📁 Fayllarim",
-    "btn.my_folders": "📂 Jildlarim",
-    "btn.open_web": "🌐 Web'da ochish",
-    "btn.open_miniapp": "🚀 Mini ilovani ochish",
-    "btn.watch": "🎬 Tomosha qilish",
-    "btn.create_folder": "➕ Jild yaratish",
-    "btn.rename": "✏️ Nomini o'zgartirish",
-    "btn.move": "📂 Ko'chirish",
-    "btn.delete": "🗑 O'chirish",
-    "btn.share": "🔗 Ulashish",
-    "btn.unshare": "🔗 Ulashishni bekor qilish",
-    "btn.yes_delete": "✅ Ha, o'chirish",
-    "btn.cancel": "❌ Bekor qilish",
-    "btn.yes_logout": "✅ Ha, chiqish",
-    "btn.back_folders": "« Jildlarga qaytish",
-    "btn.root": "📁 Asosiy (jildsiz)",
-}
+# Set per-update by the locale middleware; read by :func:`t`. Default uz covers anonymous / pre-middleware calls
+# (e.g. a unit test calling ``t`` directly) so a resolution gap never crashes — it just renders Uzbek.
+current_locale: contextvars.ContextVar[str] = contextvars.ContextVar("current_locale", default=DEFAULT_LOCALE)
 
-_CATALOG: dict[str, dict[str, str]] = {"uz": _UZ}
+_lock = threading.Lock()
+_TRANSLATIONS: dict[str, _gettext.NullTranslations] = {}
+# Auto-discovered from the locales dir (any subdir with LC_MESSAGES/bot.po). Always includes the reference.
+SUPPORTED_LOCALES: frozenset[str] = frozenset({DEFAULT_LOCALE})
+# Every msgid the reference (uz) defines — the "known keys" set. `t()` distinguishes a genuinely-unknown key
+# (gettext echoes the msgid AND it is not here → KeyError) from a merely-untranslated one (here → uz fallback).
+_REFERENCE_KEYS: frozenset[str] = frozenset()
+# Every reference template string (singular + each plural form) — exposed for the markup-balance test.
+_REFERENCE_TEMPLATES: tuple[str, ...] = ()
 
 
-def t(key: str, /, *, locale: str = DEFAULT_LOCALE, **params: object) -> str:
-    """Look up a UI string by ``key`` and interpolate ``params`` via ``str.format``.
+# ─────────────────────────────── discovery + compile ───────────────────────────────
 
-    Uzbek-only today (``locale`` defaults to ``'uz'``); the keyword-only ``locale`` is the seam for a later RU
-    catalog. Raises ``KeyError`` on an unknown key so a missing string fails loudly in tests, never silently in
-    production. Interpolate *user* values with :func:`app.tgbot.markup.md_escape` at the call site — the
-    template itself is trusted author text and must not be escaped.
+
+def _locale_dir(locale: str) -> Path:
+    return _LOCALES_DIR / locale / "LC_MESSAGES"
+
+
+def _discover_locales() -> set[str]:
+    """Every locale with a `LC_MESSAGES/bot.po` under the locales dir — 100+ languages scale by dropping a file."""
+    found: set[str] = set()
+    if not _LOCALES_DIR.is_dir():
+        return found
+    for child in _LOCALES_DIR.iterdir():
+        if child.is_dir() and (child / "LC_MESSAGES" / _PO_NAME).is_file():
+            found.add(child.name)
+    return found
+
+
+def _read_catalog(po_path: Path, *, abort_invalid: bool = False) -> Any:
+    with po_path.open("rb") as fh:
+        return read_po(fh, abort_invalid=abort_invalid)
+
+
+def _compile_po(po_path: Path, mo_path: Path) -> None:
+    """Compile `bot.po` → `bot.mo`, DROPPING untranslated (empty) messages first.
+
+    gettext falls through to the fallback chain only for a msgid that is *absent* from the `.mo`. Babel's
+    ``write_mo`` already omits empty *singular* msgstrs, but it keeps empty *plural* forms — those would shadow the
+    uz fallback (ngettext would return the raw msgid instead of the uz text). Deleting every empty-translation
+    message up front makes the fallback uniform for both singular and plural. Written atomically (temp + replace)
+    so a concurrent import never observes a half-written `.mo`.
     """
-    template = _CATALOG.get(locale, _UZ).get(key)
-    if template is None:
-        raise KeyError(f"unknown bot i18n key: {key!r} (locale={locale!r})")
-    return template.format(**params) if params else template
+    catalog = _read_catalog(po_path)
+    for message in list(catalog):
+        if not message.id:  # keep the header (empty msgid carries the metadata)
+            continue
+        string = message.string
+        translated = any(string) if isinstance(string, (list, tuple)) else bool(string)
+        if not translated:
+            catalog.delete(message.id, context=message.context)
+    tmp = mo_path.parent / (mo_path.name + ".tmp")
+    with tmp.open("wb") as fh:
+        write_mo(fh, catalog)
+    tmp.replace(mo_path)
+
+
+def _ensure_compiled(locale: str) -> Path | None:
+    """Ensure `bot.mo` exists and is newer than `bot.po`; (re)compile if stale. Return the `.mo` path or None."""
+    lc = _locale_dir(locale)
+    po = lc / _PO_NAME
+    mo = lc / _MO_NAME
+    if not po.is_file():
+        return None
+    if not mo.is_file() or mo.stat().st_mtime < po.stat().st_mtime:
+        try:
+            _compile_po(po, mo)
+        except Exception:  # noqa: BLE001 — a bad/locked .po must not crash the bot; fall back to any prior .mo
+            logger.warning("i18n: failed to compile %s", po, exc_info=True)
+            return mo if mo.is_file() else None
+    return mo
+
+
+def _load_translation(locale: str) -> _gettext.NullTranslations:
+    mo = _ensure_compiled(locale)
+    if mo is None or not mo.is_file():
+        return _gettext.NullTranslations()
+    with mo.open("rb") as fh:
+        return _gettext.GNUTranslations(fh)
+
+
+def _reference_data() -> tuple[frozenset[str], tuple[str, ...]]:
+    """Read the uz reference `.po` → (set of every msgid, tuple of every filled template string)."""
+    po = _locale_dir(DEFAULT_LOCALE) / _PO_NAME
+    if not po.is_file():
+        return frozenset(), ()
+    keys: set[str] = set()
+    templates: list[str] = []
+    for message in _read_catalog(po):
+        if not message.id:
+            continue
+        if isinstance(message.id, (list, tuple)):  # plural: id is (singular, plural); singular is the lookup key
+            keys.add(message.id[0])
+            templates.extend(form for form in message.string if form)
+        else:
+            keys.add(message.id)
+            if message.string:
+                templates.append(message.string)
+    return frozenset(keys), tuple(templates)
+
+
+def reload() -> None:
+    """(Re)discover locales, compile stale `.mo`s, and rebuild the translation table.
+
+    Called once at import. Call again after dropping a new `.po` at runtime (tests do). Each non-reference
+    translation gets uz added as a fallback so an empty/missing msgstr resolves to the uz text, then the key.
+    """
+    global SUPPORTED_LOCALES, _TRANSLATIONS, _REFERENCE_KEYS, _REFERENCE_TEMPLATES
+    with _lock:
+        discovered = _discover_locales()
+        discovered.add(DEFAULT_LOCALE)  # the reference is mandatory even if its dir vanished
+        base = _load_translation(DEFAULT_LOCALE)
+        translations: dict[str, _gettext.NullTranslations] = {DEFAULT_LOCALE: base}
+        for locale in discovered:
+            if locale == DEFAULT_LOCALE:
+                continue
+            translation = _load_translation(locale)
+            translation.add_fallback(base)  # requested → uz → key
+            translations[locale] = translation
+        keys, templates = _reference_data()
+        SUPPORTED_LOCALES = frozenset(discovered)
+        _TRANSLATIONS = translations
+        _REFERENCE_KEYS = keys
+        _REFERENCE_TEMPLATES = templates
+
+
+# ─────────────────────────────── locale contextvar ───────────────────────────────
+
+
+def set_locale(locale: str) -> contextvars.Token[str]:
+    """Set the active locale for the current context (used by the middleware). Unknown → DEFAULT_LOCALE."""
+    resolved = locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE
+    return current_locale.set(resolved)
+
+
+def reset_locale(token: contextvars.Token[str]) -> None:
+    current_locale.reset(token)
+
+
+def ordered_locales() -> list[str]:
+    """Supported locales with the default first, the rest alphabetical — a stable order for the /language menu."""
+    return [DEFAULT_LOCALE, *sorted(SUPPORTED_LOCALES - {DEFAULT_LOCALE})]
+
+
+# ─────────────────────────────── lookup ───────────────────────────────
+
+
+def _translation_for(locale: str | None) -> tuple[str, _gettext.NullTranslations]:
+    loc = locale if locale is not None else current_locale.get()
+    if loc not in _TRANSLATIONS:
+        loc = DEFAULT_LOCALE
+    return loc, _TRANSLATIONS.get(loc) or _TRANSLATIONS[DEFAULT_LOCALE]
+
+
+def t(key: str, /, *, locale: str | None = None, **params: object) -> str:
+    """Look up a UI string by dotted ``key`` in the active locale and interpolate ``params`` via ``str.format``.
+
+    The locale comes from the :data:`current_locale` contextvar (set per update by the middleware) unless an
+    explicit ``locale=`` is passed. Resolution falls back requested → uz → the key; a genuinely-unknown key
+    (present in NO catalog) raises :class:`KeyError` so a typo fails loudly in tests, never silently in prod.
+    Interpolate *user* values with :func:`app.tgbot.markup.md_escape` at the call site — the template is trusted.
+    """
+    loc, translation = _translation_for(locale)
+    text = translation.gettext(key)
+    if text == key and key not in _REFERENCE_KEYS:  # gettext echoes the msgid when found nowhere
+        raise KeyError(f"unknown bot i18n key: {key!r} (locale={loc!r})")
+    return text.format(**params) if params else text
+
+
+def ngettext(singular: str, plural: str, n: int, /, *, locale: str | None = None, **params: object) -> str:
+    """Plural-aware lookup (gettext plural machinery, per-locale ``Plural-Forms``). ``n`` is always available as
+    ``{n}`` in the template. Falls back requested → uz → the singular/plural msgid; an unknown key raises."""
+    loc, translation = _translation_for(locale)
+    if singular not in _REFERENCE_KEYS:
+        raise KeyError(f"unknown bot i18n plural key: {singular!r} (locale={loc!r})")
+    text = translation.ngettext(singular, plural, n)
+    return text.format(n=n, **params)
+
+
+# ─────────────────────────────── tooling / test surface ───────────────────────────────
+
+
+def reference_keys() -> frozenset[str]:
+    """Every msgid the uz reference defines (the drift/coverage baseline)."""
+    return _REFERENCE_KEYS
+
+
+def reference_templates() -> tuple[str, ...]:
+    """Every reference template string (for the markup-balance test)."""
+    return _REFERENCE_TEMPLATES
+
+
+def po_message_ids(locale: str, *, abort_invalid: bool = True) -> set[Any]:
+    """Raw msgid set of a locale's `.po` (excludes the header). Plural ids are ``(singular, plural)`` tuples.
+
+    Used by the coverage/drift check. ``abort_invalid=True`` makes a malformed `.po` raise instead of parsing
+    silently — a lint gate wants that to fail.
+    """
+    po = _locale_dir(locale) / _PO_NAME
+    catalog = _read_catalog(po, abort_invalid=abort_invalid)
+    return {message.id for message in catalog if message.id}
+
+
+reload()
