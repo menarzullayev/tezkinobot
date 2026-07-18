@@ -17,8 +17,9 @@ Safety is a **two-part boundary** — you need BOTH:
    happen while the two are still separable — at interpolation.
 
 2. :func:`md_to_html` at the single **send boundary** (``_HtmlMarkupBot.__call__``). It escapes the author
-   template's own ``&`` ``<`` ``>`` and converts the author's paired ``**`` / ``__`` / ``` ` ``` markers to
-   ``<b>`` / ``<i>`` / ``<code>``.
+   template's own ``&`` ``<`` ``>``, converts the author's paired ``**`` / ``__`` / ``` ` ``` markers to
+   ``<b>`` / ``<i>`` / ``<code>``, and wraps any run of ``>>> ``-prefixed lines in a single balanced
+   ``<blockquote expandable>`` … ``</blockquote>`` (the collapsed technical view the admin ``/getme`` panel uses).
 
 Both are pure functions so they unit-test in isolation (``test_tgbot_markup.py``).
 
@@ -45,6 +46,36 @@ _BOLD = re.compile(r"\*\*([\s\S]+?)\*\*")
 _ITALIC = re.compile(r"__([\s\S]+?)__")
 _CODE = re.compile(r"`([^`]+?)`")
 
+# Expandable-blockquote marker (Telegram ``<blockquote expandable>``). The bot's HTML parse mode supports the
+# tag, but ``md_to_html`` HTML-escapes ``<`` / ``>`` in the author template first, so a literal ``<blockquote>``
+# would become ``&lt;blockquote&gt;`` and render as text. This sentinel lets an author mark blockquote lines in
+# the same Markdown-ish dialect without hand-writing tags: every author LINE that starts with ``>>> `` (the marker
+# + one space) is a blockquote line, and a contiguous run of them becomes ONE balanced ``<blockquote expandable>``
+# … ``</blockquote>``. The wrapping happens AFTER the ``<`` / ``>`` escape (which turns the author ``>>> `` into
+# ``&gt;&gt;&gt; ``), so we match the ESCAPED marker and the emitted ``<blockquote>`` tags are the only raw ``<>``
+# left in the string — the balance invariant is preserved (one open, one close per run). NOTE: a user value whose
+# escaped form is ``&gt;&gt;&gt; `` at a line start WOULD open a (still-balanced) blockquote — but every caller
+# interpolates user content AFTER a line prefix (``📄 `id` | {name}``) and ``sanitize_filename`` strips newlines,
+# so no user value reaches column 0; only author templates author ``>>> `` lines (and those bodies are literal
+# constants). The blockquote is thus author-only in practice; ``>>>`` (not a lone ``>``) also avoids collision with
+# the ``&gt;``-escaped ``>`` that appears mid-line in ordinary copy.
+_BLOCKQUOTE_MARKER = ">>> "
+_BLOCKQUOTE_MARKER_ESCAPED = "&gt;&gt;&gt; "  # what ``>>> `` becomes after the ``<`` / ``>`` escape
+# Match a run of consecutive blockquote-marked lines in the ALREADY-ESCAPED text (leading marker is entity-escaped).
+_BLOCKQUOTE_RUN = re.compile(r"(?:^&gt;&gt;&gt; .*(?:\n|$))+", re.MULTILINE)
+
+# Custom-emoji (Telegram premium ``<tg-emoji emoji-id="…">glyph</tg-emoji>``) marker. Same problem as the
+# blockquote: a literal ``<tg-emoji>`` in an author string would be HTML-escaped to text. The admin /getme panel
+# emits BRANDED ✅/❌ via :func:`custom_emoji`, which writes a sentinel ``⟦emoji:<id>:<glyph>⟧`` (private-use
+# brackets that cannot appear in normal copy). ``md_to_html`` turns it into the real tag AFTER the ``<`` / ``>``
+# escape, so the emitted tag is trusted and balanced (one open + one close per marker). The ``<id>`` is a bare
+# integer (validated by :func:`custom_emoji`), so no user value ever reaches the tag attribute.
+_CE_OPEN, _CE_CLOSE = "⟦emoji:", "⟧"  # ⟦ … ⟧ (mathematical white square brackets; md_escape'd out of user copy)
+# ASCII-strict digits only (``re.ASCII`` — a bare Telegram document id is ASCII), so a stray non-ASCII digit can
+# never reach the tag attribute. A user value can't form this sentinel anyway (md_escape encodes ⟦/⟧), so this is
+# defence-in-depth on the author-side ``custom_emoji`` emitter.
+_CUSTOM_EMOJI = re.compile(r"⟦emoji:(\d+):(.+?)⟧", re.ASCII)
+
 
 def md_escape(value: str) -> str:
     """Neutralise a user-controlled value so it renders literally through :func:`md_to_html`.
@@ -53,9 +84,47 @@ def md_escape(value: str) -> str:
     JWT-bearing URLs) *at the point it is interpolated into an author template*. HTML-escapes ``& < >`` and
     then HTML-entity-encodes the three markup markers ``` ` ``` ``*`` ``_`` so they cannot form or close a
     pair. The result is safe to embed inside author markup — e.g. ``f"renamed to **{md_escape(name)}**"``.
+
+    It ALSO entity-encodes the private-use sentinel brackets ``⟦`` / ``⟧`` (as ``&#10214;`` / ``&#10215;``,
+    which still render as the original glyphs): otherwise a user value literally containing ``⟦emoji:5:x⟧``
+    would survive to the send boundary and :func:`md_to_html` would rewrite it to a real ``<tg-emoji>`` with an
+    id the bot can't use — Telegram then rejects the whole message (``can't parse entities``), so e.g. a file
+    named ``⟦emoji:5:x⟧`` would make that user's file-list send fail. Encoding the brackets makes the
+    :func:`custom_emoji` sentinel un-forgeable from any user value (only author-side ``custom_emoji`` output,
+    which never passes through here, can emit a live sentinel).
     """
     value = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return value.replace("`", "&#96;").replace("*", "&#42;").replace("_", "&#95;")
+    value = value.replace("`", "&#96;").replace("*", "&#42;").replace("_", "&#95;")
+    return value.replace("⟦", "&#10214;").replace("⟧", "&#10215;")
+
+
+def custom_emoji(emoji_id: str, glyph: str) -> str:
+    """Emit a send-safe sentinel for a Telegram custom emoji, or the plain ``glyph`` when the id is unusable.
+
+    Returns the ``⟦emoji:<id>:<glyph>⟧`` sentinel :func:`md_to_html` rewrites to ``<tg-emoji emoji-id="<id>">
+    <glyph></tg-emoji>`` at the send boundary — the ONLY way branded custom emoji survives the markup dialect's
+    ``<`` / ``>`` escape while keeping the balance invariant. ``emoji_id`` MUST be a bare integer document id (a
+    non-digit id is rejected → plain glyph fallback), so no unvalidated value can reach the tag attribute. ``glyph``
+    is the mandatory Telegram fallback char shown to non-premium viewers; it is emitted verbatim (callers pass a
+    literal ✅/❌).
+    """
+    if not (emoji_id.isascii() and emoji_id.isdigit()):  # ASCII-strict: ``str.isdigit()`` alone accepts non-ASCII
+        return glyph  # digits (٥, ²) that ``\d`` would also match — reject them so only a bare ASCII id is emitted
+    return f"{_CE_OPEN}{emoji_id}:{glyph}{_CE_CLOSE}"
+
+
+def _wrap_blockquote(match: re.Match[str]) -> str:
+    """Turn a run of ``>>> `` marker lines into one balanced ``<blockquote expandable>`` … ``</blockquote>``.
+
+    Strips the ``>>> `` marker from each line and joins the bodies with newlines. Emits exactly one open and one
+    close tag per run so the balance invariant :func:`md_to_html` guarantees is never broken (a broken tag crashes
+    the send). Any trailing newline the run captured is re-appended AFTER the close tag so surrounding layout is
+    preserved.
+    """
+    block = match.group(0)
+    trailing = "\n" if block.endswith("\n") else ""
+    lines = [line[len(_BLOCKQUOTE_MARKER_ESCAPED) :] for line in block.rstrip("\n").split("\n")]
+    return f"<blockquote expandable>{chr(10).join(lines)}</blockquote>{trailing}"
 
 
 def md_to_html(text: str) -> str:
@@ -77,4 +146,12 @@ def md_to_html(text: str) -> str:
     text = _BOLD.sub(r"<b>\1</b>", text)
     text = _ITALIC.sub(r"<i>\1</i>", text)
     text = _CODE.sub(r"<code>\1</code>", text)
+
+    # 3. Rewrite the ``⟦emoji:<id>:<glyph>⟧`` sentinel to a balanced ``<tg-emoji>`` tag. Done AFTER the ``<``/``>``
+    #    escape so the tag we emit is the only raw markup; ``<id>`` is digits-only (custom_emoji validated it).
+    text = _CUSTOM_EMOJI.sub(r'<tg-emoji emoji-id="\1">\2</tg-emoji>', text)
+
+    # 4. Wrap contiguous ``>>> `` lines in a single expandable blockquote. Done LAST so the inner ``**``/``__``/
+    #    `` ` `` markup already converted to balanced ``<b>``/``<i>``/``<code>`` (and any tg-emoji) is preserved.
+    text = _BLOCKQUOTE_RUN.sub(_wrap_blockquote, text)
     return text

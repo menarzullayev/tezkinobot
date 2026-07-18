@@ -523,7 +523,7 @@ msgid "admin.denied"
 msgstr "🚫 This command is for admins only."
 
 msgid "getme.title"
-msgstr "🤖 **Bot capabilities** (getMe)"
+msgstr "🤖 **Bot control panel**"
 
 msgid "getme.capabilities"
 msgstr "**Capabilities:**"
@@ -533,4 +533,103 @@ msgstr "**Commands:** {count}"
 
 msgid "getme.menu_button"
 msgstr "**Menu button:** `{menu}`"
+
+msgid "getme.cap.join_groups"
+msgstr "Can join groups"
+
+msgid "getme.cap.read_all"
+msgstr "Reads group messages (privacy off)"
+
+msgid "getme.cap.inline"
+msgstr "Inline search enabled"
+
+msgid "getme.cap.business"
+msgstr "Business connection available"
+
+msgid "getme.cap.web_app"
+msgstr "Mini App menu set"
+
+msgid "getme.warn.no_commands"
+msgstr "⚠️ Command menu is empty — users see no commands. Tap \"Set commands\"."
+
+msgid "getme.warn.menu_not_webapp"
+msgstr "⚠️ Menu button is not a Mini App. Tap \"Mini App menu\"."
+
+msgid "getme.health.title"
+msgstr "**Health:**"
+
+msgid "getme.health.webhook_set"
+msgstr "🌐 Webhook set · pending: {pending}"
+
+msgid "getme.health.webhook_polling"
+msgstr "🌐 No webhook (long-polling)"
+
+msgid "getme.health.webhook_unknown"
+msgstr "🌐 Webhook status unknown"
+
+msgid "getme.health.stars"
+msgstr "⭐ Stars balance: {amount}"
+
+msgid "getme.health.stars_unavailable"
+msgstr "⭐ Stars balance: unavailable"
+
+msgid "getme.health.db_ok"
+msgstr "🗄 Database: ✅ up"
+
+msgid "getme.health.db_error"
+msgstr "🗄 Database: ❌ error"
+
+msgid "getme.raw.title"
+msgstr "🔧 Technical (API flags)"
+
+msgid "getme.btn.refresh"
+msgstr "🔄 Refresh"
+
+msgid "getme.btn.copy_id"
+msgstr "📋 Copy ID"
+
+msgid "getme.btn.set_commands"
+msgstr "📋 Set commands"
+
+msgid "getme.btn.set_menu"
+msgstr "🎬 Mini App menu"
+
+msgid "getme.menu.webapp_label"
+msgstr "🎬 Library"
+
+msgid "getme.toast.refreshed"
+msgstr "🔄 Refreshed"
+
+msgid "getme.toast.commands_set"
+msgstr "✅ Commands set"
+
+msgid "getme.toast.menu_set"
+msgstr "✅ Mini App menu set"
+
+msgid "getme.toast.menu_needs_https"
+msgstr "⚠️ Mini App needs an https URL. Menu reset to default."
+
+msgid "cmd.start"
+msgstr "Start"
+
+msgid "cmd.help"
+msgstr "Help"
+
+msgid "cmd.web"
+msgstr "Web link"
+
+msgid "cmd.login"
+msgstr "TV login code"
+
+msgid "cmd.language"
+msgstr "Language"
+
+msgid "cmd.myfiles"
+msgstr "My files"
+
+msgid "cmd.folders"
+msgstr "My folders"
+
+msgid "cmd.newfolder"
+msgstr "New folder"
 

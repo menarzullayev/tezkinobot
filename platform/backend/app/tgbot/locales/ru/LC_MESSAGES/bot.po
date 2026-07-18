@@ -524,7 +524,7 @@ msgid "admin.denied"
 msgstr "🚫 Эта команда только для администраторов."
 
 msgid "getme.title"
-msgstr "🤖 **Возможности бота** (getMe)"
+msgstr "🤖 **Панель управления ботом**"
 
 msgid "getme.capabilities"
 msgstr "**Возможности:**"
@@ -534,4 +534,103 @@ msgstr "**Команды:** {count}"
 
 msgid "getme.menu_button"
 msgstr "**Кнопка меню:** `{menu}`"
+
+msgid "getme.cap.join_groups"
+msgstr "Может вступать в группы"
+
+msgid "getme.cap.read_all"
+msgstr "Читает сообщения групп (приватность выключена)"
+
+msgid "getme.cap.inline"
+msgstr "Inline-поиск включён"
+
+msgid "getme.cap.business"
+msgstr "Business-подключение доступно"
+
+msgid "getme.cap.web_app"
+msgstr "Меню Mini App установлено"
+
+msgid "getme.warn.no_commands"
+msgstr "⚠️ Меню команд пусто — пользователи не видят команды. Нажмите «Задать команды»."
+
+msgid "getme.warn.menu_not_webapp"
+msgstr "⚠️ Кнопка меню не Mini App. Нажмите «Меню Mini App»."
+
+msgid "getme.health.title"
+msgstr "**Состояние:**"
+
+msgid "getme.health.webhook_set"
+msgstr "🌐 Webhook включён · в очереди: {pending}"
+
+msgid "getme.health.webhook_polling"
+msgstr "🌐 Webhook нет (long-polling)"
+
+msgid "getme.health.webhook_unknown"
+msgstr "🌐 Состояние webhook неизвестно"
+
+msgid "getme.health.stars"
+msgstr "⭐ Баланс Stars: {amount}"
+
+msgid "getme.health.stars_unavailable"
+msgstr "⭐ Баланс Stars: недоступен"
+
+msgid "getme.health.db_ok"
+msgstr "🗄 База: ✅ работает"
+
+msgid "getme.health.db_error"
+msgstr "🗄 База: ❌ ошибка"
+
+msgid "getme.raw.title"
+msgstr "🔧 Технически (флаги API)"
+
+msgid "getme.btn.refresh"
+msgstr "🔄 Обновить"
+
+msgid "getme.btn.copy_id"
+msgstr "📋 Копировать ID"
+
+msgid "getme.btn.set_commands"
+msgstr "📋 Задать команды"
+
+msgid "getme.btn.set_menu"
+msgstr "🎬 Меню Mini App"
+
+msgid "getme.menu.webapp_label"
+msgstr "🎬 Библиотека"
+
+msgid "getme.toast.refreshed"
+msgstr "🔄 Обновлено"
+
+msgid "getme.toast.commands_set"
+msgstr "✅ Команды заданы"
+
+msgid "getme.toast.menu_set"
+msgstr "✅ Меню Mini App установлено"
+
+msgid "getme.toast.menu_needs_https"
+msgstr "⚠️ Для Mini App нужен https-адрес. Меню сброшено на стандартное."
+
+msgid "cmd.start"
+msgstr "Начать"
+
+msgid "cmd.help"
+msgstr "Помощь"
+
+msgid "cmd.web"
+msgstr "Веб-ссылка"
+
+msgid "cmd.login"
+msgstr "Код входа для ТВ"
+
+msgid "cmd.language"
+msgstr "Язык"
+
+msgid "cmd.myfiles"
+msgstr "Мои файлы"
+
+msgid "cmd.folders"
+msgstr "Мои папки"
+
+msgid "cmd.newfolder"
+msgstr "Новая папка"
 

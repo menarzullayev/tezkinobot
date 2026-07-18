@@ -120,6 +120,13 @@ class Settings(BaseSettings):
     # Web (library deep links from bot)
     web_base_url: str = "https://library.tezkino.bugvector.uz"
 
+    # Branded custom-emoji flags for the admin /getme panel (optional). When the bot owner is Telegram Premium, the
+    # bot MAY render ✅/❌ as branded <tg-emoji> custom emoji. These hold the custom-emoji DOCUMENT IDs (from a
+    # sticker pack the owner controls). UNSET (default "") ⇒ the panel falls back to plain ✅/❌ — never render an
+    # invalid id. To enable: put your pack's ✅/❌ custom-emoji ids here (see docs/knowledge/bot/getme-panel.md).
+    bot_brand_emoji_yes: str = Field("", alias="BOT_BRAND_EMOJI_YES")
+    bot_brand_emoji_no: str = Field("", alias="BOT_BRAND_EMOJI_NO")
+
     @model_validator(mode="after")
     def _require_prod_secrets(self) -> "Settings":
         """SEC1: fail fast if a production deploy is running with an empty/placeholder JWT secret.

@@ -523,7 +523,7 @@ msgid "admin.denied"
 msgstr "🚫 Бұл команда тек әкімшілерге арналған."
 
 msgid "getme.title"
-msgstr "🤖 **Бот мүмкіндіктері** (getMe)"
+msgstr "🤖 **Бот басқару панелі**"
 
 msgid "getme.capabilities"
 msgstr "**Мүмкіндіктер:**"
@@ -533,4 +533,103 @@ msgstr "**Командалар:** {count}"
 
 msgid "getme.menu_button"
 msgstr "**Мәзір түймесі:** `{menu}`"
+
+msgid "getme.cap.join_groups"
+msgstr "Топтарға қосыла алады"
+
+msgid "getme.cap.read_all"
+msgstr "Топ хабарларын оқиды (құпиялылық өшірулі)"
+
+msgid "getme.cap.inline"
+msgstr "Inline іздеу қосулы"
+
+msgid "getme.cap.business"
+msgstr "Business қосылым қолжетімді"
+
+msgid "getme.cap.web_app"
+msgstr "Mini App мәзірі орнатылған"
+
+msgid "getme.warn.no_commands"
+msgstr "⚠️ Команда мәзірі бос — пайдаланушылар командаларды көрмейді. «Командаларды орнату» түймесін басыңыз."
+
+msgid "getme.warn.menu_not_webapp"
+msgstr "⚠️ Мәзір түймесі Mini App емес. «Mini App мәзірі» түймесін басыңыз."
+
+msgid "getme.health.title"
+msgstr "**Күй:**"
+
+msgid "getme.health.webhook_set"
+msgstr "🌐 Webhook қосулы · кезекте: {pending}"
+
+msgid "getme.health.webhook_polling"
+msgstr "🌐 Webhook жоқ (long-polling)"
+
+msgid "getme.health.webhook_unknown"
+msgstr "🌐 Webhook күйі белгісіз"
+
+msgid "getme.health.stars"
+msgstr "⭐ Stars балансы: {amount}"
+
+msgid "getme.health.stars_unavailable"
+msgstr "⭐ Stars балансы: қолжетімсіз"
+
+msgid "getme.health.db_ok"
+msgstr "🗄 Дерекқор: ✅ істеп тұр"
+
+msgid "getme.health.db_error"
+msgstr "🗄 Дерекқор: ❌ қате"
+
+msgid "getme.raw.title"
+msgstr "🔧 Техникалық (API жалаушалары)"
+
+msgid "getme.btn.refresh"
+msgstr "🔄 Жаңарту"
+
+msgid "getme.btn.copy_id"
+msgstr "📋 ID көшіру"
+
+msgid "getme.btn.set_commands"
+msgstr "📋 Командаларды орнату"
+
+msgid "getme.btn.set_menu"
+msgstr "🎬 Mini App мәзірі"
+
+msgid "getme.menu.webapp_label"
+msgstr "🎬 Кітапхана"
+
+msgid "getme.toast.refreshed"
+msgstr "🔄 Жаңартылды"
+
+msgid "getme.toast.commands_set"
+msgstr "✅ Командалар орнатылды"
+
+msgid "getme.toast.menu_set"
+msgstr "✅ Mini App мәзірі орнатылды"
+
+msgid "getme.toast.menu_needs_https"
+msgstr "⚠️ Mini App үшін https мекенжайы қажет. Мәзір әдепкіге қайтарылды."
+
+msgid "cmd.start"
+msgstr "Бастау"
+
+msgid "cmd.help"
+msgstr "Көмек"
+
+msgid "cmd.web"
+msgstr "Веб сілтеме"
+
+msgid "cmd.login"
+msgstr "ТВ кіру коды"
+
+msgid "cmd.language"
+msgstr "Тіл"
+
+msgid "cmd.myfiles"
+msgstr "Файлдарым"
+
+msgid "cmd.folders"
+msgstr "Қалталарым"
+
+msgid "cmd.newfolder"
+msgstr "Жаңа қалта"
 
