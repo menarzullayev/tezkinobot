@@ -6,6 +6,13 @@ Two ops actions:
     without sending.
   * POST /admin/notify/broadcast — send a message to an opted-in segment (default: promos), deduped by text.
 
+Durability (reliability quick-win #4): a REAL send (`dry_run=False`) is no longer run inline over the HTTP
+request — which has a timeout ceiling and is lost if the process crashes mid-broadcast. Instead the endpoint
+ENQUEUES a durable `NotificationJob` row (fast) and returns `{"status": "enqueued", "job_id": ...}`; a background
+worker (`app.notification_jobs.drain_notification_jobs`) delivers it restart-safely. A `dry_run` request stays
+SYNCHRONOUS (it's a side-effect-free preview of recipient/dedup counts, so it needs no durability) and still
+returns the counts inline — preserving that contract.
+
 Delivery is best-effort via the bot; with the bot offline the engine still computes recipients/dedup and simply
 skips sending (safe without live credentials).
 """
@@ -17,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
 from ..database import get_db
+from ..notification_jobs import enqueue_job
 from ..notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
@@ -37,25 +45,41 @@ async def admin_notify_new_content(
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
 ):
+    # Resolve the title now (fast) so the 404 contract is preserved synchronously before we enqueue anything.
     mc = await core_db.get(MediaContent, content_id)
     if mc is None:
         raise HTTPException(status_code=404, detail={"error": "content_not_found"})
     dto = MediaContentRead.model_validate(mc)
-    return await notify_new_content(
+    if dry_run:  # preview only → run inline and return recipient/dedup counts
+        return await notify_new_content(
+            db,
+            title=dto.title,
+            numeric_id=dto.numeric_id,
+            custom_code=dto.custom_code,
+            content_type=dto.content_type,
+            dry_run=True,
+        )
+    job_id = await enqueue_job(
         db,
-        title=dto.title,
-        numeric_id=dto.numeric_id,
-        custom_code=dto.custom_code,
-        content_type=dto.content_type,
-        dry_run=dry_run,
+        "new_content",
+        {
+            "title": dto.title,
+            "numeric_id": dto.numeric_id,
+            "custom_code": dto.custom_code,
+            "content_type": dto.content_type,
+        },
     )
+    return {"status": "enqueued", "job_id": job_id, "kind": "new_content"}
 
 
 @router.post("/broadcast")
 async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db)):
     if body.category not in PREF_FIELDS:
         raise HTTPException(status_code=400, detail={"error": "bad_category"})
-    return await broadcast(db, body.text, category=body.category, dry_run=body.dry_run)
+    if body.dry_run:  # preview only → run inline and return recipient/dedup counts
+        return await broadcast(db, body.text, category=body.category, dry_run=True)
+    job_id = await enqueue_job(db, "broadcast", {"text": body.text, "category": body.category})
+    return {"status": "enqueued", "job_id": job_id, "kind": "broadcast"}
 
 
 @router.post("/run-reminders")
@@ -65,5 +89,9 @@ async def admin_run_reminders(
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
 ):
-    """Send continue-watching reminders to stale, opted-in, not-yet-reminded users. Callable by cron or ad-hoc."""
-    return await run_reminders(core_db, db, stale_days=stale_days, dry_run=dry_run)
+    """Send continue-watching reminders to stale, opted-in, not-yet-reminded users. Callable by cron or ad-hoc.
+    A real run enqueues a durable job (crash-safe); `dry_run` reports the candidate counts inline."""
+    if dry_run:  # preview only → run inline (cross-store scan, no sends) and return counts
+        return await run_reminders(core_db, db, stale_days=stale_days, dry_run=True)
+    job_id = await enqueue_job(db, "reminders", {"stale_days": stale_days})
+    return {"status": "enqueued", "job_id": job_id, "kind": "reminders"}

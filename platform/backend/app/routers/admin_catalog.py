@@ -20,7 +20,7 @@ from core.schemas.content import MediaContentCreate, MediaContentRead, MediaCont
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
 from ..database import get_db
-from ..notifications import notify_new_content
+from ..notification_jobs import enqueue_job
 
 logger = logging.getLogger(__name__)
 
@@ -92,8 +92,9 @@ async def admin_set_published(
     core_db: AsyncSession = Depends(get_core_db),
     db: AsyncSession = Depends(get_db),
 ):
-    """Publish (default) or unpublish content. On publish, fires the EP-4 new-content notification (deduped per
-    title, so re-publishing never re-spams; pass notify=false for silent/bulk publishes)."""
+    """Publish (default) or unpublish content. On publish, ENQUEUES the EP-4 new-content notification onto the
+    durable job queue (drained restart-safely; deduped per title, so re-publishing never re-spams; pass
+    notify=false for silent/bulk publishes)."""
     obj = await set_published(core_db, content_id, published)
     if obj is None:
         raise HTTPException(status_code=404, detail="Content not found")
@@ -102,16 +103,19 @@ async def admin_set_published(
     dto = MediaContentRead.model_validate(obj)
 
     if published and notify:
-        try:  # best-effort — a notification hiccup must never fail the publish
-            await notify_new_content(
+        try:  # best-effort — a queue hiccup must never fail the publish (the content is already published)
+            await enqueue_job(
                 db,
-                title=dto.title,
-                numeric_id=dto.numeric_id,
-                custom_code=dto.custom_code,
-                content_type=dto.content_type,
+                "new_content",
+                {
+                    "title": dto.title,
+                    "numeric_id": dto.numeric_id,
+                    "custom_code": dto.custom_code,
+                    "content_type": dto.content_type,
+                },
             )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("publish-hook notify failed for content %s: %s", content_id, exc)
+            logger.warning("publish-hook enqueue failed for content %s: %s", content_id, exc)
 
     return dto
 
