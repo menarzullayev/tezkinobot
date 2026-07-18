@@ -103,3 +103,10 @@
 - 2026-07-18: **Quick-wins ✅ (/goal)** — Yangi+Top/mashhur rail'lar · view-tracking (ticket→views_count) · release_year sort + noise cleanup · sort UI (Yangi/Mashhur/Reyting) · "Yangi" premiere badge · lazy-load (loading+decoding). Screenshot bilan tasdiqlandi.
 - 2026-07-18: **Notif-runtime ✅ (/goal)** — FloodWait+rate-limit+batch-commit (`_deliver`) · `run_reminders` + admin trigger + `run_reminders.sh` cron · publish-hook (admin publish → auto notify, deduped). core+platform (151) + build yashil.
 - 2026-07-18: **aiogram HYBRID ✅ (/goal)** — bot yangi arxitektura: **aiogram** (Bot API) = yagona update iste'molchisi (funnel: start/promo/help/web/login/logout_all + File Manager: myfiles/folders/file/upload/rename-FSM) · **pyrotgfork** (MTProto) = `no_updates` chaqiriladigan kutubxona (2GB forward/delete, streaming, entitlement). `bot.py` → `app/bot_common.py` (framework-neutral mantiq) + `app/tgbot/{funnel,filemanager}.py` (aiogram routerlar). getUpdates konflikti yo'q (bir token, bir poller). Spec: `docs/superpowers/specs/2026-07-18-aiogram-hybrid-bot-design.md`. Reviewer CHANGES REQUESTED → private-chat scoping (parity), polling-death observability, dropped-callback spinner tuzatildi. core tegilmagan (ADR-003). platform (151) + ruff yashil. **Jonli test real bot token bilan (keyin).**
+- 2026-07-18: **Sibling-project quick-wins ✅ (/goal — 9 QW)** — ~/Telegram 8 loyiha analizidan (ADR-yo'q, docs/plans/2026-07-18-telegram-projects-pattern-transfer.md). Committed:
+  · `538c452` resume-on-load + "Davom ettirdik" banner + gate-safe codec fallback (WatchPlayer)
+  · `e6efc0c` Telegram startup preflight /readyz (fail-soft, no 503)
+  · `47a637d` durable notification-job queue (migration 0010) + self-healing worker backoff
+  · `d3e0001` SAVEPOINT-idempotent user upsert + FloodWait-aware pool + retry/circuit-breaker (entitlement fail-CLOSED preserved — security PASS)
+  · `c1f65b8` Uzbek i18n catalog (90 keys) + typing indicator + stale-keyboard safety
+  Har biri reviewer APPROVED. platform 350 test + cinema 19 vitest + ruff yashil. PO-gated 3 qaror (CHANNEL_GATED UX · first-watch upsell · payments un-defer) → /product-council keyingi.
