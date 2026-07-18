@@ -3,7 +3,10 @@
 - `request_context_middleware`: assigns/propagates an `X-Request-ID`, times each request, logs one access
   line (method, path, status, duration, request-id). Infra-probe paths are kept quiet.
 - `check_readiness`: pings the platform DB AND the core store, returning per-dependency status so `/readyz`
-  can fail closed (503) when a dependency is down. Liveness (`/livez`) stays dependency-free.
+  can fail closed (503) when a dependency is down. Liveness (`/livez`) stays dependency-free. It ALSO attaches
+  an informational `telegram` section (token/pool/storage) that is FAIL-SOFT: a down/absent Telegram side is
+  reported as degraded but never flips `/readyz` to 503 (boot-without-Telegram is a supported mode — tickets,
+  admin and seed still work without bot credentials).
 """
 
 import logging
@@ -83,11 +86,54 @@ async def _ping(sessionmaker) -> bool:
         return False
 
 
-async def check_readiness(db_sessionmaker=async_session, core_sessionmaker=core_async_session):
-    """Ping platform DB + core store. Returns (all_ok: bool, {dependency: 'ok'|'error'})."""
+# Fail-soft fallback if the (cheap, non-raising) telegram snapshot somehow blows up — reported as degraded,
+# never propagated into `all_ok`.
+_TELEGRAM_UNKNOWN = {
+    "status": "degraded",
+    "token_configured": False,
+    "pool_clients": 0,
+    "pool_connected": False,
+    "storage_channel": "unknown",
+}
+
+
+async def check_readiness(
+    db_sessionmaker=async_session, core_sessionmaker=core_async_session, telegram_probe=None, storage_probe=None
+):
+    """Ping platform DB + core store; attach an informational Telegram snapshot.
+
+    Returns ``(all_ok: bool, deps: dict)``. `all_ok` — the value `/readyz` fails closed (503) on — is derived
+    from the DB + core store ONLY. The `deps["telegram"]` section is a structured, FAIL-SOFT status (see
+    :func:`app.telegram.telegram_status`): a disconnected/absent Telegram side is surfaced as degraded but is
+    deliberately NOT part of `all_ok`, because booting without Telegram is supported (tickets/admin/seed work).
+
+    Before reading the snapshot we refresh the storage-channel status via `storage_probe`
+    (:func:`app.telegram.probe_storage_channel`, non-force) so `storage_channel` reflects reality within the TTL
+    (300s) rather than a frozen startup value. That refresh is FAIL-SOFT and TTL-gated (at most one ``get_chat``
+    per 300s → no per-request MTProto call), never raises, and never feeds `all_ok`/503.
+
+    `telegram_probe` and `storage_probe` are injection seams (defaults: the real cheap snapshot + the real probe,
+    imported lazily to keep this module free of a pyrogram import).
+    """
     db_ok = await _ping(db_sessionmaker)
     core_ok = await _ping(core_sessionmaker)
+
+    if telegram_probe is None:
+        from .telegram import telegram_status as telegram_probe  # lazy: avoid a pyrogram import at module load
+    if storage_probe is None:
+        from .telegram import probe_storage_channel as storage_probe  # lazy: same reason
+    try:
+        await storage_probe()  # refresh the TTL-cached storage-channel status so the snapshot isn't frozen
+    except Exception:  # defensive: probe_storage_channel is contractually non-raising, but stay fail-soft
+        logger.warning("telegram storage-channel refresh failed", exc_info=True)
+    try:
+        telegram = telegram_probe()
+    except Exception:
+        logger.warning("telegram readiness snapshot failed", exc_info=True)
+        telegram = dict(_TELEGRAM_UNKNOWN)
+
     return (db_ok and core_ok), {
         "database": "ok" if db_ok else "error",
         "core_store": "ok" if core_ok else "error",
+        "telegram": telegram,
     }
