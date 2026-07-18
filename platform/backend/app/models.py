@@ -31,6 +31,11 @@ class User(Base):
     username: Mapped[Optional[str]] = mapped_column(String(255))
     first_name: Mapped[Optional[str]] = mapped_column(String(255))
     last_name: Mapped[Optional[str]] = mapped_column(String(255))
+    # Per-user bot UI language (ADR-019). NULL = never chosen → resolves to the default 'uz' (first contact is
+    # ALWAYS uz; auto `language_code` detection is deliberately not used). New rows get the ORM-side default 'uz';
+    # nullable + ORM default (NOT server_default) keeps `alembic check` clean and the add-column migration safe on
+    # tables with existing rows. The `/language` settings command writes a `SUPPORTED_LOCALES` code here.
+    language: Mapped[Optional[str]] = mapped_column(String(8), default="uz")
     # `auth_version` -> platform auth/session domeniga ko'chirildi (Sprint 1.9 #3): `app/auth_session.py`.
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_active: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

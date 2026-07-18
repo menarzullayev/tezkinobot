@@ -25,7 +25,9 @@ from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
 from .markup import md_to_html
+from .middleware import LocaleMiddleware
 from .payments import router as payments_router
+from .usersettings import router as usersettings_router
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot")
@@ -84,10 +86,20 @@ def build_bot() -> Bot | None:
 
 
 def build_dispatcher() -> Dispatcher:
-    """Construct the Dispatcher with in-memory FSM storage and the funnel + File Manager routers."""
+    """Construct the Dispatcher with in-memory FSM storage and the funnel + File Manager + settings routers."""
     dp = Dispatcher(storage=MemoryStorage())
+    # Locale middleware (ADR-019): resolve the acting user's UI language into the i18n contextvar BEFORE any
+    # handler or router-level middleware runs, so every t("key") renders in the user's language (default uz) with
+    # no call-site change. Registered outer on each observer that carries a from_user (successful_payment is a
+    # Message). One shared instance — it holds no per-update state.
+    locale_mw = LocaleMiddleware()
+    dp.message.outer_middleware(locale_mw)
+    dp.callback_query.outer_middleware(locale_mw)
+    dp.pre_checkout_query.outer_middleware(locale_mw)
     # Funnel first: /start (login-code + promo deep-link) must win before generic handlers.
     dp.include_router(funnel_router)
+    # User settings (/language) — a distinct command surface; order among the real routers is not load-bearing.
+    dp.include_router(usersettings_router)
     dp.include_router(filemanager_router)
     # Stars payments (ADR-018 step 4): pre_checkout_query + successful_payment handlers. Dormant until go-live
     # (no live invoice is sent without a purchase trigger); its update types (pre_checkout / successful_payment
