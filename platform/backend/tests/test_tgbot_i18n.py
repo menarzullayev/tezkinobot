@@ -1,11 +1,13 @@
 """Unit tests for the gettext bot UI catalog (``app.tgbot.i18n``) and the human-latency helper (ADR-019).
 
-The catalog is now gettext/`.po`: `uz` is the reference (100% filled), `ru`/`en`/`kk` are skeletons that fall back
-to uz per key. These tests pin: (1) `t()` resolves a key to the uz string and interpolates params; (2) an explicit
-non-uz locale with an empty msgstr falls back to uz; (3) a filled non-uz msgstr is used; (4) the `current_locale`
-contextvar drives the locale for a bare `t("key")`; (5) a genuinely-unknown key raises `KeyError` while a merely
-untranslated key does not; (6) `ngettext` picks the right plural form and falls back; (7) every reference template
-still renders to *balanced* HTML through `md_to_html`; (8) `_human_latency` stays in its band.
+The catalog is gettext/`.po`: `uz` is the complete reference and `ru`/`en`/`kk` are fully translated. There is NO
+uz fallback (PO 2026-07-19): a key that is untranslated in a selected locale renders the SLUG (the key itself) as a
+visible placeholder, NOT the uz text. These tests pin: (1) `t()` resolves a key to the uz string and interpolates
+params; (2) each non-uz locale returns its OWN translation; (3) an untranslated key in a locale returns the slug —
+never uz (exercised with a synthetic temp catalog); (4) the `current_locale` contextvar drives the locale for a
+bare `t("key")`; (5) a genuinely-unknown key (in no catalog) raises `KeyError`; (6) `ngettext` picks the right
+per-locale plural form; (7) every reference template still renders to *balanced* HTML through `md_to_html`;
+(8) `_human_latency` stays in its band.
 """
 
 import re
@@ -38,6 +40,46 @@ def _assert_balanced_tags(html: str) -> None:
         else:
             stack.append(tag)
     assert not stack, f"unclosed tags {stack} in: {html!r}"
+
+
+# ─────────────────────────────── synthetic-catalog fixture (slug behavior) ───────────────────────────────
+
+# A minimal uz reference + a locale that leaves the same keys UNTRANSLATED — lets us assert the slug policy
+# without depending on real copy (all shipped locales are fully translated, so the real catalog can't show a slug).
+_SYNTH_UZ = (
+    'msgid ""\n'
+    'msgstr ""\n'
+    '"Language: uz\\n"\n'
+    '"Content-Type: text/plain; charset=UTF-8\\n"\n'
+    '"Plural-Forms: nplurals=2; plural=(n != 1);\\n"\n\n'
+    'msgid "x.only_uz"\n'
+    'msgstr "Faqat uz matni"\n\n'
+    'msgid "p.demo"\n'
+    'msgid_plural "p.demo.other"\n'
+    'msgstr[0] "{n} dona"\n'
+    'msgstr[1] "{n} dona"\n'
+)
+_SYNTH_RU_EMPTY = (
+    'msgid ""\n'
+    'msgstr ""\n'
+    '"Language: ru\\n"\n'
+    '"Content-Type: text/plain; charset=UTF-8\\n"\n'
+    '"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && '
+    '(n%100<12 || n%100>14) ? 1 : 2);\\n"\n\n'
+    'msgid "x.only_uz"\n'
+    'msgstr ""\n\n'
+    'msgid "p.demo"\n'
+    'msgid_plural "p.demo.other"\n'
+    'msgstr[0] ""\n'
+    'msgstr[1] ""\n'
+    'msgstr[2] ""\n'
+)
+
+
+def _write_po(root, locale, body):
+    po = root / locale / "LC_MESSAGES" / "bot.po"
+    po.parent.mkdir(parents=True, exist_ok=True)
+    po.write_text(body, encoding="utf-8")
 
 
 # ─────────────────────────────── discovery + defaults ───────────────────────────────
@@ -77,18 +119,22 @@ def test_t_unknown_key_raises():
         t("does.not.exist")
 
 
-# ─────────────────────────────── fallback chain (requested → uz → key) ───────────────────────────────
+# ─────────────────────────────── per-locale translation + slug for untranslated ───────────────────────────────
 
 
-def test_explicit_locale_empty_msgstr_falls_back_to_uz():
-    # ru is a skeleton: these keys are untranslated → resolve to the uz text (not the key, no error).
-    assert "xush kelibsiz" in t("start.welcome", locale="ru")
-    assert t("btn.cancel", locale="ru") == t("btn.cancel", locale="uz")
-    assert t("login.code_used", locale="en") == t("login.code_used", locale="uz")
+def test_each_locale_returns_its_own_translation():
+    # ru/en/kk are fully translated — each returns its OWN text (not uz, not the slug). Values read from the .po.
+    assert "Добро пожаловать" in t("start.welcome", locale="ru")
+    assert "Welcome to Tezkino" in t("start.welcome", locale="en")
+    assert t("btn.cancel", locale="ru") == "❌ Отмена"
+    assert t("btn.cancel", locale="en") == "❌ Cancel"
+    assert t("btn.cancel", locale="kk") == "❌ Болдырмау"
+    assert t("login.code_used", locale="ru") == "⚠️ Этот код уже использован."
+    assert t("logout.cancelled", locale="en") == "❌ **Sign-out cancelled.**"
 
 
 def test_filled_translation_is_used_when_present():
-    # The /language-flow keys ARE filled per-locale, so they render in the requested language.
+    # The /language-flow keys render in the requested language.
     assert t("settings.language.changed", locale="ru") == "✅ Язык изменён"
     assert t("language.native_name", locale="ru") == "🇷🇺 Русский"
     assert t("language.native_name", locale="en") == "🇬🇧 English"
@@ -96,13 +142,33 @@ def test_filled_translation_is_used_when_present():
     assert t("language.native_name", locale="uz") == "🇺🇿 O'zbek"
 
 
-def test_untranslated_key_does_not_raise():
-    # Known key + untranslated locale must fall back, never raise (only a NO-catalog key raises).
-    assert t("logout.cancelled", locale="ru") == t("logout.cancelled", locale="uz")
+def test_untranslated_key_renders_slug_not_uz(tmp_path):
+    # PO 2026-07-19: a known key untranslated in the SELECTED locale renders the SLUG (the key), never the uz text,
+    # never KeyError. A genuinely-unknown key (in no catalog) still raises. Exercised with a synthetic temp catalog
+    # because every shipped locale is fully translated.
+    original_dir = i18n._LOCALES_DIR
+    try:
+        _write_po(tmp_path, "uz", _SYNTH_UZ)
+        _write_po(tmp_path, "ru", _SYNTH_RU_EMPTY)
+        i18n._LOCALES_DIR = tmp_path
+        i18n.reload()
+
+        assert i18n.t("x.only_uz", locale="ru") == "x.only_uz"  # slug, NOT the uz text
+        assert i18n.t("x.only_uz", locale="uz") == "Faqat uz matni"  # reference is complete → real text
+        with pytest.raises(KeyError):
+            i18n.t("genuinely.unknown", locale="ru")  # in no catalog → still loud
+
+        # Plural: untranslated in ru → the plural msgid slug; uz still formats its own form.
+        assert i18n.ngettext("p.demo", "p.demo.other", 5, locale="ru") == "p.demo.other"
+        assert i18n.ngettext("p.demo", "p.demo.other", 1, locale="ru") == "p.demo"
+        assert i18n.ngettext("p.demo", "p.demo.other", 5, locale="uz") == "5 dona"
+    finally:
+        i18n._LOCALES_DIR = original_dir
+        i18n.reload()
 
 
 def test_unknown_locale_falls_back_to_default():
-    assert "xush kelibsiz" in t("start.welcome", locale="zz")  # unknown locale → uz
+    assert "xush kelibsiz" in t("start.welcome", locale="zz")  # unknown LOCALE → the default (uz) translation
 
 
 # ─────────────────────────────── contextvar drives the locale ───────────────────────────────
@@ -112,8 +178,8 @@ def test_contextvar_drives_locale():
     token = set_locale("ru")
     try:
         assert current_locale.get() == "ru"
-        assert t("settings.language.changed") == "✅ Язык изменён"  # filled ru
-        assert t("btn.cancel") == t("btn.cancel", locale="uz")  # untranslated → uz fallback
+        assert t("settings.language.changed") == "✅ Язык изменён"  # bare t() renders ru via the contextvar
+        assert t("btn.cancel") == "❌ Отмена"  # ru translation, not uz
     finally:
         reset_locale(token)
     # After reset the default (uz) is active again.
@@ -137,10 +203,13 @@ def test_ngettext_picks_the_right_form():
     assert ngettext("files.count", "files.count.other", 5) == "5 ta fayllar"  # uz "other"
 
 
-def test_ngettext_falls_back_to_uz_forms():
-    # ru is untranslated for the plural key → the uz forms (via fallback), selected by ru's own plural rule.
-    assert ngettext("files.count", "files.count.other", 5, locale="ru") == "5 ta fayllar"
-    assert ngettext("files.count", "files.count.other", 1, locale="ru") == "1 ta fayl"
+def test_ngettext_uses_locale_forms():
+    # ru/en are fully translated: each returns its OWN plural forms, selected by that locale's plural rule
+    # (ru is 3-form: n=5 → "few" → "файлов"). A synthetic untranslated plural → slug is covered above.
+    assert ngettext("files.count", "files.count.other", 1, locale="ru") == "1 файл"
+    assert ngettext("files.count", "files.count.other", 5, locale="ru") == "5 файлов"
+    assert ngettext("files.count", "files.count.other", 1, locale="en") == "1 file"
+    assert ngettext("files.count", "files.count.other", 5, locale="en") == "5 files"
 
 
 def test_ngettext_unknown_key_raises():

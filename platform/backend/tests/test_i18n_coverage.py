@@ -3,8 +3,9 @@
 Every locale `.po` must be parseable and must carry EXACTLY the reference (uz) msgid set:
   * a locale msgid that uz does NOT have (drift) → hard FAIL (a stray/renamed key that fallback can't cover);
   * a uz msgid the locale lacks (missing) → hard FAIL (would break the per-key fallback shape);
-  * a present-but-empty msgstr (untranslated) → WARNING only — ru/en/kk are intentionally skeletons that fall
-    back to uz, so untranslated coverage is reported, never blocked.
+  * a present-but-empty msgstr (untranslated) → WARNING only — an untranslated key renders the slug placeholder
+    (PO 2026-07-19: no uz fallback), so coverage is reported, never blocked. (All shipped locales are currently
+    100% translated → zero warnings; the check stays as a guard for future keys/languages.)
 
 A malformed `.po` fails at parse time (`abort_invalid=True`).
 """
@@ -41,7 +42,7 @@ def test_locale_po_parses_and_has_reference_key_set(locale):
 
 @pytest.mark.parametrize("locale", _non_reference_locales())
 def test_untranslated_coverage_is_reported_not_failed(locale):
-    """Count empty msgstrs and WARN (do not fail) — the skeletons rely on the uz fallback until translated."""
+    """Count empty msgstrs and WARN (do not fail) — an untranslated key renders the slug placeholder, not uz."""
     po = i18n._locale_dir(locale) / i18n._PO_NAME
     with po.open("rb") as fh:
         catalog = read_po(fh, abort_invalid=True)

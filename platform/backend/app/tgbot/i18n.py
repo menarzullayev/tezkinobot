@@ -5,8 +5,8 @@ symbolic dotted key** (`login.code_used`), the **msgstr is the translation** —
 writing ``t("login.code_used")`` unchanged while the copy scales to 100+ languages (drop in a `.po`, restart).
 
 `uz` is the **reference** (msgstr = the authored Uzbek, 100% filled). `ru`/`en`/`kk` are skeletons that fall back
-to `uz` per-key until translated: the fallback chain is *requested locale → uz → the key itself* (dev fail-loud).
-A genuinely-unknown key (in NO catalog) raises :class:`KeyError`; an *untranslated* key resolves to the uz text.
+shown per-key until translated: a missing translation in a selected locale renders the SLUG (the key) as a
+visible placeholder — NOT the uz text (PO 2026-07-19). A genuinely-unknown key raises KeyError (dev fail-loud).
 
 The handlers keep the tiny legacy-Markdown dialect (``**bold**`` / ``\\`code\\``` / ``__italic__``): the templates
 still carry those markers and :func:`app.tgbot.markup.md_to_html` converts them at the send boundary. Interpolated
@@ -49,7 +49,7 @@ _TRANSLATIONS: dict[str, _gettext.NullTranslations] = {}
 # Auto-discovered from the locales dir (any subdir with LC_MESSAGES/bot.po). Always includes the reference.
 SUPPORTED_LOCALES: frozenset[str] = frozenset({DEFAULT_LOCALE})
 # Every msgid the reference (uz) defines — the "known keys" set. `t()` distinguishes a genuinely-unknown key
-# (gettext echoes the msgid AND it is not here → KeyError) from a merely-untranslated one (here → uz fallback).
+# (gettext echoes the msgid AND it is not here → KeyError) from a merely-untranslated known one (→ slug placeholder).
 _REFERENCE_KEYS: frozenset[str] = frozenset()
 # Every reference template string (singular + each plural form) — exposed for the markup-balance test.
 _REFERENCE_TEMPLATES: tuple[str, ...] = ()
@@ -82,9 +82,9 @@ def _compile_po(po_path: Path, mo_path: Path) -> None:
     """Compile `bot.po` → `bot.mo`, DROPPING untranslated (empty) messages first.
 
     gettext falls through to the fallback chain only for a msgid that is *absent* from the `.mo`. Babel's
-    ``write_mo`` already omits empty *singular* msgstrs, but it keeps empty *plural* forms — those would shadow the
-    uz fallback (ngettext would return the raw msgid instead of the uz text). Deleting every empty-translation
-    message up front makes the fallback uniform for both singular and plural. Written atomically (temp + replace)
+    ``write_mo`` already omits empty *singular* msgstrs, but it keeps empty *plural* forms — an empty plural form
+    would return an empty string instead of the msgid slug. Deleting every empty-translation message up front makes
+    a missing translation uniformly echo the msgid (slug) for both singular and plural. Written atomically (temp + replace)
     so a concurrent import never observes a half-written `.mo`.
     """
     catalog = _read_catalog(po_path)
@@ -148,8 +148,8 @@ def _reference_data() -> tuple[frozenset[str], tuple[str, ...]]:
 def reload() -> None:
     """(Re)discover locales, compile stale `.mo`s, and rebuild the translation table.
 
-    Called once at import. Call again after dropping a new `.po` at runtime (tests do). Each non-reference
-    translation gets uz added as a fallback so an empty/missing msgstr resolves to the uz text, then the key.
+    Called once at import. Call again after dropping a new `.po` at runtime (tests do). NO uz fallback is chained:
+    an empty/missing msgstr resolves to the SLUG (key) placeholder, so untranslated strings are visible.
     """
     global SUPPORTED_LOCALES, _TRANSLATIONS, _REFERENCE_KEYS, _REFERENCE_TEMPLATES
     with _lock:
@@ -160,8 +160,12 @@ def reload() -> None:
         for locale in discovered:
             if locale == DEFAULT_LOCALE:
                 continue
+            # NO uz fallback (PO 2026-07-19): when a selected language is missing a translation, show the SLUG
+            # (the key itself) as a visible placeholder — NOT the uz text. This surfaces untranslated strings
+            # instead of silently masking them with Uzbek. gettext echoes the msgid for a missing key → t() returns
+            # that key (a known key → slug placeholder; an unknown key → KeyError). uz is the complete reference,
+            # so it never shows a slug.
             translation = _load_translation(locale)
-            translation.add_fallback(base)  # requested → uz → key
             translations[locale] = translation
         keys, templates = _reference_data()
         SUPPORTED_LOCALES = frozenset(discovered)
@@ -202,8 +206,8 @@ def t(key: str, /, *, locale: str | None = None, **params: object) -> str:
     """Look up a UI string by dotted ``key`` in the active locale and interpolate ``params`` via ``str.format``.
 
     The locale comes from the :data:`current_locale` contextvar (set per update by the middleware) unless an
-    explicit ``locale=`` is passed. Resolution falls back requested → uz → the key; a genuinely-unknown key
-    (present in NO catalog) raises :class:`KeyError` so a typo fails loudly in tests, never silently in prod.
+    explicit ``locale=`` is passed. A missing translation in the selected locale renders the SLUG (key) as a
+    placeholder — never the uz text; a genuinely-unknown key (present in NO catalog) raises :class:`KeyError`.
     Interpolate *user* values with :func:`app.tgbot.markup.md_escape` at the call site — the template is trusted.
     """
     loc, translation = _translation_for(locale)
@@ -215,7 +219,7 @@ def t(key: str, /, *, locale: str | None = None, **params: object) -> str:
 
 def ngettext(singular: str, plural: str, n: int, /, *, locale: str | None = None, **params: object) -> str:
     """Plural-aware lookup (gettext plural machinery, per-locale ``Plural-Forms``). ``n`` is always available as
-    ``{n}`` in the template. Falls back requested → uz → the singular/plural msgid; an unknown key raises."""
+    ``{n}`` in the template. A missing plural translation renders the msgid (slug) placeholder; unknown key raises."""
     loc, translation = _translation_for(locale)
     if singular not in _REFERENCE_KEYS:
         raise KeyError(f"unknown bot i18n plural key: {singular!r} (locale={loc!r})")

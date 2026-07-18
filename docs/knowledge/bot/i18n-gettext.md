@@ -1,24 +1,27 @@
 # Bot i18n — gettext/`.po` (ADR-019)
 
 Bot UI copy is a gettext catalog, one `.po` per language under
-`platform/backend/app/tgbot/locales/<code>/LC_MESSAGES/bot.po`. `uz` is the reference (100% filled), the rest are
-skeletons that fall back to uz per key. Loader + `t()` live in `app/tgbot/i18n.py`.
+`platform/backend/app/tgbot/locales/<code>/LC_MESSAGES/bot.po`. `uz` is the complete reference; ru/en/kk are fully
+translated. **No uz fallback** (PO 2026-07-19): a key untranslated in the selected locale renders the SLUG (the key
+itself) as a visible placeholder, NOT the uz text — so gaps are surfaced, not masked. Loader + `t()` live in
+`app/tgbot/i18n.py`.
 
 ## The load-bearing details (non-obvious)
 
 - **msgid = symbolic dotted key** (`login.code_used`), msgstr = the translation. This is why the ~247
   `t("key")` call sites never change — they are keys, not English source strings.
-- **Empty msgstr → fallback, but only if ABSENT from the `.mo`.** Python `gettext` returns a catalog value even
-  when it is `""`, shadowing the fallback. GNU `msgfmt` drops empty entries; Babel's `write_mo` drops empty
-  *singulars* **but keeps empty plural forms**. So `i18n._compile_po` deletes every empty-translation message
-  (singular *and* all-empty plural) before `write_mo` — otherwise `ngettext` on an untranslated locale returns the
-  raw msgid instead of the uz text. If you ever swap the compile step, keep this filter.
-- **Unknown-key detection.** gettext echoes the msgid when a key is found in no catalog. `t()` raises `KeyError`
-  only when the returned text equals the key **and** the key is not in the uz reference set (`_REFERENCE_KEYS`).
-  A merely-untranslated key is in that set → it falls back to uz, never raises. Do not "simplify" this to
-  `text == key`.
-- **Fallback chain** = requested locale → uz (`add_fallback`) → the key itself. Every non-uz `GNUTranslations`
-  gets uz added as a fallback in `reload()`.
+- **Empty msgstr must be ABSENT from the `.mo` for the slug to show.** Python `gettext` returns a catalog value
+  even when it is `""` — so a kept-but-empty entry would render `""` (a blank message), not the slug. GNU `msgfmt`
+  drops empty entries; Babel's `write_mo` drops empty *singulars* **but keeps empty plural forms**. So
+  `i18n._compile_po` deletes every empty-translation message (singular *and* all-empty plural) before `write_mo`;
+  then a missing key makes gettext echo the msgid → the slug. If you ever swap the compile step, keep this filter.
+- **Unknown-key detection vs slug.** gettext echoes the msgid when a key is found in no catalog. `t()` raises
+  `KeyError` only when the returned text equals the key **and** the key is not in the uz reference set
+  (`_REFERENCE_KEYS`). A key that IS in the reference but untranslated in this locale echoes the msgid too → that
+  is the intended SLUG placeholder (no raise). Do not "simplify" this to `text == key`.
+- **No fallback chain.** `reload()` deliberately does NOT `add_fallback(uz)` — resolution is: selected locale's
+  translation, else the slug (uz reference is complete, so uz never shows a slug). `_translation_for` still maps an
+  *unknown locale* (not in the catalog set) to uz.
 - **Locale comes from a contextvar**, `current_locale`, set per update by `LocaleMiddleware` (registered as an
   OUTER middleware on message/callback/pre_checkout so it wraps the funnel's auth middleware). `t()` reads it; no
   call site passes a locale. Default is always uz (anonymous / first contact) — **no auto `language_code`

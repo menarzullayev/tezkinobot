@@ -3,7 +3,8 @@
 
 For every supported locale `.po`:
   * FAIL on a malformed `.po` (parse error) or msgid DRIFT (a key uz doesn't have, or a uz key missing);
-  * WARN on untranslated (empty) msgstrs — skeletons fall back to uz, so this is reported, not blocked.
+  * WARN on untranslated (empty) msgstrs — an untranslated key renders the slug placeholder (no uz fallback,
+    PO 2026-07-19), so this is reported, not blocked.
 
 Exit code 0 = OK (warnings allowed), 1 = drift/malformed.
 
@@ -66,7 +67,7 @@ def main() -> int:
                 untranslated += 1
         if untranslated and locale != reference:
             print(
-                f"warn {locale}: {untranslated}/{total} untranslated (uz fallback in effect)"
+                f"warn {locale}: {untranslated}/{total} untranslated (renders the slug placeholder)"
             )
         elif locale == reference:
             print(f"ok   {locale}: reference, {total} keys")
