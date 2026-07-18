@@ -10,6 +10,7 @@ channel, streaming/download, and entitlement ``get_chat_member``.
 from .patch import Client
 from pyrogram.types import Message
 from .config import get_settings
+from .tg_resilience import forward_breaker, messages_breaker, resilient_call
 from pathlib import Path
 import asyncio
 import logging
@@ -42,6 +43,7 @@ for i, token in enumerate(tokens):
         no_updates=True,  # aiogram owns updates; pyrotgfork is a call-only MTProto library
     )
     client.pool_index = i  # custom attr for logging
+    client.flood_until = 0.0  # monotonic ts until which this client is in FloodWait cooldown (0 = available)
     clients.append(client)
 
 
@@ -70,9 +72,35 @@ class _DisconnectedClient:
 
 tg_client = clients[0] if clients else _DisconnectedClient()
 
+logger = logging.getLogger(__name__)
+
+
+# ── FloodWait-aware pool cooldown (Quick-win #3a) ────────────────────
+# Pyrogram raises FloodWait when a client is rate-limited (e.g. during a 2GB stream on client[0]). Without a
+# cooldown the pool keeps hammering that same client. We stamp a per-client ``flood_until`` monotonic deadline
+# so callers (streaming, forward/fetch) can SKIP a cooling client while healthy peers keep serving. When only
+# one client exists the cooldown still helps: the caller backs off until it clears instead of tight-looping.
+_FLOOD_COOLDOWN_BUFFER_SEC = 1.0  # small pad so we don't re-hit the same FloodWait right at the boundary
+
+
+def mark_flood_wait(client, seconds: float) -> None:
+    """Record a FloodWait cooldown on a pool client. Extends (never shortens) any existing cooldown."""
+    until = time.monotonic() + max(0.0, float(seconds)) + _FLOOD_COOLDOWN_BUFFER_SEC
+    client.flood_until = max(getattr(client, "flood_until", 0.0), until)
+    logger.warning("client %s FloodWait cooldown %.1fs", getattr(client, "pool_index", "?"), seconds)
+
+
+def client_cooldown_remaining(client) -> float:
+    """Seconds until ``client`` leaves FloodWait cooldown (0.0 == available now)."""
+    return max(0.0, getattr(client, "flood_until", 0.0) - time.monotonic())
+
+
+def available_clients() -> list:
+    """Pool clients NOT currently in FloodWait cooldown, in pool order (empty if every client is cooling)."""
+    return [c for c in clients if client_cooldown_remaining(c) <= 0.0]
+
 
 # ── lifecycle helpers ────────────────────────────────────────────────
-logger = logging.getLogger(__name__)
 
 
 async def start_one_client(i, c):
@@ -178,10 +206,21 @@ async def stop_telegram_client():
 
 
 async def get_message_from_channel(message_id: int) -> Message:
-    """Get a message from the storage channel by ID."""
-    return await tg_client.get_messages(
-        settings.telegram_storage_channel_id,
-        message_id,
+    """Get a message from the storage channel by ID.
+
+    Wrapped in a bounded retry + circuit breaker (Quick-win #3b): a transient RPC/network blip is retried a
+    couple of times with short backoff instead of hard-failing the fetch; a FloodWait records a pool cooldown
+    and propagates. Stays on ``tg_client`` (the main bot) — only it is guaranteed admin in the storage channel.
+    """
+
+    async def _call() -> Message:
+        return await tg_client.get_messages(settings.telegram_storage_channel_id, message_id)
+
+    return await resilient_call(
+        _call,
+        call_class="get_messages",
+        breaker=messages_breaker,
+        on_flood=lambda secs: mark_flood_wait(tg_client, secs),
     )
 
 
@@ -191,11 +230,23 @@ async def forward_to_storage_channel(from_chat_id: int, message_id: int) -> Mess
     Called from the aiogram file-upload handler: aiogram receives the upload (Bot API, ≤20MB visibility) but the
     actual copy of the file (up to 2GB) goes through this pyrotgfork client. Works purely by IDs so no pyrogram
     ``Message`` object is required — an aiogram ``Message`` only needs to yield ``chat.id`` + ``message_id``.
+
+    Bounded retry + circuit breaker (Quick-win #3b) smooths transient copy failures; a FloodWait records a pool
+    cooldown and propagates. Stays on ``tg_client`` (the main bot) — the storage-channel admin.
     """
-    return await tg_client.copy_message(
-        chat_id=settings.telegram_storage_channel_id,
-        from_chat_id=from_chat_id,
-        message_id=message_id,
+
+    async def _call() -> Message:
+        return await tg_client.copy_message(
+            chat_id=settings.telegram_storage_channel_id,
+            from_chat_id=from_chat_id,
+            message_id=message_id,
+        )
+
+    return await resilient_call(
+        _call,
+        call_class="forward",
+        breaker=forward_breaker,
+        on_flood=lambda secs: mark_flood_wait(tg_client, secs),
     )
 
 

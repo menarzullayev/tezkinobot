@@ -16,6 +16,7 @@ from typing import Optional
 from urllib.parse import quote
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import create_access_token
@@ -94,16 +95,36 @@ async def get_or_create_user(
         result = await db.execute(select(User).where(User.telegram_id == telegram_id))
         user = result.scalar_one_or_none()
 
-        if not user:
-            user = User(
-                telegram_id=telegram_id,
-                username=username,
-                first_name=first_name,
-                last_name=last_name,
-            )
-            db.add(user)
-            await db.commit()
-            await db.refresh(user)
+        if user is None:
+            try:
+                # Check-then-INSERT race: two near-simultaneous /start updates (deep-link + button) or the
+                # platform+core double-write can both miss the SELECT above and race a duplicate
+                # `telegram_id` INSERT. A SAVEPOINT isolates the INSERT so the loser's IntegrityError unwinds
+                # ONLY this row — a bare failed flush would poison the async session (next op ->
+                # PendingRollbackError). On collision we re-SELECT the winner's row: idempotent, both /start
+                # updates succeed, one inserts and the other reads (core_favorites/_mark_sent pattern).
+                async with db.begin_nested():
+                    user = User(
+                        telegram_id=telegram_id,
+                        username=username,
+                        first_name=first_name,
+                        last_name=last_name,
+                    )
+                    db.add(user)
+                    await db.flush()
+                await db.commit()
+                await db.refresh(user)
+            except IntegrityError:
+                # The SAVEPOINT already rolled back only the failed INSERT; the outer transaction stays
+                # usable, so we re-SELECT the winner's row (which is now committed/visible) and reuse it.
+                # (Re-SELECT visibility assumes READ COMMITTED — the default for Postgres/SQLite here.)
+                result = await db.execute(select(User).where(User.telegram_id == telegram_id))
+                user = result.scalar_one_or_none()
+                if user is None:  # collision but the row still isn't visible -> a real, non-race failure
+                    raise
+                # No refresh needed: the platform session is expire_on_commit=False (database.py), so the
+                # freshly-SELECTed row's attributes stay live after commit (a refresh would be an extra round-trip).
+                await db.commit()
 
         try:
             async with core_async_session() as core_db:

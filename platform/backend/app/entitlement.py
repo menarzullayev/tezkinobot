@@ -115,12 +115,27 @@ async def _default_membership_check(channel_id: int, telegram_id: int) -> bool:
     client uzilgan → RuntimeError (gate JOIN_CHANNEL'ga o'giradi); a'zo bo'lmagan foydalanuvchi pyrogram
     `UserNotParticipant` raise qiladi (gate ushlaydi → a'zo emas). Bu funksiya faqat interpretatsiya qiladi;
     fail-closed qaror gate'da (`ChannelMembershipGate.evaluate`).
+
+    Chaqiruv `resilient_call` bilan o'raladi (Quick-win #3b): O'TKINCHI xato (tarmoq/vaqtinchalik RPC) qisqa
+    backoff bilan qayta uriniladi. Bu XAVFSIZLIKNI ZAIFLASHTIRMAYDI — `UserNotParticipant` (aniq "a'zo emas")
+    qayta urinilmaydi va breaker'ni ochmaydi; barcha urinishlar tugasa yoki breaker ochiq bo'lsa xato ko'tariladi
+    → gate DENY qiladi (fail-closed). Qayta urinish faqat o'tkinchi noto'g'ri-deny'ni yumshatadi, allow'ga aylantirmaydi.
     """
-    from .telegram import tg_client  # lazy: gate'ni import qilish uchun client pool qurish shart emas
+    from .telegram import mark_flood_wait, tg_client  # lazy: gate'ni import qilish uchun client pool qurish shart emas
+    from .tg_resilience import membership_breaker, resilient_call
 
     if not getattr(tg_client, "is_connected", False):
         raise RuntimeError("telegram client not connected")
-    member = await tg_client.get_chat_member(channel_id, telegram_id)
+
+    async def _call() -> object:
+        return await tg_client.get_chat_member(channel_id, telegram_id)
+
+    member = await resilient_call(
+        _call,
+        call_class="get_chat_member",
+        breaker=membership_breaker,
+        on_flood=lambda secs: mark_flood_wait(tg_client, secs),
+    )
     return _is_active_member(member)
 
 
