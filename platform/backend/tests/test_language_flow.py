@@ -157,7 +157,7 @@ async def _middleware_flow(monkeypatch):
     async def handler(event, data):
         captured["locale"] = i18n.current_locale.get()
         captured["changed"] = i18n.t("settings.language.changed")  # bare t() must be locale-aware
-        captured["fallback"] = i18n.t("btn.cancel")  # untranslated ru key → uz
+        captured["cancel"] = i18n.t("btn.cancel")  # bare t() → ru translation via the contextvar
         return "ok"
 
     mw = LocaleMiddleware()
@@ -165,7 +165,7 @@ async def _middleware_flow(monkeypatch):
     assert result == "ok"
     assert captured["locale"] == "ru"
     assert captured["changed"] == i18n.t("settings.language.changed", locale="ru")  # rendered in ru
-    assert captured["fallback"] == i18n.t("btn.cancel", locale="uz")  # fell back to uz
+    assert captured["cancel"] == i18n.t("btn.cancel", locale="ru")  # ru translation (no uz fallback)
     # contextvar reset after the update
     assert i18n.current_locale.get() == "uz"
 
