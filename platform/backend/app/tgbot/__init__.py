@@ -27,6 +27,7 @@ from .funnel import router as funnel_router
 from .markup import md_to_html
 from .middleware import LocaleMiddleware
 from .payments import router as payments_router
+from .admincmd import router as admincmd_router
 from .usersettings import router as usersettings_router
 
 settings = get_settings()
@@ -100,6 +101,8 @@ def build_dispatcher() -> Dispatcher:
     dp.include_router(funnel_router)
     # User settings (/language) — a distinct command surface; order among the real routers is not load-bearing.
     dp.include_router(usersettings_router)
+    # Admin commands (/getme — bot self-introspection), gated on BOT_ADMIN_IDS (fail-closed).
+    dp.include_router(admincmd_router)
     dp.include_router(filemanager_router)
     # Stars payments (ADR-018 step 4): pre_checkout_query + successful_payment handlers. Dormant until go-live
     # (no live invoice is sent without a purchase trigger); its update types (pre_checkout / successful_payment

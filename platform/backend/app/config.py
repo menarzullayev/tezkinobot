@@ -31,6 +31,20 @@ class Settings(BaseSettings):
         except ValueError:
             return []
 
+    # Bot admins (comma-separated telegram_ids) — gate admin bot commands like /getme. Empty ⇒ FAIL-CLOSED
+    # (no bot admins; admin commands are denied for everyone), mirroring the admin_token fail-closed API gate.
+    bot_admin_ids_str: str = Field("", alias="BOT_ADMIN_IDS")
+
+    @property
+    def bot_admin_ids(self) -> list[int]:
+        v = self.bot_admin_ids_str
+        if not v:
+            return []
+        try:
+            return [int(u.strip()) for u in v.split(",") if u.strip()]
+        except ValueError:
+            return []
+
     @property
     def telegram_helper_bot_tokens(self) -> list[str]:
         v = self.telegram_helper_bot_tokens_str

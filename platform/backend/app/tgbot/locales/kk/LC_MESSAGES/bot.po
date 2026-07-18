@@ -519,3 +519,18 @@ msgid_plural "files.count.other"
 msgstr[0] "{n} файл"
 msgstr[1] "{n} файл"
 
+msgid "admin.denied"
+msgstr "🚫 Бұл команда тек әкімшілерге арналған."
+
+msgid "getme.title"
+msgstr "🤖 **Бот мүмкіндіктері** (getMe)"
+
+msgid "getme.capabilities"
+msgstr "**Мүмкіндіктер:**"
+
+msgid "getme.commands"
+msgstr "**Командалар:** {count}"
+
+msgid "getme.menu_button"
+msgstr "**Мәзір түймесі:** `{menu}`"
+
