@@ -25,6 +25,7 @@ from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
 from .markup import md_to_html
+from .payments import router as payments_router
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot")
@@ -88,6 +89,10 @@ def build_dispatcher() -> Dispatcher:
     # Funnel first: /start (login-code + promo deep-link) must win before generic handlers.
     dp.include_router(funnel_router)
     dp.include_router(filemanager_router)
+    # Stars payments (ADR-018 step 4): pre_checkout_query + successful_payment handlers. Dormant until go-live
+    # (no live invoice is sent without a purchase trigger); its update types (pre_checkout / successful_payment
+    # message) don't overlap the funnel/File-Manager surface, so those routers are unaffected.
+    dp.include_router(payments_router)
     # Fallback LAST: dismiss any callback no live handler matched (stale/renamed inline keyboard) so the
     # client spinner never hangs. Must be included after the real routers — it matches every callback.
     dp.include_router(fallback_router)

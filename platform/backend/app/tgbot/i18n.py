@@ -64,6 +64,18 @@ _UZ: dict[str, str] = {
     ),
     # ── /promo ───────────────────────────────────────────────────────────────────────────────────────
     "promo.usage": "Foydalanish: /promo <kod>",
+    # ── Stars payments (ADR-018 step 4) ──────────────────────────────────────────────────────────────
+    # Invoice title/description are PLAIN text (Telegram doesn't render markup here) — no ** markers.
+    "stars.film_title": "Filmni sotib olish",
+    "stars.film_desc": "Bu filmni cheksiz tomosha qilish uchun bir martalik to'lov.",
+    "stars.premium_title": "Premium obuna",
+    "stars.premium_desc": "Barcha filmlarni tomosha qilish uchun obuna.",
+    "stars.price_label": "Tomosha",
+    # pre_checkout error_message is PLAIN text shown by Telegram as-is — no markup markers.
+    "stars.pre_checkout_failed": "To'lovni tasdiqlab bo'lmadi. Buyurtma topilmadi yoki eskirgan.",
+    # These go via message.answer → markup is converted at send, so ** is fine.
+    "stars.payment_ok": "✅ **To'lov qabul qilindi!**\nEndi tomosha qilishingiz mumkin. 🍿",
+    "stars.payment_problem": "❌ To'lovda muammo bo'ldi.\nAgar hisobingizdan yechilgan bo'lsa, biz bilan bog'laning.",
     # ── /help ────────────────────────────────────────────────────────────────────────────────────────
     "help.guide": (
         "📖 **Tezkino yordam**\n\n"
