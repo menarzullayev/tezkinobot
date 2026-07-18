@@ -201,6 +201,18 @@ popularity/rating-sort bilan mavjud catalog query. Anonim/bo'sh signal → rail 
 Matn neytral "Siz uchun". 0 schema, 1-commit qaytariladi, core tegilmaydi. **Scope'dan tashqari:** collaborative
 filtering (interaction-event log yo'q — metadata gate'ni buzadi); server `/api/me/recommendations` endpoint (keyingi bosqich).
 
+**18.12 — CHANNEL_GATED join/verify UX.** ✅ **HAL QILINDI → ADR-016** (2026-07-18, product-council). Statik
+"qo'shil, keyin qayta urin" dead-end → "📢 Kanalga qo'shil" URL + "✅ Tekshirish" (live re-check, mavjud gate,
+fail-closed). Per-user rate-limit (shared-breaker self-DoS himoyasi). Mini-App-first, core tegilmaydi. §18.3'ni to'ldiradi.
+
+**18.13 — First-watch upsell.** ✅ **HAL QILINDI → ADR-017** (2026-07-18, product-council). Birinchi tomoshadan keyin
+1 CTA: follow + soft premium eslatma. Dedup-key marker (0 schema), signal autentifikatsiyalangan watch'ga bog'lanadi
+(views_count EMAS — inflatable), umumiy matn (maxfiylik), opt-in. Durable notif queue qayta ishlatiladi.
+
+**18.7 (build faollashdi)** → **ADR-018** (2026-07-18, product-council). Payments un-defer: credential-free core HOZIR
+(viewer-bound ticket + **play-vaqti viewer-proof**, EntitlementGrant/Transaction, grant logic, gate wiring, Stars
+adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant faqat webhook. Jonli Stars go-live keyin.
+
 ---
 
 ## 19. Keyingi qadam (tavsiya)
