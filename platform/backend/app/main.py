@@ -44,7 +44,7 @@ configure_logging()
 
 from .config import get_settings
 from .database import init_db, async_session, get_db
-from .telegram import start_telegram_client, stop_telegram_client
+from .telegram import start_telegram_client, stop_telegram_client, probe_storage_channel, telegram_status
 from .public_titles import seed_public_titles
 from .routers import (
     files_router,
@@ -117,10 +117,26 @@ async def lifespan(app: FastAPI):
             logger.info("pyrotgfork MTProto pool started (no_updates — call-only)")
         except Exception as e:
             logger.error("pyrotgfork pool failed to start (play/forward unavailable): %s", e)
+        # Warm the storage-channel readiness cache once (one get_chat) so /readyz reports it without a
+        # per-request MTProto call. Best-effort — a failed probe just leaves storage=error/unknown.
+        try:
+            await probe_storage_channel(force=True)
+        except Exception:  # noqa: BLE001
+            pass
     else:
         logger.warning(
             "Telegram credentials incomplete — skipping MTProto start (public index / ticket still available)"
         )
+
+    # One-line preflight so a silently-down funnel is visible at startup. Booleans/counts only — never the token.
+    _tg = telegram_status()
+    logger.info(
+        "telegram preflight: token=%s pool=%s/%s storage=%s",
+        _tg["token_configured"],
+        _tg["pool_connected"],
+        _tg["pool_clients"],
+        _tg["storage_channel"],
+    )
 
     # aiogram command bot = the single update consumer (funnel + File Manager). Needs only the bot token.
     aiogram_bot = build_bot()  # None when no token
@@ -243,7 +259,11 @@ async def livez():
 
 @app.get("/readyz")
 async def readyz():
-    """Readiness — platform DB + core store reachable. 503 (fail-closed) if any dependency is down."""
+    """Readiness — platform DB + core store reachable. 503 (fail-closed) if either is down.
+
+    The `dependencies.telegram` section (token/pool/storage) is informational and fail-soft: a degraded or
+    absent Telegram side never drives the 503 (boot-without-Telegram is supported).
+    """
     ok, deps = await check_readiness()
     if not ok:
         return JSONResponse(status_code=503, content={"status": "unready", "dependencies": deps})

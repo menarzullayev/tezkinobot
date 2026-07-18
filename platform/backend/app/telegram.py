@@ -13,6 +13,7 @@ from .config import get_settings
 from pathlib import Path
 import asyncio
 import logging
+import time
 
 
 settings = get_settings()
@@ -62,6 +63,10 @@ class _DisconnectedClient:
         # Entitlement membership check (ADR-011) fails closed when the client isn't configured.
         raise RuntimeError("Telegram client not configured")
 
+    async def get_chat(self, *args, **kwargs):
+        # Storage-channel readiness probe raises when unconfigured (probe guards on is_connected first).
+        raise RuntimeError("Telegram client not configured")
+
 
 tg_client = clients[0] if clients else _DisconnectedClient()
 
@@ -95,6 +100,68 @@ async def stop_one_client(c):
 
 async def stop_all_clients():
     await asyncio.gather(*(stop_one_client(c) for c in clients))
+
+
+# ── readiness / preflight (observability) ────────────────────────────
+# The storage-channel probe is the ONLY heavy call here (one get_chat). It is TTL-cached so /readyz never
+# triggers an MTProto call on the hot path (rate-limit risk); it is warmed once at startup by the lifespan.
+_STORAGE_PROBE_TTL_SEC = 300.0
+# status: "unknown" (never successfully probed) | "ok" | "error"; checked_at is a monotonic timestamp.
+_storage_probe: dict = {"status": "unknown", "checked_at": 0.0}
+
+
+async def probe_storage_channel(*, force: bool = False) -> str:
+    """Best-effort reachability probe of the storage channel via one cached ``get_chat``.
+
+    Returns ``"ok" | "error" | "unknown"``. Cheap on the hot path: inside the TTL window it returns the last
+    cached result without any MTProto call. ``force=True`` (used at startup) bypasses the TTL to warm the cache.
+    Never raises — a failed probe is recorded as ``"error"``, an unconnected pool leaves the prior/``"unknown"``
+    value untouched. This is informational only and must never fail-close a readiness check.
+    """
+    now = time.monotonic()
+    fresh = (now - _storage_probe["checked_at"]) < _STORAGE_PROBE_TTL_SEC
+    if not force and fresh and _storage_probe["status"] != "unknown":
+        return _storage_probe["status"]
+    if not getattr(tg_client, "is_connected", False):
+        # Don't attempt get_chat on a disconnected client; keep whatever we last knew (often "unknown").
+        return _storage_probe["status"]
+    try:
+        await tg_client.get_chat(settings.telegram_storage_channel_id)
+        _storage_probe.update(status="ok", checked_at=now)
+    except Exception:
+        logger.warning("storage-channel preflight probe failed", exc_info=True)
+        _storage_probe.update(status="error", checked_at=now)
+    return _storage_probe["status"]
+
+
+def telegram_status() -> dict:
+    """Cheap, synchronous snapshot of Telegram-side readiness — no MTProto calls, never raises.
+
+    Informational/degraded semantics (fail-soft): the funnel is allowed to be absent (boot-without-Telegram),
+    so this never asserts health, it only reports it. ``storage_channel`` reflects the last TTL-cached
+    :func:`probe_storage_channel` result — warmed at startup and refreshed by ``/readyz`` within the 300s TTL.
+
+    ``status``:
+      - ``"disabled"`` — no bot token configured (Telegram intentionally off; tickets/admin/seed still work).
+      - ``"ok"``       — token configured and at least one pool client reports ``is_connected``.
+      - ``"degraded"`` — token configured but no pool client is connected (play/forward impaired).
+    """
+    token_configured = bool(settings.all_bot_tokens)
+    pool_clients = len(clients)
+    pool_connected = any(getattr(c, "is_connected", False) for c in clients)
+    if not token_configured:
+        status = "disabled"
+    elif pool_connected:
+        status = "ok"
+    else:
+        status = "degraded"
+    return {
+        "status": status,
+        "token_configured": token_configured,
+        "pool_clients": pool_clients,
+        "pool_connected": pool_connected,
+        "storage_channel": _storage_probe["status"],
+    }
 
 
 async def start_telegram_client():
