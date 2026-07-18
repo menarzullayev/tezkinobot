@@ -519,3 +519,18 @@ msgid_plural "files.count.other"
 msgstr[0] "{n} file"
 msgstr[1] "{n} files"
 
+msgid "admin.denied"
+msgstr "🚫 This command is for admins only."
+
+msgid "getme.title"
+msgstr "🤖 **Bot capabilities** (getMe)"
+
+msgid "getme.capabilities"
+msgstr "**Capabilities:**"
+
+msgid "getme.commands"
+msgstr "**Commands:** {count}"
+
+msgid "getme.menu_button"
+msgstr "**Menu button:** `{menu}`"
+

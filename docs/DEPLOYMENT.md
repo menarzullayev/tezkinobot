@@ -41,6 +41,7 @@ runs the pull+up above on each tag.
 | `STREAM_SIGNING_SECRET` | backend env | public stream HMAC ticket |
 | `TELEGRAM_API_ID/HASH/BOT_TOKEN` | backend env | bot/MTProto (app still boots without them — play/bot disabled). aiogram owns updates + pyrotgfork no_updates (hybrid) — one bot token, no getUpdates conflict |
 | `ENTITLEMENT_CHANNEL_URL` | backend env | public `https://t.me/...` for the CHANNEL_GATED "Join channel" button (ADR-016); empty ⇒ button hidden |
+| `BOT_ADMIN_IDS` | backend env | comma-separated telegram_ids for admin bot commands (`/getme` self-introspection); empty ⇒ fail-closed (denied for everyone) |
 | `POSTGRES_PASSWORD` | db + backend | Postgres |
 | `DEPLOY_HOST/USER/PATH` (vars) + `DEPLOY_SSH_KEY` (secret) | GitHub repo | activate the automated deploy job |
 

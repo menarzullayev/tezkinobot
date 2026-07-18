@@ -520,3 +520,18 @@ msgstr[0] "{n} файл"
 msgstr[1] "{n} файлов"
 msgstr[2] "{n} файлов"
 
+msgid "admin.denied"
+msgstr "🚫 Эта команда только для администраторов."
+
+msgid "getme.title"
+msgstr "🤖 **Возможности бота** (getMe)"
+
+msgid "getme.capabilities"
+msgstr "**Возможности:**"
+
+msgid "getme.commands"
+msgstr "**Команды:** {count}"
+
+msgid "getme.menu_button"
+msgstr "**Кнопка меню:** `{menu}`"
+
