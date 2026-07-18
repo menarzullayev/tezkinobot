@@ -35,6 +35,8 @@ from ..config import get_settings
 from ..database import async_session
 from ..models import LoginCode, User
 from ..time_utils import utcnow
+from .i18n import t
+from .interactions import typed_answer
 from .keyboards import web_entry_button
 from .markup import md_escape
 
@@ -80,11 +82,7 @@ class AuthMiddleware(BaseMiddleware):
         # Unauthorized. Polite reject only for /start; otherwise drop.
         if isinstance(event, Message) and event.text and event.text.startswith("/start"):
             uid = user.id if user is not None else "?"
-            await event.answer(
-                "🚫 **Access Restricted**\n\n"
-                "Sorry, this bot is limited to authorized users only.\n"
-                f"Your Telegram ID: `{uid}`"
-            )
+            await event.answer(t("auth.restricted", uid=uid))
         elif isinstance(event, CallbackQuery):
             # Dismiss the loading spinner on a dropped callback (otherwise it hangs on the client).
             await event.answer()
@@ -121,14 +119,12 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
             if login_code.expires_at > utcnow() and not login_code.telegram_id:
                 login_code.telegram_id = message.from_user.id
                 await db.commit()
-                await message.answer(
-                    "✅ **Success!**\nYou have successfully logged in on your device.\nYou can now enjoy watching! 🍿"
-                )
+                await message.answer(t("login.success_device"))
                 return
             if login_code.telegram_id:
-                await message.answer("⚠️ This code has already been used.")
+                await message.answer(t("login.code_used"))
                 return
-            await message.answer("❌ This code has expired.")
+            await message.answer(t("login.code_expired"))
             return
 
     # Not a login code → treat as a promo code.
@@ -146,44 +142,25 @@ async def start_plain(message: Message) -> None:
     )
 
     kb = InlineKeyboardBuilder()
-    kb.row(await _web_app_button(message.from_user.id, "🌐 Mening kutubxonam"))
+    kb.row(await _web_app_button(message.from_user.id, t("btn.my_library")))
     kb.row(
-        InlineKeyboardButton(text="📁 My Files", callback_data="show_files"),
-        InlineKeyboardButton(text="📂 My Folders", callback_data="back_folders"),
+        InlineKeyboardButton(text=t("btn.my_files"), callback_data="show_files"),
+        InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"),
     )
-    await message.answer(
-        "📺 **Welcome to Tezkino!**\n\n"
-        "Your personal media library — Mening kutubxonam.\n"
-        "Upload here, stream on web & TV. Public films live on Kinoteatr.\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "🚀 **QUICK START**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "1️⃣ Send any media file to upload\n"
-        "2️⃣ Use /web to open your library\n"
-        "3️⃣ Use /login on your Tezkino TV app\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📝 **COMMANDS**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "/myfiles - Your files with IDs\n"
-        "/file `<id>` - Manage a file\n"
-        "/folders - Browse folders\n"
-        "/newfolder `<name>` - New folder\n"
-        "/help - Full help guide\n\n"
-        "💡 After uploading, you'll get the **File ID**\n"
-        "Use `/file <id>` to rename, move, or delete.",
-        reply_markup=kb.as_markup(),
-    )
+    # typed_answer: the /start welcome is the cold reel/TikTok visitor's first impression — worth the pause.
+    await typed_answer(message, t("start.welcome"), reply_markup=kb.as_markup())
 
 
 async def _dispatch_promo(message: Message, code_input: str) -> None:
     """Redeem a promo code and route the user to the Mini-App (funnel entry, ADR-010 §18.1)."""
     outcome = await redeem_promo(code_input, user_ref=message.from_user.id)
+    # typed_answer: the reel→promo redemption is the funnel's payoff moment — a human-latency ack sells it.
     if outcome.ok:
         kb = InlineKeyboardBuilder()
-        kb.row(await _web_app_button(message.from_user.id, "🎬 Tomosha qilish"))
-        await message.answer(outcome.message, reply_markup=kb.as_markup())
+        kb.row(await _web_app_button(message.from_user.id, t("btn.watch")))
+        await typed_answer(message, outcome.message, reply_markup=kb.as_markup())
     else:
-        await message.answer(outcome.message)
+        await typed_answer(message, outcome.message)
 
 
 # ─────────────────────────────── /promo ───────────────────────────────
@@ -200,7 +177,7 @@ async def promo_command(message: Message, command: CommandObject) -> None:
     )
     code_input = (command.args or "").strip().upper()
     if not code_input:
-        await message.answer("Foydalanish: /promo <kod>")
+        await message.answer(t("promo.usage"))
         return
     await _dispatch_promo(message, code_input)
 
@@ -211,54 +188,8 @@ async def promo_command(message: Message, command: CommandObject) -> None:
 @router.message(Command("help"))
 async def help_command(message: Message) -> None:
     """Full help guide."""
-    await message.answer(
-        "📖 **Tezkino Help**\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📤 **UPLOADING FILES**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "Simply send any video, audio, image or document to me.\n"
-        "I'll save it to your library for streaming.\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📋 **COMMANDS**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n\n"
-        "**General:**\n"
-        "• /start - Welcome message\n"
-        "• /help - This help message\n"
-        "• /web - Get authenticated web link\n"
-        "• /login - Get/verify login code for TV\n"
-        "• /logout_all - Invalidate all active sessions\n\n"
-        "**File Management:**\n"
-        "• /myfiles - List your recent files with IDs\n"
-        "• /file `<id>` - Manage a specific file\n"
-        "  ↳ Rename, Move, Delete, Open Web\n\n"
-        "**Folder Management:**\n"
-        "• /folders - Browse all folders\n"
-        "• /newfolder `<name>` - Create a folder\n"
-        "• /deletefolder `<name>` - Delete a folder\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "🎛 **INTERACTIVE ACTIONS**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "When you tap buttons, I'll ask for input:\n"
-        "• **Rename** - Send new name (60s timeout)\n"
-        "• **Create Folder** - Send folder name\n"
-        "• **Delete** - Tap confirm or cancel\n"
-        "• **Move** - Select destination folder\n\n"
-        "💡 Send /cancel to abort any action\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📁 **SUPPORTED FILES**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "• 🎬 Videos: MP4, MKV, AVI, MOV, WEBM\n"
-        "• 🎵 Audio: MP3, FLAC, AAC, OGG, WAV\n"
-        "• 🖼 Images: JPG, PNG, GIF, WEBP\n"
-        "• 📄 Documents: PDF, TXT, DOCX, etc.\n"
-        "• ⚠️ Max size: 2GB per file\n\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "📺 **TV & WEB STREAMING**\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "• Use /web to get a secure link\n"
-        "• Use /login on TV app to connect\n"
-        "• Watch progress syncs across devices\n"
-    )
+    # typed_answer: /help is a considered read; a brief human pause keeps the funnel's warm tone.
+    await typed_answer(message, t("help.guide"))
 
 
 # ─────────────────────────────── /web ───────────────────────────────
@@ -274,12 +205,7 @@ async def web_command(message: Message) -> None:
         message.from_user.last_name,
     )
     web_url = await build_web_auth_url(message.from_user.id)
-    await message.answer(
-        "🌐 **Web Interface**\n\n"
-        "Click the link below to access your files:\n"
-        f"👉 {md_escape(web_url)}\n\n"
-        "__(Link expires in 15 minutes)__"
-    )
+    await message.answer(t("web.link", url=md_escape(web_url)))
 
 
 # ─────────────────────────────── /login ───────────────────────────────
@@ -303,22 +229,18 @@ async def login_command(message: Message, command: CommandObject) -> None:
             login_code = result.scalar_one_or_none()
 
             if not login_code:
-                await message.answer("❌ **Invalid code.**\nPlease check the code displayed on your TV.")
+                await message.answer(t("login.invalid"))
                 return
             if login_code.expires_at < utcnow():
-                await message.answer("❌ **Code expired.**\nPlease generate a new one on your TV.")
+                await message.answer(t("login.expired"))
                 return
             if login_code.telegram_id:
-                await message.answer("❌ **Code already used.**")
+                await message.answer(t("login.already_used"))
                 return
 
             login_code.telegram_id = message.from_user.id
             await db.commit()
-            await message.answer(
-                "✅ **Success!**\n"
-                "You have successfully logged in on your TV.\n"
-                "You can now put your phone away and enjoy watching! 🍿"
-            )
+            await message.answer(t("login.success_tv"))
         return
 
     # Generate a fresh code (SEC3: cryptographically strong, 8-char keyspace).
@@ -333,9 +255,7 @@ async def login_command(message: Message, command: CommandObject) -> None:
             )
         )
         await db.commit()
-    await message.answer(
-        f"🔑 **Your Login Code:**\n\n`{code}`\n\nEnter this code on the login screen.\n__(Expires in 5 minutes)__"
-    )
+    await message.answer(t("login.code_generated", code=code))
 
 
 # ─────────────────────────────── /logout_all ───────────────────────────────
@@ -352,18 +272,10 @@ async def logout_all_command(message: Message) -> None:
     )
     kb = InlineKeyboardBuilder()
     kb.row(
-        InlineKeyboardButton(text="✅ Yes, Logout", callback_data="logout_all_confirm"),
-        InlineKeyboardButton(text="❌ Cancel", callback_data="logout_all_cancel"),
+        InlineKeyboardButton(text=t("btn.yes_logout"), callback_data="logout_all_confirm"),
+        InlineKeyboardButton(text=t("btn.cancel"), callback_data="logout_all_cancel"),
     )
-    await message.answer(
-        "⚠️ **Confirm Global Logout**\n\n"
-        "Are you sure you want to log out from **ALL** devices?\n"
-        "This will invalidate your session on:\n"
-        "• Web App\n"
-        "• Android TV\n"
-        "• Mobile App",
-        reply_markup=kb.as_markup(),
-    )
+    await message.answer(t("logout.confirm"), reply_markup=kb.as_markup())
 
 
 # ─────────────────────────────── funnel callbacks ───────────────────────────────
@@ -377,19 +289,16 @@ async def logout_all_confirm(callback: CallbackQuery) -> None:
         if user:
             await bump_auth_version(db, user.telegram_id)
             await db.commit()
-            await callback.message.edit_text(
-                "✅ **All sessions invalidated!**\n"
-                "You have been successfully logged out from all web, TV, and mobile devices."
-            )
+            await callback.message.edit_text(t("logout.done"))
         else:
-            await callback.answer("User not found", show_alert=True)
+            await callback.answer(t("logout.user_not_found"), show_alert=True)
             return
     await callback.answer()
 
 
 @router.callback_query(lambda c: c.data == "logout_all_cancel")
 async def logout_all_cancel(callback: CallbackQuery) -> None:
-    await callback.message.edit_text("❌ **Global logout cancelled.**")
+    await callback.message.edit_text(t("logout.cancelled"))
     await callback.answer()
 
 
@@ -400,12 +309,6 @@ async def get_web_link(callback: CallbackQuery) -> None:
         token = await mint_web_login_token(db, callback.from_user.id)
     web_url = f"{settings.web_base_url}/auth?token={token}"
     kb = InlineKeyboardBuilder()
-    kb.row(await _web_app_button(callback.from_user.id, "🚀 Open Mini App"))
-    await callback.message.answer(
-        f"🌐 **Web Interface**\n\n"
-        f"👉 {md_escape(web_url)}\n\n"
-        "__(Link expires in 15 minutes)__\n\n"
-        "💡 Tap the button below to open directly:",
-        reply_markup=kb.as_markup(),
-    )
+    kb.row(await _web_app_button(callback.from_user.id, t("btn.open_miniapp")))
+    await callback.message.answer(t("web.link_fallback", url=md_escape(web_url)), reply_markup=kb.as_markup())
     await callback.answer()

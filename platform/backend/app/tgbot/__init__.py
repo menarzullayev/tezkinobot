@@ -21,6 +21,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods import TelegramMethod
 
 from ..config import get_settings
+from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
 from .markup import md_to_html
@@ -87,4 +88,7 @@ def build_dispatcher() -> Dispatcher:
     # Funnel first: /start (login-code + promo deep-link) must win before generic handlers.
     dp.include_router(funnel_router)
     dp.include_router(filemanager_router)
+    # Fallback LAST: dismiss any callback no live handler matched (stale/renamed inline keyboard) so the
+    # client spinner never hangs. Must be included after the real routers — it matches every callback.
+    dp.include_router(fallback_router)
     return dp
