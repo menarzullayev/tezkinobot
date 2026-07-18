@@ -287,3 +287,62 @@ class NotificationJob(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class Transaction(Base):
+    """Immutable payment ledger row (ADR-018 build step 2 / ADR-014 Hybrid). One row per provider payment event.
+
+    Platform store (ADR-003 — core stays payment-agnostic). `user_ref` = telegram_id (platform-wide user id, same
+    as promo/auth_sessions — deliberately NO cross-store FK). `content_id` = the catalog numeric_id for a PPV film
+    (nullable; NULL for a premium/subscription payment) — a LOOSE numeric with no cross-store FK (the film lives in
+    the SEPARATE core store, ADR-004), same idiom as PromoCode/Complaint. `scope` is film|premium; `status` is
+    pending|paid|refunded. Naive-UTC timestamp like the rest of the platform schema.
+
+    UNIQUE(provider, provider_ref) is the IDEMPOTENCY key (ADR-018 §d): a webhook replay of the same provider
+    payment can never insert a second ledger row. All defaults are ORM-side (rows written via the ORM) → no
+    server_default so `alembic check` sees no drift.
+    """
+
+    __tablename__ = "transactions"
+    __table_args__ = (UniqueConstraint("provider", "provider_ref", name="uq_transaction_provider_ref"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_ref: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)  # telegram_id (no cross-store FK)
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)  # stars | payme | click
+    provider_ref: Mapped[str] = mapped_column(String(255), nullable=False)  # the provider's own payment id
+    amount_minor: Mapped[int] = mapped_column(Integer, nullable=False)  # smallest currency unit (Stars = whole XTR)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)  # e.g. 'XTR', 'UZS'
+    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # PPV catalog numeric_id; NULL=premium
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)  # film | premium
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")  # pending|paid|refunded
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class EntitlementGrant(Base):
+    """The single gate-read source of watch entitlement (ADR-018 build step 2). A LIVE row the paid gates read at
+    ticket time (NOT a JWT flag) so clawback / expiry take effect immediately.
+
+    Platform store (ADR-003). `user_ref` = telegram_id (indexed). `scope` ∈ {film, premium}. `content_id` = the
+    catalog numeric_id for a film-scoped grant (NULL for a premium/broad grant) — a LOOSE numeric, no cross-store
+    FK (the film lives in the core store). `source_transaction_id` FKs the platform-store `transactions.id`
+    (provenance, an in-store FK) and is UNIQUE — one grant per transaction, which is exactly the idempotency key
+    `entitlement_grants.apply_paid_transaction` keys on (INSERT-if-absent → a webhook replay never double-grants).
+    `expires_at` NULL = perpetual (PPV); a dated value = a subscription/premium window. The composite index
+    (user_ref, scope, content_id) serves the gate read. ORM-side defaults only → no `alembic check` drift.
+    """
+
+    __tablename__ = "entitlement_grants"
+    __table_args__ = (
+        # One grant per transaction — the DB-level idempotency guarantee (mirrors uq_promo_redemption_code_user).
+        UniqueConstraint("source_transaction_id", name="uq_grant_source_transaction"),
+        # Gate read: has_active_grant filters by (user_ref, scope, content_id).
+        Index("ix_grant_user_scope_content", "user_ref", "scope", "content_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_ref: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)  # telegram_id
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)  # film | premium
+    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # film numeric_id; NULL for premium
+    source_transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)  # NULL = perpetual (PPV)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
