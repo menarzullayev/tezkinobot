@@ -73,6 +73,14 @@ class Settings(BaseSettings):
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
+    # ADR-018 step 4 (Stars adapter). These are DEV PLACEHOLDERS, NOT a business decision: the real price
+    # ladder + free-limit model is a deferred PO sub-decision (ADR-018 §18.4). `start_star_purchase` takes an
+    # explicit `price`; these only supply a fallback so the code is runnable without a caller-provided amount.
+    # `stars_default_price_xtr` is the Stars minimum (1 XTR) on purpose — a neutral placeholder, not a chosen
+    # price point. `stars_premium_duration_days` is the premium grant window used when a scope='premium' Stars
+    # order is finalized (also a placeholder pending the PO subscription-term decision).
+    stars_default_price_xtr: int = Field(1, alias="STARS_DEFAULT_PRICE_XTR")
+    stars_premium_duration_days: int = Field(30, alias="STARS_PREMIUM_DURATION_DAYS")
     # ADR-016: public https://t.me/... link for the CHANNEL_GATED channel. Surfaced in the JOIN_CHANNEL 403 so
     # the Mini-App can render a "Kanalga qo'shil" button. May be empty in dev (frontend renders no button then);
     # it is a UX hint only — the server-side membership check stays the sole access boundary.

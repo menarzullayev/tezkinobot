@@ -11,7 +11,7 @@
 | EP-2 | Server-side state | ✅ DONE | 7/7 |
 | EP-5 | Mini-App native | ✅ DONE | 6/6 |
 | EP-4 | Notifications | ✅ DONE | 6/6 |
-| EP-3 | Payments (💰 gate) | 📋 BLOCKED | /product-council |
+| EP-3 | Payments (credential-free core) | ✅ DONE | SP1+SP2+SP3 (go-live gated) |
 
 ---
 
@@ -79,17 +79,17 @@
 
 | Ticket | Task | Egasi | Status | Izoh |
 |---|---|---|---|---|
-| TZ-301 | `/product-council` gate → ADR-014 + BUSINESS.md | — | ✅ DONE | PO qaror qildi |
-| TZ-302 | **Viewer-bound ticket** (sign_play + telegram_id, /v1/play re-verify) | streaming/security | 📋 TODO | xavfsizlik prerequisite (PPV'dan oldin) |
-| TZ-303 | `Transaction` + `EntitlementGrant` (+ Subscription) modellar + migratsiya | backend | 📋 TODO | expires_at nullable |
-| TZ-304 | Gate wiring: `PayPerFilmGate`/`PremiumGate` grant o'qiydi | backend | 📋 TODO | JWT flag emas, jonli o'qish |
-| TZ-305 | Grant logic (`apply_paid_transaction`, idempotent) + `PaymentProvider` abstraction | backend/payments | 📋 TODO | promo.py naqshi |
-| TZ-306 | Tests (gate + grant + viewer-bound ticket) + review | reviewer | 📋 TODO | credential-free core |
-| TZ-307 | Stars adapter (successful_payment) | telegram | 🚫 gated | jonli bot token kerak |
+| TZ-301 | `/product-council` gate → ADR-014 + BUSINESS.md | — | ✅ DONE | PO qaror qildi (+ ADR-018 un-defer) |
+| TZ-302 | **Viewer-bound ticket** (sign_play + telegram_id, /v1/play re-verify) | streaming/security | ✅ DONE | SP1 `7b0d859` — versioned payload, proxy-source VETO. **Play-time cookie = go-live bloker** |
+| TZ-303 | `Transaction` + `EntitlementGrant` modellar + migratsiya 0011 | backend | ✅ DONE | SP2 `95c3f9b` — expires_at nullable, UNIQUE idempotency |
+| TZ-304 | Gate wiring: `PayPerFilmGate`/`PremiumGate` grant o'qiydi | backend | ✅ DONE | SP2 — jonli read (`has_active_grant`), fail-closed |
+| TZ-305 | Grant logic (`apply_paid_transaction`, idempotent) | backend/payments | ✅ DONE | SP2 — promo.py naqshi (SAVEPOINT), grant-only-webhook |
+| TZ-306 | Tests (gate + grant + viewer-bound ticket) + security review | security | ✅ DONE | SP1/SP2/SP3 hammasi security-review PASS |
+| TZ-307 | Stars adapter (pre_checkout + successful_payment → grant) | telegram | ✅ DONE (logic) | SP3 `<commit>` — credential-free unit-tested. **Jonli invoice = bot token** |
 | TZ-308 | Payme/Click webhook adapterlar | payments/devops | 🚫 gated | merchant credential kerak |
 | TZ-309 | Referral content-credit + checkout API + frontend paywall | backend/frontend | 📋 TODO | providerlardan keyin |
 
-**Credential gate:** jonli to'lov (Payme/Click merchant + Stars) PO'dan real credential talab qiladi (bot token kabi).
+**Credential-free core ✅ (SP1/SP2/SP3):** viewer-bound ticket + VETO + grant model/logic/wiring + Stars adapter logic — hammasi kod tayyor, unit-tested, security-review PASS. **Go-live blokerlari (ADR-018):** (1) play-time viewer-proof cookie, (2) Node stream-proxy dekommissiya, (3) jonli bot token + real Stars, (4) narx/free-limit modeli (PO §18.4).
 
 ---
 
