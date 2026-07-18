@@ -11,13 +11,17 @@ import re
 
 import pytest
 
-from app.tgbot.markup import md_escape, md_to_html
+from app.tgbot.markup import custom_emoji, md_escape, md_to_html
+
+# Tags the send-boundary converter is allowed to emit — the balance invariant must hold across ALL of them
+# (a broken <blockquote>/<tg-emoji> crashes the send exactly like a broken <b>).
+_BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 
 
 def _assert_balanced_tags(html: str) -> None:
-    """Every ``<b>``/``<i>``/``<code>`` open tag has a matching close, in order (no unclosed entity)."""
+    """Every open tag the converter emits has a matching close, in order (no unclosed entity)."""
     stack: list[str] = []
-    for m in re.finditer(r"</?(b|i|code)>", html):
+    for m in re.finditer(rf"</?({_BALANCE_TAGS})(?:\s[^>]*)?>", html):
         tag = m.group(1)
         if m.group(0).startswith("</"):
             assert stack and stack[-1] == tag, f"unbalanced </{tag}> in: {html!r}"
@@ -195,3 +199,91 @@ def test_jwt_url_with_underscores_does_not_break_adjacent_italic():
     _assert_balanced_tags(out)
     assert out.count("<i>") == 1 and out.count("</i>") == 1  # author italic intact, exactly once
     assert "&#95;" in out  # URL underscores neutralised
+
+
+# ─────────────────────────────── expandable blockquote (>>> marker) ───────────────────────────────
+
+
+def test_blockquote_run_becomes_one_expandable_block():
+    # The /getme technical view: a run of ``>>> `` lines collapses to ONE balanced <blockquote expandable>.
+    out = md_to_html("Header\n>>> line a\n>>> line b\nFooter")
+    assert out == "Header\n<blockquote expandable>line a\nline b</blockquote>\nFooter"
+    _assert_balanced_tags(out)
+
+
+def test_blockquote_preserves_inner_markup():
+    # ``**bold**`` / `` `code` `` inside the quoted lines still converts (blockquote wraps AFTER marker conversion).
+    out = md_to_html(">>> ✅ `can_join_groups`\n>>> **on**")
+    assert "<code>can_join_groups</code>" in out
+    assert "<b>on</b>" in out
+    assert out.count("<blockquote expandable>") == 1 and out.count("</blockquote>") == 1
+    _assert_balanced_tags(out)
+
+
+def test_blockquote_marker_not_leaked_as_escaped_gt():
+    # The ``>>> `` marker must be consumed — no ``&gt;&gt;&gt;`` may leak into the output.
+    out = md_to_html(">>> only line")
+    assert "&gt;" not in out
+    assert out == "<blockquote expandable>only line</blockquote>"
+
+
+def test_lone_gt_line_is_not_a_blockquote():
+    # A single ``>`` (Markdown quote) escapes to ``&gt;`` and must NOT start a blockquote — only ``>>> `` does.
+    out = md_to_html("> just a greater-than")
+    assert "<blockquote" not in out
+    assert out == "&gt; just a greater-than"
+
+
+def test_blockquote_hostile_value_stays_escaped_and_balanced():
+    # An interpolated hostile value inside a quoted line must be md_escape'd; the block stays balanced.
+    out = md_to_html(f">>> value: {md_escape('**x** <b>y</b> `z`')}")
+    _assert_balanced_tags(out)
+    assert out.count("<blockquote expandable>") == 1 and out.count("</blockquote>") == 1
+    assert "<b>" not in out and "<code>" not in out  # the user's markers did NOT open tags
+    assert "&#42;&#42;x&#42;&#42;" in out and "&lt;b&gt;y&lt;/b&gt;" in out
+
+
+# ─────────────────────────────── custom emoji (⟦emoji:id:glyph⟧ sentinel) ───────────────────────────────
+
+
+def test_custom_emoji_valid_id_becomes_tg_emoji_tag():
+    sentinel = custom_emoji("5368324170671202286", "✅")
+    out = md_to_html(f"flag: {sentinel}")
+    assert out == 'flag: <tg-emoji emoji-id="5368324170671202286">✅</tg-emoji>'
+    _assert_balanced_tags(out)
+
+
+def test_custom_emoji_non_digit_id_falls_back_to_plain_glyph():
+    # A non-numeric id is rejected at the sentinel stage → plain glyph, so an invalid id is NEVER emitted.
+    assert custom_emoji("not-a-number", "✅") == "✅"
+    assert custom_emoji("", "❌") == "❌"
+    out = md_to_html(f"flag: {custom_emoji('nope', '❌')}")
+    assert out == "flag: ❌"
+    assert "<tg-emoji" not in out
+
+
+def test_custom_emoji_inside_blockquote_stays_balanced():
+    out = md_to_html(f">>> {custom_emoji('42', '✅')} ok\n>>> plain")
+    _assert_balanced_tags(out)
+    assert out.count("<blockquote expandable>") == 1 and out.count("</blockquote>") == 1
+    assert '<tg-emoji emoji-id="42">✅</tg-emoji>' in out
+
+
+def test_user_value_cannot_forge_custom_emoji_sentinel():
+    # A user value literally containing the ⟦emoji:…⟧ sentinel (e.g. a filename) must NOT become a real
+    # <tg-emoji> with an id the bot can't use (which would make that user's whole message fail to send).
+    # md_escape entity-encodes the sentinel brackets so it renders as literal text.
+    hostile = md_escape("⟦emoji:5:x⟧")
+    out = md_to_html(f"file: {hostile}")
+    assert "<tg-emoji" not in out  # sentinel neutralised — never a live tag
+    assert 'emoji-id="5"' not in out
+    assert "&#10214;" in out and "&#10215;" in out  # brackets survive as their glyphs (render literally)
+    _assert_balanced_tags(out)
+
+
+def test_custom_emoji_rejects_non_ascii_digit_id():
+    # ``str.isdigit()`` accepts non-ASCII digits (arabic-indic ٥, superscript ²) that ``\d`` also matches;
+    # the ASCII-strict guard rejects them so only a bare ASCII document id can ever reach the tag attribute.
+    assert custom_emoji("٥", "✅") == "✅"  # arabic-indic five
+    assert custom_emoji("²", "✅") == "✅"  # superscript two
+    assert custom_emoji("123", "✅").startswith("⟦emoji:123:")  # ASCII digits still work

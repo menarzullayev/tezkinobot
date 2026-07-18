@@ -523,7 +523,7 @@ msgid "admin.denied"
 msgstr "🚫 Bu buyruq faqat adminlar uchun."
 
 msgid "getme.title"
-msgstr "🤖 **Bot imkoniyatlari** (getMe)"
+msgstr "🤖 **Bot boshqaruv paneli**"
 
 msgid "getme.capabilities"
 msgstr "**Imkoniyatlar:**"
@@ -532,5 +532,104 @@ msgid "getme.commands"
 msgstr "**Buyruqlar:** {count} ta"
 
 msgid "getme.menu_button"
-msgstr "**Menu tugma:** `{menu}`"
+msgstr "**Menyu tugma:** `{menu}`"
+
+msgid "getme.cap.join_groups"
+msgstr "Guruhlarga qo'shiladi"
+
+msgid "getme.cap.read_all"
+msgstr "Guruh xabarlarini o'qiydi (privacy o'chiq)"
+
+msgid "getme.cap.inline"
+msgstr "Inline qidiruv yoqilgan"
+
+msgid "getme.cap.business"
+msgstr "Business ulanish mumkin"
+
+msgid "getme.cap.web_app"
+msgstr "Mini App menyusi o'rnatilgan"
+
+msgid "getme.warn.no_commands"
+msgstr "⚠️ Buyruq menyusi bo'sh — foydalanuvchilar buyruqlarni ko'rmaydi. \"Buyruqlarni o'rnat\" ni bosing."
+
+msgid "getme.warn.menu_not_webapp"
+msgstr "⚠️ Menyu tugma Mini App emas. \"Mini App menu\" ni bosing."
+
+msgid "getme.health.title"
+msgstr "**Holat:**"
+
+msgid "getme.health.webhook_set"
+msgstr "🌐 Webhook yoqilgan · kutilayotgan: {pending}"
+
+msgid "getme.health.webhook_polling"
+msgstr "🌐 Webhook yo'q (long-polling)"
+
+msgid "getme.health.webhook_unknown"
+msgstr "🌐 Webhook holati noma'lum"
+
+msgid "getme.health.stars"
+msgstr "⭐ Stars balansi: {amount}"
+
+msgid "getme.health.stars_unavailable"
+msgstr "⭐ Stars balansi: mavjud emas"
+
+msgid "getme.health.db_ok"
+msgstr "🗄 Baza: ✅ ishlayapti"
+
+msgid "getme.health.db_error"
+msgstr "🗄 Baza: ❌ xatolik"
+
+msgid "getme.raw.title"
+msgstr "🔧 Texnik (API bayroqlari)"
+
+msgid "getme.btn.refresh"
+msgstr "🔄 Yangilash"
+
+msgid "getme.btn.copy_id"
+msgstr "📋 ID nusxa"
+
+msgid "getme.btn.set_commands"
+msgstr "📋 Buyruqlarni o'rnat"
+
+msgid "getme.btn.set_menu"
+msgstr "🎬 Mini App menu"
+
+msgid "getme.menu.webapp_label"
+msgstr "🎬 Kutubxona"
+
+msgid "getme.toast.refreshed"
+msgstr "🔄 Yangilandi"
+
+msgid "getme.toast.commands_set"
+msgstr "✅ Buyruqlar o'rnatildi"
+
+msgid "getme.toast.menu_set"
+msgstr "✅ Mini App menyusi o'rnatildi"
+
+msgid "getme.toast.menu_needs_https"
+msgstr "⚠️ Mini App uchun https manzil kerak. Menyu asosiyga qaytarildi."
+
+msgid "cmd.start"
+msgstr "Boshlash"
+
+msgid "cmd.help"
+msgstr "Yordam"
+
+msgid "cmd.web"
+msgstr "Web havola"
+
+msgid "cmd.login"
+msgstr "TV uchun kirish kodi"
+
+msgid "cmd.language"
+msgstr "Til"
+
+msgid "cmd.myfiles"
+msgstr "Fayllarim"
+
+msgid "cmd.folders"
+msgstr "Jildlarim"
+
+msgid "cmd.newfolder"
+msgstr "Yangi jild"
 
