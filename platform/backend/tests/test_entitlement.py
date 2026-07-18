@@ -28,6 +28,7 @@ from app.entitlement import (
     PremiumGate,
     RequiredAction,
     ViewerIdentity,
+    default_gates,
     parse_access_policy,
 )
 from app.models import PublicTitle
@@ -259,6 +260,90 @@ def test_pay_per_film_gate_stub_denies():
     d = asyncio.run(PayPerFilmGate().evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER)))
     assert d.allow is False
     assert d.required_action is RequiredAction.PURCHASE_REQUIRED
+
+
+# ----------------------------------------------------------------------------- Premium / PayPerFilm grant wiring (ADR-018)
+
+
+def _grant_reader(result: bool, calls: list | None = None):
+    """A fake grant-reader (mirrors _member_checker). Records (telegram_id, scope, content_ref) if `calls` given."""
+
+    async def _read(telegram_id: int, scope: str, content_ref: str) -> bool:
+        if calls is not None:
+            calls.append((telegram_id, scope, content_ref))
+        return result
+
+    return _read
+
+
+def _raising_reader(exc: Exception):
+    async def _read(telegram_id: int, scope: str, content_ref: str) -> bool:
+        raise exc
+
+    return _read
+
+
+def test_paid_gates_no_viewer_require_login():
+    # No verified viewer → LOGIN (fail-closed) before any grant read, for BOTH paid gates.
+    for gate, policy in (
+        (PremiumGate(grant_reader=_grant_reader(True)), AccessPolicy.PREMIUM),
+        (PayPerFilmGate(grant_reader=_grant_reader(True)), AccessPolicy.PAY_PER_FILM),
+    ):
+        d = asyncio.run(gate.evaluate(_ctx(policy, viewer=None)))
+        assert d.allow is False
+        assert d.required_action is RequiredAction.LOGIN
+
+
+def test_bare_paid_gates_without_reader_still_deny():
+    # Opt-in reader (default None) → the deny-stub is preserved: a bare gate with a viewer denies its own action.
+    dp = asyncio.run(PremiumGate().evaluate(_ctx(AccessPolicy.PREMIUM, viewer=VIEWER)))
+    assert dp.allow is False and dp.required_action is RequiredAction.PREMIUM_REQUIRED
+    df = asyncio.run(PayPerFilmGate().evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER)))
+    assert df.allow is False and df.required_action is RequiredAction.PURCHASE_REQUIRED
+
+
+def test_premium_gate_allows_with_active_grant():
+    gate = PremiumGate(grant_reader=_grant_reader(True))
+    d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PREMIUM, viewer=VIEWER)))
+    assert d.allow is True
+
+
+def test_premium_gate_denies_without_grant():
+    gate = PremiumGate(grant_reader=_grant_reader(False))
+    d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PREMIUM, viewer=VIEWER)))
+    assert d.allow is False
+    assert d.required_action is RequiredAction.PREMIUM_REQUIRED  # fail-closed on a False grant read
+
+
+def test_pay_per_film_gate_allows_with_grant_and_passes_scope_and_content():
+    calls: list = []
+    gate = PayPerFilmGate(grant_reader=_grant_reader(True, calls))
+    d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER, content_id="18390")))
+    assert d.allow is True
+    assert calls == [(VIEWER.telegram_id, "film", "18390")]  # gate passed its scope + the ctx content id
+
+
+def test_pay_per_film_gate_denies_without_grant():
+    gate = PayPerFilmGate(grant_reader=_grant_reader(False))
+    d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER, content_id="18390")))
+    assert d.allow is False
+    assert d.required_action is RequiredAction.PURCHASE_REQUIRED
+
+
+def test_paid_gate_reader_raises_fails_closed():
+    # Any grant-read error = no access (never allow on error), mirroring ChannelMembershipGate.
+    gate = PayPerFilmGate(grant_reader=_raising_reader(RuntimeError("db down")))
+    d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER, content_id="1")))
+    assert d.allow is False
+    assert d.required_action is RequiredAction.PURCHASE_REQUIRED
+
+
+def test_default_gates_wire_the_grant_read_path():
+    # ADR-018: the production paid gates read the live grant ledger (a reader is wired). Safe — no grant exists
+    # until apply_paid_transaction (SP4 webhook), so this does not make paid content live.
+    gates = default_gates()
+    assert gates[AccessPolicy.PREMIUM]._grant_reader is not None
+    assert gates[AccessPolicy.PAY_PER_FILM]._grant_reader is not None
 
 
 # ----------------------------------------------------------------------------- EntitlementService dispatch

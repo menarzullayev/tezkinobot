@@ -8,8 +8,12 @@ Bu qatlam PLATFORM'ga tegishli: `core` payment/entitlement-agnostic qoladi (ADR-
 Gate'lar pluggable (ADR-010): yangi gate qo'shish = map'ga bitta yozuv.
 
 Default = FREE_PUBLIC → hozirgi anonim oqim saqlanadi (nol behavior-change). CHANNEL_GATED viewer identity +
-kanal-a'zolikni talab qiladi (davriy tekshiruv, ADR-010 §18.3). PREMIUM / PAY_PER_FILM hozircha stub —
-§18.4 / §18.7 hal bo'lguncha deny qiladi.
+kanal-a'zolikni talab qiladi (davriy tekshiruv, ADR-010 §18.3). PREMIUM / PAY_PER_FILM (ADR-018) inject qilingan
+grant-reader orqali JONLI grant o'qiydi (JWT flag EMAS — clawback/expiry uchun): active grant bo'lsa allow, aks
+holda deny. Reader inject qilinmasa (default None) → deny-stub saqlanadi. MUHIM: read-path'ni ulash paid
+content'ni JONLI qilmaydi — grant faqat `entitlement_grants.apply_paid_transaction` orqali paydo bo'ladi (uni
+esa faqat SP4 Stars webhook chaqiradi), shuning uchun credential'lar ulanmaguncha `has_active_grant` hamma uchun
+False → deny.
 
 Fail-closed dizayn: noma'lum policy, konfiguratsiyalanmagan kanal, uzilgan Telegram client yoki har qanday
 Telegram xatosi → DENY. Xatoda hech qachon allow qilinmaydi.
@@ -340,18 +344,90 @@ class ChannelMembershipGate(Gate):
         return Decision.allowed()
 
 
-class PremiumGate(Gate):
-    """Stub — Premium bundle/narx (§18.4) hal bo'lguncha doim deny."""
+# (telegram_id, scope, content_ref) -> viewer holds an active grant? Inject qilinadi → gate real DB'siz
+# unit-testable (MembershipChecker naqshi). `content_ref` = ctx.content_id (public tezkino_id) — reader uni film
+# scope uchun katalog numeric_id'ga o'giradi, premium (broad) scope uchun e'tiborsiz qoldiradi.
+GrantReader = Callable[[int, str, str], Awaitable[bool]]
+
+
+def _numeric_content_ref(content_id: str) -> Optional[int]:
+    """Ticket kontekstining public content id'sini (tezkino_id) ledger'ning numeric katalog id'siga best-effort
+    o'giradi. SP3: faqat decimal tezkino_id o'giriladi; to'liq custom_code→numeric_id katalog resolve'i Stars
+    webhook (SP4) bilan keladi — u grant'ni to'lagan aniq numeric_id'ga bog'laydi. Numeric bo'lmagan id → None →
+    PayPerFilmGate fail-closed (filmni identifikatsiya qila olmasa grant tekshirib bo'lmaydi)."""
+    try:
+        return int(content_id)
+    except (TypeError, ValueError):
+        return None
+
+
+async def _default_grant_reader(telegram_id: int, scope: str, content_ref: str) -> bool:
+    """Production grant-reader — O'Z platforma sessiyasini ochadi (`notification_jobs` kabi) va JONLI grant o'qiydi.
+    `default_gates()` paid gate'larga ulaydi. Fail-closed qaror CHAQIRUVCHIda (gate har qanday xatoda deny qiladi).
+    Lazy import gate modulini import paytida DB'siz saqlaydi (sof/unit-testable, `_default_membership_check` kabi)."""
+    from .database import async_session  # lazy: gate importida engine qurish shart emas
+    from .entitlement_grants import SCOPE_FILM, has_active_grant
+
+    content_id = _numeric_content_ref(content_ref) if scope == SCOPE_FILM else None
+    if scope == SCOPE_FILM and content_id is None:
+        return False  # resolve bo'lmaydigan film id → grant mos kelmaydi (fail closed)
+    async with async_session() as db:
+        return await has_active_grant(db, telegram_id, scope, content_id)
+
+
+class _GrantGate(Gate):
+    """Paid gate'lar uchun umumiy tana (ADR-018 build step 3). Inject qilingan grant-reader JONLI, muddati o'tmagan
+    grant bersagina (viewer + film content) ALLOW. Har bosqichda fail-closed: viewer yo'q → LOGIN; reader yo'q
+    (opt-in, default None → deny-stub) → deny; reader False yoki raise qilsa → deny. Read-path'ni ulash paid
+    content'ni JONLI QILMAYDI — grant faqat `entitlement_grants.apply_paid_transaction` (faqat SP4 Stars webhook
+    chaqiradi) orqali paydo bo'ladi, shu sababli u paytgacha `has_active_grant` False qaytaradi → deny.
+    """
+
+    _scope: str
+    _deny_reason: str
+    _deny_action: RequiredAction
+
+    def __init__(self, *, grant_reader: Optional[GrantReader] = None) -> None:
+        # None → grant-read o'chirilgan (yalang'och gate = deny-stub; SP1 rate_limiter default None naqshi).
+        self._grant_reader = grant_reader
 
     async def evaluate(self, ctx: EntitlementContext) -> Decision:
-        return Decision.denied("premium_required", RequiredAction.PREMIUM_REQUIRED)
+        if ctx.viewer is None:  # identifikatsiyalangan viewer yo'q → grant tekshirib bo'lmaydi (fail-closed)
+            return Decision.denied("viewer_required", RequiredAction.LOGIN)
+        if self._grant_reader is None:  # reader ulanmagan → deny-stub (mavjud xatti-harakat saqlanadi)
+            return Decision.denied(self._deny_reason, self._deny_action)
+        try:
+            granted = await self._grant_reader(ctx.viewer.telegram_id, self._scope, ctx.content_id)
+        except Exception as exc:  # noqa: BLE001 — fail-closed: har qanday grant-read xatosi = access yo'q
+            logger.warning(
+                "%s grant read failed (tg=%s, content=%s): %s",
+                type(self).__name__,
+                ctx.viewer.telegram_id,
+                ctx.content_id,
+                exc,
+            )
+            return Decision.denied(self._deny_reason, self._deny_action)
+        if granted:
+            return Decision.allowed()
+        return Decision.denied(self._deny_reason, self._deny_action)
 
 
-class PayPerFilmGate(Gate):
-    """Stub — to'lov provayderi (§18.7) hal bo'lguncha doim deny."""
+class PremiumGate(_GrantGate):
+    """Premium obuna gate'i (ADR-018). JONLI premium grant'ga ega viewer'ni (broad, content-agnostic) allow qiladi.
+    Reader yo'q → deny PREMIUM_REQUIRED (SP2-gacha deny-stub xatti-harakati saqlanadi)."""
 
-    async def evaluate(self, ctx: EntitlementContext) -> Decision:
-        return Decision.denied("purchase_required", RequiredAction.PURCHASE_REQUIRED)
+    _scope = "premium"  # entitlement_grants.SCOPE_PREMIUM bilan bir xil
+    _deny_reason = "premium_required"
+    _deny_action = RequiredAction.PREMIUM_REQUIRED
+
+
+class PayPerFilmGate(_GrantGate):
+    """Bir martalik sotib olish gate'i (ADR-018). SHU filmga JONLI grant'ga ega viewer'ni allow qiladi. Reader
+    yo'q → deny PURCHASE_REQUIRED (deny-stub saqlanadi)."""
+
+    _scope = "film"  # entitlement_grants.SCOPE_FILM bilan bir xil
+    _deny_reason = "purchase_required"
+    _deny_action = RequiredAction.PURCHASE_REQUIRED
 
 
 # ----------------------------------------------------------------------------- service
@@ -363,8 +439,13 @@ def default_gates() -> dict[AccessPolicy, Gate]:
         AccessPolicy.FREE_PUBLIC: FreePublicGate(),
         # Shared limiter (ADR-016) → verify-spam bitta spammer'dan shared breaker'ni himoya qiladi.
         AccessPolicy.CHANNEL_GATED: ChannelMembershipGate(rate_limiter=membership_rate_limiter),
-        AccessPolicy.PREMIUM: PremiumGate(),
-        AccessPolicy.PAY_PER_FILM: PayPerFilmGate(),
+        # ADR-018 step 3: paid gate'lar JONLI grant ledger'ini o'qiydi. HOZIR ulash XAVFSIZ — grant faqat
+        # entitlement_grants.apply_paid_transaction orqali paydo bo'ladi (uni faqat SP4 credential-gated Stars
+        # webhook chaqiradi), shu sababli u paytgacha has_active_grant hamma uchun False → deny. Read-path'ni
+        # ulash paid content'ni JONLI qilmaydi: SP4 + real credential'lardan oldin hech qanday paid ticket mint
+        # qilinmaydi (grant yo'q → deny).
+        AccessPolicy.PREMIUM: PremiumGate(grant_reader=_default_grant_reader),
+        AccessPolicy.PAY_PER_FILM: PayPerFilmGate(grant_reader=_default_grant_reader),
     }
 
 
