@@ -28,6 +28,7 @@ from core.db.queries.media_queries import increment_views_by_custom_code
 from ..entitlement import (
     EntitlementContext,
     EntitlementService,
+    RequiredAction,
     ViewerIdentity,
     parse_access_policy,
 )
@@ -187,8 +188,22 @@ async def create_ticket(
     ctx = EntitlementContext(content_id=tezkino_id, access_policy=policy, viewer=viewer)
     decision = await entitlement_service.evaluate(ctx)
     if not decision.allow:
+        # ADR-016: a rate-limited membership re-check (verify-spam pre-guard, fired BEFORE get_chat_member) →
+        # 429 with a wait hint, distinct from a real gate deny. Still fail-closed: no ticket is issued.
+        if decision.retry_after is not None:
+            raise HTTPException(
+                status_code=429,
+                detail={"error": "rate_limited", "retry_after": decision.retry_after},
+                headers={"Retry-After": str(decision.retry_after)},
+            )
         action = decision.required_action.value if decision.required_action else None
-        raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": action})
+        detail: dict = {"error": "forbidden", "required_action": action}
+        # ADR-016: a JOIN_CHANNEL deny carries the public channel link so the Mini-App can render a
+        # "Kanalga qo'shil" button. Additive/backward-compatible (empty string in dev when unset); the
+        # membership check remains the sole server-side boundary — this is a UX hint only.
+        if decision.required_action == RequiredAction.JOIN_CHANNEL:
+            detail["channel_url"] = settings.entitlement_channel_url
+        raise HTTPException(status_code=403, detail=detail)
 
     # Best-effort watch-intent popularity signal (drives the "Top / mashhur" rail). NEVER blocks ticket issuance:
     # tezkino_id == MediaContent.custom_code (A1 bridge), so we bump views_count on the core row. Only runs with a

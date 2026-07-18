@@ -21,6 +21,8 @@ interface TelegramWebApp {
     disableClosingConfirmation?: () => void
     requestFullscreen?: () => void
     exitFullscreen?: () => void
+    openTelegramLink?: (url: string) => void
+    openLink?: (url: string, options?: { try_instant_view?: boolean }) => void
     onEvent?: (event: string, cb: () => void) => void
     HapticFeedback?: {
         impactOccurred?: (style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') => void
@@ -142,6 +144,32 @@ export function exitFullscreen(): void {
     } catch {
         /* best-effort */
     }
+}
+
+/**
+ * Open an external link from the Mini App (ADR-016 channel gate). A Telegram deep-link
+ * (t.me/… or tg://…) goes through the native `openTelegramLink` so the channel opens
+ * INSIDE Telegram — a plain `<a target="_blank">` is unreliable in the Mini-App webview.
+ * Other links use `openLink`. Outside Telegram (plain browser) we fall back to window.open.
+ * No-op for an empty url.
+ */
+export function openTelegramLink(url: string): void {
+    if (!url) return
+    const app = webApp()
+    try {
+        const isTelegramLink = /^https?:\/\/t\.me\//i.test(url) || /^tg:\/\//i.test(url)
+        if (app?.openTelegramLink && isTelegramLink) {
+            app.openTelegramLink(url)
+            return
+        }
+        if (app?.openLink) {
+            app.openLink(url)
+            return
+        }
+    } catch {
+        /* fall through to window.open */
+    }
+    if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 /** Guard against an accidental swipe-down closing the app mid-playback / mid-checkout. No-op outside Telegram. */

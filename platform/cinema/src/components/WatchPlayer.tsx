@@ -2,9 +2,20 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Synt
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 import { formatClock } from '../lib/format'
+import { gateActions, gateMessage } from '../lib/gate'
 import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
 import { getResume, resumeSeekTarget } from '../lib/resume'
-import { exitFullscreen, hapticImpact, hapticNotify, requestFullscreen, setClosingConfirmation } from '../lib/telegram'
+import {
+    exitFullscreen,
+    hapticImpact,
+    hapticNotify,
+    openTelegramLink,
+    requestFullscreen,
+    setClosingConfirmation,
+} from '../lib/telegram'
+
+/** ADR-016: after a rate-limited (429) verify, keep the button disabled for this cooldown. */
+const VERIFY_COOLDOWN_MS = 6000
 
 interface WatchPlayerProps {
     /** Catalog item id (resume key). Used to restore the stored watch position on initial open. */
@@ -28,34 +39,6 @@ export interface WatchPlayerHandle {
     play: () => void
 }
 
-/** Uzbek, sentence-case copy for a gate / error outcome. */
-function gateMessage(error: TicketError): { title: string; note?: string } {
-    if (error.status === 404) {
-        return { title: 'Kontent topilmadi', note: 'Bu film hozircha tomosha uchun tayyor emas.' }
-    }
-    if (error.status === 403) {
-        switch (error.requiredAction) {
-            case 'join_channel':
-                return {
-                    title: "Tomosha uchun kanalga a'zo bo'ling",
-                    note: "Telegram kanalimizga qo'shiling, so'ng qayta urinib ko'ring.",
-                }
-            case 'login':
-                return {
-                    title: 'Tomosha uchun ilovaga kiring',
-                    note: 'Mini ilovani Telegram orqali oching.',
-                }
-            case 'premium_required':
-                return { title: 'Bu film Premium uchun', note: 'Premium obuna tez orada.' }
-            case 'purchase_required':
-                return { title: 'Bu filmni sotib olish kerak', note: "To'lov imkoniyati tez orada." }
-            default:
-                return { title: "Tomosha uchun ruxsat yo'q", note: "Keyinroq qayta urinib ko'ring." }
-        }
-    }
-    return { title: 'Xatolik yuz berdi', note: "Birozdan so'ng qayta urinib ko'ring." }
-}
-
 /**
  * Honest, gate-safe copy for an <video> playback error. Codec/format failures nudge the viewer
  * toward another quality (the only in-app remedy); transient failures offer a retry. NEVER an
@@ -72,24 +55,55 @@ function mediaErrorMessage(code: number | undefined, hasQualities: boolean): { t
     return { title: 'Videoni yuklab bo‘lmadi', note: "Aloqani tekshiring va qayta urinib ko'ring.", canRetry: true }
 }
 
-/** Gate / error panel shown when a ticket request fails. */
-function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void }) {
+/**
+ * Gate / error panel shown when a ticket request fails.
+ *
+ * ADR-016: a `join_channel` gate is a finished funnel step — "📢 Kanalga qo'shil" opens the
+ * channel (deep-link from the 403's `channel_url`; hidden if the backend didn't supply one)
+ * and "✅ Tekshirish" re-requests the ticket, which re-checks membership live. `pending`
+ * (request in-flight) and `cooling` (post-429 cooldown) both debounce the verify button so a
+ * viewer can't spam the shared circuit breaker.
+ */
+function WatchGate({
+    error,
+    cooling,
+    pending,
+    onVerify,
+    onJoin,
+}: {
+    error: TicketError
+    cooling: boolean
+    pending: boolean
+    onVerify: () => void
+    onJoin: (url: string) => void
+}) {
     const { title, note } = gateMessage(error)
-    // Retry helps after joining a channel / signing in, or on a transient error — but not
-    // when the title is missing (404) or behind a not-yet-shipped paywall.
-    const canRetry =
-        error.status !== 404 &&
-        error.requiredAction !== 'premium_required' &&
-        error.requiredAction !== 'purchase_required'
+    const actions = gateActions(error)
+    const verifyDisabled = pending || cooling
 
     return (
-        <div className="watch-gate" role="alert">
+        <div className="watch-gate" role="alert" aria-busy={pending}>
             <p className="watch-gate__title">{title}</p>
             {note && <p className="watch-gate__note">{note}</p>}
-            {canRetry && (
-                <button className="btn btn--ghost" onClick={onRetry}>
-                    Qayta urinish
-                </button>
+            {cooling && error.status !== 429 && <p className="watch-gate__hint">Biroz kuting…</p>}
+            {(actions.joinUrl || actions.canRetry) && (
+                <div className="watch-gate__actions">
+                    {actions.joinUrl && (
+                        <button type="button" className="btn btn--primary" onClick={() => onJoin(actions.joinUrl!)}>
+                            📢 Kanalga qo'shil
+                        </button>
+                    )}
+                    {actions.canRetry && (
+                        <button
+                            type="button"
+                            className="btn btn--ghost"
+                            onClick={onVerify}
+                            disabled={verifyDisabled}
+                        >
+                            {pending ? actions.verifyBusyLabel : actions.verifyLabel}
+                        </button>
+                    )}
+                </div>
             )}
         </div>
     )
@@ -116,6 +130,10 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     const [quality, setQuality] = useState<Quality>(readQuality)
     const [resumedAt, setResumedAt] = useState<number | null>(null) // seconds → "Davom ettirdik" banner
     const [mediaErrCode, setMediaErrCode] = useState<number | null>(null) // <video> error → fallback panel
+    // Persisted gate/error: kept across a verify-in-flight AND a transient 429 so the join
+    // affordance (channel link + "Tekshirish") doesn't flicker away mid-loop (ADR-016).
+    const [gate, setGate] = useState<TicketError | null>(null)
+    const [cooling, setCooling] = useState(false) // post-429 verify cooldown (disables the button briefly)
     const lastReport = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
     const resumeAt = useRef(0) // seconds to seek to after a quality switch reloads the <video>
@@ -129,6 +147,14 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         const t = window.setTimeout(() => setResumedAt(null), 2800)
         return () => window.clearTimeout(t)
     }, [resumedAt])
+
+    // Post-429 cooldown: re-enable the verify button after a short wait (client-side debounce
+    // that mirrors the backend per-user rate-limit protecting the shared circuit breaker).
+    useEffect(() => {
+        if (!cooling) return
+        const t = window.setTimeout(() => setCooling(false), VERIFY_COOLDOWN_MS)
+        return () => window.clearTimeout(t)
+    }, [cooling])
 
     // Report position at most every ~5s while playing, and immediately on pause/end.
     const report = (v: HTMLVideoElement) => {
@@ -148,7 +174,9 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     // Request a signed ticket, then play on success. The entitlement gate lives entirely
     // in the backend response (403 → required_action); we only branch on the outcome.
     const requestTicket = () => {
-        if (!watchId) return
+        // Client-side debounce: never fire a second request while one is in flight or during
+        // the post-429 cooldown (avoid spamming the shared circuit breaker, ADR-016).
+        if (!watchId || ticket.isPending || cooling) return
         hapticImpact('medium')
         ticket.mutate(
             { id: watchId, quality: quality === 'auto' ? undefined : quality },
@@ -159,14 +187,32 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     resumeAt.current = 0
                     setResumedAt(null)
                     setMediaErrCode(null)
+                    setGate(null)
+                    setCooling(false)
                     setPlaying(true)
                     // Immersive Telegram fullscreen + guard against an accidental swipe-down close mid-playback.
                     requestFullscreen()
                     setClosingConfirmation(true)
                 },
-                onError: () => hapticNotify('error'),
+                onError: (err) => {
+                    hapticNotify('error')
+                    if (err.status === 429) {
+                        // Rate-limited: cool the verify button down but KEEP the current gate
+                        // panel (e.g. the join gate) so the viewer doesn't lose their place.
+                        setCooling(true)
+                        setGate((prev) => prev ?? err)
+                        return
+                    }
+                    setGate(err)
+                },
             },
         )
+    }
+
+    // "📢 Kanalga qo'shil": open the channel (inside Telegram via the SDK when available).
+    const openChannel = (url: string) => {
+        hapticImpact('light')
+        openTelegramLink(url)
     }
 
     // Leave the player: undo the Telegram fullscreen + closing guard.
@@ -174,6 +220,8 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         exitFullscreen()
         setClosingConfirmation(false)
         setPlaying(false)
+        setGate(null)
+        setCooling(false)
         ticket.reset()
     }
 
@@ -340,7 +388,15 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     {ticket.isPending ? 'Yuklanmoqda…' : 'Onlayn ko‘rish'}
                 </span>
             </div>
-            {ticket.isError && ticket.error && <WatchGate error={ticket.error} onRetry={requestTicket} />}
+            {gate && (
+                <WatchGate
+                    error={gate}
+                    cooling={cooling}
+                    pending={ticket.isPending}
+                    onVerify={requestTicket}
+                    onJoin={openChannel}
+                />
+            )}
         </div>
     )
 })
