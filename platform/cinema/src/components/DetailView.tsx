@@ -176,6 +176,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                         <div className="tgrid__main">
                             <WatchPlayer
                                 ref={playerRef}
+                                titleId={data.id}
                                 watchId={data.watch_id ?? null}
                                 isWatchable={Boolean(data.is_watchable)}
                                 tone={toneForSeed(data.id)}

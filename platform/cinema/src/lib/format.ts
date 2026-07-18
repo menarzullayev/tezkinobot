@@ -107,6 +107,20 @@ export function formatFileSize(bytes: number | null): string {
     return `${bytes} B`
 }
 
+/**
+ * Format a playback position (seconds) as a clock — "M:SS" under an hour, "H:MM:SS" past it.
+ * Used by the "Davom ettirdik" resume banner. Non-finite / negative input → "0:00".
+ */
+export function formatClock(seconds: number): string {
+    const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
+    const h = Math.floor(total / 3600)
+    const m = Math.floor((total % 3600) / 60)
+    const s = total % 60
+    const ss = String(s).padStart(2, '0')
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${ss}`
+    return `${m}:${ss}`
+}
+
 /** Uzbek label for a language code / name, e.g. "uzbek"/"uz" → "O'zbekcha". */
 export function languageLabel(code: string): string {
     const key = code.trim().toLowerCase()

@@ -1,10 +1,14 @@
-import { forwardRef, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
+import { formatClock } from '../lib/format'
 import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
+import { getResume, resumeSeekTarget } from '../lib/resume'
 import { exitFullscreen, hapticImpact, hapticNotify, requestFullscreen, setClosingConfirmation } from '../lib/telegram'
 
 interface WatchPlayerProps {
+    /** Catalog item id (resume key). Used to restore the stored watch position on initial open. */
+    titleId?: number
     /** Opaque id passed to POST /v1/ticket. Null until the backend flags the title. */
     watchId: string | null
     /** Backend watch-boundary flag; only an enabled play button when true. */
@@ -52,6 +56,22 @@ function gateMessage(error: TicketError): { title: string; note?: string } {
     return { title: 'Xatolik yuz berdi', note: "Birozdan so'ng qayta urinib ko'ring." }
 }
 
+/**
+ * Honest, gate-safe copy for an <video> playback error. Codec/format failures nudge the viewer
+ * toward another quality (the only in-app remedy); transient failures offer a retry. NEVER an
+ * external handoff (VLC / direct download) — that would bypass the ticket gate (Constitution Rule 5).
+ */
+function mediaErrorMessage(code: number | undefined, hasQualities: boolean): { title: string; note: string; canRetry: boolean } {
+    const decodeLike =
+        code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+    if (decodeLike) {
+        return hasQualities
+            ? { title: 'Bu format brauzerda ochilmadi', note: 'Yuqoridagi menyudan boshqa sifatni tanlang.', canRetry: false }
+            : { title: 'Bu format brauzerda ochilmadi', note: "Birozdan so'ng qayta urinib ko'ring.", canRetry: true }
+    }
+    return { title: 'Videoni yuklab bo‘lmadi', note: "Aloqani tekshiring va qayta urinib ko'ring.", canRetry: true }
+}
+
 /** Gate / error panel shown when a ticket request fails. */
 function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void }) {
     const { title, note } = gateMessage(error)
@@ -88,16 +108,27 @@ function WatchGate({ error, onRetry }: { error: TicketError; onRetry: () => void
  * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
  */
 const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
-    { watchId, isWatchable, tone, posterUrl, onProgress, availableQualities },
+    { titleId, watchId, isWatchable, tone, posterUrl, onProgress, availableQualities },
     ref,
 ) {
     const ticket = useCreateTicket()
     const [playing, setPlaying] = useState(false)
     const [quality, setQuality] = useState<Quality>(readQuality)
+    const [resumedAt, setResumedAt] = useState<number | null>(null) // seconds → "Davom ettirdik" banner
+    const [mediaErrCode, setMediaErrCode] = useState<number | null>(null) // <video> error → fallback panel
     const lastReport = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
     const resumeAt = useRef(0) // seconds to seek to after a quality switch reloads the <video>
+    const didInitialSeek = useRef(false) // guard: restore the stored position once per play session
     const hasQualities = Array.isArray(availableQualities) && availableQualities.length > 1
+
+    // Auto-dismiss the "Davom ettirdik" banner after a few seconds (fade handled in CSS;
+    // the global prefers-reduced-motion rule neutralizes the animation).
+    useEffect(() => {
+        if (resumedAt == null) return
+        const t = window.setTimeout(() => setResumedAt(null), 2800)
+        return () => window.clearTimeout(t)
+    }, [resumedAt])
 
     // Report position at most every ~5s while playing, and immediately on pause/end.
     const report = (v: HTMLVideoElement) => {
@@ -123,6 +154,11 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
             { id: watchId, quality: quality === 'auto' ? undefined : quality },
             {
                 onSuccess: () => {
+                    // Fresh play session: let the next onLoadedMetadata restore the stored position (once).
+                    didInitialSeek.current = false
+                    resumeAt.current = 0
+                    setResumedAt(null)
+                    setMediaErrCode(null)
                     setPlaying(true)
                     // Immersive Telegram fullscreen + guard against an accidental swipe-down close mid-playback.
                     requestFullscreen()
@@ -146,14 +182,41 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     const changeQuality = (q: Quality) => {
         if (q === quality) return
         resumeAt.current = videoRef.current?.currentTime ?? 0
+        setResumedAt(null) // don't let the resume banner linger across a quality switch
+        setMediaErrCode(null) // the new source may decode where the old one failed
         setQuality(q)
         writeQuality(q)
     }
     const onLoadedMetadata = (e: SyntheticEvent<HTMLVideoElement>) => {
+        const v = e.currentTarget
+        setMediaErrCode(null) // metadata loaded → the current source is playable
+        // Quality-switch reprise wins: seek back to the pre-switch position, silently (no banner).
         if (resumeAt.current > 0) {
-            e.currentTarget.currentTime = resumeAt.current
+            v.currentTime = resumeAt.current
             resumeAt.current = 0
+            didInitialSeek.current = true
+            return
         }
+        // Initial open only: restore the stored resume position once, and flag the banner.
+        if (didInitialSeek.current) return
+        didInitialSeek.current = true
+        if (titleId == null) return
+        const target = resumeSeekTarget(getResume(titleId)?.position, v.duration)
+        if (target != null) {
+            v.currentTime = target
+            setResumedAt(target)
+        }
+    }
+
+    // <video> playback failed. Show an honest, gate-safe panel (no external handoff, Rule 5).
+    const onVideoError = (e: SyntheticEvent<HTMLVideoElement>) => {
+        hapticNotify('error')
+        setMediaErrCode(e.currentTarget.error?.code ?? 0)
+    }
+    // Retry a transient failure: clear the panel and re-fetch the same signed source.
+    const retryVideo = () => {
+        setMediaErrCode(null)
+        videoRef.current?.load()
     }
 
     // Hero "Onlayn ko'rish" + episode rows drive playback through the same gated request.
@@ -220,9 +283,29 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                         onTimeUpdate={onTime}
                         onPause={onFlush}
                         onEnded={onFlush}
+                        onError={onVideoError}
                     >
                         Brauzeringiz videoni qo'llab-quvvatlamaydi.
                     </video>
+                    {resumedAt != null && mediaErrCode == null && (
+                        <div className="resume-banner" role="status">
+                            Davom ettirdik — {formatClock(resumedAt)}
+                        </div>
+                    )}
+                    {mediaErrCode != null && (() => {
+                        const m = mediaErrorMessage(mediaErrCode, hasQualities)
+                        return (
+                            <div className="wplayer__fallback" role="alert">
+                                <p className="wplayer__fallback-title">{m.title}</p>
+                                <p className="wplayer__fallback-note">{m.note}</p>
+                                {m.canRetry && (
+                                    <button type="button" className="btn btn--ghost" onClick={retryVideo}>
+                                        Qayta urinish
+                                    </button>
+                                )}
+                            </div>
+                        )
+                    })()}
                 </div>
                 <div className="wplayer__foot">
                     <button className="btn btn--ghost" onClick={stopPlaying}>
