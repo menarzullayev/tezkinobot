@@ -51,6 +51,41 @@ class RequiredAction(str, enum.Enum):
     PURCHASE_REQUIRED = "purchase_required"  # filmni sotib olish kerak
 
 
+# ----------------------------------------------------------------------------- ADR-018 policy classification
+
+# Policies that BIND the ticket to the verified viewer (ADR-018 §a). FREE_PUBLIC stays anonymous → legacy
+# `id:exp` payload (external stream-proxy signer, byte-identical two-way door); these get the viewer-bound
+# `id:exp:tid` payload + a shorter TTL so only the entitled viewer can mint the ticket.
+BOUND_POLICIES = frozenset({AccessPolicy.CHANNEL_GATED, AccessPolicy.PREMIUM, AccessPolicy.PAY_PER_FILM})
+
+# PAID tiers — subject to the proxy-source VETO (ADR-018 §a′): paid content must NEVER be served via a
+# `source_type='proxy'` 302 to a raw public crawl URL (that bypasses every ticket control). CHANNEL_GATED is a
+# free-tier gate, so it is NOT paid — a proxy source is acceptable for it (same trust model as FREE_PUBLIC).
+PAID_POLICIES = frozenset({AccessPolicy.PREMIUM, AccessPolicy.PAY_PER_FILM})
+
+
+def is_viewer_bound(policy: AccessPolicy) -> bool:
+    """True → the ticket must be viewer-bound (ADR-018 §a). FREE_PUBLIC → False (legacy anonymous ticket)."""
+    return policy in BOUND_POLICIES
+
+
+def is_paid(policy: AccessPolicy) -> bool:
+    """True → a paid tier (PREMIUM/PAY_PER_FILM). Used by the proxy-source VETO (ADR-018 §a′)."""
+    return policy in PAID_POLICIES
+
+
+def policy_allows_source(policy: AccessPolicy, source_type: str) -> bool:
+    """ADR-018 §a′ VETO: paid content (PREMIUM/PAY_PER_FILM) must NEVER be backed by a `proxy` source, which
+    302-redirects to a raw PUBLIC URL and bypasses the ticket. Every other policy↔source combination is fine.
+
+    Callers MUST fail-closed when this returns False (reject at the register/policy-set boundary and deny at
+    play time). Any future ingest path that sets `source_type='proxy'` MUST call this before attaching a policy.
+    """
+    if is_paid(policy) and source_type == "proxy":
+        return False
+    return True
+
+
 # ----------------------------------------------------------------------------- context / result
 
 

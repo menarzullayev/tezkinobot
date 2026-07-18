@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     stream_signing_secret: str = Field("", alias="STREAM_SIGNING_SECRET")
     admin_token: str = Field("", alias="ADMIN_TOKEN")
     ticket_ttl_sec: int = Field(900, alias="TICKET_TTL_SEC")
+    # ADR-018 §a: viewer-bound (gated/paid) tickets are a per-viewer credential, so their freshness window is
+    # CAPPED shorter than the free path (the anti-sharing lever — a leaked bound URL expires fast). The effective
+    # bound-ticket TTL is min(ticket_ttl_sec, this). Default 3600 (1h ceiling from the ADR); at the default
+    # ticket_ttl_sec=900 it is a no-op (900 < 3600) and only bites if TICKET_TTL_SEC is raised past 1h.
+    bound_ticket_ttl_max_sec: int = Field(3600, alias="BOUND_TICKET_TTL_MAX_SEC")
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
