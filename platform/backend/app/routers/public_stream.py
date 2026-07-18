@@ -30,7 +30,10 @@ from ..entitlement import (
     EntitlementService,
     RequiredAction,
     ViewerIdentity,
+    is_paid,
+    is_viewer_bound,
     parse_access_policy,
+    policy_allows_source,
 )
 from ..hmac_sign import sign_play, verify_play
 from ..notification_jobs import enqueue_job
@@ -38,6 +41,7 @@ from ..notifications import already_sent
 from ..public_titles import (
     entry_to_fields,
     get_public_title,
+    get_public_title_for_admin,
     list_public_title_ids,
     upsert_public_title,
 )
@@ -232,9 +236,30 @@ async def create_ticket(
         except Exception:  # noqa: BLE001 — an upsell enqueue must never block a watch
             logger.warning("first-watch upsell enqueue failed for %s", viewer.telegram_id, exc_info=True)
 
-    exp = int(time.time()) + settings.ticket_ttl_sec
-    sig = sign_play(secret, tezkino_id, str(exp))
-    play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}"
+    # ADR-018 §a — ticket signing has TWO variants:
+    #   FREE_PUBLIC → LEGACY payload `id:exp`, byte-identical to the external stream-proxy signer (two-way door,
+    #                 ZERO behavior change: same TTL, no `tid` on the URL).
+    #   gated/paid  → VIEWER-BOUND payload `id:exp:tid` (tid = verified telegram_id) + a shorter capped TTL, so
+    #                 only the entitled viewer can MINT the ticket and a leaked URL expires fast.
+    if is_viewer_bound(policy):
+        # The gate above guarantees a verified viewer for any bound policy (CHANNEL_GATED denies LOGIN,
+        # PREMIUM/PAY_PER_FILM deny outright without an entitled viewer), so `viewer` is non-None here.
+        # Defensive fail-closed if that invariant is ever violated: NEVER mint an unbound (legacy) ticket for a
+        # gated/paid title — that would silently downgrade it to a fully transferable URL.
+        if viewer is None:  # pragma: no cover — unreachable while gates deny bound policies without a viewer
+            logger.error(
+                "Ticket deny: bound policy %s reached signing with no viewer (content_id=%s)", policy, tezkino_id
+            )
+            raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": None})
+        ttl = min(settings.ticket_ttl_sec, settings.bound_ticket_ttl_max_sec)
+        exp = int(time.time()) + ttl
+        tid = viewer.telegram_id
+        sig = sign_play(secret, tezkino_id, str(exp), tid=tid)
+        play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}&tid={tid}"
+    else:
+        exp = int(time.time()) + settings.ticket_ttl_sec
+        sig = sign_play(secret, tezkino_id, str(exp))
+        play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}"
     # Preferred quality is appended UNSIGNED (variant selector only); the player may also swap it on the same
     # signed URL to change quality without a new ticket.
     q = _valid_quality(body.quality)
@@ -254,16 +279,47 @@ async def play_title(
     request: Request,
     exp: Optional[str] = None,
     sig: Optional[str] = None,
+    tid: Optional[str] = None,
     quality: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
 ):
     secret = require_signing_secret()
-    if not verify_play(secret, title_id, exp, sig):
+    # ADR-018 §a: a ticket carrying `tid` is VIEWER-BOUND → re-verify the bound variant (HMAC over id:exp:tid);
+    # no `tid` → LEGACY free_public variant (HMAC over id:exp), byte-identical to the external signer. The
+    # presence of `tid` selects the variant — a stripped or tampered tid recomputes a different HMAC and fails
+    # here (fail-closed; a bound ticket cannot be downgraded to the transferable legacy form).
+    if not verify_play(secret, title_id, exp, sig, tid=tid):
         raise HTTPException(status_code=403, detail={"error": "forbidden"})
+
+    # ADR-018 §a REMAINING GAP (play-time viewer-proof): the bound `tid` above proves the entitled viewer
+    # MINTED the ticket, NOT that the current requester IS that viewer — the whole URL can still be shared. The
+    # anti-sharing lever is a short-lived per-viewer signed cookie (httpOnly, bound to the verified telegram_id,
+    # issued at ticket time) that this endpoint would re-check as `cookie.tid == tid`. It is NOT wired yet: the
+    # default deploy is SPLIT-ORIGIN (PUBLIC_STREAM_BASE_URL=stream.bugvector.uz vs the tezkino.bugvector.uz
+    # SPA) and the native <video> carries no `crossorigin` attribute, so reliable cookie delivery needs a
+    # parent-domain (.bugvector.uz) SameSite cookie + `<video crossorigin>` + a credentialed-CORS media
+    # response + Telegram-WebView validation — out of scope for this credential-free foundation. Until then the
+    # V1 lever is mint-binding + the capped bound-ticket TTL. `verify_play` already accepts a bound `tid`, so
+    # the cookie check plugs in here (compare the verified cookie tid to `tid`) before paid go-live.
 
     entry = await get_public_title(db, title_id)
     if not entry:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    # ADR-018 §a′ VETO (fail-closed backstop): a PAID title (PREMIUM/PAY_PER_FILM) must NEVER be served via a
+    # `proxy` 302 to a raw public URL — that bypasses every ticket control. The register/policy-set boundary
+    # already rejects this combination; this catches a row mis-set out of band (e.g. a future ingest path).
+    # Unknown/misconfigured stored policy → deny too (consistent with the ticket-mint fail-closed).
+    entry_policy = parse_access_policy(getattr(entry, "access_policy", None))
+    entry_source = getattr(entry, "source_type", "telegram")
+    if entry_policy is None or not policy_allows_source(entry_policy, entry_source):
+        logger.error(
+            "Play deny (VETO): policy=%r source=%r for %s — paid content must not use a proxy source",
+            getattr(entry, "access_policy", None),
+            entry_source,
+            title_id,
+        )
+        raise HTTPException(status_code=403, detail={"error": "forbidden"})
 
     # ADR-013 hybrid serving: the HMAC `verify_play` gate above ALREADY authorized access (the ticket was
     # signed by tezkino_id behind the EntitlementService gate). Dispatch by source_type:
@@ -377,6 +433,15 @@ async def admin_register(
         # to free_public. A caller who wants "leave unchanged" omits the field entirely (None), never sends blank.
         if policy is None or not body.access_policy.strip():
             raise HTTPException(status_code=400, detail={"error": "invalid_access_policy"})
+        # ADR-018 §a′ VETO at the policy-set boundary: a PAID policy (PREMIUM/PAY_PER_FILM) may NOT be attached to
+        # a `proxy`-sourced title (which would 302 to a raw public URL, bypassing the ticket). admin_register never
+        # sets source_type itself (it writes telegram rows), so the concrete risk is flipping an EXISTING proxy row
+        # to paid — check the stored source_type via the admin (unfiltered) lookup. New rows default to `telegram`.
+        if is_paid(policy):
+            existing = await get_public_title_for_admin(db, tezkino_id)
+            existing_source = getattr(existing, "source_type", "telegram") if existing else "telegram"
+            if not policy_allows_source(policy, existing_source):
+                raise HTTPException(status_code=400, detail={"error": "policy_source_incompatible"})
         raw["access_policy"] = policy.value
     fields = entry_to_fields(tezkino_id, raw)
     row = await upsert_public_title(db, fields)

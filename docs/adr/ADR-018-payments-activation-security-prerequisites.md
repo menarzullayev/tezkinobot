@@ -72,3 +72,16 @@ tegilmaydi, two-way door).
 `ViewerIdentity.is_premium` client'dan. (4) paid content proxy-redirect manbada. (5) naqd/withdrawable referral
 (ADR-014 §16).
 **Bog'liq:** ADR-014 (model), ADR-011 (gate), ADR-003 (core payment-agnostic). BUSINESS.md §18.7 build faollashdi.
+
+## Go-live blokerlari (paid gate'larni un-stub qilishdan OLDIN — security review, SP1)
+
+Bu ikkitasi credential-free core'da hal qilinmaydi (deploy/infra), lekin **real paid revenue'dan oldin SHART**:
+1. **Play-vaqti viewer-proof (cookie/session).** SP1 viewer-bound ticket'ni (mint-binding + short TTL) berdi, lekin
+   `<video>` split-origin (stream.bugvector.uz vs tezkino.bugvector.uz) bo'lgani uchun play-vaqti cookie hali yo'q.
+   Ulashilgan bound URL TTL tugagunicha ishlaydi. Hozir **latent** (paid ticket mint qilinmaydi — gate deny-stub),
+   lekin PAY_PER_FILM/PREMIUM un-stub bo'lishidan oldin yopilishi SHART. Kod: `public_stream.py` play_title izohi
+   plug-point'ni belgilaydi.
+2. **Legacy Node stream-proxy dekommissiya.** `stream-proxy/src/server.js` o'z `/v1/ticket` + `/v1/play`'iga ega —
+   **gate-blind, VETO-blind, tid-blind** (faqat `id:exp` tekshiradi). Agar u live secret bilan ishga tushsa va
+   gated/paid `tezkino_id` bilan kesishsa — barcha nazoratni chetlab o'tadi. Hozir compose'da yo'q (latent), lekin
+   paid go-live'dan oldin dekommissiya yoki live secret'ni ulashmasligi tasdiqlanishi SHART.
