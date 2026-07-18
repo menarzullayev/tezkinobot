@@ -33,6 +33,8 @@ from ..entitlement import (
     parse_access_policy,
 )
 from ..hmac_sign import sign_play, verify_play
+from ..notification_jobs import enqueue_job
+from ..notifications import already_sent
 from ..public_titles import (
     entry_to_fields,
     get_public_title,
@@ -214,6 +216,21 @@ async def create_ticket(
             await core_db.commit()
         except Exception:  # noqa: BLE001 — a stats write must never fail a paid/gated watch
             await core_db.rollback()
+
+    # ADR-017: first AUTHENTICATED watch → enqueue a one-time upsell CTA (follow + soft premium). The signal keys
+    # off the VERIFIED telegram_id above, NEVER the inflatable views_count (no per-viewer dedup). The send-time
+    # dedup key `first_watch_upsell:<tid>` is the structural once-per-user-forever guarantee; the already_sent
+    # pre-check is just an optimization so repeat watches don't spam the queue. Best-effort like the publish hook:
+    # a queue hiccup must never fail ticket issuance.
+    if viewer is not None:
+        try:
+            key = f"first_watch_upsell:{viewer.telegram_id}"
+            if not await already_sent(db, viewer.telegram_id, key):
+                # NB: enqueue_job commits `db`. Safe today because only read-only queries precede it on this
+                # session in create_ticket — if a write is ever added to `db` earlier, this hook would commit it.
+                await enqueue_job(db, "first_watch_upsell", {"telegram_id": viewer.telegram_id})
+        except Exception:  # noqa: BLE001 — an upsell enqueue must never block a watch
+            logger.warning("first-watch upsell enqueue failed for %s", viewer.telegram_id, exc_info=True)
 
     exp = int(time.time()) + settings.ticket_ttl_sec
     sig = sign_play(secret, tezkino_id, str(exp))
