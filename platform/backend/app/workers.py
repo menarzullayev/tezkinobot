@@ -12,9 +12,25 @@ from sqlalchemy import delete
 
 from .database import async_session
 from .models import LoginCode
+from .notification_jobs import drain_notification_jobs
 from .time_utils import utcnow
 
 logger = logging.getLogger("tezkino.workers")
+
+# Self-healing backoff: on consecutive failures a job's wait escalates (capped exponential) so a persistent fault
+# (DB outage, broken dependency) neither spams identical tracebacks nor hammers the failing dependency; the first
+# success resets it to the normal interval. Cap the exponent so `interval * 2**exp` can't blow up before the
+# seconds cap bites, and cap the total wait at 10 minutes.
+MAX_BACKOFF_SECONDS = 600.0
+BACKOFF_EXP_CAP = 6
+
+
+def _backoff_delay(interval_seconds: float, failures: int) -> float:
+    """Wait before the next run: the normal interval on success (`failures == 0`), else an escalating, capped
+    exponential backoff. Pure + deterministic so the backoff curve is unit-testable without real sleeps."""
+    if failures <= 0:
+        return interval_seconds
+    return min(interval_seconds * 2 ** min(failures, BACKOFF_EXP_CAP), MAX_BACKOFF_SECONDS)
 
 
 async def cleanup_expired_login_codes(session_factory=async_session) -> int:
@@ -33,15 +49,27 @@ async def cleanup_expired_login_codes(session_factory=async_session) -> int:
 
 
 async def _run_periodic(name: str, job, interval_seconds: float, stop: asyncio.Event) -> None:
-    """Run `job()` every `interval_seconds` until `stop` is set; isolate per-run exceptions."""
+    """Run `job()` every `interval_seconds` until `stop` is set; isolate per-run exceptions.
+
+    Self-healing: consecutive failures escalate the wait (capped exponential backoff) and collapse the log — a
+    full traceback only on the FIRST failure, then a one-line "job X failing (n consecutive): <exc>" — so a
+    persistent fault stops spamming identical tracebacks and stops hammering the broken dependency. The first
+    success resets both the backoff and the log to normal (happy path is unchanged: success → normal interval).
+    """
+    failures = 0
     while not stop.is_set():
         try:
             await job()
-        except Exception:
-            logger.exception("background job %s failed", name)
+            failures = 0
+        except Exception as exc:
+            failures += 1
+            if failures == 1:
+                logger.exception("background job %s failed", name)
+            else:
+                logger.warning("background job %s failing (%d consecutive): %s", name, failures, exc)
         try:
-            # sleep for the interval, but wake immediately on shutdown
-            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
+            # sleep for the (backed-off) interval, but wake immediately on shutdown
+            await asyncio.wait_for(stop.wait(), timeout=_backoff_delay(interval_seconds, failures))
         except asyncio.TimeoutError:
             pass
 
@@ -74,4 +102,5 @@ class BackgroundWorkers:
 # The platform's registered periodic jobs. (name, job, interval_seconds)
 DEFAULT_JOBS = [
     ("login_code_cleanup", cleanup_expired_login_codes, 300.0),  # every 5 minutes
+    ("notification_jobs", drain_notification_jobs, 10.0),  # drain the durable notify/broadcast queue every 10s
 ]
