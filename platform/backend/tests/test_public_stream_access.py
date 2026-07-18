@@ -27,11 +27,13 @@ from app.entitlement import (
     ChannelMembershipGate,
     EntitlementService,
     FreePublicGate,
+    MembershipRateLimiter,
 )
 from app.public_titles import get_public_title
 
 ADMIN_TOKEN = "test-admin-token"
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
+CHANNEL_URL = "https://t.me/tezkino_test"
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -69,6 +71,31 @@ def _member_checker(result: bool):
         return result
 
     return _check
+
+
+class _SpyChecker:
+    """Membership checker stand-in that counts calls — proves the rate-limit pre-guard skipped get_chat_member."""
+
+    def __init__(self, result: bool) -> None:
+        self.result = result
+        self.calls = 0
+
+    async def __call__(self, channel_id: int, telegram_id: int) -> bool:
+        self.calls += 1
+        return self.result
+
+
+class _Clock:
+    """Injectable monotonic clock — advance it explicitly instead of sleeping (deterministic cooldown tests)."""
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self.t = start
+
+    def __call__(self) -> float:
+        return self.t
+
+    def advance(self, dt: float) -> None:
+        self.t += dt
 
 
 # ----------------------------------------------------------------------------- Build 1: admin write path
@@ -172,6 +199,7 @@ def _install_gate(monkeypatch, member: bool):
     monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
     monkeypatch.setattr(ps.settings, "telegram_bot_token", BOT_TOKEN)
     monkeypatch.setattr(ps.settings, "webapp_initdata_max_age_seconds", 86400)
+    monkeypatch.setattr(ps.settings, "entitlement_channel_url", CHANNEL_URL)
     monkeypatch.setattr(
         ps,
         "entitlement_service",
@@ -199,4 +227,76 @@ def test_e2e_channel_gated_non_member_403_join(monkeypatch):
     with pytest.raises(ps.HTTPException) as ei:
         asyncio.run(_e2e_flow(member=False))
     assert ei.value.status_code == 403
-    assert ei.value.detail == {"error": "forbidden", "required_action": "join_channel"}
+    # ADR-016: the JOIN_CHANNEL 403 now carries channel_url so the Mini-App can render a "Join channel" button.
+    assert ei.value.detail == {
+        "error": "forbidden",
+        "required_action": "join_channel",
+        "channel_url": CHANNEL_URL,
+    }
+
+
+# ----------------------------------------------------------------------------- ADR-016: verify-spam rate-limit
+
+
+async def _recheck_flow(clock: _Clock, spy: _SpyChecker):
+    """One viewer re-fires POST /v1/ticket on a CHANNEL_GATED title. The 2nd rapid hit must be throttled BEFORE
+    get_chat_member (spy call count unchanged); after the cooldown elapses the checker is consulted again."""
+    engine, Session = await _new_db()
+    async with Session() as db:
+        await ps.admin_register(
+            ps.AdminRegisterRequest(id="film-r", messageId=77, access_policy="channel_gated"),
+            db,
+            authorization=f"Bearer {ADMIN_TOKEN}",
+        )
+        init_data = _sign_init_data(BOT_TOKEN, user_id=999)
+
+        # 1st check → real membership consulted → 403 join_channel (non-member) + channel_url.
+        with pytest.raises(ps.HTTPException) as ei1:
+            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        assert ei1.value.status_code == 403
+        assert ei1.value.detail["required_action"] == "join_channel"
+        assert ei1.value.detail["channel_url"] == CHANNEL_URL
+        assert spy.calls == 1
+
+        # 2nd rapid check (same viewer, clock not advanced) → 429 rate_limited; get_chat_member NOT re-called.
+        with pytest.raises(ps.HTTPException) as ei2:
+            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        assert ei2.value.status_code == 429
+        assert ei2.value.detail["error"] == "rate_limited"
+        assert ei2.value.detail["retry_after"] >= 1
+        assert ei2.value.headers["Retry-After"] == str(ei2.value.detail["retry_after"])
+        assert spy.calls == 1  # pre-guard short-circuited before the shared-breaker call
+
+        # After the cooldown elapses → proceeds to the real check again (still a non-member → 403).
+        clock.advance(6.0)
+        with pytest.raises(ps.HTTPException) as ei3:
+            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        assert ei3.value.status_code == 403
+        assert spy.calls == 2
+    await engine.dispose()
+
+
+def test_ticket_recheck_per_user_rate_limited(monkeypatch):
+    monkeypatch.setattr(ps.settings, "admin_token", ADMIN_TOKEN)
+    monkeypatch.setattr(ps.settings, "stream_signing_secret", "test-secret")
+    monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
+    monkeypatch.setattr(ps.settings, "telegram_bot_token", BOT_TOKEN)
+    monkeypatch.setattr(ps.settings, "webapp_initdata_max_age_seconds", 86400)
+    monkeypatch.setattr(ps.settings, "entitlement_channel_url", CHANNEL_URL)
+
+    clock = _Clock()
+    spy = _SpyChecker(result=False)  # non-member: each real check would deny join_channel
+    monkeypatch.setattr(
+        ps,
+        "entitlement_service",
+        EntitlementService(
+            gates={
+                AccessPolicy.CHANNEL_GATED: ChannelMembershipGate(
+                    channel_id=-100123,
+                    is_member=spy,
+                    rate_limiter=MembershipRateLimiter(min_interval=6.0, clock=clock),
+                ),
+            }
+        ),
+    )
+    asyncio.run(_recheck_flow(clock, spy))

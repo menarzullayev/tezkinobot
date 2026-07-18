@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
+    # ADR-016: public https://t.me/... link for the CHANNEL_GATED channel. Surfaced in the JOIN_CHANNEL 403 so
+    # the Mini-App can render a "Kanalga qo'shil" button. May be empty in dev (frontend renders no button then);
+    # it is a UX hint only — the server-side membership check stays the sole access boundary.
+    entitlement_channel_url: str = Field("", alias="ENTITLEMENT_CHANNEL_URL")
     # Max accepted age of a Telegram WebApp initData `auth_date` (replay protection, ADR-011 §4). Older →
     # rejected → viewer treated as anonymous. Default 24h matches Telegram's own initData validity guidance.
     webapp_initdata_max_age_seconds: int = Field(86400, alias="WEBAPP_INITDATA_MAX_AGE")

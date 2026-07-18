@@ -261,28 +261,49 @@ export interface TicketResponse {
  * A structured ticket failure so the UI can branch instead of showing a generic error:
  *  - status 403 → a gate; read `requiredAction` (may be null for a bare "forbidden")
  *  - status 404 → the title is not registered for streaming
+ *  - status 429 → rate-limited (verify-spam) — "biroz kuting", retry after a short cooldown
  *  - status 0   → network / non-HTTP failure
+ *
+ * `channelUrl` carries the JOIN_CHANNEL deep-link the backend attaches to a `join_channel`
+ * 403 (ADR-016) so the gate can render a "Kanalga qo'shil" button. Null for every other
+ * outcome (and in dev before the backend ships the field).
  */
 export class TicketError extends Error {
     readonly status: number
     readonly code: string
     readonly requiredAction: RequiredAction | null
+    readonly channelUrl: string | null
 
-    constructor(status: number, code: string, requiredAction: RequiredAction | null) {
+    constructor(
+        status: number,
+        code: string,
+        requiredAction: RequiredAction | null,
+        channelUrl: string | null = null,
+    ) {
         super(code)
         this.name = 'TicketError'
         this.status = status
         this.code = code
         this.requiredAction = requiredAction
+        this.channelUrl = channelUrl
     }
 }
 
 /** Normalize any thrown value into a TicketError, unwrapping FastAPI's `{ detail: {...} }`. */
 function toTicketError(err: unknown): TicketError {
     if (err instanceof AxiosError && err.response) {
-        const detail = (err.response.data as { detail?: { error?: string; required_action?: RequiredAction | null } })
-            ?.detail
-        return new TicketError(err.response.status, detail?.error ?? 'error', detail?.required_action ?? null)
+        // ADR-016: the JOIN_CHANNEL 403 detail carries `channel_url` alongside `required_action`.
+        const detail = (
+            err.response.data as {
+                detail?: { error?: string; required_action?: RequiredAction | null; channel_url?: string | null }
+            }
+        )?.detail
+        return new TicketError(
+            err.response.status,
+            detail?.error ?? 'error',
+            detail?.required_action ?? null,
+            detail?.channel_url ?? null,
+        )
     }
     return new TicketError(0, 'network_error', null)
 }
