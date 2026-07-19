@@ -117,8 +117,10 @@ class Settings(BaseSettings):
     # Concurrency
     telegram_client_concurrency: int = 3
 
-    # Web (library deep links from bot)
-    web_base_url: str = "https://library.tezkino.bugvector.uz"
+    # Web (library deep links from bot). 2nd-level subdomain (library.bugvector.uz) so Cloudflare's free
+    # Universal SSL (*.bugvector.uz, one level) covers it — a 3rd-level library.tezkino.bugvector.uz has no
+    # free edge cert (would need Pages custom-domain provisioning or ACM).
+    web_base_url: str = "https://library.bugvector.uz"
 
     # Branded custom-emoji flags for the admin /getme panel (optional). When the bot owner is Telegram Premium, the
     # bot MAY render ✅/❌ as branded <tg-emoji> custom emoji. These hold the custom-emoji DOCUMENT IDs (from a

@@ -191,6 +191,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 allowed_origins = {
     settings.web_base_url,
     "https://tezkino.bugvector.uz",
+    "https://library.bugvector.uz",
     "https://library.tezkino.bugvector.uz",
     "http://localhost:3000",
     "http://localhost:5173",
