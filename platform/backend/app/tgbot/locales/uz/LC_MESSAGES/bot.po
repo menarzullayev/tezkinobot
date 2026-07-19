@@ -1180,6 +1180,9 @@ msgstr "Texnik tafsilot"
 msgid "getme.security.detail_env"
 msgstr "Muhit: `{env}`"
 
+msgid "getme.security.detail_rights_header"
+msgstr "**So‘raladigan standart huquqlar** (kanal granti EMAS):"
+
 msgid "getme.security.detail_rights_unavailable"
 msgstr "Standart huquqlar probi ishlamadi"
 

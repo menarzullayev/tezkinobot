@@ -1185,6 +1185,9 @@ msgstr "Технические детали"
 msgid "getme.security.detail_env"
 msgstr "Окружение: `{env}`"
 
+msgid "getme.security.detail_rights_header"
+msgstr "**Запрашиваемые права по умолчанию** (НЕ выданные в канале):"
+
 msgid "getme.security.detail_rights_unavailable"
 msgstr "Проба прав по умолчанию не удалась"
 

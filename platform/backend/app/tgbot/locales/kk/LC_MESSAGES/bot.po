@@ -1181,6 +1181,9 @@ msgstr "Техникалық егжей-тегжей"
 msgid "getme.security.detail_env"
 msgstr "Орта: `{env}`"
 
+msgid "getme.security.detail_rights_header"
+msgstr "**Сұралатын әдепкі құқықтар** (арна гранты ЕМЕС):"
+
 msgid "getme.security.detail_rights_unavailable"
 msgstr "Әдепкі құқықтар пробы істемеді"
 
