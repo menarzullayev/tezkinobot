@@ -110,6 +110,47 @@ The SPA is split-origin: it calls `VITE_API_BASE_URL` at build time, so the back
 > a single PC (blocker B2), the catalog goes empty whenever this machine is off. A real deploy target is no
 > longer optional.
 
+## Running the backend as a service (systemd)
+
+The backend must NOT be a shell-launched process — that dies with the terminal and does not survive a reboot,
+which silently takes down the bot, the API and (since the split-origin move) the public catalog.
+
+Unit: [`deploy/systemd/tezkino-backend.service`](../deploy/systemd/tezkino-backend.service) — a **user** unit
+(least privilege; nothing here needs root). Install:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp deploy/systemd/tezkino-backend.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now tezkino-backend.service
+sudo loginctl enable-linger "$USER"   # start at boot without an interactive login
+```
+
+```bash
+systemctl --user status tezkino-backend        # state
+journalctl --user -u tezkino-backend -f        # logs
+systemctl --user restart tezkino-backend       # after a config/code change
+```
+
+Design notes (each one is load-bearing):
+- **`WorkingDirectory` = `platform/backend`** — `DATABASE_URL`/`CORE_DATABASE_URL` are *relative* sqlite paths
+  and the pyrogram session dir resolves from here.
+- **`EnvironmentFile` = `platform/backend/.env`** — secrets stay in the 600-mode gitignored file, never inlined
+  into the unit. Note this is also the file that must hold the **Tezkino** bot token; `platform/.env` carries a
+  different bot's token.
+- **Venv lives OUTSIDE the repo** (`~/.local/share/tezkino-backend/venv`, built from `requirements.txt`). A
+  repo-local or `/tmp` venv disappears on a clean/prune and takes the service with it.
+- **Bound to `127.0.0.1:8100`** — the Cloudflare tunnel is the only public path in. Port 8000 is taken by an
+  unrelated Penpot instance on this host.
+- `Restart=always` with a 5-in-60s burst limit, so a genuinely broken config fails loudly instead of looping.
+
+Verified: `kill -9` on the main PID → systemd restarts it, `/readyz` returns `ready` with
+`pool_connected=true`, `storage_channel=ok`, and aiogram polling resumes.
+
+> Still shell-launched (each one is a separate outage waiting to happen): the **library SPA** on `:8790`
+> (currently 502 → the bot's `/auth` login flow is broken) and the **cloudflared tunnel**, which does run under
+> its own system unit. Give the library SPA the same treatment before calling this production-ready.
+
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
 - Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.
