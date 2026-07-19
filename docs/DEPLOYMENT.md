@@ -83,6 +83,33 @@ API_BASE=http://localhost:8000 ADMIN_TOKEN=<token> python3 scripts/seed_catalog.
 Verified end-to-end: seed → the public cinema (`cinema` nginx → backend → core store) then serves the titles at
 `/api/catalog` and `/api/catalog/search`.
 
+## Live topology (2026-07-20)
+
+Public surface is **one site**; the library/admin surface stays internal.
+
+| Host | Served by | Target |
+|---|---|---|
+| `tezkino.bugvector.uz` | **Cloudflare Pages** (project `tezkino`) | `platform/cinema` build — public cinema **and** the Telegram Mini App |
+| `api.bugvector.uz` | cloudflared tunnel | `localhost:8100` — FastAPI backend (`/api`, `/v1`) |
+| `stream.bugvector.uz` | cloudflared tunnel | `localhost:8787` — **legacy Node stream-proxy** (ADR-018 P2: decommission) |
+| `library.bugvector.uz` | cloudflared tunnel | `localhost:8790` — File Manager + `/admin` (internal only) |
+
+Deploy the public site (static, survives this machine being off):
+```bash
+cd platform/cinema
+VITE_API_BASE_URL=https://api.bugvector.uz npm run build
+npx wrangler pages deploy dist --project-name=tezkino
+```
+The SPA is split-origin: it calls `VITE_API_BASE_URL` at build time, so the backend must be reachable at
+`api.bugvector.uz` and must list `https://tezkino.bugvector.uz` in `CORS_ORIGINS`.
+
+> **Backend port is 8100, not 8000** on this host — `:8000` is occupied by an unrelated Penpot instance.
+> Tunnel ingress lives in `/etc/cloudflared/config.yml` (root-owned; a `.bak.<epoch>` copy is kept per edit).
+
+> ⚠️ Consequence of the split-origin move: the public site now needs the backend up. While the tunnel origin is
+> a single PC (blocker B2), the catalog goes empty whenever this machine is off. A real deploy target is no
+> longer optional.
+
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
 - Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.
