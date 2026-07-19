@@ -147,9 +147,31 @@ Design notes (each one is load-bearing):
 Verified: `kill -9` on the main PID → systemd restarts it, `/readyz` returns `ready` with
 `pool_connected=true`, `storage_channel=ok`, and aiogram polling resumes.
 
-> Still shell-launched (each one is a separate outage waiting to happen): the **library SPA** on `:8790`
-> (currently 502 → the bot's `/auth` login flow is broken) and the **cloudflared tunnel**, which does run under
-> its own system unit. Give the library SPA the same treatment before calling this production-ready.
+### Library SPA (File Manager + `/admin`)
+
+Same pattern, second unit: [`deploy/systemd/tezkino-library.service`](../deploy/systemd/tezkino-library.service)
+serves `platform/web/dist` on `:8790` via [`deploy/spa_server.py`](../deploy/spa_server.py) (stdlib only — no
+venv, nothing to drift).
+
+```bash
+cd platform/web
+VITE_API_BASE_URL=https://api.bugvector.uz npm run build   # split-origin, same as cinema
+cp ../../deploy/systemd/tezkino-library.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now tezkino-library
+```
+
+The SPA router owns `/auth`, `/admin` and `/login`, so the server falls back to `index.html` for any path that
+is not a real file — without that, a refresh or a deep link 404s.
+
+> The previous server for this port lived in a scratch directory. It was deleted with that directory, the port
+> went quiet, and `library.bugvector.uz` served **502** — which silently broke the bot's `/web` login link and
+> locked `/admin` out. That is why both the server and the unit are versioned here.
+
+Verified end-to-end after the fix: bot `/web` → `library.bugvector.uz/auth?token=…` (200) → `GET /api/folders`
+with that token → 200; without it → 401.
+
+> Still shell-launched: nothing. The remaining single point of failure is that all of this runs on one machine
+> behind one tunnel (blocker B2).
 
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
