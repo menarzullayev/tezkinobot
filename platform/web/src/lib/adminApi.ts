@@ -8,6 +8,7 @@
  */
 import axios, { AxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { API_ORIGIN } from './api';
 
 export const ADMIN_TOKEN_KEY = 'tezkino_admin_token';
 
@@ -15,8 +16,9 @@ export const getAdminToken = (): string | null => sessionStorage.getItem(ADMIN_T
 export const setAdminToken = (token: string): void => sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
 export const clearAdminToken = (): void => sessionStorage.removeItem(ADMIN_TOKEN_KEY);
 
-// Same origin/base as the main client (`/api`) — kept relative for the Nginx reverse proxy.
-export const adminApi = axios.create({ baseURL: '/api' });
+// Same base as the main client. Split-origin aware: absolute (`${API_ORIGIN}/api`) when
+// VITE_API_BASE_URL is set for static Pages, else relative '/api' for the Nginx reverse proxy.
+export const adminApi = axios.create({ baseURL: `${API_ORIGIN}/api` });
 
 // Inject the ADMIN_TOKEN unless the caller already set an explicit Authorization header
 // (the login probe passes one directly, before the token is committed to sessionStorage).
