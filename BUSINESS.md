@@ -226,8 +226,10 @@ adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant
 **§18 dan 11 ta qaror HAL QILINDI** (18.1·2·3·4·7·8·9·11·12·13·14 → ADR-010/011/013/014/015/016/017/018/020) va
 **qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
 
-**Kontent qatlamlari (18.14 → ADR-020, 2026-07-20):** bepul = proxy · pullik = Telegram storage. Navbatdagi ish:
-A1 backfill (9276 title `is_watchable`) → legacy Node proxy dekomissiyasi → pullik qatlam uchun curated ingest.
+**Kontent qatlamlari (18.14 → ADR-020, 2026-07-20):** bepul = proxy · pullik = Telegram storage.
+Ikkala qatlam ham **jonli tekshirilgan** (proxy → 302; storage → 206 + seek) va A1 ko'prik **ulangan**
+(9276 title `is_watchable`). Qolgan ish: legacy Node proxy dekomissiyasi → qatlamlashni qo'llash
+(hozir hammasi `free_public`) → pullik qatlam uchun curated ingest.
 
 **Ochiq qolgan 3 ta PO qarori** (`/product-council` orqali):
 - **18.5 — film ochilishi UX** (tavsiya: (b) preview → gate)

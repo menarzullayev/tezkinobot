@@ -4,11 +4,21 @@
 
 ## Kontekst
 
-Katalogda **9276 title** bor, hammasi `source_type='proxy'`; saqlash kanalida atigi **1 ta** telegram-manbali
-film (`merlin-65`). A1 ko'prik (ADR-012) ulanmagan — core `mediacontent.custom_code` va platform
-`public_titles.tezkino_id` namespace'lari mos kelmaydi, shuning uchun **hech narsa `is_watchable` emas**.
+Katalogda **9276 title** bor, hammasi `source_type='proxy'`; saqlash kanalida **1 ta** telegram-manbali
+film (`merlin-65`).
+
+> **Tuzatish (kengash paytida qilingan xato, yozib qo'yiladi).** Dastlab "A1 ko'prik (ADR-012) ulanmagan,
+> hech narsa `is_watchable` emas" deb hisoblangan edi va bu Architecture linzasi tomonidan ham takrorlandi.
+> **Bu noto'g'ri.** Sabab: katalog **ro'yxat** endpointi `is_watchable` maydonini umuman qaytarmaydi (u faqat
+> **detail** javobida bor), shuning uchun ro'yxatdan chiqarilgan xulosa dalil emas, artefakt edi. O'lchangan
+> haqiqat: `public_titles` ↔ core `custom_code` **kesishmasi 9276/9277**, `stream_url` 9276 qatorda
+> to'ldirilgan, va detail `is_watchable: true` + `watch_id` qaytaradi. **A1 ko'prik ULANGAN.**
 
 Bugun tasdiqlangan (jonli o'lchov, taxmin emas):
+- **Ikkala qatlam ham uchidan-uchiga ishlaydi.** Bepul (proxy): `/v1/ticket` → `/v1/play` → **302** crawled
+  manbaga. Pullik (telegram storage): `/v1/ticket` → `/v1/play` → **206 Partial Content**, seek ham ishlaydi.
+- Hozirgi taqsimot: **`free_public` × proxy → 9276**, **`free_public` × telegram → 1**. Ya'ni qatlamlash
+  texnik jihatdan tayyor, lekin hali **qo'llanilmagan** — birorta title `CHANNEL_GATED`/`PREMIUM`/`PAY_PER_FILM` emas.
 - Telegram storage oqimi **to'liq ishlaydi**: `/v1/ticket` → HMAC → `/v1/play` → `206 Partial Content`,
   `content-range` to'g'ri, 387 MB fayl, seek ham ishlaydi (MTProto pool shu kuni tuzatildi).
 - **`source_type='proxy'` legacy Node servisi EMAS.** U allaqachon backend Python ichida
@@ -42,12 +52,17 @@ A ning ~95% qiymati ~5% narxida). **PO B ni tanladi** (2026-07-20).
 foydalanuvchiga xom, autentifikatsiyasiz URL beradi — nusxalansa **bekor qilib bo'lmaydigan** kirish).
 
 **Majburiy shartlar (qabul qilishning bir qismi):**
-1. **A1 backfill** — barcha variantlar uchun umumiy old shart. Schema o'zgarishi **yo'q**, faqat ma'lumot:
-   `tezkino_id` ↔ `custom_code` namespace normalizatsiyasi. Bitta skript.
-2. **Legacy Node `stream-proxy/` dekomissiya** (ADR-018 P2). Agar biror sababga ko'ra saqlansa —
+1. **Legacy Node `stream-proxy/` dekomissiya** (ADR-018 P2). Agar biror sababga ko'ra saqlansa —
    **alohida sekret** olishi shart; bir xil sekret bilan ikki qatlam aslida bitta qatlam.
-3. **`custom_code` → `numeric_id` id-space nomuvofiqligi** tugatilsin (ADR-018 SP2 REQUIRE#1),
-   aks holda cross-title grant sizishi mumkin.
+2. **Qatlamlashni qo'llash** — hozir hamma narsa `free_public`. Bepul qatlamga `CHANNEL_GATED` (funnel
+   gate'i yoqilganda), pullik qatlamga `PREMIUM`/`PAY_PER_FILM` + `telegram` manba beriladi.
+   Registratsiya/policy-set chegarasida **validatsiya majburiy**, aks holda pullik×proxy kombinatsiyasi
+   faqat play vaqtida 403 bilan ushlanadi (to'lagan mijoz uchun yomon UX).
+3. **`custom_code` → `numeric_id` id-space** (ADR-018 SP2 REQUIRE#1) — **tekshirilsin**. Kengashda bu
+   "nomuvofiq" deb aytilgan edi, lekin `tezkino_id`↔`custom_code` kesishmasi 9276/9277 chiqdi; da'vo
+   o'lchanmagan, shuning uchun shart emas, **tekshiruv** vazifasi.
+
+> A1 backfill **kerak emas** — ko'prik allaqachon ulangan (yuqoridagi tuzatishga qarang).
 
 ## Oqibatlar
 
