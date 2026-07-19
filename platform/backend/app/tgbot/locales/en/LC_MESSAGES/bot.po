@@ -586,10 +586,10 @@ msgid "getme.health.stars_unavailable"
 msgstr "⭐ Stars balance: unavailable"
 
 msgid "getme.health.db_ok"
-msgstr "🗄 Database: ✅ up"
+msgstr "🗃 Database: ✅ up"
 
 msgid "getme.health.db_error"
-msgstr "🗄 Database: ❌ error"
+msgstr "🗃 Database: ❌ error"
 
 msgid "getme.raw.title"
 msgstr "🔧 Technical (API flags)"
@@ -601,10 +601,10 @@ msgid "getme.btn.refresh"
 msgstr "🔄 Refresh"
 
 msgid "getme.btn.copy_id"
-msgstr "📋 Copy ID"
+msgstr "📎 Copy ID"
 
 msgid "getme.btn.set_commands"
-msgstr "🧾 Set commands"
+msgstr "📝 Set commands"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App menu"

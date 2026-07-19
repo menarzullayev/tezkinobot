@@ -21,9 +21,14 @@ chat does nothing).
   (`get_my_star_balance`, skipped gracefully if the bot has no Stars), DB (`SELECT 1` probe).
 - **Collapsed technical view**: the RAW Bot-API flag names (`can_join_groups`, …) + the raw menu-button token
   inside a single `<blockquote expandable>` — available on tap, collapsed by default.
-- **Inline keyboard**: 🔄 refresh (edits in place) · 🧾 set commands · 🎬 set Mini-App menu · 📋 copy id (a
-  `CopyTextButton`, Bot API 7.11, one-tap copy of the bot id — no handler needed). The set-commands glyph is 🧾
-  (not 📋) so it does not collide with the 📋 copy-id button.
+- **Inline keyboard**: 🔄 refresh (edits in place) · 📝 set commands · 🎬 set Mini-App menu · 📎 copy id (a
+  `CopyTextButton`, Bot API 7.11, one-tap copy of the bot id — no handler needed). The set-commands glyph is 📝
+  (not 📋) so it does not collide with the copy-id button. Glyphs were chosen to be COVERED by the branded emoji
+  base (see [premium-emoji.md](premium-emoji.md)): the copy-id was 📋 and set-commands 🧾, but neither pack carries
+  those, so they were swapped to 📎 / 📝 (which do resolve) so every /getme button icon renders premium. The DB
+  health line was likewise 🗄 → 🗃. With the system-wide converter every emoji here becomes a `<tg-emoji>` (text)
+  or an `icon_custom_emoji_id` (button icon) at the send boundary — the `_flag_mark` sentinel for ✅/❌ is now
+  redundant but idempotent (the converter does not double-wrap an existing sentinel).
 - **Message effect**: a subtle 🎉 (`message_effect_id=5104841245755180586`) on the INITIAL send only — Telegram
   does not allow effects on edits, so the refresh re-render has none. Private chat only.
 - **Modernity touches (Bot API 7.0) on the initial send**: `link_preview_options=LinkPreviewOptions(is_disabled=

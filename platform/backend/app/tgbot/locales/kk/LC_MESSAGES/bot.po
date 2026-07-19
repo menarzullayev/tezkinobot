@@ -586,10 +586,10 @@ msgid "getme.health.stars_unavailable"
 msgstr "⭐ Stars балансы: қолжетімсіз"
 
 msgid "getme.health.db_ok"
-msgstr "🗄 Дерекқор: ✅ істеп тұр"
+msgstr "🗃 Дерекқор: ✅ істеп тұр"
 
 msgid "getme.health.db_error"
-msgstr "🗄 Дерекқор: ❌ қате"
+msgstr "🗃 Дерекқор: ❌ қате"
 
 msgid "getme.raw.title"
 msgstr "🔧 Техникалық (API жалаушалары)"
@@ -601,10 +601,10 @@ msgid "getme.btn.refresh"
 msgstr "🔄 Жаңарту"
 
 msgid "getme.btn.copy_id"
-msgstr "📋 ID көшіру"
+msgstr "📎 ID көшіру"
 
 msgid "getme.btn.set_commands"
-msgstr "🧾 Командаларды орнату"
+msgstr "📝 Командаларды орнату"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App мәзірі"

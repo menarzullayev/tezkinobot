@@ -586,10 +586,10 @@ msgid "getme.health.stars_unavailable"
 msgstr "⭐ Stars balansi: mavjud emas"
 
 msgid "getme.health.db_ok"
-msgstr "🗄 Baza: ✅ ishlayapti"
+msgstr "🗃 Baza: ✅ ishlayapti"
 
 msgid "getme.health.db_error"
-msgstr "🗄 Baza: ❌ xatolik"
+msgstr "🗃 Baza: ❌ xatolik"
 
 msgid "getme.raw.title"
 msgstr "🔧 Texnik (API bayroqlari)"
@@ -601,10 +601,10 @@ msgid "getme.btn.refresh"
 msgstr "🔄 Yangilash"
 
 msgid "getme.btn.copy_id"
-msgstr "📋 ID nusxa"
+msgstr "📎 ID nusxa"
 
 msgid "getme.btn.set_commands"
-msgstr "🧾 Buyruqlarni o'rnat"
+msgstr "📝 Buyruqlarni o'rnat"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App menu"

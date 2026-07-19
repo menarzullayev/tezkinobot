@@ -10,7 +10,7 @@ The panel is INTERACTIVE (PO UI/UX decision, 2026-07-19 — the static dump scor
 * human-readable capability lines (friendly localized phrasing, not raw API field names) + actionable warnings;
 * a collapsed ``<blockquote expandable>`` with the RAW API flag names for the technical view;
 * an extended health block (webhook · Stars balance · DB);
-* an inline keyboard: 🔄 refresh (edits in place), 📋 set commands, 🎬 set Mini-App menu, 📋 copy id (CopyText);
+* an inline keyboard: 🔄 refresh (edits in place), 📝 set commands, 🎬 set Mini-App menu, 📎 copy id (CopyText);
 * a subtle 🎉 message effect on the initial send (private chat only; effects can't apply to edits);
 * optional branded custom-emoji ✅/❌ (config-driven, graceful plain fallback).
 
@@ -84,7 +84,7 @@ _CAP_FLAGS: tuple[tuple[str, str], ...] = (
     ("has_main_web_app", "getme.cap.web_app"),
 )
 
-# The command set /getme registers (📋 "Buyruqlarni o'rnat"). Command NAMES are literal (a Telegram command is
+# The command set /getme registers (📝 "Buyruqlarni o'rnat"). Command NAMES are literal (a Telegram command is
 # ``[a-z0-9_]``); the DESCRIPTIONS are i18n'd short strings, registered per-language via set_my_commands's
 # ``language_code``. Order here is the order shown in the Telegram command menu.
 _MANAGED_COMMANDS: tuple[tuple[str, str], ...] = (
@@ -547,7 +547,7 @@ async def getme_refresh(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data == _CB_SETCMDS)
 async def getme_set_commands(callback: CallbackQuery) -> None:
-    """📋 Register the localized command set per language, then re-render. Admin-gated (fail-closed)."""
+    """📝 Register the localized command set per language, then re-render. Admin-gated (fail-closed)."""
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
