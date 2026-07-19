@@ -68,6 +68,9 @@ def test_untranslated_coverage_is_reported_not_failed(locale):
 
 def test_malformed_po_raises_on_parse():
     # abort_invalid=True is what the coverage gate relies on to reject a broken .po instead of silently skipping.
-    broken = io.BytesIO(b'msgid "x"\nmsgstr\n')  # missing the msgstr value
+    # Use an unknown keyword: Babel treats that as malformed across versions. (A bare `msgstr` with no value
+    # is NOT a good probe — Babel >=2.18 parses it as an empty translation, which this gate deliberately
+    # routes to the untranslated-coverage warning above rather than a parse error.)
+    broken = io.BytesIO(b"this is not a po file at all\n")
     with pytest.raises(Exception):
         read_po(broken, abort_invalid=True)

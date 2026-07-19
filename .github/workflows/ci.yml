@@ -35,9 +35,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
-      # Platform tests exercise auth/session, identity/resume/store seams and the alembic
-      # round-trip — NOT the MTProto bot layer, so the pyrogram/TgCrypto runtime is omitted.
-      - run: pip install fastapi "python-jose[cryptography]" "SQLAlchemy[asyncio]>=2.0" "aiosqlite>=0.19" "alembic>=1.16" pydantic pydantic-settings "pytest>=8" ruff prometheus-client
+      # Install from requirements.txt (single source of truth) — a hand-maintained list here silently
+      # drifts behind the app's real imports (it did: aiogram/slowapi/Babel/pyrogram all went missing).
+      # httpx/pytest/ruff are test-only, so they stay explicit.
+      - run: pip install -r platform/backend/requirements.txt "pytest>=8" ruff httpx
       - name: ruff (lint — scoped config, ADR-006 platform gate)
         run: ruff check platform/backend/app platform/backend/tests
       - name: pytest (platform backend)
@@ -63,7 +64,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
-      - run: pip install "SQLAlchemy[asyncio]>=2.0" asyncpg pydantic pydantic-settings "alembic>=1.16"
+      # platform/backend/alembic/env.py imports app.database, and app/__init__.py pulls in the whole
+      # FastAPI app — so this job needs the full runtime, not just the DB stack (tracked: H4-f).
+      - run: pip install -r platform/backend/requirements.txt
       - name: create separate core + platform databases
         run: |
           python - <<'PY'
