@@ -1,0 +1,128 @@
+{
+  "getme.sec.fleet.title": {
+    "uz": "Flot",
+    "ru": "Флот",
+    "en": "Fleet",
+    "kk": "Флот"
+  },
+  "getme.fleet.headline": {
+    "uz": "{reachable}/{total} bot ishlayapti",
+    "ru": "{reachable}/{total} ботов доступно",
+    "en": "{reachable}/{total} bots reachable",
+    "kk": "{reachable}/{total} бот қолжетімді"
+  },
+  "getme.fleet.headline_none": {
+    "uz": "Bot tokenlari sozlanmagan",
+    "ru": "Токены ботов не настроены",
+    "en": "No bot tokens configured",
+    "kk": "Бот токендері бапталмаған"
+  },
+  "getme.fleet.roster_title": {
+    "uz": "Flot ro'yxati",
+    "ru": "Список флота",
+    "en": "Fleet roster",
+    "kk": "Флот тізімі"
+  },
+  "getme.fleet.no_tokens": {
+    "uz": "Bot tokenlari yo'q.",
+    "ru": "Токенов ботов нет.",
+    "en": "No bot tokens.",
+    "kk": "Бот токендері жоқ."
+  },
+  "getme.fleet.token_unreachable": {
+    "uz": "Token ishlamayapti",
+    "ru": "Токен недоступен",
+    "en": "Token unreachable",
+    "kk": "Токен қолжетімсіз"
+  },
+  "getme.fleet.no_username": {
+    "uz": "(username yo'q)",
+    "ru": "(без username)",
+    "en": "(no username)",
+    "kk": "(username жоқ)"
+  },
+  "getme.fleet.webhook_on": {
+    "uz": "webhook yoqilgan",
+    "ru": "webhook включён",
+    "en": "webhook set",
+    "kk": "webhook қосулы"
+  },
+  "getme.fleet.webhook_off": {
+    "uz": "webhook o'chirilgan",
+    "ru": "webhook выключен",
+    "en": "webhook off",
+    "kk": "webhook өшірулі"
+  },
+  "getme.fleet.webhook_unknown": {
+    "uz": "webhook noma'lum",
+    "ru": "webhook неизвестен",
+    "en": "webhook unknown",
+    "kk": "webhook белгісіз"
+  },
+  "getme.fleet.backlog": {
+    "uz": "Navbat: {parts}",
+    "ru": "Очередь: {parts}",
+    "en": "Queue: {parts}",
+    "kk": "Кезек: {parts}"
+  },
+  "getme.fleet.backlog_empty": {
+    "uz": "Navbat bo'sh",
+    "ru": "Очередь пуста",
+    "en": "Queue empty",
+    "kk": "Кезек бос"
+  },
+  "getme.fleet.backlog_unavailable": {
+    "uz": "Navbat holati mavjud emas",
+    "ru": "Статус очереди недоступен",
+    "en": "Queue status unavailable",
+    "kk": "Кезек күйі қолжетімсіз"
+  },
+  "getme.fleet.btn.drain": {
+    "uz": "📥 Navbatni tozalash",
+    "ru": "📥 Очистить очередь",
+    "en": "📥 Drain queue",
+    "kk": "📥 Кезекті тазалау"
+  },
+  "getme.fleet.btn.refresh_all": {
+    "uz": "🔄 Hammasini yangilash",
+    "ru": "🔄 Обновить все",
+    "en": "🔄 Refresh all",
+    "kk": "🔄 Барлығын жаңарту"
+  },
+  "getme.fleet.btn.confirm": {
+    "uz": "✅ Tasdiqlash",
+    "ru": "✅ Подтвердить",
+    "en": "✅ Confirm",
+    "kk": "✅ Растау"
+  },
+  "getme.fleet.confirm_drain": {
+    "uz": "Navbatdagi bildirishnomalar yuboriladi. Davom etilsinmi?",
+    "ru": "Уведомления из очереди будут отправлены. Продолжить?",
+    "en": "Queued notifications will be sent. Continue?",
+    "kk": "Кезектегі хабарламалар жіберіледі. Жалғастырылсын ба?"
+  },
+  "getme.fleet.confirm_refresh_all": {
+    "uz": "Barcha botlarga buyruq va menyu qayta o'rnatiladi. Davom etilsinmi?",
+    "ru": "Команды и меню будут переустановлены на всех ботах. Продолжить?",
+    "en": "Commands and menu will be re-applied to all bots. Continue?",
+    "kk": "Барлық боттарға командалар мен мәзір қайта орнатылады. Жалғастырылсын ба?"
+  },
+  "getme.fleet.toast.drained": {
+    "uz": "Navbat tozalandi: {processed} bajarildi, {failed} xato",
+    "ru": "Очередь обработана: {processed} готово, {failed} ошибок",
+    "en": "Queue drained: {processed} done, {failed} failed",
+    "kk": "Кезек өңделді: {processed} дайын, {failed} қате"
+  },
+  "getme.fleet.toast.drain_error": {
+    "uz": "Navbatni tozalab bo'lmadi",
+    "ru": "Не удалось обработать очередь",
+    "en": "Could not drain the queue",
+    "kk": "Кезекті өңдеу мүмкін болмады"
+  },
+  "getme.fleet.toast.refreshed_all": {
+    "uz": "Yangilandi: {ok}/{total} bot",
+    "ru": "Обновлено: {ok}/{total} ботов",
+    "en": "Refreshed: {ok}/{total} bots",
+    "kk": "Жаңартылды: {ok}/{total} бот"
+  }
+}

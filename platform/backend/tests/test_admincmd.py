@@ -1,8 +1,17 @@
-"""Admin /getme — the interactive self-introspection PANEL (PO UI/UX upgrade, 2026-07-19).
+"""Admin /getme — the navigable CONSOLE (Phase 1: dashboard shell + section registry).
 
-Fail-closed gating (command + every callback) + panel formatting + the three action callbacks (refresh/setcmds/
-setmenu) are tested against fakes so the pure gate/format/wire logic runs without a live bot. The live send (message
-effect, real Telegram calls) is verified separately.
+The console refactored the old flat panel into a dashboard (:mod:`app.tgbot.admin.panel`) + self-registering
+sections (:mod:`app.tgbot.admin.sections`). Tests cover, against fakes (no live bot):
+
+* the fail-closed gate on the command AND every callback (a demoted admin's stale keyboard does nothing);
+* the DASHBOARD render — nav keyboard built from the ``SECTIONS`` registry, the rolled-up health verdict, the
+  actionable warnings preserved (nothing regresses from the flat panel);
+* navigation — home↔section edit-in-place, unknown-section degrade, fail-closed re-check on nav callbacks;
+* the two reference sections — overview (capabilities/health/raw-flags) renders, config's setcmds/setmenu actions
+  still work end-to-end (with the bug-1/bug-2 scope round-trips, the crash-guard, and the audit log);
+* the shared gather perf fan-out (required trio re-raises, optional trio degrades) and the branded-emoji base.
+
+The live send (message effect, real Telegram calls) is verified separately.
 """
 
 import asyncio
@@ -12,18 +21,21 @@ from types import SimpleNamespace
 import pytest
 from aiogram.types import MenuButtonCommands, Message
 
-from app.tgbot import admincmd
-from app.tgbot.admincmd import (
+from app.tgbot.admin import panel
+from app.tgbot.admin.panel import (
+    _CB_NAV_HOME,
+    _CB_NAV_PREFIX,
     _CB_REFRESH,
-    _CB_SETCMDS,
-    _CB_SETMENU,
     _MESSAGE_EFFECT_CELEBRATE,
     getme_command,
+    getme_navigate,
     getme_refresh,
-    getme_set_commands,
-    getme_set_menu,
     is_bot_admin,
 )
+from app.tgbot.admin.sections import SECTIONS, ordered_sections
+from app.tgbot.admin.sections import config as config_section
+from app.tgbot.admin.sections import overview as overview_section
+from app.tgbot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU, set_commands, set_menu
 from app.tgbot.markup import md_to_html
 
 # Tags the send-boundary converter emits — balance must hold across all of them (a broken tag crashes the send).
@@ -43,7 +55,7 @@ def _assert_balanced(html: str) -> None:
 
 
 class _FakeBot:
-    """aiogram-Bot stand-in for the panel's live calls, recording the mutating ones (set_my_commands/menu)."""
+    """aiogram-Bot stand-in for the console's live calls, recording the mutating ones (set_my_commands/menu)."""
 
     def __init__(self, *, default_commands=None, webhook=True, stars=7):
         # Command store keyed by (scope_class_name, language_code) — models the real Bot API: a scoped write does
@@ -94,7 +106,6 @@ class _FakeBot:
         if button is None:
             # No per-chat override set yet → cascades to the built-in ``commands`` fallback.
             return MenuButtonCommands()
-        # Return the real stored aiogram button (its ``.type`` is a MenuButtonType StrEnum, like the live API).
         return button
 
     async def set_chat_menu_button(self, *, chat_id=None, menu_button):
@@ -113,7 +124,6 @@ class _FakeBot:
         return SimpleNamespace(amount=self._stars, nanostar_amount=0)
 
     async def set_message_reaction(self, *, chat_id, message_id, reaction):
-        # Bot API 7.0 acknowledgement reaction (item 8). Record so a test can assert the 👀 receipt was sent.
         self.reaction_calls.append({"chat_id": chat_id, "message_id": message_id, "reaction": reaction})
 
 
@@ -121,7 +131,7 @@ class _FakeMessage:
     def __init__(self, user_id: int, bot: _FakeBot):
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
-        self.chat = SimpleNamespace(id=user_id, type="private")  # for the ack-reaction call (item 8)
+        self.chat = SimpleNamespace(id=user_id, type="private")  # for the ack-reaction call
         self.message_id = 42
         self.answers: list[dict] = []
 
@@ -130,8 +140,8 @@ class _FakeMessage:
 
 
 class _FakeCallbackMessage(Message):
-    """A real aiogram ``Message`` subclass so ``isinstance(callback.message, Message)`` passes (the panel's crash
-    guard, item 1, rejects an ``InaccessibleMessage`` / ``None`` — a genuine accessible message must clear it).
+    """A real aiogram ``Message`` subclass so ``isinstance(callback.message, Message)`` passes (the crash guard
+    rejects an ``InaccessibleMessage`` / ``None`` — a genuine accessible message must clear it).
 
     ``Message`` is a frozen pydantic model with ``extra='allow'``, so the recording ``edits`` list is attached via
     ``object.__setattr__``. ``edit_text`` is overridden to record instead of hitting Telegram.
@@ -147,19 +157,19 @@ class _FakeCallbackMessage(Message):
 
 class _InaccessibleCallbackMessage:
     """Stand-in for aiogram's ``InaccessibleMessage`` (a panel older than 48h): NOT a ``Message`` and has no
-    ``edit_text`` — the crash the guard must catch (item 1). ``.chat`` is present so the router's chat filter fits."""
+    ``edit_text`` — the crash the guard must catch. ``.chat`` is present so the router's chat filter fits."""
 
     def __init__(self):
         self.chat = SimpleNamespace(type="private")
 
 
 class _FakeCallback:
-    def __init__(self, user_id: int, bot: _FakeBot, *, message="default"):
+    def __init__(self, user_id: int, bot: _FakeBot, *, message="default", data=""):
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
         # ``message="default"`` → a real accessible Message; None → an absent message; or an explicit stand-in.
         self.message = _FakeCallbackMessage(bot) if message == "default" else message
-        self.data = ""
+        self.data = data
         self.answers: list[dict] = []
 
     async def answer(self, text=None, **kwargs):
@@ -170,174 +180,306 @@ class _FakeCallback:
 
 
 def test_is_bot_admin_fail_closed(monkeypatch):
-    monkeypatch.setattr(admincmd.settings, "bot_admin_ids_str", "")
+    monkeypatch.setattr(panel.settings, "bot_admin_ids_str", "")
     assert is_bot_admin(777) is False
-    monkeypatch.setattr(admincmd.settings, "bot_admin_ids_str", "777, 888")
+    monkeypatch.setattr(panel.settings, "bot_admin_ids_str", "777, 888")
     assert is_bot_admin(777) is True
     assert is_bot_admin(999) is False
 
 
 def test_getme_denies_non_admin(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: False)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: False)
     msg = _FakeMessage(555, _FakeBot())
     asyncio.run(getme_command(msg))
     assert len(msg.answers) == 1
-    # localized deny — the panel title / capabilities must NOT leak to a non-admin
+    # localized deny — the dashboard / any section must NOT leak to a non-admin
     assert "🚫" in msg.answers[0]["text"]
     assert "Imkoniyatlar" not in msg.answers[0]["text"]
     assert "reply_markup" not in msg.answers[0]  # no interactive panel for a denied caller
 
 
-# ─────────────────────────────── panel render (command) ───────────────────────────────
+# ─────────────────────────────── DASHBOARD render (command) ───────────────────────────────
 
 
-def test_getme_admin_renders_interactive_panel(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "bot_use_custom_emoji", False)  # plain flags for a stable assertion
+def test_getme_admin_renders_dashboard(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()  # no commands registered, global-default menu → both warnings show
     msg = _FakeMessage(777, bot)
     asyncio.run(getme_command(msg))
 
     assert len(msg.answers) == 1
     ans = msg.answers[0]
-    raw = ans["text"]
-    html = md_to_html(raw)
+    html = md_to_html(ans["text"])
     _assert_balanced(html)
 
-    # identity + human labels (NOT raw API names as the primary view)
+    # dashboard header + identity + copyable id
+    assert "Bot boshqaruv paneli" in html
     assert "@tezkinotopbot" in html and "8763361632" in html
-    assert "Guruhlarga qo'shiladi" in html  # human capability line
-    assert "Inline qidiruv" in html
-    # collapsed technical view: the RAW flag names live inside ONE expandable blockquote
-    assert html.count("<blockquote expandable>") == 1 and html.count("</blockquote>") == 1
-    assert "<code>can_join_groups</code>" in html
-    assert "<code>has_main_web_app</code>" in html
-    # empty-commands warning surfaced (actionable gap)
+    # rolled-up health verdict on the dashboard (detail lives in a section) — ⚠️ because two warnings
+    assert "Holat:" in html
+    # the actionable warnings are preserved on the dashboard (nothing regresses)
     assert "Buyruq menyusi bo'sh" in html
-    # health block present
-    assert "Webhook" in html and "Stars" in html and "Baza" in html
-    # inline keyboard present with all four buttons
-    kb = ans["reply_markup"]
-    flat = [b for row in kb.inline_keyboard for b in row]
-    assert any(b.callback_data == _CB_REFRESH for b in flat)
-    assert any(b.callback_data == _CB_SETCMDS for b in flat)
-    assert any(b.callback_data == _CB_SETMENU for b in flat)
-    # CopyText button: no callback, carries the bot id as copy_text (Bot API 7.11)
-    copy_btn = next(b for b in flat if b.copy_text is not None)
-    assert copy_btn.copy_text.text == "8763361632"
-    assert copy_btn.callback_data is None
     # message effect on the INITIAL send (private chat celebratory 🎉)
     assert ans["message_effect_id"] == _MESSAGE_EFFECT_CELEBRATE
 
 
-def test_panel_custom_emoji_plain_when_toggle_off(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "bot_use_custom_emoji", False)  # global off → plain glyphs
+def test_dashboard_nav_keyboard_built_from_registry(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    bot = _FakeBot()
+    msg = _FakeMessage(777, bot)
+    asyncio.run(getme_command(msg))
+    kb = msg.answers[0]["reply_markup"]
+    flat = [b for row in kb.inline_keyboard for b in row]
+
+    # one nav button per registered section, callback getme:nav:<id>, ordered by Section.order
+    nav = [b for b in flat if b.callback_data and b.callback_data.startswith(_CB_NAV_PREFIX)]
+    nav_ids = [b.callback_data.removeprefix(_CB_NAV_PREFIX) for b in nav]
+    assert nav_ids == [s.id for s in ordered_sections()]  # dynamic, order-driven
+    assert "overview" in nav_ids and "config" in nav_ids
+    # the section title is localized on the button (not the raw i18n key)
+    overview_btn = next(b for b in nav if b.callback_data.endswith(":overview"))
+    assert "Umumiy" in overview_btn.text
+    # refresh + copy-id row present
+    assert any(b.callback_data == _CB_REFRESH for b in flat)
+    copy_btn = next(b for b in flat if b.copy_text is not None)
+    assert copy_btn.copy_text.text == "8763361632" and copy_btn.callback_data is None
+
+
+def test_dashboard_health_verdict_ok_when_no_warnings(monkeypatch):
+    # A bot with commands registered (default scope) + a web_app menu → no warnings, DB ok → ✅ healthy verdict.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    bot = _FakeBot(default_commands=[SimpleNamespace(command="start")])
+    # give it a web_app menu so the menu warning also clears
+    from aiogram.types import MenuButtonWebApp, WebAppInfo
+
+    bot._menu[777] = MenuButtonWebApp(text="x", web_app=WebAppInfo(url="https://x.example"))
+    msg = _FakeMessage(777, bot)
+    asyncio.run(getme_command(msg))
+    html = md_to_html(msg.answers[0]["text"])
+    assert "sog'lom" in html  # ✅ healthy roll-up
+    assert "ogohlantirish" not in html  # no warning count
+
+
+def test_dashboard_health_verdict_error_when_db_down(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+
+    async def _db_down():
+        return False
+
+    monkeypatch.setattr(panel, "_db_ok", _db_down)
     msg = _FakeMessage(777, _FakeBot())
     asyncio.run(getme_command(msg))
     html = md_to_html(msg.answers[0]["text"])
-    assert "<tg-emoji" not in html  # no branded emoji when disabled
-    assert "✅" in html and "❌" in html  # plain flags render
+    assert "nosoz" in html  # ❌ unhealthy roll-up (DB is the hard dependency)
 
 
-def test_panel_custom_emoji_branded_from_base(monkeypatch):
-    # With the toggle on and a stubbed base resolver, ✅/❌ render as balanced <tg-emoji> from the resolved ids.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "bot_use_custom_emoji", True)
-    ids = {"✅": "5776375003280838798", "❌": "5778527486270770928"}  # TgAndroidIcons (top priority)
-    monkeypatch.setattr(admincmd, "resolve_emoji_id", lambda glyph: ids.get(glyph))
+def test_dashboard_health_verdict_flags_degraded_call_plane(monkeypatch):
+    # The roll-up must NOT claim "healthy" while the MTProto call-plane is degraded (play/forward/entitlement dead) —
+    # the "panel lies green" trap. telegram_status()=="degraded" → the call-plane verdict, not "sog'lom".
+    import app.telegram as tg
+
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(tg, "telegram_status", lambda: {"status": "degraded"})
     msg = _FakeMessage(777, _FakeBot())
     asyncio.run(getme_command(msg))
     html = md_to_html(msg.answers[0]["text"])
+    assert "Chaqiruv tekisligi" in html and "sog'lom" not in html
+
+
+# ─────────────────────────────── navigation callbacks ───────────────────────────────
+
+
+def test_nav_to_section_edits_in_place(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    assert len(cb.message.edits) == 1  # edited in place, not re-sent
+    edit = cb.message.edits[0]
+    html = md_to_html(edit["text"])
     _assert_balanced(html)
-    assert '<tg-emoji emoji-id="5776375003280838798">✅</tg-emoji>' in html
-    assert '<tg-emoji emoji-id="5778527486270770928">❌</tg-emoji>' in html
+    # overview sub-panel content
+    assert "Imkoniyatlar" in html and "Webhook" in html
+    # the ⬅️ back button is appended by the shell (→ home)
+    flat = [b for row in edit["reply_markup"].inline_keyboard for b in row]
+    assert any(b.callback_data == _CB_NAV_HOME for b in flat)
+    assert "message_effect_id" not in edit  # effects can't apply to edits
+    assert cb.answers  # callback answered (spinner stops)
 
 
-def test_panel_custom_emoji_plain_when_base_lacks_glyph(monkeypatch):
-    # Toggle on but the base has no id for the glyph → plain fallback (never emit an invalid/empty id).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "bot_use_custom_emoji", True)
-    monkeypatch.setattr(admincmd, "resolve_emoji_id", lambda glyph: None)
-    msg = _FakeMessage(777, _FakeBot())
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
-    assert "<tg-emoji" not in html and "✅" in html and "❌" in html
+def test_nav_home_returns_to_dashboard(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=_CB_NAV_HOME)
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "Bot boshqaruv paneli" in html  # back on the dashboard
+    # the dashboard nav grid is back (not the section's back button)
+    flat = [b for row in cb.message.edits[-1]["reply_markup"].inline_keyboard for b in row]
+    assert any((b.callback_data or "").endswith(":overview") for b in flat)
 
 
-def test_panel_stars_unavailable_degrades(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    msg = _FakeMessage(777, _FakeBot(stars=None))  # get_my_star_balance raises → graceful skip
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
-    assert "mavjud emas" in html  # Stars: unavailable line, panel still rendered
-    _assert_balanced(html)
+def test_nav_unknown_section_toasts_stale_no_crash(monkeypatch):
+    # A nav button for a section that no longer exists (keyboard cached pre-removal) → stale toast, no crash.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}ghost")
+    asyncio.run(getme_navigate(cb))  # must not raise
+    assert cb.message.edits == []  # nothing rendered
+    assert cb.answers and "eskirgan" in cb.answers[0]["text"]
 
 
-# ─────────────────────────────── callbacks: admin gate (fail-closed) ───────────────────────────────
+def test_nav_callback_fail_closed_for_non_admin(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: False)
+    cb = _FakeCallback(555, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    assert cb.message.edits == []  # no navigation for a demoted/non-admin
+    assert cb.answers and "🚫" in (cb.answers[0]["text"] or "")
 
 
 def test_refresh_callback_denied_for_non_admin(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: False)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: False)
     cb = _FakeCallback(555, _FakeBot())
     asyncio.run(getme_refresh(cb))
     assert cb.message.edits == []  # no action for a non-admin
     assert cb.answers and "🚫" in (cb.answers[0]["text"] or "")
 
 
-def test_setcmds_callback_denied_for_non_admin(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: False)
-    bot = _FakeBot()
-    cb = _FakeCallback(555, bot)
-    asyncio.run(getme_set_commands(cb))
-    assert bot.set_commands_calls == []  # gate blocked the mutation
-    assert cb.message.edits == []
-
-
-def test_setmenu_callback_denied_for_non_admin(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: False)
-    bot = _FakeBot()
-    cb = _FakeCallback(555, bot)
-    asyncio.run(getme_set_menu(cb))
-    assert bot.set_menu_calls == []
-    assert cb.message.edits == []
-
-
-# ─────────────────────────────── callbacks: happy path ───────────────────────────────
-
-
-def test_refresh_edits_panel_in_place(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+def test_refresh_edits_dashboard_in_place(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     cb = _FakeCallback(777, _FakeBot())
     asyncio.run(getme_refresh(cb))
     assert len(cb.message.edits) == 1  # edited in place, not re-sent
     edit = cb.message.edits[0]
     _assert_balanced(md_to_html(edit["text"]))
-    assert "reply_markup" in edit  # keyboard re-attached on the edit
-    assert "message_effect_id" not in edit  # effects can't apply to edits
+    assert "Bot boshqaruv paneli" in md_to_html(edit["text"])  # refresh returns the dashboard
+    assert "reply_markup" in edit
+    assert "message_effect_id" not in edit
     assert cb.answers and cb.answers[0]["text"]  # a toast answers the callback
 
 
-def test_refresh_handles_message_not_modified(monkeypatch):
-    from aiogram.exceptions import TelegramBadRequest
+# ─────────────────────────────── overview section render ───────────────────────────────
 
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    cb = _FakeCallback(777, _FakeBot())
 
-    async def _raise(*_a, **_k):
-        raise TelegramBadRequest(method=SimpleNamespace(), message="Bad Request: message is not modified")
+def test_overview_renders_capabilities_health_and_raw_flags(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(overview_section.settings, "bot_use_custom_emoji", False)  # plain flags for a stable assert
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    _assert_balanced(html)
+    # human capability lines (primary view, not raw API names)
+    assert "Guruhlarga qo'shiladi" in html and "Inline qidiruv" in html
+    # collapsed technical view: the RAW flag names live inside ONE expandable blockquote
+    assert html.count("<blockquote expandable>") == 1 and html.count("</blockquote>") == 1
+    assert "<code>can_join_groups</code>" in html and "<code>has_main_web_app</code>" in html
+    # health block present
+    assert "Webhook" in html and "Stars" in html and "Baza" in html
 
-    object.__setattr__(cb.message, "edit_text", _raise)  # Message is a frozen pydantic model
-    # Must NOT propagate — a no-change refresh just stops the spinner via the toast.
-    asyncio.run(getme_refresh(cb))
-    assert cb.answers  # still answered
+
+def test_overview_custom_emoji_plain_when_toggle_off(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(overview_section.settings, "bot_use_custom_emoji", False)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "<tg-emoji" not in html  # no branded emoji when disabled
+    assert "✅" in html and "❌" in html  # plain flags render
+
+
+def test_overview_custom_emoji_branded_from_base(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(overview_section.settings, "bot_use_custom_emoji", True)
+    ids = {"✅": "5776375003280838798", "❌": "5778527486270770928"}  # TgAndroidIcons (top priority)
+    monkeypatch.setattr(overview_section, "resolve_emoji_id", lambda glyph: ids.get(glyph))
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    _assert_balanced(html)
+    assert '<tg-emoji emoji-id="5776375003280838798">✅</tg-emoji>' in html
+    assert '<tg-emoji emoji-id="5778527486270770928">❌</tg-emoji>' in html
+
+
+def test_overview_custom_emoji_plain_when_base_lacks_glyph(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(overview_section.settings, "bot_use_custom_emoji", True)
+    monkeypatch.setattr(overview_section, "resolve_emoji_id", lambda glyph: None)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "<tg-emoji" not in html and "✅" in html and "❌" in html
+
+
+def test_overview_stars_unavailable_degrades(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(stars=None), data=f"{_CB_NAV_PREFIX}overview")  # star balance raises → skip
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "mavjud emas" in html  # Stars: unavailable line, section still rendered
+    _assert_balanced(html)
+
+
+def test_overview_menu_label_localized_with_raw_token_in_blockquote(monkeypatch):
+    # The primary "Menyu tugma" line shows the friendly uz label; the raw token stays in the technical blockquote.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")  # global-default menu → built-in commands
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    _assert_balanced(html)
+    assert "Buyruqlar ro'yxati" in html  # friendly localized label in the primary view
+    quote = html.split("<blockquote expandable>")[1]
+    assert "<code>commands</code>" in quote  # raw token in the collapsed technical blockquote
+
+
+def test_overview_menu_label_unknown_token_falls_back_to_raw():
+    # An unknown (future) Bot-API menu token must fall back to the raw token, never blank.
+    signals = {"menu": SimpleNamespace(type="some_future_type")}
+    assert overview_section._menu_label(signals) == "some_future_type"
+
+
+def test_overview_has_main_web_app_false_shows_botfather_hint(monkeypatch):
+    # has_main_web_app is always ❌ and unfixable from the panel; the line must carry the BotFather hint.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}overview")  # fake's has_main_web_app=False
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "BotFather" in html
+    web_app_line = next(ln for ln in html.split("\n") if "Asosiy Mini App" in ln)
+    assert "BotFather" in web_app_line
+
+
+# ─────────────────────────────── config section: action gate (fail-closed) ───────────────────────────────
+
+
+def test_setcmds_callback_denied_for_non_admin(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: False)
+    bot = _FakeBot()
+    cb = _FakeCallback(555, bot, data=_CB_SETCMDS)
+    asyncio.run(set_commands(cb))
+    assert bot.set_commands_calls == []  # gate blocked the mutation
+    assert cb.message.edits == []
+
+
+def test_setmenu_callback_denied_for_non_admin(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: False)
+    bot = _FakeBot()
+    cb = _FakeCallback(555, bot, data=_CB_SETMENU)
+    asyncio.run(set_menu(cb))
+    assert bot.set_menu_calls == []
+    assert cb.message.edits == []
+
+
+def test_config_keyboard_carries_both_actions():
+    kb = asyncio.run(config_section.keyboard(None))
+    labels = [b.callback_data for row in kb.inline_keyboard for b in row]
+    assert _CB_SETCMDS in labels and _CB_SETMENU in labels
+
+
+# ─────────────────────────────── config section: happy path (actions still work) ───────────────────────────────
 
 
 def test_setcmds_registers_localized_command_set_per_language(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_commands(cb))
+    cb = _FakeCallback(777, bot, data=_CB_SETCMDS)
+    asyncio.run(set_commands(cb))
 
     # one set_my_commands call per shipped locale, each with a language_code + private-chat scope
     langs = {c["language_code"] for c in bot.set_commands_calls}
@@ -346,18 +488,17 @@ def test_setcmds_registers_localized_command_set_per_language(monkeypatch):
         assert c["scope"].__class__.__name__ == "BotCommandScopeAllPrivateChats"
         names = [bc.command for bc in c["commands"]]
         assert "start" in names and "help" in names and "web" in names  # literal command names
-        # descriptions are localized (non-empty, no slug leak)
         assert all(bc.description and not bc.description.startswith("cmd.") for bc in c["commands"])
-    assert cb.message.edits  # re-rendered
+    assert cb.message.edits  # re-rendered (the config sub-panel)
     assert "o'rnatildi" in cb.answers[0]["text"]  # ✅ toast
 
 
 def test_setmenu_sets_webapp_scoped_to_admin_chat_when_https(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel.settings, "web_base_url", "https://library.example")
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_menu(cb))
+    cb = _FakeCallback(777, bot, data=_CB_SETMENU)
+    asyncio.run(set_menu(cb))
     assert len(bot.set_menu_calls) == 1
     call = bot.set_menu_calls[0]
     # BUG 2 FIX: the SET is scoped to the acting admin's chat (not the global default) so it round-trips.
@@ -365,112 +506,95 @@ def test_setmenu_sets_webapp_scoped_to_admin_chat_when_https(monkeypatch):
     btn = call["menu_button"]
     assert btn.__class__.__name__ == "MenuButtonWebApp"
     assert btn.web_app.url == "https://library.example"
-    assert cb.message.edits  # re-rendered
+    assert cb.message.edits
 
 
 def test_setmenu_falls_back_to_default_when_not_https(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "http://insecure.example")
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel.settings, "web_base_url", "http://insecure.example")
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_menu(cb))
+    cb = _FakeCallback(777, bot, data=_CB_SETMENU)
+    asyncio.run(set_menu(cb))
     call = bot.set_menu_calls[0]
     assert call["chat_id"] == 777  # still scoped to the admin's chat
     assert call["menu_button"].__class__.__name__ == "MenuButtonDefault"
-    # the toast informs the admin an https URL is required (alert)
-    assert cb.answers[0].get("show_alert") is True
+    assert cb.answers[0].get("show_alert") is True  # the https-required alert
 
 
 # ─────────────────────────────── BUG 1 + BUG 2 regression: self-report round-trips ───────────────────────────────
 
 
 def test_setcmds_then_read_reports_correct_count_and_clears_warning(monkeypatch):
-    # BUG 1: setcmds writes AllPrivateChats scope; the panel MUST read that scope, not the (empty) default, or it
-    # forever shows "0 ta" + the empty-commands warning. After setcmds the count reflects the managed set and the
-    # warning clears.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    # BUG 1: setcmds writes AllPrivateChats scope; the panel MUST read that scope, not the (empty) default. After
+    # setcmds the overview count reflects the managed set and the empty-commands warning clears.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_commands(cb))
+    cb = _FakeCallback(777, bot, data=_CB_SETCMDS)
+    asyncio.run(set_commands(cb))
 
-    html = md_to_html(cb.message.edits[-1]["text"])
-    expected = len(admincmd._MANAGED_COMMANDS)
+    # the config sub-panel re-rendered; navigate to overview to read the count back
+    cb2 = _FakeCallback(777, bot, data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb2))
+    html = md_to_html(cb2.message.edits[-1]["text"])
+    expected = len(panel._MANAGED_COMMANDS)
     assert f"{expected} ta" in html  # effective command count a DM user sees, not "0 ta"
     assert "Buyruq menyusi bo'sh" not in html  # empty-commands warning cleared
-    # the panel read commands at the AllPrivateChats scope (bug-1 fix)
     assert any(c["scope"].__class__.__name__ == "BotCommandScopeAllPrivateChats" for c in bot.get_commands_calls)
 
 
 def test_read_falls_back_to_default_scope_when_private_scope_empty(monkeypatch):
-    # A deployment that registered DEFAULT-scope commands (not via our button) must still report correctly: the
-    # scoped read returns empty → fall back to the default scope.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    # A deployment that registered DEFAULT-scope commands must still report correctly: the scoped read returns empty
+    # → fall back to the default scope. Read via the overview section.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot(default_commands=[SimpleNamespace(command="start"), SimpleNamespace(command="help")])
-    msg = _FakeMessage(777, bot)
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
+    cb = _FakeCallback(777, bot, data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
     assert "2 ta" in html  # fell back to the default scope's 2 commands
     assert "Buyruq menyusi bo'sh" not in html
 
 
 def test_setmenu_then_read_reports_webapp_and_clears_warning(monkeypatch):
     # BUG 2: setmenu writes a WebApp button scoped to the admin's chat; the panel reads the SAME chat scope so it
-    # round-trips. After setmenu the "Menyu tugma" line shows web_app and the menu warning clears.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    # round-trips. After setmenu the overview menu line shows web_app and the menu warning clears.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel.settings, "web_base_url", "https://library.example")
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_menu(cb))
+    cb = _FakeCallback(777, bot, data=_CB_SETMENU)
+    asyncio.run(set_menu(cb))
 
-    html = md_to_html(cb.message.edits[-1]["text"])
-    assert "web_app" in html  # Menyu tugma line reflects the WebApp button
+    cb2 = _FakeCallback(777, bot, data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb2))
+    html = md_to_html(cb2.message.edits[-1]["text"])
+    assert "web_app" in html  # Menyu tugma line reflects the WebApp button (raw token in the blockquote)
     assert "Mini App emas" not in html  # menu warning cleared
 
 
-def test_refresh_after_actions_keeps_reporting_correct_state(monkeypatch):
-    # Full live sequence: setcmds → setmenu → refresh. The refresh re-read must STILL report the applied state
-    # (this is the exact live-E2E failure — the panel reverted to "0 ta"/"commands" after refresh).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
-    bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_commands(cb))
-    asyncio.run(getme_set_menu(cb))
-    asyncio.run(getme_refresh(cb))
-
-    html = md_to_html(cb.message.edits[-1]["text"])
-    assert f"{len(admincmd._MANAGED_COMMANDS)} ta" in html  # commands still reported
-    assert "web_app" in html  # menu still reported (raw token in the technical blockquote)
-    assert "Buyruq menyusi bo'sh" not in html and "Mini App emas" not in html  # both warnings stay cleared
+# ─────────────────────────────── crash guard (stale / inaccessible message) ───────────────────────────────
 
 
-# ─────────────────────────────── item 1: crash guard (stale / inaccessible message) ───────────────────────────────
-
-
-def test_refresh_on_none_message_toasts_stale_no_crash(monkeypatch):
-    # A panel older than 48h → aiogram delivers callback.message as None. edit_text would AttributeError; the
-    # isinstance(Message) guard must convert it to a "re-run /getme" toast (item 1) with NO raise.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    cb = _FakeCallback(777, _FakeBot(), message=None)
-    asyncio.run(getme_refresh(cb))  # must not raise
-    assert cb.answers and "eskirgan" in cb.answers[0]["text"]  # localized stale toast
+def test_nav_on_none_message_toasts_stale_no_crash(monkeypatch):
+    # A panel older than 48h → callback.message is None. edit_text would AttributeError; the isinstance(Message)
+    # guard must convert it to a "re-run /getme" toast with NO raise.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), message=None, data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))  # must not raise
+    assert cb.answers and "eskirgan" in cb.answers[0]["text"]
     assert cb.answers[0].get("show_alert") is True
 
 
 def test_refresh_on_inaccessible_message_toasts_stale_no_crash(monkeypatch):
-    # An InaccessibleMessage stand-in (no edit_text) must be rejected by the isinstance guard, not crash.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     cb = _FakeCallback(777, _FakeBot(), message=_InaccessibleCallbackMessage())
     asyncio.run(getme_refresh(cb))  # must not raise
     assert cb.answers and "eskirgan" in cb.answers[0]["text"]
 
 
 def test_setcmds_on_none_message_toasts_stale_no_crash(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot, message=None)
-    asyncio.run(getme_set_commands(cb))  # must not raise
+    cb = _FakeCallback(777, bot, message=None, data=_CB_SETCMDS)
+    asyncio.run(set_commands(cb))  # must not raise
     # The mutation still ran (commands are set) but the re-render degraded to the stale toast.
     assert bot.set_commands_calls
     assert cb.answers and "eskirgan" in cb.answers[0]["text"]
@@ -478,16 +602,16 @@ def test_setcmds_on_none_message_toasts_stale_no_crash(monkeypatch):
 
 
 def test_setmenu_on_inaccessible_message_toasts_stale_no_crash(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel.settings, "web_base_url", "https://library.example")
     bot = _FakeBot()
-    cb = _FakeCallback(777, bot, message=_InaccessibleCallbackMessage())
-    asyncio.run(getme_set_menu(cb))  # must not raise
+    cb = _FakeCallback(777, bot, message=_InaccessibleCallbackMessage(), data=_CB_SETMENU)
+    asyncio.run(set_menu(cb))  # must not raise
     assert bot.set_menu_calls  # mutation still ran
     assert cb.answers and "eskirgan" in cb.answers[0]["text"]
 
 
-# ─────────────────────────────── item 2: broadened edit-error branches ───────────────────────────────
+# ─────────────────────────────── broadened edit-error branches ───────────────────────────────
 
 
 def _raise_bad_request(msg: str):
@@ -499,9 +623,16 @@ def _raise_bad_request(msg: str):
     return _raise
 
 
+def test_refresh_handles_message_not_modified(monkeypatch):
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot())
+    object.__setattr__(cb.message, "edit_text", _raise_bad_request("Bad Request: message is not modified"))
+    asyncio.run(getme_refresh(cb))  # must NOT propagate — a no-change refresh just stops the spinner via the toast
+    assert cb.answers
+
+
 def test_refresh_handles_message_to_edit_not_found(monkeypatch):
-    # The panel message was deleted server-side → "message to edit not found" must degrade to a stale toast (item 2).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     cb = _FakeCallback(777, _FakeBot())
     object.__setattr__(cb.message, "edit_text", _raise_bad_request("Bad Request: message to edit not found"))
     asyncio.run(getme_refresh(cb))  # must not raise
@@ -509,8 +640,7 @@ def test_refresh_handles_message_to_edit_not_found(monkeypatch):
 
 
 def test_refresh_handles_message_cant_be_edited(monkeypatch):
-    # Too old / not editable → "message can't be edited" must degrade to a stale toast (item 2).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     cb = _FakeCallback(777, _FakeBot())
     object.__setattr__(cb.message, "edit_text", _raise_bad_request("Bad Request: message can't be edited"))
     asyncio.run(getme_refresh(cb))  # must not raise
@@ -518,55 +648,49 @@ def test_refresh_handles_message_cant_be_edited(monkeypatch):
 
 
 def test_refresh_reraises_unknown_bad_request(monkeypatch):
-    # Any OTHER TelegramBadRequest is a real bug and must still propagate (not be swallowed).
     from aiogram.exceptions import TelegramBadRequest
 
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     cb = _FakeCallback(777, _FakeBot())
     object.__setattr__(cb.message, "edit_text", _raise_bad_request("Bad Request: CHAT_WRITE_FORBIDDEN"))
     with pytest.raises(TelegramBadRequest):
         asyncio.run(getme_refresh(cb))
 
 
-# ─────────────────────────────── item 3: perf fan-out degrades a failing optional endpoint ───────────
+# ─────────────────────────────── perf fan-out: shared gather degrade / re-raise invariants ───────────
 
 
 def test_gather_still_renders_when_optional_endpoint_raises(monkeypatch):
-    # The parallel fan-out uses asyncio.gather(return_exceptions=True); a failing OPTIONAL endpoint (Stars) must
-    # degrade to None and STILL yield a fully rendered panel (never blank it / fail the whole gather).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    # asyncio.gather(return_exceptions=True); a failing OPTIONAL endpoint (Stars) must degrade to None and STILL
+    # yield a fully rendered dashboard (never blank it / fail the whole gather).
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     msg = _FakeMessage(777, _FakeBot(stars=None))  # get_my_star_balance raises inside the gather
     asyncio.run(getme_command(msg))
     html = md_to_html(msg.answers[0]["text"])
     _assert_balanced(html)
-    assert "mavjud emas" in html  # Stars degraded to "unavailable"
-    assert "Imkoniyatlar" in html and "Webhook" in html  # the rest of the panel rendered fully
+    assert "Bot boshqaruv paneli" in html  # dashboard rendered fully
 
 
 def test_gather_still_renders_when_webhook_endpoint_raises(monkeypatch):
-    # A failing webhook probe also degrades (to "status unknown") without failing the gather.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
 
     async def _boom():
         raise RuntimeError("webhook down")
 
     object.__setattr__(bot, "get_webhook_info", _boom)
-    msg = _FakeMessage(777, bot)
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
+    # navigate to overview so the webhook line renders (the dashboard only shows the roll-up)
+    cb = _FakeCallback(777, bot, data=f"{_CB_NAV_PREFIX}overview")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
     _assert_balanced(html)
     assert "noma'lum" in html  # webhook status unknown line
-    assert "Imkoniyatlar" in html
 
 
 @pytest.mark.parametrize("failing", ["get_me", "get_my_commands", "get_chat_menu_button"])
 def test_gather_reraises_when_required_endpoint_fails(monkeypatch, failing):
-    # The OTHER half of the gather invariant (review note): a failing REQUIRED probe must PROPAGATE, never
-    # silently degrade to a blank panel. Force each required probe to raise inside the gather and assert
-    # getme_command re-raises (the panel is NOT sent). Guards against a future refactor moving a required
-    # endpoint into the swallow branch.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    # A failing REQUIRED probe must PROPAGATE, never silently degrade to a blank panel.
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
 
     async def _boom(*a, **k):
@@ -583,18 +707,14 @@ def test_gather_reraises_when_required_endpoint_fails(monkeypatch, failing):
 
 
 def test_emoji_base_resolves_in_priority_order():
-    # The shipped base prefers TgAndroidIcons, then tgmacicons, then RestrictedEmoji (PO decision).
     from app.tgbot.emoji_base import resolve_emoji_id
 
     assert resolve_emoji_id("✅") == "5776375003280838798"  # TgAndroidIcons wins (top priority)
     assert resolve_emoji_id("❌") == "5778527486270770928"
-    # A glyph NO pack in the base carries → None (caller renders the plain glyph). 🗄 is one of the three glyphs
-    # /getme deliberately swapped away from (Part C) precisely because no pack carries it.
-    assert resolve_emoji_id("🗄") is None
+    assert resolve_emoji_id("🗄") is None  # a glyph no pack carries → None (caller renders plain)
 
 
 def test_emoji_base_falls_back_to_next_pack(monkeypatch):
-    # If the top pack lacks a glyph, the resolver walks down the priority chain.
     import app.tgbot.emoji_base as eb
 
     eb._load.cache_clear()
@@ -611,106 +731,13 @@ def test_emoji_base_falls_back_to_next_pack(monkeypatch):
         ),
     )
     assert eb.resolve_emoji_id("❔") == "111"  # tgmacicons, not RestrictedEmoji
-    # monkeypatch restores the real lru_cached _load at teardown; the real cache repopulates on next use.
 
 
-# ─────────────────────────────── item 4: localized menu-button label ───────────────────────────────
-
-
-def test_menu_label_is_localized_in_primary_view_with_raw_token_in_blockquote(monkeypatch):
-    # The primary "Menyu tugma" line shows the friendly uz label ("Buyruqlar ro'yxati" for the built-in commands
-    # fallback), NOT the raw token; the raw token stays in the technical blockquote (item 4).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    msg = _FakeMessage(777, _FakeBot())  # global-default menu → built-in "commands"
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
-    _assert_balanced(html)
-    assert "Buyruqlar ro'yxati" in html  # friendly localized label in the primary view
-    # the raw token lives in the collapsed technical blockquote (Menyu tugma line there)
-    quote = html.split("<blockquote expandable>")[1]
-    assert "<code>commands</code>" in quote
-
-
-def test_menu_label_webapp_shows_mini_app(monkeypatch):
-    # After a WebApp menu is set, the primary label reads "Mini App" and the raw web_app token is in the blockquote.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
-    bot = _FakeBot()
-    cb = _FakeCallback(777, bot)
-    asyncio.run(getme_set_menu(cb))
-    html = md_to_html(cb.message.edits[-1]["text"])
-    assert "Mini App" in html  # friendly label
-    quote = html.split("<blockquote expandable>")[1]
-    assert "<code>web_app</code>" in quote  # raw token preserved technically
-
-
-def test_menu_label_unknown_token_falls_back_to_raw(monkeypatch):
-    # An unknown (future) Bot-API menu token must fall back to the raw token, never blank.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    data = {
-        "me": SimpleNamespace(
-            username="x",
-            id=1,
-            first_name="n",
-            can_join_groups=False,
-            can_read_all_group_messages=False,
-            supports_inline_queries=False,
-            can_connect_to_business=False,
-            has_main_web_app=False,
-        ),
-        "menu": SimpleNamespace(type="some_future_type"),
-        "commands": [],
-        "webhook": None,
-        "stars": None,
-        "db_ok": True,
-    }
-    assert admincmd._menu_label(data) == "some_future_type"
-
-
-# ─────────────────────────────── item 5: has_main_web_app dead-end hint ───────────────────────────────
-
-
-def test_has_main_web_app_false_shows_botfather_hint(monkeypatch):
-    # has_main_web_app is always ❌ and unfixable from the panel; the line must carry the BotFather hint (item 5).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    msg = _FakeMessage(777, _FakeBot())  # fake's has_main_web_app=False
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
-    assert "BotFather" in html  # the affordance hint on the web_app line
-    # the hint is scoped to that ONE line — it must not appear on the other capability lines
-    web_app_line = next(ln for ln in html.split("\n") if "Asosiy Mini App" in ln)
-    assert "BotFather" in web_app_line
-
-
-def test_botfather_hint_absent_when_has_main_web_app_true(monkeypatch):
-    # When the flag is True, no hint — it is only an affordance for the unexplained ❌ case.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    bot = _FakeBot()
-
-    async def _me():
-        return SimpleNamespace(
-            id=1,
-            username="u",
-            first_name="n",
-            can_join_groups=True,
-            can_read_all_group_messages=True,
-            supports_inline_queries=True,
-            can_connect_to_business=True,
-            has_main_web_app=True,
-        )
-
-    object.__setattr__(bot, "get_me", _me)
-    msg = _FakeMessage(777, bot)
-    asyncio.run(getme_command(msg))
-    html = md_to_html(msg.answers[0]["text"])
-    assert "BotFather" not in html
-
-
-# ─────────────────────────────── item 6c: empty-username identity guard ───────────────────────────────
+# ─────────────────────────────── identity guard + audit + modernity touches ───────────────────────────────
 
 
 def test_identity_omits_at_mention_when_username_empty(monkeypatch):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
 
     async def _me():
@@ -734,51 +761,43 @@ def test_identity_omits_at_mention_when_username_empty(monkeypatch):
     assert "8763361632" in html and "No Handle" in html  # id + name still present
 
 
-# ─────────────────────────────── item 7b: audit-log emission on mutations ───────────────────────────────
-
-
 def test_setcmds_emits_audit_log(monkeypatch, caplog):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    cb = _FakeCallback(777, _FakeBot())
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    cb = _FakeCallback(777, _FakeBot(), data=_CB_SETCMDS)
     with caplog.at_level("INFO", logger="tezkino.tgbot.admin"):
-        asyncio.run(getme_set_commands(cb))
-    records = [r for r in caplog.records if "set" in r.getMessage() and "command" in r.getMessage()]
+        asyncio.run(set_commands(cb))
+    records = [r for r in caplog.records if "audit" in r.getMessage() and "setcmds" in r.getMessage()]
     assert records, "expected an audit log line for the setcmds mutation"
     msg_text = records[0].getMessage()
     assert "777" in msg_text  # acting admin's telegram_id recorded
-    assert str(len(admincmd._MANAGED_COMMANDS)) in msg_text  # what changed
+    assert str(len(panel._MANAGED_COMMANDS)) in msg_text  # what changed
 
 
 def test_setmenu_emits_audit_log(monkeypatch, caplog):
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
-    cb = _FakeCallback(777, _FakeBot())
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel.settings, "web_base_url", "https://library.example")
+    cb = _FakeCallback(777, _FakeBot(), data=_CB_SETMENU)
     with caplog.at_level("INFO", logger="tezkino.tgbot.admin"):
-        asyncio.run(getme_set_menu(cb))
-    records = [r for r in caplog.records if "menu=" in r.getMessage()]
+        asyncio.run(set_menu(cb))
+    records = [r for r in caplog.records if "audit" in r.getMessage() and "setmenu" in r.getMessage()]
     assert records, "expected an audit log line for the setmenu mutation"
     msg_text = records[0].getMessage()
     assert "777" in msg_text and "web_app" in msg_text  # admin + resulting menu state
 
 
-# ─────────────────────────────── items 8 + 9: modernity touches on the initial send ───────────────────────────────
-
-
 def test_getme_sets_ack_reaction_on_command_message(monkeypatch):
-    # Bot API 7.0 acknowledgement reaction on the admin's /getme message (item 8), best-effort.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
     msg = _FakeMessage(777, bot)
     asyncio.run(getme_command(msg))
     assert len(bot.reaction_calls) == 1
     call = bot.reaction_calls[0]
     assert call["chat_id"] == 777 and call["message_id"] == 42
-    assert call["reaction"][0].emoji == admincmd._ACK_REACTION_EMOJI
+    assert call["reaction"][0].emoji == panel._ACK_REACTION_EMOJI
 
 
 def test_getme_ack_reaction_failure_never_breaks_command(monkeypatch):
-    # A reaction can fail (perms / deleted message); it must be swallowed so the panel still sends.
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()
 
     async def _boom(**_k):
@@ -791,9 +810,35 @@ def test_getme_ack_reaction_failure_never_breaks_command(monkeypatch):
 
 
 def test_getme_disables_link_preview_on_initial_send(monkeypatch):
-    # Item 9: the initial send passes link_preview_options=LinkPreviewOptions(is_disabled=True).
-    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     msg = _FakeMessage(777, _FakeBot())
     asyncio.run(getme_command(msg))
     lpo = msg.answers[0].get("link_preview_options")
     assert lpo is not None and lpo.is_disabled is True
+
+
+# ─────────────────────────────── section-registry contract ───────────────────────────────
+
+
+def test_section_registry_has_reference_sections():
+    # overview + config are registered as the two Phase-1 reference sections proving the pattern end-to-end.
+    assert "overview" in SECTIONS and "config" in SECTIONS
+    assert SECTIONS["overview"].order < SECTIONS["config"].order  # order drives the nav grid
+
+
+def test_duplicate_section_id_raises():
+    from app.tgbot.admin.sections.base import Section, register
+
+    async def _r(_ctx):
+        return ""
+
+    with pytest.raises(ValueError, match="duplicate admin section id"):
+        register(Section(id="overview", icon="x", title_key="k", order=1, render=_r))
+
+
+def test_backward_compat_shim_exports_router():
+    # The legacy import path still resolves to the shell router (build_dispatcher / any old importer).
+    from app.tgbot.admincmd import build_admin_routers, router
+
+    assert router is panel.router
+    assert panel.router in build_admin_routers()

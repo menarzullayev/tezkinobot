@@ -1,4 +1,5 @@
-# Tezkino bot UI — Russian skeleton. TODO: translate (empty msgstr -> uz fallback).
+# Tezkino bot UI — Russian skeleton. TODO: translate (empty msgstr -> uz
+# fallback).
 # msgid = symbolic dotted key (call sites unchanged); msgstr = translation.
 msgid ""
 msgstr ""
@@ -9,7 +10,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
 "Language-Team: ru <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -26,7 +28,8 @@ msgid "start.welcome"
 msgstr ""
 "📺 **Добро пожаловать в Tezkino!**\n"
 "\n"
-"Это — ваша личная медиатека. Загружайте файлы сюда, смотрите в вебе и на ТВ. Публичные фильмы — в Кинотеатре.\n"
+"Это — ваша личная медиатека. Загружайте файлы сюда, смотрите в вебе и на "
+"ТВ. Публичные фильмы — в Кинотеатре.\n"
 "\n"
 "━━━━━━━━━━━━━━━━━━━━\n"
 "🚀 **Быстрый старт**\n"
@@ -563,7 +566,9 @@ msgid "getme.menu.type.default"
 msgstr "нет"
 
 msgid "getme.warn.no_commands"
-msgstr "⚠️ Меню команд пусто — пользователи не видят команды. Нажмите «Задать команды»."
+msgstr ""
+"⚠️ Меню команд пусто — пользователи не видят команды. Нажмите «Задать "
+"команды»."
 
 msgid "getme.warn.menu_not_webapp"
 msgstr "⚠️ Кнопка меню не Mini App. Нажмите «Меню Mini App»."
@@ -628,6 +633,30 @@ msgstr "✅ Меню Mini App установлено"
 msgid "getme.toast.menu_needs_https"
 msgstr "⚠️ Для Mini App нужен https-адрес. Меню сброшено на стандартное."
 
+msgid "getme.dash.title"
+msgstr "🤖 **Панель управления ботом**"
+
+msgid "getme.dash.health_ok"
+msgstr "Состояние: ✅ в норме"
+
+msgid "getme.dash.health_warn"
+msgstr "Состояние: ⚠️ предупреждений: {count}"
+
+msgid "getme.dash.health_error"
+msgstr "Состояние: ❌ сбой (база)"
+
+msgid "getme.btn.back"
+msgstr "⬅️ Назад"
+
+msgid "getme.sec.overview.title"
+msgstr "Обзор"
+
+msgid "getme.sec.config.title"
+msgstr "Настройки"
+
+msgid "getme.sec.config.body"
+msgstr "Задайте меню команд и кнопку Mini App здесь."
+
 msgid "cmd.start"
 msgstr "Начать"
 
@@ -652,3 +681,516 @@ msgstr "Мои папки"
 msgid "cmd.newfolder"
 msgstr "Новая папка"
 
+msgid "getme.config.summary.title"
+msgstr "Текущая конфигурация"
+
+msgid "getme.config.summary.commands"
+msgstr "Команды: {count}"
+
+msgid "getme.config.summary.menu"
+msgstr "Кнопка меню: {menu}"
+
+msgid "getme.config.summary.webhook_backlog"
+msgstr "⚠️ В очереди вебхука {pending} обновлений"
+
+msgid "getme.config.summary.webhook_clear"
+msgstr "✅ Очередь пуста"
+
+msgid "getme.config.profile.title"
+msgstr "Публичный профиль"
+
+msgid "getme.config.profile.name_line"
+msgstr "Имя: {value}"
+
+msgid "getme.config.profile.desc_line"
+msgstr "Описание: {value}"
+
+msgid "getme.config.profile.short_line"
+msgstr "Краткое описание: {value}"
+
+msgid "getme.config.profile.empty"
+msgstr "⚠️ пусто"
+
+msgid "getme.config.profile.unknown"
+msgstr "неизвестно"
+
+msgid "getme.config.profile.name"
+msgstr "Tezkino"
+
+msgid "getme.config.profile.short_description"
+msgstr "Кинотеатр на узбекском. Найдите, смотрите, продолжайте."
+
+msgid "getme.config.profile.description"
+msgstr ""
+"Tezkino — фильмы и сериалы на узбекском. Нажмите /start и начните "
+"смотреть."
+
+msgid "getme.config.menu.title"
+msgstr "Пресеты кнопки меню"
+
+msgid "getme.config.menu.picker_hint"
+msgstr "Выберите, куда указывает кнопка меню."
+
+msgid "getme.config.deeplinks.title"
+msgstr "Живые страницы"
+
+msgid "getme.config.webhook.confirm"
+msgstr "Очистить очередь вебхука? Будет удалено {pending} обновлений."
+
+msgid "getme.config.webhook.confirm_url_set"
+msgstr ""
+"⚠️ Вебхук установлен ({url}). Очистка не отключит его, только опустошит "
+"очередь."
+
+msgid "getme.config.webhook.nothing"
+msgstr "Очередь уже пуста."
+
+msgid "getme.btn.webhook_reset"
+msgstr "🧹 Очистить очередь"
+
+msgid "getme.btn.set_profile"
+msgstr "🌐 Задать профиль"
+
+msgid "getme.btn.menu_presets"
+msgstr "🎬 Пресет меню"
+
+msgid "getme.btn.menu_library"
+msgstr "📚 Библиотека"
+
+msgid "getme.btn.menu_cinema"
+msgstr "🎬 Кино SPA"
+
+msgid "getme.btn.menu_reset"
+msgstr "🗑 По умолчанию"
+
+msgid "getme.btn.link_cinema"
+msgstr "🎬 Кино SPA"
+
+msgid "getme.btn.link_library"
+msgstr "📚 Библиотека"
+
+msgid "getme.btn.link_readyz"
+msgstr "🩺 API /readyz"
+
+msgid "getme.btn.confirm"
+msgstr "✅ Да, очистить"
+
+msgid "getme.btn.cancel"
+msgstr "↩️ Отмена"
+
+msgid "getme.toast.webhook_cleared"
+msgstr "🧹 Очередь очищена"
+
+msgid "getme.toast.profile_set"
+msgstr "🌐 Профиль задан"
+
+msgid "getme.toast.menu_cinema_set"
+msgstr "🎬 Меню на Кино SPA"
+
+msgid "getme.toast.menu_library_set"
+msgstr "📚 Меню на библиотеку"
+
+msgid "getme.toast.menu_reset"
+msgstr "🗑 Меню сброшено"
+
+msgid "getme.toast.cancelled"
+msgstr "↩️ Отменено"
+
+msgid "getme.sec.diagnostics.title"
+msgstr "Диагностика"
+
+msgid "getme.diagnostics.verdict_ok"
+msgstr "🩺 Плоскость вызовов исправна"
+
+msgid "getme.diagnostics.verdict_warn"
+msgstr "🩺 {count} расхождений конфигурации"
+
+msgid "getme.diagnostics.verdict_error"
+msgstr "🩺 Плоскость вызовов деградировала"
+
+msgid "getme.diagnostics.section_callplane"
+msgstr "**Плоскость вызовов**"
+
+msgid "getme.diagnostics.section_access"
+msgstr "**Доступ и хранилище**"
+
+msgid "getme.diagnostics.section_hygiene"
+msgstr "**Гигиена безопасности**"
+
+msgid "getme.diagnostics.pool_ok"
+msgstr "MTProto-пул подключён"
+
+msgid "getme.diagnostics.pool_degraded"
+msgstr "MTProto-пул не подключён (плей/форвард нарушены)"
+
+msgid "getme.diagnostics.pool_disabled"
+msgstr "MTProto отключён (нет токена)"
+
+msgid "getme.diagnostics.pool_unknown"
+msgstr "Состояние MTProto неизвестно"
+
+msgid "getme.diagnostics.storage"
+msgstr "Канал хранилища: {reach}, {rights}"
+
+msgid "getme.diagnostics.reach_ok"
+msgstr "доступен"
+
+msgid "getme.diagnostics.reach_error"
+msgstr "недоступен"
+
+msgid "getme.diagnostics.reach_unknown"
+msgstr "статус неизвестен"
+
+msgid "getme.diagnostics.rights_ok"
+msgstr "права на месте"
+
+msgid "getme.diagnostics.rights_degraded"
+msgstr "права неполные"
+
+msgid "getme.diagnostics.rights_not_admin"
+msgstr "бот не админ"
+
+msgid "getme.diagnostics.rights_disconnected"
+msgstr "клиент не подключён"
+
+msgid "getme.diagnostics.rights_unconfigured"
+msgstr "канал не настроен"
+
+msgid "getme.diagnostics.rights_unknown"
+msgstr "права неизвестны"
+
+msgid "getme.diagnostics.breakers_closed"
+msgstr "Все предохранители замкнуты"
+
+msgid "getme.diagnostics.breakers_open"
+msgstr "Разомкнутые предохранители: {names}"
+
+msgid "getme.diagnostics.breakers_unknown"
+msgstr "Состояние предохранителей неизвестно"
+
+msgid "getme.diagnostics.gate_unset"
+msgstr "Гейт доступа: канал не настроен"
+
+msgid "getme.diagnostics.gate_ok"
+msgstr "Гейт доступа резолвится"
+
+msgid "getme.diagnostics.gate_reachable"
+msgstr "Канал гейта доступа достижим"
+
+msgid "getme.diagnostics.gate_disconnected"
+msgstr "Гейт доступа: клиент не подключён"
+
+msgid "getme.diagnostics.gate_error"
+msgstr "Гейт доступа не резолвится"
+
+msgid "getme.diagnostics.gate_skipped"
+msgstr "Гейт доступа не проверялся"
+
+msgid "getme.diagnostics.stores"
+msgstr "Хранилища: платформа {db}, ядро {core}"
+
+msgid "getme.diagnostics.dep_ok"
+msgstr "в норме"
+
+msgid "getme.diagnostics.dep_bad"
+msgstr "сбой"
+
+msgid "getme.diagnostics.webhook_polling"
+msgstr "Webhook отсутствует — long-polling (режим hybrid)"
+
+msgid "getme.diagnostics.webhook_hijacked"
+msgstr "Webhook установлен — подозрительно: {url}"
+
+msgid "getme.diagnostics.webhook_unknown"
+msgstr "Состояние webhook неизвестно"
+
+msgid "getme.diagnostics.raw_title"
+msgstr "Сырая диагностика"
+
+msgid "getme.btn.reprobe"
+msgstr "🔁 Перепроверить хранилище"
+
+msgid "getme.toast.reprobed"
+msgstr "Канал хранилища перепроверен"
+
+msgid "getme.sec.fleet.title"
+msgstr "Флот"
+
+msgid "getme.fleet.headline"
+msgstr "{reachable}/{total} ботов доступно"
+
+msgid "getme.fleet.headline_none"
+msgstr "Токены ботов не настроены"
+
+msgid "getme.fleet.roster_title"
+msgstr "Список флота"
+
+msgid "getme.fleet.no_tokens"
+msgstr "Токенов ботов нет."
+
+msgid "getme.fleet.token_unreachable"
+msgstr "Токен недоступен"
+
+msgid "getme.fleet.no_username"
+msgstr "(без username)"
+
+msgid "getme.fleet.webhook_on"
+msgstr "webhook включён"
+
+msgid "getme.fleet.webhook_off"
+msgstr "webhook выключен"
+
+msgid "getme.fleet.webhook_unknown"
+msgstr "webhook неизвестен"
+
+msgid "getme.fleet.backlog"
+msgstr "Очередь: {parts}"
+
+msgid "getme.fleet.backlog_empty"
+msgstr "Очередь пуста"
+
+msgid "getme.fleet.backlog_unavailable"
+msgstr "Статус очереди недоступен"
+
+msgid "getme.fleet.btn.drain"
+msgstr "📥 Очистить очередь"
+
+msgid "getme.fleet.btn.refresh_all"
+msgstr "🔄 Обновить все"
+
+msgid "getme.fleet.btn.confirm"
+msgstr "✅ Подтвердить"
+
+msgid "getme.fleet.confirm_drain"
+msgstr "Уведомления из очереди будут отправлены. Продолжить?"
+
+msgid "getme.fleet.confirm_refresh_all"
+msgstr "Команды и меню будут переустановлены на всех ботах. Продолжить?"
+
+msgid "getme.fleet.toast.drained"
+msgstr "Очередь обработана: {processed} готово, {failed} ошибок"
+
+msgid "getme.fleet.toast.drain_error"
+msgstr "Не удалось обработать очередь"
+
+msgid "getme.fleet.toast.refreshed_all"
+msgstr "Обновлено: {ok}/{total} ботов"
+
+msgid "getme.sec.ledger.title"
+msgstr "Реестр Stars"
+
+msgid "getme.ledger.headline_ok"
+msgstr "✅ Баланс: {balance} ⭐ · последние {count} транзакций"
+
+msgid "getme.ledger.headline_empty"
+msgstr "⚠️ Баланс: {balance} ⭐ · транзакций нет"
+
+msgid "getme.ledger.balance_unavailable"
+msgstr "⚠️ Баланс неизвестен · Stars API недоступен"
+
+msgid "getme.ledger.txns_unavailable"
+msgstr "⚠️ Список транзакций недоступен"
+
+msgid "getme.ledger.txns_title"
+msgstr "Последние транзакции"
+
+msgid "getme.ledger.txn_line"
+msgstr "{sign}{amount} ⭐ · {who} · {date}"
+
+msgid "getme.ledger.txn_charge"
+msgstr "чек: `{charge}`"
+
+msgid "getme.ledger.who_unknown"
+msgstr "неизвестно"
+
+msgid "getme.ledger.refund_off_note"
+msgstr "🔒 Возврат отключён · нужно одобрение PO/совета (ADR-018)"
+
+msgid "getme.ledger.refund_pick_hint"
+msgstr "Выберите транзакцию для возврата."
+
+msgid "getme.btn.ledger_refund_disabled"
+msgstr "🔒 Возврат (отключён)"
+
+msgid "getme.btn.ledger_refund"
+msgstr "⭐ Возврат · {amount} ⭐"
+
+msgid "getme.btn.ledger_refund_confirm"
+msgstr "⚠️ Да, вернуть"
+
+msgid "getme.btn.ledger_refund_cancel"
+msgstr "Отмена"
+
+msgid "getme.ledger.confirm_body"
+msgstr ""
+"⚠️ Вернуть {amount} ⭐? Это действие необратимо.\n"
+"\n"
+"Чек: `{charge}`"
+
+msgid "getme.toast.ledger_refund_off"
+msgstr "Возврат отключён (нужно одобрение PO)"
+
+msgid "getme.toast.ledger_refunded"
+msgstr "Возврат выполнен ✅"
+
+msgid "getme.toast.ledger_refund_failed"
+msgstr "Возврат не выполнен"
+
+msgid "getme.toast.ledger_txn_gone"
+msgstr "Транзакция не найдена (список обновлён)"
+
+msgid "getme.sec.metrics.title"
+msgstr "Метрики"
+
+msgid "getme.metrics.headline"
+msgstr "{verdict} Пульс: очередь и поток"
+
+msgid "getme.metrics.funnel"
+msgstr ""
+"Воронка (24ч): {new} новых · {active} активных · {promos} промо · "
+"{logins} код"
+
+msgid "getme.metrics.funnel_unavailable"
+msgstr "Воронка: нет данных"
+
+msgid "getme.metrics.revenue"
+msgstr "Доход: {total} (мин. ед.) · {paid} оплат · {grants} актив. доступ"
+
+msgid "getme.metrics.revenue_split"
+msgstr ""
+"Доход: фильм {film_sum}/{film_cnt} · премиум {prem_sum}/{prem_cnt} "
+"(сумма/шт)"
+
+msgid "getme.metrics.revenue_unavailable"
+msgstr "Доход: нет данных"
+
+msgid "getme.metrics.queue"
+msgstr ""
+"Очередь: {pending} в ожидании · {running} в работе · {done} готово · "
+"{failed} ошибок"
+
+msgid "getme.metrics.queue_error"
+msgstr "Последняя ошибка очереди: {error}"
+
+msgid "getme.metrics.queue_unavailable"
+msgstr "Очередь: нет данных"
+
+msgid "getme.metrics.catalog"
+msgstr "Каталог: {active} активных · {takedowns} снято"
+
+msgid "getme.metrics.catalog_mix"
+msgstr ""
+"Источник: telegram {telegram} · proxy {proxy} · youtube {youtube} | "
+"открыто {free} · закрыто {gated}"
+
+msgid "getme.metrics.catalog_unavailable"
+msgstr "Каталог: нет данных"
+
+msgid "getme.metrics.complaints_clear"
+msgstr "Жалобы: открытых нет"
+
+msgid "getme.metrics.complaints_open"
+msgstr "⚠️ Жалобы: {count} открытых · старейшей {age} ч"
+
+msgid "getme.metrics.complaints_unavailable"
+msgstr "Жалобы: нет данных"
+
+msgid "getme.metrics.detail_title"
+msgstr "Детальные метрики"
+
+msgid "getme.sec.security.title"
+msgstr "Безопасность"
+
+msgid "getme.security.headline_ok"
+msgstr "Деплой выглядит безопасным"
+
+msgid "getme.security.headline_warn"
+msgstr "Деплой — внимание: есть рискованные настройки"
+
+msgid "getme.security.headline_bad"
+msgstr "Деплой небезопасен: отсутствует секрет"
+
+msgid "getme.security.secrets_title"
+msgstr "Секреты"
+
+msgid "getme.security.secret.jwt"
+msgstr "Секрет JWT"
+
+msgid "getme.security.secret.stream_signing"
+msgstr "Ключ подписи потока"
+
+msgid "getme.security.secret.admin_token"
+msgstr "Админ-токен"
+
+msgid "getme.security.secret.api_id"
+msgstr "Telegram API ID"
+
+msgid "getme.security.secret.api_hash"
+msgstr "Telegram API hash"
+
+msgid "getme.security.posture.present"
+msgstr "настроен"
+
+msgid "getme.security.posture.placeholder"
+msgstr "значение-заглушка — замените"
+
+msgid "getme.security.posture.missing"
+msgstr "отсутствует"
+
+msgid "getme.security.sentinels_title"
+msgstr "Предупреждения"
+
+msgid "getme.security.sentinels_clean"
+msgstr "Рискованных настроек не найдено"
+
+msgid "getme.security.sentinel.jwt_prod"
+msgstr "В prod JWT — заглушка/пусто: возможны поддельные токены"
+
+msgid "getme.security.sentinel.signing_empty"
+msgstr "Ключ подписи потока пуст — билеты без подписи"
+
+msgid "getme.security.sentinel.admin_token_prod"
+msgstr "В prod админ-токен пуст — админ API открыт"
+
+msgid "getme.security.sentinel.web_not_https"
+msgstr "web_base_url не https — меню Mini App не работает"
+
+msgid "getme.security.gate_title"
+msgstr "Админ-шлюз"
+
+msgid "getme.security.gate_open"
+msgstr "Шлюз закрыт для всех — админов нет"
+
+msgid "getme.security.gate_count"
+msgstr "{count} админ(ов)"
+
+msgid "getme.security.gate_you"
+msgstr "Вы: `{admin_id}`"
+
+msgid "getme.security.helper_tokens"
+msgstr "Токены вспомогательных ботов: {count}"
+
+msgid "getme.security.rights_none"
+msgstr "Права админа по умолчанию не запрашиваются"
+
+msgid "getme.security.rights_set"
+msgstr "Запрашивается прав админа по умолчанию: {count}"
+
+msgid "getme.security.rights_unavailable"
+msgstr "Права по умолчанию: неизвестно"
+
+msgid "getme.security.detail_title"
+msgstr "Технические детали"
+
+msgid "getme.security.detail_env"
+msgstr "Окружение: `{env}`"
+
+msgid "getme.security.detail_rights_unavailable"
+msgstr "Проба прав по умолчанию не удалась"
+
+msgid "getme.security.detail_sentinel_count"
+msgstr "Предупреждений: {count}"
+
+
+msgid "getme.dash.health_callplane"
+msgstr "⚠️ Плоскость вызовов нарушена — откройте Диагностику"

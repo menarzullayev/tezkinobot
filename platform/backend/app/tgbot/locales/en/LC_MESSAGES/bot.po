@@ -1,4 +1,5 @@
-# Tezkino bot UI — English skeleton. TODO: translate (empty msgstr -> uz fallback).
+# Tezkino bot UI — English skeleton. TODO: translate (empty msgstr -> uz
+# fallback).
 # msgid = symbolic dotted key (call sites unchanged); msgstr = translation.
 msgid ""
 msgstr ""
@@ -26,7 +27,8 @@ msgid "start.welcome"
 msgstr ""
 "📺 **Welcome to Tezkino!**\n"
 "\n"
-"This is your personal media library. Upload files here and watch them on web and TV. Public movies are in the Cinema.\n"
+"This is your personal media library. Upload files here and watch them on "
+"web and TV. Public movies are in the Cinema.\n"
 "\n"
 "━━━━━━━━━━━━━━━━━━━━\n"
 "🚀 **Quick start**\n"
@@ -627,6 +629,30 @@ msgstr "✅ Mini App menu set"
 msgid "getme.toast.menu_needs_https"
 msgstr "⚠️ Mini App needs an https URL. Menu reset to default."
 
+msgid "getme.dash.title"
+msgstr "🤖 **Bot control panel**"
+
+msgid "getme.dash.health_ok"
+msgstr "Status: ✅ healthy"
+
+msgid "getme.dash.health_warn"
+msgstr "Status: ⚠️ {count} warning(s)"
+
+msgid "getme.dash.health_error"
+msgstr "Status: ❌ unhealthy (db)"
+
+msgid "getme.btn.back"
+msgstr "⬅️ Back"
+
+msgid "getme.sec.overview.title"
+msgstr "Overview"
+
+msgid "getme.sec.config.title"
+msgstr "Config"
+
+msgid "getme.sec.config.body"
+msgstr "Set the command menu and the Mini App button here."
+
 msgid "cmd.start"
 msgstr "Start"
 
@@ -651,3 +677,512 @@ msgstr "My folders"
 msgid "cmd.newfolder"
 msgstr "New folder"
 
+msgid "getme.config.summary.title"
+msgstr "Current config"
+
+msgid "getme.config.summary.commands"
+msgstr "Commands: {count}"
+
+msgid "getme.config.summary.menu"
+msgstr "Menu button: {menu}"
+
+msgid "getme.config.summary.webhook_backlog"
+msgstr "⚠️ {pending} updates queued on the webhook"
+
+msgid "getme.config.summary.webhook_clear"
+msgstr "✅ Queue empty"
+
+msgid "getme.config.profile.title"
+msgstr "Public profile"
+
+msgid "getme.config.profile.name_line"
+msgstr "Name: {value}"
+
+msgid "getme.config.profile.desc_line"
+msgstr "Description: {value}"
+
+msgid "getme.config.profile.short_line"
+msgstr "Short description: {value}"
+
+msgid "getme.config.profile.empty"
+msgstr "⚠️ empty"
+
+msgid "getme.config.profile.unknown"
+msgstr "unknown"
+
+msgid "getme.config.profile.name"
+msgstr "Tezkino"
+
+msgid "getme.config.profile.short_description"
+msgstr "Cinema in Uzbek. Find it, watch it, resume it."
+
+msgid "getme.config.profile.description"
+msgstr "Tezkino — films and series in Uzbek. Tap /start and begin watching."
+
+msgid "getme.config.menu.title"
+msgstr "Menu-button presets"
+
+msgid "getme.config.menu.picker_hint"
+msgstr "Choose where the menu button points."
+
+msgid "getme.config.deeplinks.title"
+msgstr "Live surfaces"
+
+msgid "getme.config.webhook.confirm"
+msgstr "Clear the webhook queue? {pending} updates will be dropped."
+
+msgid "getme.config.webhook.confirm_url_set"
+msgstr ""
+"⚠️ A webhook is set ({url}). Clearing won't disable it, only empties the "
+"queue."
+
+msgid "getme.config.webhook.nothing"
+msgstr "Queue is already empty."
+
+msgid "getme.btn.webhook_reset"
+msgstr "🧹 Clear queue"
+
+msgid "getme.btn.set_profile"
+msgstr "🌐 Set profile"
+
+msgid "getme.btn.menu_presets"
+msgstr "🎬 Menu preset"
+
+msgid "getme.btn.menu_library"
+msgstr "📚 Library"
+
+msgid "getme.btn.menu_cinema"
+msgstr "🎬 Cinema SPA"
+
+msgid "getme.btn.menu_reset"
+msgstr "🗑 Default"
+
+msgid "getme.btn.link_cinema"
+msgstr "🎬 Cinema SPA"
+
+msgid "getme.btn.link_library"
+msgstr "📚 Library"
+
+msgid "getme.btn.link_readyz"
+msgstr "🩺 API /readyz"
+
+msgid "getme.btn.confirm"
+msgstr "✅ Yes, clear"
+
+msgid "getme.btn.cancel"
+msgstr "↩️ Cancel"
+
+msgid "getme.toast.webhook_cleared"
+msgstr "🧹 Queue cleared"
+
+msgid "getme.toast.profile_set"
+msgstr "🌐 Profile set"
+
+msgid "getme.toast.menu_cinema_set"
+msgstr "🎬 Menu → Cinema SPA"
+
+msgid "getme.toast.menu_library_set"
+msgstr "📚 Menu → Library"
+
+msgid "getme.toast.menu_reset"
+msgstr "🗑 Menu reset"
+
+msgid "getme.toast.cancelled"
+msgstr "↩️ Cancelled"
+
+msgid "getme.sec.diagnostics.title"
+msgstr "Diagnostics"
+
+msgid "getme.diagnostics.verdict_ok"
+msgstr "🩺 Call plane healthy"
+
+msgid "getme.diagnostics.verdict_warn"
+msgstr "🩺 {count} config drift issue(s)"
+
+msgid "getme.diagnostics.verdict_error"
+msgstr "🩺 Call plane degraded"
+
+msgid "getme.diagnostics.section_callplane"
+msgstr "**Call plane**"
+
+msgid "getme.diagnostics.section_access"
+msgstr "**Access & stores**"
+
+msgid "getme.diagnostics.section_hygiene"
+msgstr "**Security hygiene**"
+
+msgid "getme.diagnostics.pool_ok"
+msgstr "MTProto pool connected"
+
+msgid "getme.diagnostics.pool_degraded"
+msgstr "MTProto pool not connected (play/forward impaired)"
+
+msgid "getme.diagnostics.pool_disabled"
+msgstr "MTProto disabled (no token)"
+
+msgid "getme.diagnostics.pool_unknown"
+msgstr "MTProto status unknown"
+
+msgid "getme.diagnostics.storage"
+msgstr "Storage channel: {reach}, {rights}"
+
+msgid "getme.diagnostics.reach_ok"
+msgstr "reachable"
+
+msgid "getme.diagnostics.reach_error"
+msgstr "unreachable"
+
+msgid "getme.diagnostics.reach_unknown"
+msgstr "status unknown"
+
+msgid "getme.diagnostics.rights_ok"
+msgstr "rights intact"
+
+msgid "getme.diagnostics.rights_degraded"
+msgstr "rights incomplete"
+
+msgid "getme.diagnostics.rights_not_admin"
+msgstr "bot not admin"
+
+msgid "getme.diagnostics.rights_disconnected"
+msgstr "client disconnected"
+
+msgid "getme.diagnostics.rights_unconfigured"
+msgstr "channel unconfigured"
+
+msgid "getme.diagnostics.rights_unknown"
+msgstr "rights unknown"
+
+msgid "getme.diagnostics.breakers_closed"
+msgstr "All circuit breakers closed"
+
+msgid "getme.diagnostics.breakers_open"
+msgstr "Open circuit breakers: {names}"
+
+msgid "getme.diagnostics.breakers_unknown"
+msgstr "Breaker state unknown"
+
+msgid "getme.diagnostics.gate_unset"
+msgstr "Access gate: channel unset"
+
+msgid "getme.diagnostics.gate_ok"
+msgstr "Access gate resolves"
+
+msgid "getme.diagnostics.gate_reachable"
+msgstr "Access gate channel reachable"
+
+msgid "getme.diagnostics.gate_disconnected"
+msgstr "Access gate: client disconnected"
+
+msgid "getme.diagnostics.gate_error"
+msgstr "Access gate did not resolve"
+
+msgid "getme.diagnostics.gate_skipped"
+msgstr "Access gate not probed"
+
+msgid "getme.diagnostics.stores"
+msgstr "Stores: platform {db}, core {core}"
+
+msgid "getme.diagnostics.dep_ok"
+msgstr "ok"
+
+msgid "getme.diagnostics.dep_bad"
+msgstr "down"
+
+msgid "getme.diagnostics.webhook_polling"
+msgstr "No webhook — long-polling (hybrid mode)"
+
+msgid "getme.diagnostics.webhook_hijacked"
+msgstr "Webhook set — suspicious: {url}"
+
+msgid "getme.diagnostics.webhook_unknown"
+msgstr "Webhook status unknown"
+
+msgid "getme.diagnostics.raw_title"
+msgstr "Raw diagnostics"
+
+msgid "getme.btn.reprobe"
+msgstr "🔁 Re-probe storage"
+
+msgid "getme.toast.reprobed"
+msgstr "Storage channel re-probed"
+
+msgid "getme.sec.fleet.title"
+msgstr "Fleet"
+
+msgid "getme.fleet.headline"
+msgstr "{reachable}/{total} bots reachable"
+
+msgid "getme.fleet.headline_none"
+msgstr "No bot tokens configured"
+
+msgid "getme.fleet.roster_title"
+msgstr "Fleet roster"
+
+msgid "getme.fleet.no_tokens"
+msgstr "No bot tokens."
+
+msgid "getme.fleet.token_unreachable"
+msgstr "Token unreachable"
+
+msgid "getme.fleet.no_username"
+msgstr "(no username)"
+
+msgid "getme.fleet.webhook_on"
+msgstr "webhook set"
+
+msgid "getme.fleet.webhook_off"
+msgstr "webhook off"
+
+msgid "getme.fleet.webhook_unknown"
+msgstr "webhook unknown"
+
+msgid "getme.fleet.backlog"
+msgstr "Queue: {parts}"
+
+msgid "getme.fleet.backlog_empty"
+msgstr "Queue empty"
+
+msgid "getme.fleet.backlog_unavailable"
+msgstr "Queue status unavailable"
+
+msgid "getme.fleet.btn.drain"
+msgstr "📥 Drain queue"
+
+msgid "getme.fleet.btn.refresh_all"
+msgstr "🔄 Refresh all"
+
+msgid "getme.fleet.btn.confirm"
+msgstr "✅ Confirm"
+
+msgid "getme.fleet.confirm_drain"
+msgstr "Queued notifications will be sent. Continue?"
+
+msgid "getme.fleet.confirm_refresh_all"
+msgstr "Commands and menu will be re-applied to all bots. Continue?"
+
+msgid "getme.fleet.toast.drained"
+msgstr "Queue drained: {processed} done, {failed} failed"
+
+msgid "getme.fleet.toast.drain_error"
+msgstr "Could not drain the queue"
+
+msgid "getme.fleet.toast.refreshed_all"
+msgstr "Refreshed: {ok}/{total} bots"
+
+msgid "getme.sec.ledger.title"
+msgstr "Stars ledger"
+
+msgid "getme.ledger.headline_ok"
+msgstr "✅ Balance: {balance} ⭐ · last {count} transactions"
+
+msgid "getme.ledger.headline_empty"
+msgstr "⚠️ Balance: {balance} ⭐ · no transactions"
+
+msgid "getme.ledger.balance_unavailable"
+msgstr "⚠️ Balance unknown · Stars API unavailable"
+
+msgid "getme.ledger.txns_unavailable"
+msgstr "⚠️ Transaction list unavailable"
+
+msgid "getme.ledger.txns_title"
+msgstr "Recent transactions"
+
+msgid "getme.ledger.txn_line"
+msgstr "{sign}{amount} ⭐ · {who} · {date}"
+
+msgid "getme.ledger.txn_charge"
+msgstr "charge: `{charge}`"
+
+msgid "getme.ledger.who_unknown"
+msgstr "unknown"
+
+msgid "getme.ledger.refund_off_note"
+msgstr "🔒 Refund disabled · PO/council approval required (ADR-018)"
+
+msgid "getme.ledger.refund_pick_hint"
+msgstr "Pick a transaction to refund."
+
+msgid "getme.btn.ledger_refund_disabled"
+msgstr "🔒 Refund (disabled)"
+
+msgid "getme.btn.ledger_refund"
+msgstr "⭐ Refund · {amount} ⭐"
+
+msgid "getme.btn.ledger_refund_confirm"
+msgstr "⚠️ Yes, refund"
+
+msgid "getme.btn.ledger_refund_cancel"
+msgstr "Cancel"
+
+msgid "getme.ledger.confirm_body"
+msgstr ""
+"⚠️ Refund {amount} ⭐? This cannot be undone.\n"
+"\n"
+"Charge: `{charge}`"
+
+msgid "getme.toast.ledger_refund_off"
+msgstr "Refund disabled (PO approval required)"
+
+msgid "getme.toast.ledger_refunded"
+msgstr "Refunded ✅"
+
+msgid "getme.toast.ledger_refund_failed"
+msgstr "Refund failed"
+
+msgid "getme.toast.ledger_txn_gone"
+msgstr "Transaction not found (list refreshed)"
+
+msgid "getme.sec.metrics.title"
+msgstr "Metrics"
+
+msgid "getme.metrics.headline"
+msgstr "{verdict} Pulse: queue & flow"
+
+msgid "getme.metrics.funnel"
+msgstr "Funnel (24h): {new} new · {active} active · {promos} promo · {logins} code"
+
+msgid "getme.metrics.funnel_unavailable"
+msgstr "Funnel: unavailable"
+
+msgid "getme.metrics.revenue"
+msgstr "Revenue: {total} (minor units) · {paid} paid · {grants} active grants"
+
+msgid "getme.metrics.revenue_split"
+msgstr ""
+"Revenue: film {film_sum}/{film_cnt} · premium {prem_sum}/{prem_cnt} "
+"(sum/count)"
+
+msgid "getme.metrics.revenue_unavailable"
+msgstr "Revenue: unavailable"
+
+msgid "getme.metrics.queue"
+msgstr ""
+"Queue: {pending} pending · {running} running · {done} done · {failed} "
+"failed"
+
+msgid "getme.metrics.queue_error"
+msgstr "Newest queue error: {error}"
+
+msgid "getme.metrics.queue_unavailable"
+msgstr "Queue: unavailable"
+
+msgid "getme.metrics.catalog"
+msgstr "Catalog: {active} active · {takedowns} taken down"
+
+msgid "getme.metrics.catalog_mix"
+msgstr ""
+"Source: telegram {telegram} · proxy {proxy} · youtube {youtube} | free "
+"{free} · gated {gated}"
+
+msgid "getme.metrics.catalog_unavailable"
+msgstr "Catalog: unavailable"
+
+msgid "getme.metrics.complaints_clear"
+msgstr "Complaints: none open"
+
+msgid "getme.metrics.complaints_open"
+msgstr "⚠️ Complaints: {count} open · oldest {age}h"
+
+msgid "getme.metrics.complaints_unavailable"
+msgstr "Complaints: unavailable"
+
+msgid "getme.metrics.detail_title"
+msgstr "Detailed metrics"
+
+msgid "getme.sec.security.title"
+msgstr "Security"
+
+msgid "getme.security.headline_ok"
+msgstr "Deploy looks production-safe"
+
+msgid "getme.security.headline_warn"
+msgstr "Deploy — caution: risky config present"
+
+msgid "getme.security.headline_bad"
+msgstr "Deploy not safe: a secret is missing"
+
+msgid "getme.security.secrets_title"
+msgstr "Secrets"
+
+msgid "getme.security.secret.jwt"
+msgstr "JWT secret"
+
+msgid "getme.security.secret.stream_signing"
+msgstr "Stream signing secret"
+
+msgid "getme.security.secret.admin_token"
+msgstr "Admin token"
+
+msgid "getme.security.secret.api_id"
+msgstr "Telegram API ID"
+
+msgid "getme.security.secret.api_hash"
+msgstr "Telegram API hash"
+
+msgid "getme.security.posture.present"
+msgstr "configured"
+
+msgid "getme.security.posture.placeholder"
+msgstr "placeholder — change it"
+
+msgid "getme.security.posture.missing"
+msgstr "missing"
+
+msgid "getme.security.sentinels_title"
+msgstr "Warnings"
+
+msgid "getme.security.sentinels_clean"
+msgstr "No config footguns found"
+
+msgid "getme.security.sentinel.jwt_prod"
+msgstr "JWT placeholder/empty in prod — forged tokens possible"
+
+msgid "getme.security.sentinel.signing_empty"
+msgstr "Stream signing secret empty — tickets unsigned"
+
+msgid "getme.security.sentinel.admin_token_prod"
+msgstr "Admin token empty in prod — admin API open"
+
+msgid "getme.security.sentinel.web_not_https"
+msgstr "web_base_url not https — Mini-App menu breaks"
+
+msgid "getme.security.gate_title"
+msgstr "Admin gate"
+
+msgid "getme.security.gate_open"
+msgstr "Gate closed to everyone — no admins set"
+
+msgid "getme.security.gate_count"
+msgstr "{count} admin(s)"
+
+msgid "getme.security.gate_you"
+msgstr "You: `{admin_id}`"
+
+msgid "getme.security.helper_tokens"
+msgstr "Helper bot tokens: {count}"
+
+msgid "getme.security.rights_none"
+msgstr "No default admin rights requested"
+
+msgid "getme.security.rights_set"
+msgstr "{count} default admin right(s) requested"
+
+msgid "getme.security.rights_unavailable"
+msgstr "Default rights: unavailable"
+
+msgid "getme.security.detail_title"
+msgstr "Technical detail"
+
+msgid "getme.security.detail_env"
+msgstr "Environment: `{env}`"
+
+msgid "getme.security.detail_rights_unavailable"
+msgstr "Default-rights probe failed"
+
+msgid "getme.security.detail_sentinel_count"
+msgstr "Warnings: {count}"
+
+
+msgid "getme.dash.health_callplane"
+msgstr "⚠️ Call plane degraded — open Diagnostics"

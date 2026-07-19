@@ -1,0 +1,195 @@
+{
+  "getme.sec.security.title": {
+    "uz": "Xavfsizlik",
+    "ru": "Безопасность",
+    "en": "Security",
+    "kk": "Қауіпсіздік"
+  },
+
+  "getme.security.headline_ok": {
+    "uz": "Deploy xavfsiz ko'rinadi",
+    "ru": "Деплой выглядит безопасным",
+    "en": "Deploy looks production-safe",
+    "kk": "Деплой қауіпсіз көрінеді"
+  },
+  "getme.security.headline_warn": {
+    "uz": "Deploy — ehtiyot bo'l: xavfli sozlama bor",
+    "ru": "Деплой — внимание: есть рискованные настройки",
+    "en": "Deploy — caution: risky config present",
+    "kk": "Деплой — абайла: қауіпті баптау бар"
+  },
+  "getme.security.headline_bad": {
+    "uz": "Deploy xavfsiz emas: sir yetishmaydi",
+    "ru": "Деплой небезопасен: отсутствует секрет",
+    "en": "Deploy not safe: a secret is missing",
+    "kk": "Деплой қауіпсіз емес: құпия жоқ"
+  },
+
+  "getme.security.secrets_title": {
+    "uz": "Sirlar",
+    "ru": "Секреты",
+    "en": "Secrets",
+    "kk": "Құпиялар"
+  },
+  "getme.security.secret.jwt": {
+    "uz": "JWT maxfiy kaliti",
+    "ru": "Секрет JWT",
+    "en": "JWT secret",
+    "kk": "JWT құпиясы"
+  },
+  "getme.security.secret.stream_signing": {
+    "uz": "Oqim imzo kaliti",
+    "ru": "Ключ подписи потока",
+    "en": "Stream signing secret",
+    "kk": "Ағын қолтаңба кілті"
+  },
+  "getme.security.secret.admin_token": {
+    "uz": "Admin tokeni",
+    "ru": "Админ-токен",
+    "en": "Admin token",
+    "kk": "Админ токені"
+  },
+  "getme.security.secret.api_id": {
+    "uz": "Telegram API ID",
+    "ru": "Telegram API ID",
+    "en": "Telegram API ID",
+    "kk": "Telegram API ID"
+  },
+  "getme.security.secret.api_hash": {
+    "uz": "Telegram API hash",
+    "ru": "Telegram API hash",
+    "en": "Telegram API hash",
+    "kk": "Telegram API hash"
+  },
+
+  "getme.security.posture.present": {
+    "uz": "sozlangan",
+    "ru": "настроен",
+    "en": "configured",
+    "kk": "бапталған"
+  },
+  "getme.security.posture.placeholder": {
+    "uz": "namuna qiymat — o'zgartir",
+    "ru": "значение-заглушка — замените",
+    "en": "placeholder — change it",
+    "kk": "үлгі мән — өзгертіңіз"
+  },
+  "getme.security.posture.missing": {
+    "uz": "yo'q",
+    "ru": "отсутствует",
+    "en": "missing",
+    "kk": "жоқ"
+  },
+
+  "getme.security.sentinels_title": {
+    "uz": "Ogohlantirishlar",
+    "ru": "Предупреждения",
+    "en": "Warnings",
+    "kk": "Ескертулер"
+  },
+  "getme.security.sentinels_clean": {
+    "uz": "Xavfli sozlama topilmadi",
+    "ru": "Рискованных настроек не найдено",
+    "en": "No config footguns found",
+    "kk": "Қауіпті баптау табылмады"
+  },
+  "getme.security.sentinel.jwt_prod": {
+    "uz": "Prod'da JWT namuna/bo'sh — soxta token qabul qilinishi mumkin",
+    "ru": "В prod JWT — заглушка/пусто: возможны поддельные токены",
+    "en": "JWT placeholder/empty in prod — forged tokens possible",
+    "kk": "Prod-та JWT үлгі/бос — жалған токен қабылдануы мүмкін"
+  },
+  "getme.security.sentinel.signing_empty": {
+    "uz": "Oqim imzo kaliti bo'sh — chiptalar imzolanmaydi",
+    "ru": "Ключ подписи потока пуст — билеты без подписи",
+    "en": "Stream signing secret empty — tickets unsigned",
+    "kk": "Ағын қолтаңба кілті бос — билеттер қолтаңбасыз"
+  },
+  "getme.security.sentinel.admin_token_prod": {
+    "uz": "Prod'da admin tokeni bo'sh — admin API ochiq",
+    "ru": "В prod админ-токен пуст — админ API открыт",
+    "en": "Admin token empty in prod — admin API open",
+    "kk": "Prod-та админ токені бос — админ API ашық"
+  },
+  "getme.security.sentinel.web_not_https": {
+    "uz": "web_base_url https emas — Mini App menyusi ishlamaydi",
+    "ru": "web_base_url не https — меню Mini App не работает",
+    "en": "web_base_url not https — Mini-App menu breaks",
+    "kk": "web_base_url https емес — Mini App мәзірі істемейді"
+  },
+
+  "getme.security.gate_title": {
+    "uz": "Admin darvozasi",
+    "ru": "Админ-шлюз",
+    "en": "Admin gate",
+    "kk": "Админ қақпасы"
+  },
+  "getme.security.gate_open": {
+    "uz": "Darvoza hammaga yopiq — bironta admin yo'q",
+    "ru": "Шлюз закрыт для всех — админов нет",
+    "en": "Gate closed to everyone — no admins set",
+    "kk": "Қақпа бәріне жабық — админ жоқ"
+  },
+  "getme.security.gate_count": {
+    "uz": "{count} ta admin",
+    "ru": "{count} админ(ов)",
+    "en": "{count} admin(s)",
+    "kk": "{count} админ"
+  },
+  "getme.security.gate_you": {
+    "uz": "Siz: `{admin_id}`",
+    "ru": "Вы: `{admin_id}`",
+    "en": "You: `{admin_id}`",
+    "kk": "Сіз: `{admin_id}`"
+  },
+  "getme.security.helper_tokens": {
+    "uz": "Yordamchi bot tokenlari: {count} ta",
+    "ru": "Токены вспомогательных ботов: {count}",
+    "en": "Helper bot tokens: {count}",
+    "kk": "Көмекші бот токендері: {count}"
+  },
+
+  "getme.security.rights_none": {
+    "uz": "Standart admin huquqlari so'ralmaydi",
+    "ru": "Права админа по умолчанию не запрашиваются",
+    "en": "No default admin rights requested",
+    "kk": "Әдепкі админ құқықтары сұралмайды"
+  },
+  "getme.security.rights_set": {
+    "uz": "{count} ta standart admin huquqi so'raladi",
+    "ru": "Запрашивается прав админа по умолчанию: {count}",
+    "en": "{count} default admin right(s) requested",
+    "kk": "{count} әдепкі админ құқығы сұралады"
+  },
+  "getme.security.rights_unavailable": {
+    "uz": "Standart huquqlar: noma'lum",
+    "ru": "Права по умолчанию: неизвестно",
+    "en": "Default rights: unavailable",
+    "kk": "Әдепкі құқықтар: белгісіз"
+  },
+
+  "getme.security.detail_title": {
+    "uz": "Texnik tafsilot",
+    "ru": "Технические детали",
+    "en": "Technical detail",
+    "kk": "Техникалық егжей-тегжей"
+  },
+  "getme.security.detail_env": {
+    "uz": "Muhit: `{env}`",
+    "ru": "Окружение: `{env}`",
+    "en": "Environment: `{env}`",
+    "kk": "Орта: `{env}`"
+  },
+  "getme.security.detail_rights_unavailable": {
+    "uz": "Standart huquqlar probi ishlamadi",
+    "ru": "Проба прав по умолчанию не удалась",
+    "en": "Default-rights probe failed",
+    "kk": "Әдепкі құқықтар пробы істемеді"
+  },
+  "getme.security.detail_sentinel_count": {
+    "uz": "Ogohlantirishlar: {count} ta",
+    "ru": "Предупреждений: {count}",
+    "en": "Warnings: {count}",
+    "kk": "Ескертулер: {count}"
+  }
+}

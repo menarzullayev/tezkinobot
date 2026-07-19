@@ -1,0 +1,236 @@
+{
+  "getme.sec.diagnostics.title": {
+    "uz": "Diagnostika",
+    "ru": "Диагностика",
+    "en": "Diagnostics",
+    "kk": "Диагностика"
+  },
+  "getme.diagnostics.verdict_ok": {
+    "uz": "🩺 Chaqiruv tekisligi sog'lom",
+    "ru": "🩺 Плоскость вызовов исправна",
+    "en": "🩺 Call plane healthy",
+    "kk": "🩺 Шақыру жазықтығы сау"
+  },
+  "getme.diagnostics.verdict_warn": {
+    "uz": "🩺 {count} ta konfiguratsiya nomuvofiqligi",
+    "ru": "🩺 {count} расхождений конфигурации",
+    "en": "🩺 {count} config drift issue(s)",
+    "kk": "🩺 {count} конфигурация ауытқуы"
+  },
+  "getme.diagnostics.verdict_error": {
+    "uz": "🩺 Chaqiruv tekisligi buzilgan",
+    "ru": "🩺 Плоскость вызовов деградировала",
+    "en": "🩺 Call plane degraded",
+    "kk": "🩺 Шақыру жазықтығы бұзылған"
+  },
+  "getme.diagnostics.section_callplane": {
+    "uz": "**Chaqiruv tekisligi**",
+    "ru": "**Плоскость вызовов**",
+    "en": "**Call plane**",
+    "kk": "**Шақыру жазықтығы**"
+  },
+  "getme.diagnostics.section_access": {
+    "uz": "**Kirish va saqlash**",
+    "ru": "**Доступ и хранилище**",
+    "en": "**Access & stores**",
+    "kk": "**Кіру және қойма**"
+  },
+  "getme.diagnostics.section_hygiene": {
+    "uz": "**Xavfsizlik gigienasi**",
+    "ru": "**Гигиена безопасности**",
+    "en": "**Security hygiene**",
+    "kk": "**Қауіпсіздік гигиенасы**"
+  },
+  "getme.diagnostics.pool_ok": {
+    "uz": "MTProto pool ulangan",
+    "ru": "MTProto-пул подключён",
+    "en": "MTProto pool connected",
+    "kk": "MTProto пулы қосылған"
+  },
+  "getme.diagnostics.pool_degraded": {
+    "uz": "MTProto pool ulanmagan (o'ynatish/forward buzilgan)",
+    "ru": "MTProto-пул не подключён (плей/форвард нарушены)",
+    "en": "MTProto pool not connected (play/forward impaired)",
+    "kk": "MTProto пулы қосылмаған (плей/форвард бұзылған)"
+  },
+  "getme.diagnostics.pool_disabled": {
+    "uz": "MTProto o'chirilgan (token yo'q)",
+    "ru": "MTProto отключён (нет токена)",
+    "en": "MTProto disabled (no token)",
+    "kk": "MTProto өшірілген (токен жоқ)"
+  },
+  "getme.diagnostics.pool_unknown": {
+    "uz": "MTProto holati noma'lum",
+    "ru": "Состояние MTProto неизвестно",
+    "en": "MTProto status unknown",
+    "kk": "MTProto күйі белгісіз"
+  },
+  "getme.diagnostics.storage": {
+    "uz": "Saqlash kanali: {reach}, {rights}",
+    "ru": "Канал хранилища: {reach}, {rights}",
+    "en": "Storage channel: {reach}, {rights}",
+    "kk": "Қойма арнасы: {reach}, {rights}"
+  },
+  "getme.diagnostics.reach_ok": {
+    "uz": "yetib boradi",
+    "ru": "доступен",
+    "en": "reachable",
+    "kk": "қолжетімді"
+  },
+  "getme.diagnostics.reach_error": {
+    "uz": "yetib bo'lmadi",
+    "ru": "недоступен",
+    "en": "unreachable",
+    "kk": "қолжетімсіз"
+  },
+  "getme.diagnostics.reach_unknown": {
+    "uz": "holati noma'lum",
+    "ru": "статус неизвестен",
+    "en": "status unknown",
+    "kk": "күйі белгісіз"
+  },
+  "getme.diagnostics.rights_ok": {
+    "uz": "huquqlar joyida",
+    "ru": "права на месте",
+    "en": "rights intact",
+    "kk": "құқықтар орнында"
+  },
+  "getme.diagnostics.rights_degraded": {
+    "uz": "huquqlar to'liq emas",
+    "ru": "права неполные",
+    "en": "rights incomplete",
+    "kk": "құқықтар толық емес"
+  },
+  "getme.diagnostics.rights_not_admin": {
+    "uz": "bot admin emas",
+    "ru": "бот не админ",
+    "en": "bot not admin",
+    "kk": "бот админ емес"
+  },
+  "getme.diagnostics.rights_disconnected": {
+    "uz": "klient ulanmagan",
+    "ru": "клиент не подключён",
+    "en": "client disconnected",
+    "kk": "клиент қосылмаған"
+  },
+  "getme.diagnostics.rights_unconfigured": {
+    "uz": "kanal sozlanmagan",
+    "ru": "канал не настроен",
+    "en": "channel unconfigured",
+    "kk": "арна бапталмаған"
+  },
+  "getme.diagnostics.rights_unknown": {
+    "uz": "huquqlar noma'lum",
+    "ru": "права неизвестны",
+    "en": "rights unknown",
+    "kk": "құқықтар белгісіз"
+  },
+  "getme.diagnostics.breakers_closed": {
+    "uz": "Barcha uzgichlar yopiq",
+    "ru": "Все предохранители замкнуты",
+    "en": "All circuit breakers closed",
+    "kk": "Барлық ажыратқыштар тұйық"
+  },
+  "getme.diagnostics.breakers_open": {
+    "uz": "Ochiq uzgichlar: {names}",
+    "ru": "Разомкнутые предохранители: {names}",
+    "en": "Open circuit breakers: {names}",
+    "kk": "Ашық ажыратқыштар: {names}"
+  },
+  "getme.diagnostics.breakers_unknown": {
+    "uz": "Uzgich holati noma'lum",
+    "ru": "Состояние предохранителей неизвестно",
+    "en": "Breaker state unknown",
+    "kk": "Ажыратқыш күйі белгісіз"
+  },
+  "getme.diagnostics.gate_unset": {
+    "uz": "Kirish darvozasi: kanal sozlanmagan",
+    "ru": "Гейт доступа: канал не настроен",
+    "en": "Access gate: channel unset",
+    "kk": "Кіру қақпасы: арна бапталмаған"
+  },
+  "getme.diagnostics.gate_ok": {
+    "uz": "Kirish darvozasi hal bo'ladi",
+    "ru": "Гейт доступа резолвится",
+    "en": "Access gate resolves",
+    "kk": "Кіру қақпасы шешіледі"
+  },
+  "getme.diagnostics.gate_reachable": {
+    "uz": "Kirish darvozasi kanali yetib boradi",
+    "ru": "Канал гейта доступа достижим",
+    "en": "Access gate channel reachable",
+    "kk": "Кіру қақпасы арнасы қолжетімді"
+  },
+  "getme.diagnostics.gate_disconnected": {
+    "uz": "Kirish darvozasi: klient ulanmagan",
+    "ru": "Гейт доступа: клиент не подключён",
+    "en": "Access gate: client disconnected",
+    "kk": "Кіру қақпасы: клиент қосылмаған"
+  },
+  "getme.diagnostics.gate_error": {
+    "uz": "Kirish darvozasi hal bo'lmadi",
+    "ru": "Гейт доступа не резолвится",
+    "en": "Access gate did not resolve",
+    "kk": "Кіру қақпасы шешілмеді"
+  },
+  "getme.diagnostics.gate_skipped": {
+    "uz": "Kirish darvozasi tekshirilmadi",
+    "ru": "Гейт доступа не проверялся",
+    "en": "Access gate not probed",
+    "kk": "Кіру қақпасы тексерілмеді"
+  },
+  "getme.diagnostics.stores": {
+    "uz": "Do'konlar: platforma {db}, yadro {core}",
+    "ru": "Хранилища: платформа {db}, ядро {core}",
+    "en": "Stores: platform {db}, core {core}",
+    "kk": "Қоймалар: платформа {db}, ядро {core}"
+  },
+  "getme.diagnostics.dep_ok": {
+    "uz": "joyida",
+    "ru": "в норме",
+    "en": "ok",
+    "kk": "қалыпты"
+  },
+  "getme.diagnostics.dep_bad": {
+    "uz": "nosoz",
+    "ru": "сбой",
+    "en": "down",
+    "kk": "істемейді"
+  },
+  "getme.diagnostics.webhook_polling": {
+    "uz": "Webhook yo'q — uzun-so'rov (hybrid rejimi)",
+    "ru": "Webhook отсутствует — long-polling (режим hybrid)",
+    "en": "No webhook — long-polling (hybrid mode)",
+    "kk": "Webhook жоқ — long-polling (hybrid режимі)"
+  },
+  "getme.diagnostics.webhook_hijacked": {
+    "uz": "Webhook o'rnatilgan — shubhali: {url}",
+    "ru": "Webhook установлен — подозрительно: {url}",
+    "en": "Webhook set — suspicious: {url}",
+    "kk": "Webhook орнатылған — күмәнді: {url}"
+  },
+  "getme.diagnostics.webhook_unknown": {
+    "uz": "Webhook holati noma'lum",
+    "ru": "Состояние webhook неизвестно",
+    "en": "Webhook status unknown",
+    "kk": "Webhook күйі белгісіз"
+  },
+  "getme.diagnostics.raw_title": {
+    "uz": "Xom diagnostika",
+    "ru": "Сырая диагностика",
+    "en": "Raw diagnostics",
+    "kk": "Шикі диагностика"
+  },
+  "getme.btn.reprobe": {
+    "uz": "🔁 Saqlashni qayta tekshir",
+    "ru": "🔁 Перепроверить хранилище",
+    "en": "🔁 Re-probe storage",
+    "kk": "🔁 Қойманы қайта тексеру"
+  },
+  "getme.toast.reprobed": {
+    "uz": "Saqlash kanali qayta tekshirildi",
+    "ru": "Канал хранилища перепроверен",
+    "en": "Storage channel re-probed",
+    "kk": "Қойма арнасы қайта тексерілді"
+  }
+}
