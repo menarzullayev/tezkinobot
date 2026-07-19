@@ -210,7 +210,11 @@ app.add_middleware(
     allow_origins=sorted(allowed_origins),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept", "Range"],
+    # X-Telegram-Init-Data carries the Mini-App viewer identity (ADR-011 §4) and MUST be listed: the browser
+    # preflights any request that sets it, and an unlisted header makes CORSMiddleware answer 400 — favorites,
+    # resume and /v1/ticket all fail before reaching a route. Same-origin nginx never preflighted, so this only
+    # became reachable once the cinema SPA moved to a separate origin (Pages → api.bugvector.uz).
+    allow_headers=["Authorization", "Content-Type", "Accept", "Range", "X-Telegram-Init-Data"],
     expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
 )
 
