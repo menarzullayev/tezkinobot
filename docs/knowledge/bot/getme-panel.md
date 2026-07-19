@@ -68,3 +68,25 @@ plain glyph inside `<tg-emoji>` is also the mandatory fallback Telegram shows to
 
 Both re-render the panel in place (`edit_text`) and toast. Refresh handles Telegram's "message is not modified"
 error gracefully (benign — just stops the spinner).
+
+## Self-report scope traps (live-E2E bugs — read/write MUST use the same scope)
+
+The panel writes then reads back its own config to confirm the action. Two scope asymmetries made the write
+succeed but the read report stale state:
+
+**Bug 1 — commands scope.** `set_my_commands` writes to `BotCommandScopeAllPrivateChats` (per language), but a
+plain `get_my_commands()` reads the **DEFAULT** scope, which stays empty — so the panel forever showed "0 ta" and
+the empty-commands warning never cleared. Fix: `_read_effective_commands` reads
+`get_my_commands(scope=BotCommandScopeAllPrivateChats(), language_code=<current locale>)` (the count is
+language-independent), falling back to the default scope if empty. Read the count a **DM user actually sees**.
+
+**Bug 2 — menu-button global default does NOT round-trip.** `setChatMenuButton(MenuButtonWebApp)` with **no
+`chat_id`** (global default) is NOT reflected by `getChatMenuButton` with no `chat_id`: the API reports the
+built-in `commands` fallback back (`MenuButtonDefault` = "no specific value set" → resolves to `commands`). Live
+E2E: 2× setmenu + read → still `commands`. Fix: scope **BOTH** the set and the get to the acting admin's chat
+(`chat_id=callback.from_user.id`). A per-chat button DOES round-trip, the read/write are symmetric, and the admin
+sees the Mini App button appear **in their own chat** (verifiable). `_gather(bot, admin_id)` threads the admin id.
+
+Display nit fixed alongside: `MenuButton.type` is a `MenuButtonType` **StrEnum**, so `str(enum)` prints
+`MenuButtonType.WEB_APP`; `_menu_type()` takes `.value` → clean `web_app` (the StrEnum `== "web_app"` comparison
+in the warning was already correct).

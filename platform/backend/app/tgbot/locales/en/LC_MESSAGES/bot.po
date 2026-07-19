@@ -547,7 +547,7 @@ msgid "getme.cap.business"
 msgstr "Business connection available"
 
 msgid "getme.cap.web_app"
-msgstr "Mini App menu set"
+msgstr "Main Mini App"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Command menu is empty — users see no commands. Tap \"Set commands\"."
