@@ -47,7 +47,7 @@ platforma umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko
   (Postgres round-trip + drift check tasdiqlangan).
 
 ## Xulosa (halol)
-**Engineering to'liq:** 14 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
+**Engineering to'liq:** 16 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
 tekshirilgan (build/test/boot — 883 test yashil), reversible commit'lar bilan. Har modul yashil.
 **Qolgani asosan engineering emas:** deploy-config (creds/target), content ingest (data/PO), §18 monetizatsiya
 qarorlari (PO). Jonli watchable kino uchun creds + content kerak — kod tayyor.
