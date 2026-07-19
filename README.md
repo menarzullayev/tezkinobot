@@ -1,48 +1,50 @@
 # Tezkino
 
-Qorong‘u kinoteatr: katalog, qidiruv, player. AsilMedia hamkorligida birinchi real film — **Kalaxari tuzog‘i** (480p/720p/1080p).
+O'zbek tilida tarjima kinoteatr — filmlar, seriallar, anime. Telegram bot + Mini App + web + TV.
 
-## Ishga tushirish
+**Monorepo.** Asosiy mahsulot — `platform/` (modulli monolit, umumiy `core/` domeni ustida, ADR-006).
+Vizyon: [PRODUCT.md](PRODUCT.md) · Arxitektura: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+Biznes: [BUSINESS.md](BUSINESS.md) · Qoidalar: [CONSTITUTION.md](CONSTITUTION.md)
 
+## Struktura
+| Yo'l | Nima |
+|---|---|
+| `core/` | domen yadrosi (transport-mustaqil biznes-mantiq) |
+| `platform/backend/` | FastAPI + aiogram bot + core — **asosiy backend** |
+| `platform/cinema/` | public kinoteatr SPA / Telegram Mini App |
+| `platform/web/` | kutubxona SPA + `/admin` panel |
+| `src/` | eski vanilla-JS demo SPA (legacy — `platform/cinema` almashtiradi) |
+| `stream-proxy/` | eski Node ticket proxy (legacy — dekomissiya kutilmoqda, ADR-018) |
+
+## Ishga tushirish (to'liq stack)
 ```bash
-cd /home/nsn/Telegram/tezkinobot
-npm install
-npm run dev
+cd platform
+cp .env.example .env      # sirlarni to'ldiring — jadval: docs/DEPLOYMENT.md
+docker compose build      # backend (context=repo root, core/ bilan) + web + cinema
+docker compose up -d
+curl localhost:8000/livez && curl localhost:8000/readyz
 ```
 
-Brauzer: `http://localhost:5173` → `#/watch/kalaxari-tuzogi`
-
-## Prod (sinov)
-
-- https://tezkino.bugvector.uz
-- https://tezkino.pages.dev
-
+## Test / gate
 ```bash
-npm run build
-npx wrangler pages deploy dist --project-name=tezkino
+python3 -m pytest core/tests -q                              # core
+ruff check core/ && mypy core/ --config-file core/pyproject.toml
+python3 -m pytest platform/backend/tests -q                   # platform
+python3 scripts/validate_setup.py                             # setup validatori
 ```
 
-### Netlify (alt host)
-
-`netlify.toml` — Vite build + SPA rewrite. Birinchi marta: `npx netlify login` → `npx netlify init`.
-
+## Legacy demo SPA (root Vite)
 ```bash
-npm run build
-npx netlify deploy --prod --dir=dist
+npm install && npm run dev        # http://localhost:5173 → #/watch/kalaxari-tuzogi
 ```
+Marshrutlar: `#/` bosh sahifa · `#/watch/:id` player. Stream adapteri: `src/streamAdapter.js`
+(AsilMedia CDN to'g'ridan-to'g'ri MP4) yoki signed ticket → PC proxy.
 
-## Routes
+## Deploy
+`vX.Y.Z` tag → GHCR image publish + gated SSH deploy. Runbook, env/secrets jadvali, migratsiyalar va
+**go-live blokerlari**: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-- `#/` — bosh sahifa
-- `#/watch/:id` — player
+> ⚠️ To'lovlar (PAY_PER_FILM/PREMIUM) qurilgan, lekin **daromad yoqilmagan** — 4 ta blocker ochiq (ADR-018).
 
-## Stream
-
-- AsilMedia CDN: `src/streamAdapter.js` (to‘g‘ridan-to‘g‘ri MP4)
-- Telegram Storage: signed ticket → `https://stream.bugvector.uz` (PC proxy)
-
-Test film: `#/watch/merlin-65` (Tezkino Storage).
-
-Proxy: [`stream-proxy/README.md`](stream-proxy/README.md)
-
-Library / bot / TV platform (imported TelePlay): [`platform/`](platform/)
+## Repo
+GitHub (private): `github.com/menarzullayev/tezkinobot` · yagona trunk: `main`.

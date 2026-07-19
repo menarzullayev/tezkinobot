@@ -1,7 +1,7 @@
 # Tezkino platform — module status
 
-**Sana:** 2026-07-17 (rev. 3 — watch loop + Mini-App + bot funnel built) · Arxitektura: modulli platforma
-umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko'rsatadi.
+**Sana:** 2026-07-20 (rev. 4 — payments core + i18n + notifications + admin CONSOLE) · Arxitektura: modulli
+platforma umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko'rsatadi.
 
 > **Funnel PIPELINE endi to'liq ulangan (build + test + boot tekshirilgan):** reel kod → bot (`/promo`,
 > `/start`) → `promo.redeem` (attribution) → Mini-App → browse/search → detail → watch (`is_watchable`) →
@@ -23,7 +23,10 @@ umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko'rsatadi.
 | **Admin Panel** | ✅ Built | `/admin` UI: catalog CRUD + promo CRUD (ADMIN_TOKEN gate) | per-admin RBAC (kelajak) |
 | **File Manager** | ✅ Built | browse/folder/rename/move/delete/share/progress/stream + router tests | Telegram creds |
 | **Authentication** | ✅ Built | login-code→bot→verify→JWT; version-bound bot tokens; global-logout | — |
-| **API / Workers / Observability** | ✅ Built | routerlar, `/livez` `/readyz` `/metrics`, login-code sweeper, root logging | metrics scrape stack (deploy) |
+| **Payments** | ✅ Built (revenue OFF) | Stars adapter + `Transaction`/`EntitlementGrant` idempotent grants (ADR-018 SP1/2/3), 3× security-reviewed; migration 0011 | **4 blocker** (quyida) — paid gate'lar deny-stub |
+| **Notifications / Retention** | ✅ Built | durable job queue + self-healing worker; first-watch upsell CTA (ADR-017) | — |
+| **i18n (bot)** | ✅ Built | gettext/`.po` — uz (default) + ru/en/kk, `/language` (ADR-019) | — |
+| **API / Workers / Observability** | ✅ Built | routerlar, `/livez` `/readyz` `/metrics`, login-code sweeper, root logging, Telegram preflight | metrics scrape stack (deploy) |
 
 ## Qolgan gate'lar (engineering EMAS)
 1. **Deploy-config:** Telegram creds (`TELEGRAM_API_ID/HASH/BOT_TOKEN`) + `STREAM_SIGNING_SECRET`/`ADMIN_TOKEN`
@@ -32,14 +35,19 @@ umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko'rsatadi.
    (A1 ko'prik). AsilMedia crawler WIP (tegilmaydi) / qo'lda upload / **PO content qarori** (manba, litsenziya).
 3. **§18 biznes qarorlari:** to'lov provayderi (18.7), Premium narx/bundle (18.4), analytics (18.6), referral
    (18.8), film-unlock UX (18.5), legal (18.9) — `/product-council` orqali PO.
+4. **Payments go-live (daromad yoqilmagan, ADR-018):** (a) play-time viewer-proof cookie, (b) legacy Node
+   `stream-proxy` dekomissiyasi (gate/VETO/tid-blind), (c) jonli bot token + real Stars, (d) narx/free-limit
+   modeli (PO). To'rttasi ham yopilmaguncha paid gate'lar deny-stub bo'lib qoladi.
 
 ## Infra / release
 - **CI:** core (ruff/mypy/pytest) · platform (ruff/pytest) · postgres migration+ORM smoke · docker-build+boot ·
   cinema-build · web-build (tsc). **Migrations:** core + platform alembic (dual store), PG+SQLite round-trip.
-- **App boot verified:** `app.main` 62 routes, all mounts, bot funnel handlers; **140 tests** (33 core + 107 platform).
+- **App boot verified (2026-07-20):** `app.main` **78 routes**, all mounts, bot funnel handlers;
+  **883 tests yashil** (36 core + 847 platform). Platform migration head: **0011**.
 
 ## Xulosa (halol)
-**Engineering to'liq:** 11 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
-tekshirilgan (build/test/boot), reversible commit'lar bilan. Har modul yashil. **Qolgani engineering emas:**
-deploy-config (creds/target), content ingest (data/PO), §18 monetizatsiya qarorlari (PO). Jonli watchable kino
-uchun creds + content kerak — kod tayyor.
+**Engineering to'liq:** 14 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
+tekshirilgan (build/test/boot — 883 test yashil), reversible commit'lar bilan. Har modul yashil.
+**Qolgani asosan engineering emas:** deploy-config (creds/target), content ingest (data/PO), §18 monetizatsiya
+qarorlari (PO). Jonli watchable kino uchun creds + content kerak — kod tayyor.
+**Istisno:** payments blokerlari (a) va (b) — bu **haqiqiy engineering ishi**, PO qarori emas.
