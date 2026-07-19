@@ -122,12 +122,11 @@ class Settings(BaseSettings):
     # free edge cert (would need Pages custom-domain provisioning or ACM).
     web_base_url: str = "https://library.bugvector.uz"
 
-    # Branded custom-emoji flags for the admin /getme panel (optional). When the bot owner is Telegram Premium, the
-    # bot MAY render ✅/❌ as branded <tg-emoji> custom emoji. These hold the custom-emoji DOCUMENT IDs (from a
-    # sticker pack the owner controls). UNSET (default "") ⇒ the panel falls back to plain ✅/❌ — never render an
-    # invalid id. To enable: put your pack's ✅/❌ custom-emoji ids here (see docs/knowledge/bot/getme-panel.md).
-    bot_brand_emoji_yes: str = Field("", alias="BOT_BRAND_EMOJI_YES")
-    bot_brand_emoji_no: str = Field("", alias="BOT_BRAND_EMOJI_NO")
+    # Branded (premium) custom-emoji flags for the bot. When the owner has Telegram Premium, the bot renders ✅/❌
+    # as branded <tg-emoji> custom emoji resolved from the prioritized base (app/tgbot/emoji_base.json — packs +
+    # priority, editable; see docs/knowledge/bot/getme-panel.md). Default ON: plain ✅/❌ is the automatic fallback
+    # for non-premium viewers / after the owner's Premium lapses, so ON is safe. Set false to force plain glyphs.
+    bot_use_custom_emoji: bool = Field(True, alias="BOT_USE_CUSTOM_EMOJI")
 
     @model_validator(mode="after")
     def _require_prod_secrets(self) -> "Settings":

@@ -533,13 +533,13 @@ msgid "getme.commands"
 msgstr "**Команды:** {count}"
 
 msgid "getme.menu_button"
-msgstr "**Кнопка меню:** `{menu}`"
+msgstr "**Кнопка меню:** {menu}"
 
 msgid "getme.cap.join_groups"
 msgstr "Может вступать в группы"
 
 msgid "getme.cap.read_all"
-msgstr "Читает сообщения групп (приватность выключена)"
+msgstr "Читает сообщения групп (конфиденциальность выключена)"
 
 msgid "getme.cap.inline"
 msgstr "Inline-поиск включён"
@@ -549,6 +549,18 @@ msgstr "Business-подключение доступно"
 
 msgid "getme.cap.web_app"
 msgstr "Основное Mini App"
+
+msgid "getme.cap.web_app_hint"
+msgstr " — настраивается в BotFather"
+
+msgid "getme.menu.type.web_app"
+msgstr "Mini App"
+
+msgid "getme.menu.type.commands"
+msgstr "Список команд"
+
+msgid "getme.menu.type.default"
+msgstr "нет"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Меню команд пусто — пользователи не видят команды. Нажмите «Задать команды»."
@@ -583,6 +595,9 @@ msgstr "🗄 База: ❌ ошибка"
 msgid "getme.raw.title"
 msgstr "🔧 Технически (флаги API)"
 
+msgid "getme.raw.menu_button"
+msgstr "Кнопка меню: `{raw}`"
+
 msgid "getme.btn.refresh"
 msgstr "🔄 Обновить"
 
@@ -590,7 +605,7 @@ msgid "getme.btn.copy_id"
 msgstr "📋 Копировать ID"
 
 msgid "getme.btn.set_commands"
-msgstr "📋 Задать команды"
+msgstr "🧾 Задать команды"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Меню Mini App"
@@ -600,6 +615,9 @@ msgstr "🎬 Библиотека"
 
 msgid "getme.toast.refreshed"
 msgstr "🔄 Обновлено"
+
+msgid "getme.toast.stale"
+msgstr "⏳ Панель устарела. Отправьте /getme заново."
 
 msgid "getme.toast.commands_set"
 msgstr "✅ Команды заданы"

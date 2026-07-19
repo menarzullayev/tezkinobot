@@ -532,7 +532,7 @@ msgid "getme.commands"
 msgstr "**Командалар:** {count}"
 
 msgid "getme.menu_button"
-msgstr "**Мәзір түймесі:** `{menu}`"
+msgstr "**Мәзір түймесі:** {menu}"
 
 msgid "getme.cap.join_groups"
 msgstr "Топтарға қосыла алады"
@@ -548,6 +548,18 @@ msgstr "Business қосылым қолжетімді"
 
 msgid "getme.cap.web_app"
 msgstr "Негізгі Mini App"
+
+msgid "getme.cap.web_app_hint"
+msgstr " — BotFather-де бапталады"
+
+msgid "getme.menu.type.web_app"
+msgstr "Mini App"
+
+msgid "getme.menu.type.commands"
+msgstr "Командалар тізімі"
+
+msgid "getme.menu.type.default"
+msgstr "жоқ"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Команда мәзірі бос — пайдаланушылар командаларды көрмейді. «Командаларды орнату» түймесін басыңыз."
@@ -582,6 +594,9 @@ msgstr "🗄 Дерекқор: ❌ қате"
 msgid "getme.raw.title"
 msgstr "🔧 Техникалық (API жалаушалары)"
 
+msgid "getme.raw.menu_button"
+msgstr "Мәзір түймесі: `{raw}`"
+
 msgid "getme.btn.refresh"
 msgstr "🔄 Жаңарту"
 
@@ -589,7 +604,7 @@ msgid "getme.btn.copy_id"
 msgstr "📋 ID көшіру"
 
 msgid "getme.btn.set_commands"
-msgstr "📋 Командаларды орнату"
+msgstr "🧾 Командаларды орнату"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App мәзірі"
@@ -599,6 +614,9 @@ msgstr "🎬 Кітапхана"
 
 msgid "getme.toast.refreshed"
 msgstr "🔄 Жаңартылды"
+
+msgid "getme.toast.stale"
+msgstr "⏳ Панель ескірген. /getme қайта жіберіңіз."
 
 msgid "getme.toast.commands_set"
 msgstr "✅ Командалар орнатылды"

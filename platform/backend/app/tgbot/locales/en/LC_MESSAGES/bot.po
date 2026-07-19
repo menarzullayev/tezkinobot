@@ -532,7 +532,7 @@ msgid "getme.commands"
 msgstr "**Commands:** {count}"
 
 msgid "getme.menu_button"
-msgstr "**Menu button:** `{menu}`"
+msgstr "**Menu button:** {menu}"
 
 msgid "getme.cap.join_groups"
 msgstr "Can join groups"
@@ -548,6 +548,18 @@ msgstr "Business connection available"
 
 msgid "getme.cap.web_app"
 msgstr "Main Mini App"
+
+msgid "getme.cap.web_app_hint"
+msgstr " — set in BotFather"
+
+msgid "getme.menu.type.web_app"
+msgstr "Mini App"
+
+msgid "getme.menu.type.commands"
+msgstr "Command list"
+
+msgid "getme.menu.type.default"
+msgstr "none"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Command menu is empty — users see no commands. Tap \"Set commands\"."
@@ -582,6 +594,9 @@ msgstr "🗄 Database: ❌ error"
 msgid "getme.raw.title"
 msgstr "🔧 Technical (API flags)"
 
+msgid "getme.raw.menu_button"
+msgstr "Menu button: `{raw}`"
+
 msgid "getme.btn.refresh"
 msgstr "🔄 Refresh"
 
@@ -589,7 +604,7 @@ msgid "getme.btn.copy_id"
 msgstr "📋 Copy ID"
 
 msgid "getme.btn.set_commands"
-msgstr "📋 Set commands"
+msgstr "🧾 Set commands"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App menu"
@@ -599,6 +614,9 @@ msgstr "🎬 Library"
 
 msgid "getme.toast.refreshed"
 msgstr "🔄 Refreshed"
+
+msgid "getme.toast.stale"
+msgstr "⏳ Panel is stale. Re-run /getme."
 
 msgid "getme.toast.commands_set"
 msgstr "✅ Commands set"
