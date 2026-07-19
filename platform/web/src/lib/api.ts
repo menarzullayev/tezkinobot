@@ -92,9 +92,16 @@ export interface AuthResponse {
     user: User;
 }
 
+// Split-origin support: when the SPA is served from a static host (Cloudflare Pages) the API
+// lives on a different origin. Supply it via VITE_API_BASE_URL at build time (e.g.
+// https://stream.bugvector.uz). Unset -> '' so relative '/api' still works behind the local
+// vite dev proxy / same-origin Nginx. Mirrors platform/cinema/src/lib/api.ts.
+export const API_ORIGIN = import.meta.env.VITE_API_BASE_URL ?? '';
+const API_BASE = `${API_ORIGIN}/api`;
+
 // API client
 export const api = axios.create({
-    baseURL: '/api',
+    baseURL: API_BASE,
 });
 
 // Add auth token to requests
@@ -163,7 +170,9 @@ api.interceptors.response.use(
                     throw new Error('No refresh token available');
                 }
 
-                const { data } = await axios.post('/api/auth/refresh', {
+                // Bypasses the `api` instance (avoids the interceptor recursing), so it must
+                // target the same absolute base as the api client, not a bare relative '/api'.
+                const { data } = await axios.post(`${API_BASE}/auth/refresh`, {
                     refresh_token: refreshToken,
                 });
 
