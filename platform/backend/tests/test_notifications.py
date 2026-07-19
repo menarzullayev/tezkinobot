@@ -18,6 +18,7 @@ from app.notifications import (
     add_follow,
     broadcast,
     compose_new_content,
+    compose_reminder,
     get_prefs,
     list_follows,
     notify_new_content,
@@ -163,3 +164,21 @@ def test_notifications_prefs_follows_recipients_dedup_broadcast():
 
 def test_resume_reminder_candidates_cross_store():
     asyncio.run(_flow_reminders())
+
+
+def test_watch_links_use_the_cinema_origin_not_the_library():
+    """`/code/:numericId` is a CINEMA route; the library SPA has no such route.
+
+    Regression guard: both retention messages were built from `web_base_url` (the File Manager surface),
+    so every "come watch this" link pointed at a SPA that cannot render it. Asserting only that the path
+    `/code/<id>` appears is NOT enough — that is exactly what let the wrong origin ship.
+    """
+    from app.config import get_settings
+
+    settings = get_settings()
+    for msg in (
+        compose_new_content(title="Superqiz", numeric_id=18390, content_type="movie"),
+        compose_reminder(title="Superqiz", numeric_id=18390),
+    ):
+        assert f"{settings.cinema_base_url.rstrip('/')}/code/18390" in msg
+        assert settings.web_base_url.rstrip("/") not in msg
