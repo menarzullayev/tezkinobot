@@ -48,7 +48,10 @@ Papka strukturasi inkremental yetiladi (ADR-006 §4) — modullar hozir asosan `
 **Ikki alohida store** (ADR-004/006), har birida o'z alembic'i:
 - **core store** — `core/alembic.ini` (`DB_URL`): `MediaContent` · `Episode` · `MediaFile` · katalog domeni.
 - **platform store** — `platform/backend/alembic.ini` (`DATABASE_URL`): `Folder` · `File` · `WatchProgress` ·
-  `transactions` · `entitlement_grants`. Joriy head: **0011**.
+  `transactions` · `entitlement_grants` · `users.language`. Joriy head: **0012_user_language**.
+
+> Alembic revision id'lari **32 belgidan oshmasligi** shart — `alembic_version.version_num` = `VARCHAR(32)`.
+> SQLite buni majburlamaydi, Postgres esa migratsiyani rad etadi (0008 aynan shundan sinib turgan edi).
 
 `platform.File` ↔ `core.MediaFile` = storage qatlami, `MediaContent` EMAS (ADR-005).
 Katalog↔streaming ko'prigi: `custom_code` ↔ `tezkino_id`, `is_watchable`/`watch_id` (A1, ADR-012).

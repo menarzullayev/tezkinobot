@@ -49,8 +49,13 @@ runs the pull+up above on each tag.
 
 Live-verified: the aiogram+pyrotgfork **hybrid boots healthy** against a real bot (`@tezkinotopbot`) — pool up,
 `telegram preflight: token=True pool=True/1 storage=ok`, aiogram polling with **no getUpdates conflict**; all
-routers (funnel · File Manager · payments · fallback) + Uzbek i18n load cleanly. Migration head is now **0011**
-(`transactions` + `entitlement_grants`).
+routers (funnel · File Manager · payments · fallback) + Uzbek i18n load cleanly. Migration head is now **0012_user_language**
+(`transactions` + `entitlement_grants` + `users.language`).
+
+> ⚠️ Revision ids must stay **≤32 chars** (`alembic_version.version_num` is `VARCHAR(32)`). SQLite ignores the
+> limit; Postgres rejects the migration. Revision `0008` carried a 33-char id and so could never apply on
+> Postgres — renamed to `0008_public_title_variants` (2026-07-20). A SQLite DB stamped with the old id needs:
+> `UPDATE alembic_version SET version_num='0008_public_title_variants' WHERE version_num='0008_public_title_stream_variants';`
 
 **Bot go-live:** the token/api creds live in `platform/.env` (not `platform/backend/.env`); the backend reads the
 `.env` in its working dir — run from `platform/` (compose) or copy the three `TELEGRAM_*` vars into the backend env.
