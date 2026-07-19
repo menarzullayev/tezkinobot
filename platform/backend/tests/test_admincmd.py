@@ -588,7 +588,9 @@ def test_emoji_base_resolves_in_priority_order():
 
     assert resolve_emoji_id("✅") == "5776375003280838798"  # TgAndroidIcons wins (top priority)
     assert resolve_emoji_id("❌") == "5778527486270770928"
-    assert resolve_emoji_id("🦄") is None  # no pack carries it → caller renders plain
+    # A glyph NO pack in the base carries → None (caller renders the plain glyph). 🗄 is one of the three glyphs
+    # /getme deliberately swapped away from (Part C) precisely because no pack carries it.
+    assert resolve_emoji_id("🗄") is None
 
 
 def test_emoji_base_falls_back_to_next_pack(monkeypatch):

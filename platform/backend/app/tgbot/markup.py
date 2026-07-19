@@ -32,7 +32,10 @@ still rendering as the original glyph, and is lossless (the value in the DB is u
 not already the start of an entity**, so the entities :func:`md_escape` emitted pass through unchanged.
 """
 
+import functools
 import re
+
+from .emoji_base import base_glyphs, resolve_emoji_id
 
 # Escape a bare ``&`` (one that does NOT already start an HTML entity like ``&amp;`` / ``&#96;``). This lets
 # author-authored ``&`` become ``&amp;`` while leaving intact the entities that md_escape already produced
@@ -111,6 +114,81 @@ def custom_emoji(emoji_id: str, glyph: str) -> str:
     if not (emoji_id.isascii() and emoji_id.isdigit()):  # ASCII-strict: ``str.isdigit()`` alone accepts non-ASCII
         return glyph  # digits (٥, ²) that ``\d`` would also match — reject them so only a bare ASCII id is emitted
     return f"{_CE_OPEN}{emoji_id}:{glyph}{_CE_CLOSE}"
+
+
+# ─────────────────────────────── system-wide emoji → branded custom emoji ───────────────────────────────
+#
+# :func:`convert_emoji` runs at the ONE send boundary (``_HtmlMarkupBot.__call__``), BEFORE :func:`md_to_html`,
+# so EVERY emoji glyph in outgoing ``text`` / ``caption`` becomes a branded custom emoji with zero per-call-site
+# edits. It emits the SAME ``⟦emoji:<id>:<glyph>⟧`` sentinel :func:`custom_emoji` does, so the branding still flows
+# through the single balanced :func:`md_to_html` → ``<tg-emoji>`` path (the load-bearing balance invariant holds).
+
+
+# Skin-tone modifiers (Fitzpatrick U+1F3FB–U+1F3FF). No base glyph carries one, so a base emoji (👍) immediately
+# followed by a modifier (👍🏽) can only ever match its UN-modified core, leaving a dangling swatch — visible
+# corruption. A negative lookahead makes the matcher DECLINE such a match, so the whole modified emoji stays plain
+# (never split). ``re.escape`` is not needed inside a char-class range of literal scalars.
+_SKIN_TONE_LOOKAHEAD = r"(?![\U0001F3FB-\U0001F3FF])"
+
+
+@functools.lru_cache(maxsize=1)
+def _emoji_pattern() -> re.Pattern[str] | None:
+    """Compile ONCE a single alternation of every base glyph, longest-first (greedy), or ``None`` on empty base.
+
+    :func:`app.tgbot.emoji_base.base_glyphs` returns the keys sorted longest-first, so ``|``-joining their
+    ``re.escape``'d forms yields a pattern that prefers the widest cluster — a ZWJ family (👨‍👩‍👧) or a VS16 pair
+    (⚠️) is matched as ONE unit and never split into its sub-glyphs (the corruption a naive per-char scan causes).
+    A trailing skin-tone negative lookahead declines a match immediately followed by a Fitzpatrick modifier (👍🏽),
+    so a modified emoji the base does not carry stays whole+plain instead of being split into 👍 + a dangling swatch.
+    Compiled and cached at module level: the regex is built exactly once (keyed off the cached base), so the
+    per-message cost is just the match, O(len(text)). Returns ``None`` when the base is empty (malformed / missing)
+    so the converter degrades to a no-op instead of compiling an empty alternation."""
+    glyphs = base_glyphs()
+    if not glyphs:
+        return None
+    # ``re.escape`` each glyph — an emoji can contain no regex metacharacters today, but escaping is defence in
+    # depth (a future pack could add a keycap ``*️⃣`` / ``#️⃣`` whose leading ``*`` / ``#`` are regex-special).
+    return re.compile("(?:" + "|".join(re.escape(g) for g in glyphs) + ")" + _SKIN_TONE_LOOKAHEAD)
+
+
+# Split outgoing text on any ALREADY-PRESENT ``⟦emoji:<id>:<glyph>⟧`` sentinel so the converter never re-brands a
+# glyph that an author-side ``custom_emoji`` (e.g. ``_flag_mark``'s ✅/❌) already wrapped — double-wrapping would
+# nest ``⟦emoji:… ⟦emoji:…⟧ …⟧`` and corrupt the send. ``re.split`` with a capturing group keeps the sentinels in
+# the result list (at odd indices) so they pass through verbatim while only the plain segments are converted.
+_SENTINEL_SPLIT = re.compile(r"(⟦emoji:\d+:.+?⟧)", re.ASCII)
+
+
+def _brand_match(match: re.Match[str]) -> str:
+    """Replace one matched emoji glyph with its branded sentinel, or leave it plain when the base has no id.
+
+    ``resolve_emoji_id`` is VS16-tolerant (⭐ ↔ ⭐️), and :func:`custom_emoji` validates the id (a non-digit / empty
+    id → plain glyph). Any glyph the base cannot resolve stays plain — the converter is graceful by construction, so
+    an uncovered emoji is simply passed through unchanged (never dropped, never crashed)."""
+    glyph = match.group(0)
+    emoji_id = resolve_emoji_id(glyph)
+    if not emoji_id:
+        return glyph  # uncovered — leave the plain glyph (graceful)
+    return custom_emoji(emoji_id, glyph)  # ⟦emoji:<id>:<glyph>⟧ sentinel → <tg-emoji> at the send boundary
+
+
+def convert_emoji(text: str) -> str:
+    """Brand EVERY covered emoji in ``text`` as a custom-emoji sentinel (system-wide, at the send boundary).
+
+    Called BEFORE :func:`md_to_html`, so the ``⟦emoji:…⟧`` sentinels it emits are rewritten to balanced
+    ``<tg-emoji>`` tags along the single send path. Multi-codepoint safety comes from the longest-first alternation
+    (:func:`_emoji_pattern`): ZWJ sequences, VS16 pairs, skin-tone modifiers, keycaps and flags each match as one
+    unit. Already-branded sentinels (from ``_flag_mark`` / a direct :func:`custom_emoji` call) are preserved
+    verbatim (never re-wrapped). A missing / malformed base, or an emoji the base does not carry, degrades to the
+    plain glyph — this function never raises, so it can never break a send. The caller gates it on
+    ``settings.bot_use_custom_emoji`` (the global kill-switch)."""
+    pattern = _emoji_pattern()
+    if pattern is None:
+        return text  # empty/malformed base — no conversion (plain glyphs everywhere)
+    # Convert only the segments OUTSIDE an existing sentinel, so an already-branded ✅/❌ is not double-wrapped.
+    parts = _SENTINEL_SPLIT.split(text)
+    for i in range(0, len(parts), 2):  # even indices are plain text; odd indices are intact sentinels
+        parts[i] = pattern.sub(_brand_match, parts[i])
+    return "".join(parts)
 
 
 def _wrap_blockquote(match: re.Match[str]) -> str:

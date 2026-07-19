@@ -587,10 +587,10 @@ msgid "getme.health.stars_unavailable"
 msgstr "⭐ Баланс Stars: недоступен"
 
 msgid "getme.health.db_ok"
-msgstr "🗄 База: ✅ работает"
+msgstr "🗃 База: ✅ работает"
 
 msgid "getme.health.db_error"
-msgstr "🗄 База: ❌ ошибка"
+msgstr "🗃 База: ❌ ошибка"
 
 msgid "getme.raw.title"
 msgstr "🔧 Технически (флаги API)"
@@ -602,10 +602,10 @@ msgid "getme.btn.refresh"
 msgstr "🔄 Обновить"
 
 msgid "getme.btn.copy_id"
-msgstr "📋 Копировать ID"
+msgstr "📎 Копировать ID"
 
 msgid "getme.btn.set_commands"
-msgstr "🧾 Задать команды"
+msgstr "📝 Задать команды"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Меню Mini App"
