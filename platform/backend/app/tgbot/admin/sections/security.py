@@ -279,6 +279,10 @@ def _detail_blockquote(
     if probe is None:
         lines.append(f">>> {_t_slug('getme.security.detail_rights_unavailable')}")
     else:
+        # Header is REQUIRED: these flags are the bot's *requested* default rights template
+        # (get_my_default_administrator_rights), not what any chat actually granted it. Without a
+        # label the bare ✅/❌ list reads as a live channel grant — it has already misled a reader.
+        lines.append(f">>> {_t_slug('getme.security.detail_rights_header')}")
         _status, granted = probe
         granted_set = set(granted)
         for field in _RIGHT_FIELDS:

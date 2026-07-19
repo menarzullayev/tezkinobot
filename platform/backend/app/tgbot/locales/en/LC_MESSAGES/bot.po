@@ -1177,6 +1177,9 @@ msgstr "Technical detail"
 msgid "getme.security.detail_env"
 msgstr "Environment: `{env}`"
 
+msgid "getme.security.detail_rights_header"
+msgstr "**Requested default rights** (NOT the channel grant):"
+
 msgid "getme.security.detail_rights_unavailable"
 msgstr "Default-rights probe failed"
 
