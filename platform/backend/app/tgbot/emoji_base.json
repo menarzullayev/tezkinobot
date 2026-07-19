@@ -1,0 +1,18 @@
+{
+  "_comment": "Prioritized custom-emoji base for the bot's branded flags (PO decision 2026-07-19). For a glyph, the resolver walks `priority` in order and returns the custom_emoji document id from the FIRST pack that has it — so TgAndroidIcons wins, then tgmacicons, then RestrictedEmoji. To add a pack: append it to `packs` (glyph -> id) and place it in `priority` where you want it to rank. All ids verified live via get_custom_emoji_stickers (animated). The bot renders these only while the owner has Telegram Premium; otherwise Telegram shows the plain fallback glyph automatically.",
+  "priority": ["TgAndroidIcons", "tgmacicons", "RestrictedEmoji"],
+  "packs": {
+    "TgAndroidIcons": {
+      "✅": "5776375003280838798",
+      "❌": "5778527486270770928"
+    },
+    "tgmacicons": {
+      "✅": "5260726538302660868",
+      "❌": "5258226313285607065"
+    },
+    "RestrictedEmoji": {
+      "✅": "5427009714745517609",
+      "❌": "5465665476971471368"
+    }
+  }
+}

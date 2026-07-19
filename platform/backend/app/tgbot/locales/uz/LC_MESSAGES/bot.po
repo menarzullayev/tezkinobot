@@ -532,13 +532,13 @@ msgid "getme.commands"
 msgstr "**Buyruqlar:** {count} ta"
 
 msgid "getme.menu_button"
-msgstr "**Menyu tugma:** `{menu}`"
+msgstr "**Menyu tugma:** {menu}"
 
 msgid "getme.cap.join_groups"
 msgstr "Guruhlarga qo'shiladi"
 
 msgid "getme.cap.read_all"
-msgstr "Guruh xabarlarini o'qiydi (privacy o'chiq)"
+msgstr "Guruh xabarlarini o'qiydi (maxfiylik o'chiq)"
 
 msgid "getme.cap.inline"
 msgstr "Inline qidiruv yoqilgan"
@@ -548,6 +548,18 @@ msgstr "Business ulanish mumkin"
 
 msgid "getme.cap.web_app"
 msgstr "Asosiy Mini App"
+
+msgid "getme.cap.web_app_hint"
+msgstr " — BotFather'da sozlanadi"
+
+msgid "getme.menu.type.web_app"
+msgstr "Mini App"
+
+msgid "getme.menu.type.commands"
+msgstr "Buyruqlar ro'yxati"
+
+msgid "getme.menu.type.default"
+msgstr "yo'q"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Buyruq menyusi bo'sh — foydalanuvchilar buyruqlarni ko'rmaydi. \"Buyruqlarni o'rnat\" ni bosing."
@@ -582,6 +594,9 @@ msgstr "🗄 Baza: ❌ xatolik"
 msgid "getme.raw.title"
 msgstr "🔧 Texnik (API bayroqlari)"
 
+msgid "getme.raw.menu_button"
+msgstr "Menyu tugma: `{raw}`"
+
 msgid "getme.btn.refresh"
 msgstr "🔄 Yangilash"
 
@@ -589,7 +604,7 @@ msgid "getme.btn.copy_id"
 msgstr "📋 ID nusxa"
 
 msgid "getme.btn.set_commands"
-msgstr "📋 Buyruqlarni o'rnat"
+msgstr "🧾 Buyruqlarni o'rnat"
 
 msgid "getme.btn.set_menu"
 msgstr "🎬 Mini App menu"
@@ -599,6 +614,9 @@ msgstr "🎬 Kutubxona"
 
 msgid "getme.toast.refreshed"
 msgstr "🔄 Yangilandi"
+
+msgid "getme.toast.stale"
+msgstr "⏳ Panel eskirgan. /getme ni qayta yuboring."
 
 msgid "getme.toast.commands_set"
 msgstr "✅ Buyruqlar o'rnatildi"
