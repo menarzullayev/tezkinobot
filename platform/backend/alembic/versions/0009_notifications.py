@@ -11,7 +11,7 @@ Creates three platform-side tables:
 Dialect-portable (no enum/FTS): SQLite recreates via batch_alter_table, Postgres issues plain DDL. Reversible.
 
 Revision ID: 0009_notifications
-Revises: 0008_public_title_stream_variants
+Revises: 0008_public_title_variants
 """
 
 from typing import Sequence, Union
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0009_notifications"
-down_revision: Union[str, None] = "0008_public_title_stream_variants"
+down_revision: Union[str, None] = "0008_public_title_variants"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

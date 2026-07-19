@@ -7,7 +7,7 @@ until the backfill runs. A plain nullable Text column — no server_default, so 
 `alembic check` stays clean on SQLite + Postgres. Dialect-portable (SQLite batch recreate, Postgres plain DDL).
 Reversible.
 
-Revision ID: 0008_public_title_stream_variants
+Revision ID: 0008_public_title_variants
 Revises: 0007_public_title_is_active
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0008_public_title_stream_variants"
+revision: str = "0008_public_title_variants"
 down_revision: Union[str, None] = "0007_public_title_is_active"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

@@ -43,7 +43,8 @@ platforma umumiy `core/` domeni ustida (ADR-006). Statuslar halol E2E holatni ko
 - **CI:** core (ruff/mypy/pytest) · platform (ruff/pytest) · postgres migration+ORM smoke · docker-build+boot ·
   cinema-build · web-build (tsc). **Migrations:** core + platform alembic (dual store), PG+SQLite round-trip.
 - **App boot verified (2026-07-20):** `app.main` **78 routes**, all mounts, bot funnel handlers;
-  **883 tests yashil** (36 core + 847 platform). Platform migration head: **0011**.
+  **883 tests yashil** (36 core + 847 platform). Platform migration head: **0012_user_language**
+  (Postgres round-trip + drift check tasdiqlangan).
 
 ## Xulosa (halol)
 **Engineering to'liq:** 14 modul + funnel pipeline (reel→bot→attribution→mini-app→watch→gate→ticket→play) qurilgan,
