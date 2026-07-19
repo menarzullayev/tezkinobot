@@ -1,0 +1,44 @@
+[Unit]
+Description=Tezkino backend (FastAPI + aiogram bot + MTProto pool)
+Documentation=https://github.com/menarzullayev/tezkinobot/blob/main/docs/DEPLOYMENT.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# Run from the backend dir: DATABASE_URL/CORE_DATABASE_URL are RELATIVE sqlite paths
+# (sqlite:///./data/*.db) and the pyrogram session dir is resolved from here too.
+WorkingDirectory=/home/nsn/Telegram/tezkinobot/platform/backend
+
+# Secrets stay in the .env file (mode 600, gitignored) — never inlined into the unit.
+EnvironmentFile=/home/nsn/Telegram/tezkinobot/platform/backend/.env
+# `core` lives at the repo root, outside the backend package.
+Environment=PYTHONPATH=/home/nsn/Telegram/tezkinobot
+
+# Dedicated venv OUTSIDE the repo, built from requirements.txt — a repo-local or /tmp venv would
+# vanish on a clean/prune and take the service with it.
+ExecStart=/home/nsn/.local/share/tezkino-backend/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8100
+
+# Bound to loopback on purpose: the Cloudflare tunnel is the only public path in (api.bugvector.uz).
+Restart=always
+RestartSec=5s
+# Don't hammer a genuinely broken config: 5 restarts / 60s, then stop and stay failed.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Give the MTProto pool + aiogram polling time to shut down cleanly (avoids a getUpdates conflict
+# on the next start).
+TimeoutStopSec=20
+KillSignal=SIGINT
+
+# Hardening — the service only ever writes under $HOME (sqlite + session files).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectControlGroups=true
+ProtectKernelTunables=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=default.target
