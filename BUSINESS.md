@@ -215,9 +215,20 @@ adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant
 
 ---
 
-## 19. Keyingi qadam (tavsiya)
-1. Siz §18 dagi qarorlarni tasdiqlang (yoki tuzating).
-2. Men qaror bo'yicha texnik dizayn (ADR) yozaman: `EntitlementService`, `PromoCode` domeni, channel-gate, billing, analytics.
-3. Har birini modul sifatida quraman (mavjud toza zamin ustiga) — review + test + verify bilan.
+## 19. Keyingi qadam (holat: 2026-07-20)
+
+**§18 dan 10 ta qaror HAL QILINDI** (18.1·2·3·4·7·8·9·11·12·13 → ADR-010/011/013/014/015/016/017/018) va
+**qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
+
+**Ochiq qolgan 3 ta PO qarori** (`/product-council` orqali):
+- **18.5 — film ochilishi UX** (tavsiya: (b) preview → gate)
+- **18.6 — analytics yondashuvi** (tavsiya: (b) tashqi + minimal ichki funnel)
+- **18.10 — eksklyuziv oyna** (tavsiya: ixtiyoriy per-film)
+
+Shuningdek **narx/free-limit modeli** (18.4 config-driven qiymatlari) — payments go-live blokeri (d).
+
+> ⚠️ **Daromad hali yoqilmagan.** Payments kodi tayyor, lekin 4 blocker ochiq (ADR-018 · `docs/DEPLOYMENT.md`):
+> play-proof cookie · legacy Node proxy dekomissiyasi · jonli bot+Stars · narx modeli. Ikkitasi (birinchi)
+> engineering ishi, ikkitasi PO qarori.
 
 Bu hujjat — **biznes arxitekturasini muzlatish** uchun asos. Texnik qarorlar (§17) shu oqimga tayanadi.

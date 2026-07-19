@@ -24,6 +24,7 @@ yangi mahsulot xatti-harakati PO tasdig'i bilan.
 
 ## Biznes arxitekturasi
 Marketing → Promo Code → Access → Monetization oqimi va monetizatsiya/analytics/promo-kod/access-policy qarorlari:
-**[BUSINESS.md](BUSINESS.md)** (biznes arxitekturasini muzlatish; §18 — Product Owner qarorlari kutilmoqda).
+**[BUSINESS.md](BUSINESS.md)**. §18 dan 10 qaror hal qilingan va qurilgan (ADR-010…018); **ochiq: 18.5** (film
+ochilishi UX) · **18.6** (analytics) · **18.10** (eksklyuziv oyna) — `/product-council` orqali PO hal qiladi.
 
 **Agentlar uchun:** har qaror shu JTBD'ga + biznes funnelга (BUSINESS.md) xizmat qilishi kerak — texnik to'g'rilik yetarli emas.
