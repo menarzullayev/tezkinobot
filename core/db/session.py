@@ -32,6 +32,12 @@ def get_db_url() -> str:
     db_url: str = settings.DB_URL
     if settings.DB_SCHEMA_NAME:
         url_obj = make_url(db_url)
+        # `options=-csearch_path=...` is libpq syntax. Appending it to a SQLite or MySQL URL produces a
+        # connect-time failure (and, once URL-encoded as `%3D`, an alembic.ini interpolation error before
+        # that), so the setting must be a no-op off Postgres rather than a latent mine. core runs on SQLite
+        # in production today, which is exactly the case that would have broken.
+        if not url_obj.get_backend_name().startswith("postgres"):
+            return db_url
         current_options = str(url_obj.query.get("options", ""))
         search_path_opt = f"-csearch_path={settings.DB_SCHEMA_NAME}"  # literal '='; render_as_string kodlaydi
         combined = f"{current_options} {search_path_opt}".strip() if current_options else search_path_opt
