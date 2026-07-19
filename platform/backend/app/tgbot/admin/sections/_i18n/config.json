@@ -1,0 +1,236 @@
+{
+  "getme.sec.config.title": {
+    "uz": "Sozlamalar",
+    "ru": "Настройки",
+    "en": "Config",
+    "kk": "Баптаулар"
+  },
+  "getme.config.summary.title": {
+    "uz": "Joriy sozlama",
+    "ru": "Текущая конфигурация",
+    "en": "Current config",
+    "kk": "Ағымдағы конфигурация"
+  },
+  "getme.config.summary.commands": {
+    "uz": "Buyruqlar: {count} ta",
+    "ru": "Команды: {count}",
+    "en": "Commands: {count}",
+    "kk": "Командалар: {count}"
+  },
+  "getme.config.summary.menu": {
+    "uz": "Menyu tugma: {menu}",
+    "ru": "Кнопка меню: {menu}",
+    "en": "Menu button: {menu}",
+    "kk": "Мәзір батырмасы: {menu}"
+  },
+  "getme.config.summary.webhook_backlog": {
+    "uz": "⚠️ Webhook navbatida {pending} ta yangilanish",
+    "ru": "⚠️ В очереди вебхука {pending} обновлений",
+    "en": "⚠️ {pending} updates queued on the webhook",
+    "kk": "⚠️ Вебхук кезегінде {pending} жаңарту"
+  },
+  "getme.config.summary.webhook_clear": {
+    "uz": "✅ Navbat bo'sh",
+    "ru": "✅ Очередь пуста",
+    "en": "✅ Queue empty",
+    "kk": "✅ Кезек бос"
+  },
+  "getme.config.profile.title": {
+    "uz": "Ommaviy profil",
+    "ru": "Публичный профиль",
+    "en": "Public profile",
+    "kk": "Ашық профиль"
+  },
+  "getme.config.profile.name_line": {
+    "uz": "Nomi: {value}",
+    "ru": "Имя: {value}",
+    "en": "Name: {value}",
+    "kk": "Аты: {value}"
+  },
+  "getme.config.profile.desc_line": {
+    "uz": "Tavsif: {value}",
+    "ru": "Описание: {value}",
+    "en": "Description: {value}",
+    "kk": "Сипаттама: {value}"
+  },
+  "getme.config.profile.short_line": {
+    "uz": "Qisqa tavsif: {value}",
+    "ru": "Краткое описание: {value}",
+    "en": "Short description: {value}",
+    "kk": "Қысқаша сипаттама: {value}"
+  },
+  "getme.config.profile.empty": {
+    "uz": "⚠️ bo'sh",
+    "ru": "⚠️ пусто",
+    "en": "⚠️ empty",
+    "kk": "⚠️ бос"
+  },
+  "getme.config.profile.unknown": {
+    "uz": "noma'lum",
+    "ru": "неизвестно",
+    "en": "unknown",
+    "kk": "белгісіз"
+  },
+  "getme.config.profile.name": {
+    "uz": "Tezkino",
+    "ru": "Tezkino",
+    "en": "Tezkino",
+    "kk": "Tezkino"
+  },
+  "getme.config.profile.short_description": {
+    "uz": "O'zbek tilidagi kinoteatr. Toping, ko'ring, davom eting.",
+    "ru": "Кинотеатр на узбекском. Найдите, смотрите, продолжайте.",
+    "en": "Cinema in Uzbek. Find it, watch it, resume it.",
+    "kk": "Өзбек тіліндегі кинотеатр. Табыңыз, көріңіз, жалғастырыңыз."
+  },
+  "getme.config.profile.description": {
+    "uz": "Tezkino — o'zbek tilidagi filmlar va seriallar. /start bosing va ko'rishni boshlang.",
+    "ru": "Tezkino — фильмы и сериалы на узбекском. Нажмите /start и начните смотреть.",
+    "en": "Tezkino — films and series in Uzbek. Tap /start and begin watching.",
+    "kk": "Tezkino — өзбек тіліндегі фильмдер мен сериалдар. /start басып, көре бастаңыз."
+  },
+  "getme.config.menu.title": {
+    "uz": "Menyu tugma presetlari",
+    "ru": "Пресеты кнопки меню",
+    "en": "Menu-button presets",
+    "kk": "Мәзір батырмасының пресеттері"
+  },
+  "getme.config.menu.picker_hint": {
+    "uz": "Menyu tugmasini qayerga yo'naltirishni tanlang.",
+    "ru": "Выберите, куда указывает кнопка меню.",
+    "en": "Choose where the menu button points.",
+    "kk": "Мәзір батырмасы қайда сілтейтінін таңдаңыз."
+  },
+  "getme.config.deeplinks.title": {
+    "uz": "Jonli sahifalar",
+    "ru": "Живые страницы",
+    "en": "Live surfaces",
+    "kk": "Тірі беттер"
+  },
+  "getme.config.webhook.confirm": {
+    "uz": "Webhook navbatini tozalash? {pending} ta yangilanish o'chiriladi.",
+    "ru": "Очистить очередь вебхука? Будет удалено {pending} обновлений.",
+    "en": "Clear the webhook queue? {pending} updates will be dropped.",
+    "kk": "Вебхук кезегін тазалау керек пе? {pending} жаңарту жойылады."
+  },
+  "getme.config.webhook.confirm_url_set": {
+    "uz": "⚠️ Webhook o'rnatilgan ({url}). Tozalash uni to'xtatmaydi, faqat navbatni bo'shatadi.",
+    "ru": "⚠️ Вебхук установлен ({url}). Очистка не отключит его, только опустошит очередь.",
+    "en": "⚠️ A webhook is set ({url}). Clearing won't disable it, only empties the queue.",
+    "kk": "⚠️ Вебхук орнатылған ({url}). Тазалау оны өшірмейді, тек кезекті босатады."
+  },
+  "getme.config.webhook.nothing": {
+    "uz": "Navbat allaqachon bo'sh.",
+    "ru": "Очередь уже пуста.",
+    "en": "Queue is already empty.",
+    "kk": "Кезек әлдеқашан бос."
+  },
+  "getme.btn.webhook_reset": {
+    "uz": "🧹 Navbatni tozalash",
+    "ru": "🧹 Очистить очередь",
+    "en": "🧹 Clear queue",
+    "kk": "🧹 Кезекті тазалау"
+  },
+  "getme.btn.set_profile": {
+    "uz": "🌐 Profilni o'rnat",
+    "ru": "🌐 Задать профиль",
+    "en": "🌐 Set profile",
+    "kk": "🌐 Профильді орнату"
+  },
+  "getme.btn.menu_presets": {
+    "uz": "🎬 Menyu preseti",
+    "ru": "🎬 Пресет меню",
+    "en": "🎬 Menu preset",
+    "kk": "🎬 Мәзір пресеті"
+  },
+  "getme.btn.menu_library": {
+    "uz": "📚 Kutubxona",
+    "ru": "📚 Библиотека",
+    "en": "📚 Library",
+    "kk": "📚 Кітапхана"
+  },
+  "getme.btn.menu_cinema": {
+    "uz": "🎬 Kino SPA",
+    "ru": "🎬 Кино SPA",
+    "en": "🎬 Cinema SPA",
+    "kk": "🎬 Кино SPA"
+  },
+  "getme.btn.menu_reset": {
+    "uz": "🗑 Standart",
+    "ru": "🗑 По умолчанию",
+    "en": "🗑 Default",
+    "kk": "🗑 Әдепкі"
+  },
+  "getme.btn.link_cinema": {
+    "uz": "🎬 Kino SPA",
+    "ru": "🎬 Кино SPA",
+    "en": "🎬 Cinema SPA",
+    "kk": "🎬 Кино SPA"
+  },
+  "getme.btn.link_library": {
+    "uz": "📚 Kutubxona",
+    "ru": "📚 Библиотека",
+    "en": "📚 Library",
+    "kk": "📚 Кітапхана"
+  },
+  "getme.btn.link_readyz": {
+    "uz": "🩺 API /readyz",
+    "ru": "🩺 API /readyz",
+    "en": "🩺 API /readyz",
+    "kk": "🩺 API /readyz"
+  },
+  "getme.btn.confirm": {
+    "uz": "✅ Ha, tozala",
+    "ru": "✅ Да, очистить",
+    "en": "✅ Yes, clear",
+    "kk": "✅ Иә, тазала"
+  },
+  "getme.btn.cancel": {
+    "uz": "↩️ Bekor",
+    "ru": "↩️ Отмена",
+    "en": "↩️ Cancel",
+    "kk": "↩️ Болдырмау"
+  },
+  "getme.toast.webhook_cleared": {
+    "uz": "🧹 Navbat tozalandi",
+    "ru": "🧹 Очередь очищена",
+    "en": "🧹 Queue cleared",
+    "kk": "🧹 Кезек тазаланды"
+  },
+  "getme.toast.profile_set": {
+    "uz": "🌐 Profil o'rnatildi",
+    "ru": "🌐 Профиль задан",
+    "en": "🌐 Profile set",
+    "kk": "🌐 Профиль орнатылды"
+  },
+  "getme.toast.menu_cinema_set": {
+    "uz": "🎬 Menyu Kino SPA'ga",
+    "ru": "🎬 Меню на Кино SPA",
+    "en": "🎬 Menu → Cinema SPA",
+    "kk": "🎬 Мәзір Кино SPA-ға"
+  },
+  "getme.toast.menu_library_set": {
+    "uz": "📚 Menyu kutubxonaga",
+    "ru": "📚 Меню на библиотеку",
+    "en": "📚 Menu → Library",
+    "kk": "📚 Мәзір кітапханаға"
+  },
+  "getme.toast.menu_reset": {
+    "uz": "🗑 Menyu standartga",
+    "ru": "🗑 Меню сброшено",
+    "en": "🗑 Menu reset",
+    "kk": "🗑 Мәзір әдепкіге"
+  },
+  "getme.toast.cancelled": {
+    "uz": "↩️ Bekor qilindi",
+    "ru": "↩️ Отменено",
+    "en": "↩️ Cancelled",
+    "kk": "↩️ Болдырылмады"
+  },
+  "getme.toast.menu_needs_https": {
+    "uz": "⚠️ URL https bo'lishi kerak",
+    "ru": "⚠️ URL должен быть https",
+    "en": "⚠️ URL must be https",
+    "kk": "⚠️ URL https болуы керек"
+  }
+}

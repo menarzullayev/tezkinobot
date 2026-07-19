@@ -26,7 +26,8 @@ msgid "start.welcome"
 msgstr ""
 "📺 **Tezkinoga xush kelibsiz!**\n"
 "\n"
-"Bu — shaxsiy media kutubxonangiz. Fayllarni shu yerga yuklang, web va TV'da tomosha qiling. Ommaviy filmlar Kinoteatrda.\n"
+"Bu — shaxsiy media kutubxonangiz. Fayllarni shu yerga yuklang, web va "
+"TV'da tomosha qiling. Ommaviy filmlar Kinoteatrda.\n"
 "\n"
 "━━━━━━━━━━━━━━━━━━━━\n"
 "🚀 **Tez boshlash**\n"
@@ -562,7 +563,9 @@ msgid "getme.menu.type.default"
 msgstr "yo'q"
 
 msgid "getme.warn.no_commands"
-msgstr "⚠️ Buyruq menyusi bo'sh — foydalanuvchilar buyruqlarni ko'rmaydi. \"Buyruqlarni o'rnat\" ni bosing."
+msgstr ""
+"⚠️ Buyruq menyusi bo'sh — foydalanuvchilar buyruqlarni ko'rmaydi. "
+"\"Buyruqlarni o'rnat\" ni bosing."
 
 msgid "getme.warn.menu_not_webapp"
 msgstr "⚠️ Menyu tugma Mini App emas. \"Mini App menu\" ni bosing."
@@ -627,6 +630,30 @@ msgstr "✅ Mini App menyusi o'rnatildi"
 msgid "getme.toast.menu_needs_https"
 msgstr "⚠️ Mini App uchun https manzil kerak. Menyu asosiyga qaytarildi."
 
+msgid "getme.dash.title"
+msgstr "🤖 **Bot boshqaruv paneli**"
+
+msgid "getme.dash.health_ok"
+msgstr "Holat: ✅ sog'lom"
+
+msgid "getme.dash.health_warn"
+msgstr "Holat: ⚠️ {count} ta ogohlantirish"
+
+msgid "getme.dash.health_error"
+msgstr "Holat: ❌ nosoz (baza)"
+
+msgid "getme.btn.back"
+msgstr "⬅️ Orqaga"
+
+msgid "getme.sec.overview.title"
+msgstr "Umumiy"
+
+msgid "getme.sec.config.title"
+msgstr "Sozlama"
+
+msgid "getme.sec.config.body"
+msgstr "Buyruqlar menyusi va Mini App tugmasini shu yerdan o'rnating."
+
 msgid "cmd.start"
 msgstr "Boshlash"
 
@@ -651,3 +678,514 @@ msgstr "Jildlarim"
 msgid "cmd.newfolder"
 msgstr "Yangi jild"
 
+msgid "getme.config.summary.title"
+msgstr "Joriy sozlama"
+
+msgid "getme.config.summary.commands"
+msgstr "Buyruqlar: {count} ta"
+
+msgid "getme.config.summary.menu"
+msgstr "Menyu tugma: {menu}"
+
+msgid "getme.config.summary.webhook_backlog"
+msgstr "⚠️ Webhook navbatida {pending} ta yangilanish"
+
+msgid "getme.config.summary.webhook_clear"
+msgstr "✅ Navbat bo'sh"
+
+msgid "getme.config.profile.title"
+msgstr "Ommaviy profil"
+
+msgid "getme.config.profile.name_line"
+msgstr "Nomi: {value}"
+
+msgid "getme.config.profile.desc_line"
+msgstr "Tavsif: {value}"
+
+msgid "getme.config.profile.short_line"
+msgstr "Qisqa tavsif: {value}"
+
+msgid "getme.config.profile.empty"
+msgstr "⚠️ bo'sh"
+
+msgid "getme.config.profile.unknown"
+msgstr "noma'lum"
+
+msgid "getme.config.profile.name"
+msgstr "Tezkino"
+
+msgid "getme.config.profile.short_description"
+msgstr "O'zbek tilidagi kinoteatr. Toping, ko'ring, davom eting."
+
+msgid "getme.config.profile.description"
+msgstr ""
+"Tezkino — o'zbek tilidagi filmlar va seriallar. /start bosing va "
+"ko'rishni boshlang."
+
+msgid "getme.config.menu.title"
+msgstr "Menyu tugma presetlari"
+
+msgid "getme.config.menu.picker_hint"
+msgstr "Menyu tugmasini qayerga yo'naltirishni tanlang."
+
+msgid "getme.config.deeplinks.title"
+msgstr "Jonli sahifalar"
+
+msgid "getme.config.webhook.confirm"
+msgstr "Webhook navbatini tozalash? {pending} ta yangilanish o'chiriladi."
+
+msgid "getme.config.webhook.confirm_url_set"
+msgstr ""
+"⚠️ Webhook o'rnatilgan ({url}). Tozalash uni to'xtatmaydi, faqat navbatni"
+" bo'shatadi."
+
+msgid "getme.config.webhook.nothing"
+msgstr "Navbat allaqachon bo'sh."
+
+msgid "getme.btn.webhook_reset"
+msgstr "🧹 Navbatni tozalash"
+
+msgid "getme.btn.set_profile"
+msgstr "🌐 Profilni o'rnat"
+
+msgid "getme.btn.menu_presets"
+msgstr "🎬 Menyu preseti"
+
+msgid "getme.btn.menu_library"
+msgstr "📚 Kutubxona"
+
+msgid "getme.btn.menu_cinema"
+msgstr "🎬 Kino SPA"
+
+msgid "getme.btn.menu_reset"
+msgstr "🗑 Standart"
+
+msgid "getme.btn.link_cinema"
+msgstr "🎬 Kino SPA"
+
+msgid "getme.btn.link_library"
+msgstr "📚 Kutubxona"
+
+msgid "getme.btn.link_readyz"
+msgstr "🩺 API /readyz"
+
+msgid "getme.btn.confirm"
+msgstr "✅ Ha, tozala"
+
+msgid "getme.btn.cancel"
+msgstr "↩️ Bekor"
+
+msgid "getme.toast.webhook_cleared"
+msgstr "🧹 Navbat tozalandi"
+
+msgid "getme.toast.profile_set"
+msgstr "🌐 Profil o'rnatildi"
+
+msgid "getme.toast.menu_cinema_set"
+msgstr "🎬 Menyu Kino SPA'ga"
+
+msgid "getme.toast.menu_library_set"
+msgstr "📚 Menyu kutubxonaga"
+
+msgid "getme.toast.menu_reset"
+msgstr "🗑 Menyu standartga"
+
+msgid "getme.toast.cancelled"
+msgstr "↩️ Bekor qilindi"
+
+msgid "getme.sec.diagnostics.title"
+msgstr "Diagnostika"
+
+msgid "getme.diagnostics.verdict_ok"
+msgstr "🩺 Chaqiruv tekisligi sog'lom"
+
+msgid "getme.diagnostics.verdict_warn"
+msgstr "🩺 {count} ta konfiguratsiya nomuvofiqligi"
+
+msgid "getme.diagnostics.verdict_error"
+msgstr "🩺 Chaqiruv tekisligi buzilgan"
+
+msgid "getme.diagnostics.section_callplane"
+msgstr "**Chaqiruv tekisligi**"
+
+msgid "getme.diagnostics.section_access"
+msgstr "**Kirish va saqlash**"
+
+msgid "getme.diagnostics.section_hygiene"
+msgstr "**Xavfsizlik gigienasi**"
+
+msgid "getme.diagnostics.pool_ok"
+msgstr "MTProto pool ulangan"
+
+msgid "getme.diagnostics.pool_degraded"
+msgstr "MTProto pool ulanmagan (o'ynatish/forward buzilgan)"
+
+msgid "getme.diagnostics.pool_disabled"
+msgstr "MTProto o'chirilgan (token yo'q)"
+
+msgid "getme.diagnostics.pool_unknown"
+msgstr "MTProto holati noma'lum"
+
+msgid "getme.diagnostics.storage"
+msgstr "Saqlash kanali: {reach}, {rights}"
+
+msgid "getme.diagnostics.reach_ok"
+msgstr "yetib boradi"
+
+msgid "getme.diagnostics.reach_error"
+msgstr "yetib bo'lmadi"
+
+msgid "getme.diagnostics.reach_unknown"
+msgstr "holati noma'lum"
+
+msgid "getme.diagnostics.rights_ok"
+msgstr "huquqlar joyida"
+
+msgid "getme.diagnostics.rights_degraded"
+msgstr "huquqlar to'liq emas"
+
+msgid "getme.diagnostics.rights_not_admin"
+msgstr "bot admin emas"
+
+msgid "getme.diagnostics.rights_disconnected"
+msgstr "klient ulanmagan"
+
+msgid "getme.diagnostics.rights_unconfigured"
+msgstr "kanal sozlanmagan"
+
+msgid "getme.diagnostics.rights_unknown"
+msgstr "huquqlar noma'lum"
+
+msgid "getme.diagnostics.breakers_closed"
+msgstr "Barcha uzgichlar yopiq"
+
+msgid "getme.diagnostics.breakers_open"
+msgstr "Ochiq uzgichlar: {names}"
+
+msgid "getme.diagnostics.breakers_unknown"
+msgstr "Uzgich holati noma'lum"
+
+msgid "getme.diagnostics.gate_unset"
+msgstr "Kirish darvozasi: kanal sozlanmagan"
+
+msgid "getme.diagnostics.gate_ok"
+msgstr "Kirish darvozasi hal bo'ladi"
+
+msgid "getme.diagnostics.gate_reachable"
+msgstr "Kirish darvozasi kanali yetib boradi"
+
+msgid "getme.diagnostics.gate_disconnected"
+msgstr "Kirish darvozasi: klient ulanmagan"
+
+msgid "getme.diagnostics.gate_error"
+msgstr "Kirish darvozasi hal bo'lmadi"
+
+msgid "getme.diagnostics.gate_skipped"
+msgstr "Kirish darvozasi tekshirilmadi"
+
+msgid "getme.diagnostics.stores"
+msgstr "Do'konlar: platforma {db}, yadro {core}"
+
+msgid "getme.diagnostics.dep_ok"
+msgstr "joyida"
+
+msgid "getme.diagnostics.dep_bad"
+msgstr "nosoz"
+
+msgid "getme.diagnostics.webhook_polling"
+msgstr "Webhook yo'q — uzun-so'rov (hybrid rejimi)"
+
+msgid "getme.diagnostics.webhook_hijacked"
+msgstr "Webhook o'rnatilgan — shubhali: {url}"
+
+msgid "getme.diagnostics.webhook_unknown"
+msgstr "Webhook holati noma'lum"
+
+msgid "getme.diagnostics.raw_title"
+msgstr "Xom diagnostika"
+
+msgid "getme.btn.reprobe"
+msgstr "🔁 Saqlashni qayta tekshir"
+
+msgid "getme.toast.reprobed"
+msgstr "Saqlash kanali qayta tekshirildi"
+
+msgid "getme.sec.fleet.title"
+msgstr "Flot"
+
+msgid "getme.fleet.headline"
+msgstr "{reachable}/{total} bot ishlayapti"
+
+msgid "getme.fleet.headline_none"
+msgstr "Bot tokenlari sozlanmagan"
+
+msgid "getme.fleet.roster_title"
+msgstr "Flot ro'yxati"
+
+msgid "getme.fleet.no_tokens"
+msgstr "Bot tokenlari yo'q."
+
+msgid "getme.fleet.token_unreachable"
+msgstr "Token ishlamayapti"
+
+msgid "getme.fleet.no_username"
+msgstr "(username yo'q)"
+
+msgid "getme.fleet.webhook_on"
+msgstr "webhook yoqilgan"
+
+msgid "getme.fleet.webhook_off"
+msgstr "webhook o'chirilgan"
+
+msgid "getme.fleet.webhook_unknown"
+msgstr "webhook noma'lum"
+
+msgid "getme.fleet.backlog"
+msgstr "Navbat: {parts}"
+
+msgid "getme.fleet.backlog_empty"
+msgstr "Navbat bo'sh"
+
+msgid "getme.fleet.backlog_unavailable"
+msgstr "Navbat holati mavjud emas"
+
+msgid "getme.fleet.btn.drain"
+msgstr "📥 Navbatni tozalash"
+
+msgid "getme.fleet.btn.refresh_all"
+msgstr "🔄 Hammasini yangilash"
+
+msgid "getme.fleet.btn.confirm"
+msgstr "✅ Tasdiqlash"
+
+msgid "getme.fleet.confirm_drain"
+msgstr "Navbatdagi bildirishnomalar yuboriladi. Davom etilsinmi?"
+
+msgid "getme.fleet.confirm_refresh_all"
+msgstr "Barcha botlarga buyruq va menyu qayta o'rnatiladi. Davom etilsinmi?"
+
+msgid "getme.fleet.toast.drained"
+msgstr "Navbat tozalandi: {processed} bajarildi, {failed} xato"
+
+msgid "getme.fleet.toast.drain_error"
+msgstr "Navbatni tozalab bo'lmadi"
+
+msgid "getme.fleet.toast.refreshed_all"
+msgstr "Yangilandi: {ok}/{total} bot"
+
+msgid "getme.sec.ledger.title"
+msgstr "Stars hisobi"
+
+msgid "getme.ledger.headline_ok"
+msgstr "✅ Balans: {balance} ⭐ · so'nggi {count} tranzaksiya"
+
+msgid "getme.ledger.headline_empty"
+msgstr "⚠️ Balans: {balance} ⭐ · tranzaksiyalar yo'q"
+
+msgid "getme.ledger.balance_unavailable"
+msgstr "⚠️ Balans noma'lum · Stars API mavjud emas"
+
+msgid "getme.ledger.txns_unavailable"
+msgstr "⚠️ Tranzaksiyalar ro'yxati olinmadi"
+
+msgid "getme.ledger.txns_title"
+msgstr "So'nggi tranzaksiyalar"
+
+msgid "getme.ledger.txn_line"
+msgstr "{sign}{amount} ⭐ · {who} · {date}"
+
+msgid "getme.ledger.txn_charge"
+msgstr "chek: `{charge}`"
+
+msgid "getme.ledger.who_unknown"
+msgstr "noma'lum"
+
+msgid "getme.ledger.refund_off_note"
+msgstr "🔒 Qaytarish o'chirilgan · PO/kengash tasdig'i kerak (ADR-018)"
+
+msgid "getme.ledger.refund_pick_hint"
+msgstr "Qaytarish uchun tranzaksiyani tanlang."
+
+msgid "getme.btn.ledger_refund_disabled"
+msgstr "🔒 Qaytarish (o'chirilgan)"
+
+msgid "getme.btn.ledger_refund"
+msgstr "⭐ Qaytarish · {amount} ⭐"
+
+msgid "getme.btn.ledger_refund_confirm"
+msgstr "⚠️ Ha, qaytar"
+
+msgid "getme.btn.ledger_refund_cancel"
+msgstr "Bekor qilish"
+
+msgid "getme.ledger.confirm_body"
+msgstr ""
+"⚠️ {amount} ⭐ qaytarilsinmi? Bu amalni ortga qaytarib bo'lmaydi.\n"
+"\n"
+"Chek: `{charge}`"
+
+msgid "getme.toast.ledger_refund_off"
+msgstr "Qaytarish o'chirilgan (PO tasdig'i kerak)"
+
+msgid "getme.toast.ledger_refunded"
+msgstr "Qaytarildi ✅"
+
+msgid "getme.toast.ledger_refund_failed"
+msgstr "Qaytarish amalga oshmadi"
+
+msgid "getme.toast.ledger_txn_gone"
+msgstr "Tranzaksiya topilmadi (ro'yxat yangilangan)"
+
+msgid "getme.sec.metrics.title"
+msgstr "Ko'rsatkichlar"
+
+msgid "getme.metrics.headline"
+msgstr "{verdict} Puls: navbat va oqim"
+
+msgid "getme.metrics.funnel"
+msgstr "Voronka (24s): {new} yangi · {active} faol · {promos} promo · {logins} kod"
+
+msgid "getme.metrics.funnel_unavailable"
+msgstr "Voronka: ma'lumot yo'q"
+
+msgid "getme.metrics.revenue"
+msgstr "Daromad: {total} (mayda birlik) · {paid} to'lov · {grants} faol ruxsat"
+
+msgid "getme.metrics.revenue_split"
+msgstr ""
+"Daromad: film {film_sum}/{film_cnt} · premium {prem_sum}/{prem_cnt} "
+"(summa/soni)"
+
+msgid "getme.metrics.revenue_unavailable"
+msgstr "Daromad: ma'lumot yo'q"
+
+msgid "getme.metrics.queue"
+msgstr ""
+"Navbat: {pending} kutmoqda · {running} ishlamoqda · {done} tayyor · "
+"{failed} xato"
+
+msgid "getme.metrics.queue_error"
+msgstr "Navbatdagi so'nggi xato: {error}"
+
+msgid "getme.metrics.queue_unavailable"
+msgstr "Navbat: ma'lumot yo'q"
+
+msgid "getme.metrics.catalog"
+msgstr "Katalog: {active} faol · {takedowns} olib tashlangan"
+
+msgid "getme.metrics.catalog_mix"
+msgstr ""
+"Manba: telegram {telegram} · proxy {proxy} · youtube {youtube} | ochiq "
+"{free} · yopiq {gated}"
+
+msgid "getme.metrics.catalog_unavailable"
+msgstr "Katalog: ma'lumot yo'q"
+
+msgid "getme.metrics.complaints_clear"
+msgstr "Shikoyatlar: ochiq shikoyat yo'q"
+
+msgid "getme.metrics.complaints_open"
+msgstr "⚠️ Shikoyatlar: {count} ochiq · eng eskisi {age} soat"
+
+msgid "getme.metrics.complaints_unavailable"
+msgstr "Shikoyatlar: ma'lumot yo'q"
+
+msgid "getme.metrics.detail_title"
+msgstr "Batafsil ko'rsatkichlar"
+
+msgid "getme.sec.security.title"
+msgstr "Xavfsizlik"
+
+msgid "getme.security.headline_ok"
+msgstr "Deploy xavfsiz ko'rinadi"
+
+msgid "getme.security.headline_warn"
+msgstr "Deploy — ehtiyot bo'l: xavfli sozlama bor"
+
+msgid "getme.security.headline_bad"
+msgstr "Deploy xavfsiz emas: sir yetishmaydi"
+
+msgid "getme.security.secrets_title"
+msgstr "Sirlar"
+
+msgid "getme.security.secret.jwt"
+msgstr "JWT maxfiy kaliti"
+
+msgid "getme.security.secret.stream_signing"
+msgstr "Oqim imzo kaliti"
+
+msgid "getme.security.secret.admin_token"
+msgstr "Admin tokeni"
+
+msgid "getme.security.secret.api_id"
+msgstr "Telegram API ID"
+
+msgid "getme.security.secret.api_hash"
+msgstr "Telegram API hash"
+
+msgid "getme.security.posture.present"
+msgstr "sozlangan"
+
+msgid "getme.security.posture.placeholder"
+msgstr "namuna qiymat — o'zgartir"
+
+msgid "getme.security.posture.missing"
+msgstr "yo'q"
+
+msgid "getme.security.sentinels_title"
+msgstr "Ogohlantirishlar"
+
+msgid "getme.security.sentinels_clean"
+msgstr "Xavfli sozlama topilmadi"
+
+msgid "getme.security.sentinel.jwt_prod"
+msgstr "Prod'da JWT namuna/bo'sh — soxta token qabul qilinishi mumkin"
+
+msgid "getme.security.sentinel.signing_empty"
+msgstr "Oqim imzo kaliti bo'sh — chiptalar imzolanmaydi"
+
+msgid "getme.security.sentinel.admin_token_prod"
+msgstr "Prod'da admin tokeni bo'sh — admin API ochiq"
+
+msgid "getme.security.sentinel.web_not_https"
+msgstr "web_base_url https emas — Mini App menyusi ishlamaydi"
+
+msgid "getme.security.gate_title"
+msgstr "Admin darvozasi"
+
+msgid "getme.security.gate_open"
+msgstr "Darvoza hammaga yopiq — bironta admin yo'q"
+
+msgid "getme.security.gate_count"
+msgstr "{count} ta admin"
+
+msgid "getme.security.gate_you"
+msgstr "Siz: `{admin_id}`"
+
+msgid "getme.security.helper_tokens"
+msgstr "Yordamchi bot tokenlari: {count} ta"
+
+msgid "getme.security.rights_none"
+msgstr "Standart admin huquqlari so'ralmaydi"
+
+msgid "getme.security.rights_set"
+msgstr "{count} ta standart admin huquqi so'raladi"
+
+msgid "getme.security.rights_unavailable"
+msgstr "Standart huquqlar: noma'lum"
+
+msgid "getme.security.detail_title"
+msgstr "Texnik tafsilot"
+
+msgid "getme.security.detail_env"
+msgstr "Muhit: `{env}`"
+
+msgid "getme.security.detail_rights_unavailable"
+msgstr "Standart huquqlar probi ishlamadi"
+
+msgid "getme.security.detail_sentinel_count"
+msgstr "Ogohlantirishlar: {count} ta"
+
+
+msgid "getme.dash.health_callplane"
+msgstr "⚠️ Chaqiruv tekisligi buzilgan — Diagnostikani ko'ring"

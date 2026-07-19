@@ -122,11 +122,27 @@ class Settings(BaseSettings):
     # free edge cert (would need Pages custom-domain provisioning or ACM).
     web_base_url: str = "https://library.bugvector.uz"
 
+    # Public Cinema SPA front door (the streaming web app). Matches the cinema origin already whitelisted in CORS
+    # (main.py) — surfaced by the /getme config section as a WebApp-menu preset target (#23) and a live-surface
+    # deep-link (#24). Config-driven so a re-host is an env change, not a code edit.
+    cinema_base_url: str = Field("https://tezkino.bugvector.uz", alias="CINEMA_BASE_URL")
+
+    # Public API base (for the /readyz live-surface deep-link, #24). Empty ⇒ the section omits the API button
+    # (no fabricated URL). A deploy sets it to the API's public origin (e.g. https://api.tezkino.bugvector.uz).
+    api_base_url: str = Field("", alias="API_BASE_URL")
+
     # Branded (premium) custom-emoji flags for the bot. When the owner has Telegram Premium, the bot renders ✅/❌
     # as branded <tg-emoji> custom emoji resolved from the prioritized base (app/tgbot/emoji_base.json — packs +
     # priority, editable; see docs/knowledge/bot/getme-panel.md). Default ON: plain ✅/❌ is the automatic fallback
     # for non-premium viewers / after the owner's Premium lapses, so ON is safe. Set false to force plain glyphs.
     bot_use_custom_emoji: bool = Field(True, alias="BOT_USE_CUSTOM_EMOJI")
+
+    # Enable the /getme ledger section's Stars REFUND action (money-moving). Default OFF (fail-closed): the refund
+    # mechanism ships fully built but disabled — a refund moves real Stars and is a monetization/policy decision that
+    # needs PO / council sign-off (ADR-018). With this false the refund button renders greyed with a "PO approval
+    # required" note; flip to true (BOT_ENABLE_REFUNDS=1) only after that sign-off. The read-only ledger view is
+    # always available regardless of this flag.
+    bot_enable_refunds: bool = Field(False, alias="BOT_ENABLE_REFUNDS")
 
     @model_validator(mode="after")
     def _require_prod_secrets(self) -> "Settings":

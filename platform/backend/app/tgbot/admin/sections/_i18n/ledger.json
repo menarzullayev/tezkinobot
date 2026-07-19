@@ -1,0 +1,122 @@
+{
+  "getme.sec.ledger.title": {
+    "uz": "Stars hisobi",
+    "ru": "Реестр Stars",
+    "en": "Stars ledger",
+    "kk": "Stars есебі"
+  },
+  "getme.ledger.headline_ok": {
+    "uz": "✅ Balans: {balance} ⭐ · so'nggi {count} tranzaksiya",
+    "ru": "✅ Баланс: {balance} ⭐ · последние {count} транзакций",
+    "en": "✅ Balance: {balance} ⭐ · last {count} transactions",
+    "kk": "✅ Баланс: {balance} ⭐ · соңғы {count} транзакция"
+  },
+  "getme.ledger.headline_empty": {
+    "uz": "⚠️ Balans: {balance} ⭐ · tranzaksiyalar yo'q",
+    "ru": "⚠️ Баланс: {balance} ⭐ · транзакций нет",
+    "en": "⚠️ Balance: {balance} ⭐ · no transactions",
+    "kk": "⚠️ Баланс: {balance} ⭐ · транзакциялар жоқ"
+  },
+  "getme.ledger.balance_unavailable": {
+    "uz": "⚠️ Balans noma'lum · Stars API mavjud emas",
+    "ru": "⚠️ Баланс неизвестен · Stars API недоступен",
+    "en": "⚠️ Balance unknown · Stars API unavailable",
+    "kk": "⚠️ Баланс белгісіз · Stars API қолжетімсіз"
+  },
+  "getme.ledger.txns_unavailable": {
+    "uz": "⚠️ Tranzaksiyalar ro'yxati olinmadi",
+    "ru": "⚠️ Список транзакций недоступен",
+    "en": "⚠️ Transaction list unavailable",
+    "kk": "⚠️ Транзакциялар тізімі қолжетімсіз"
+  },
+  "getme.ledger.txns_title": {
+    "uz": "So'nggi tranzaksiyalar",
+    "ru": "Последние транзакции",
+    "en": "Recent transactions",
+    "kk": "Соңғы транзакциялар"
+  },
+  "getme.ledger.txn_line": {
+    "uz": "{sign}{amount} ⭐ · {who} · {date}",
+    "ru": "{sign}{amount} ⭐ · {who} · {date}",
+    "en": "{sign}{amount} ⭐ · {who} · {date}",
+    "kk": "{sign}{amount} ⭐ · {who} · {date}"
+  },
+  "getme.ledger.txn_charge": {
+    "uz": "chek: `{charge}`",
+    "ru": "чек: `{charge}`",
+    "en": "charge: `{charge}`",
+    "kk": "чек: `{charge}`"
+  },
+  "getme.ledger.who_unknown": {
+    "uz": "noma'lum",
+    "ru": "неизвестно",
+    "en": "unknown",
+    "kk": "белгісіз"
+  },
+  "getme.ledger.refund_off_note": {
+    "uz": "🔒 Qaytarish o'chirilgan · PO/kengash tasdig'i kerak (ADR-018)",
+    "ru": "🔒 Возврат отключён · нужно одобрение PO/совета (ADR-018)",
+    "en": "🔒 Refund disabled · PO/council approval required (ADR-018)",
+    "kk": "🔒 Қайтару өшірілген · PO/кеңес мақұлдауы қажет (ADR-018)"
+  },
+  "getme.ledger.refund_pick_hint": {
+    "uz": "Qaytarish uchun tranzaksiyani tanlang.",
+    "ru": "Выберите транзакцию для возврата.",
+    "en": "Pick a transaction to refund.",
+    "kk": "Қайтару үшін транзакцияны таңдаңыз."
+  },
+  "getme.btn.ledger_refund_disabled": {
+    "uz": "🔒 Qaytarish (o'chirilgan)",
+    "ru": "🔒 Возврат (отключён)",
+    "en": "🔒 Refund (disabled)",
+    "kk": "🔒 Қайтару (өшірілген)"
+  },
+  "getme.btn.ledger_refund": {
+    "uz": "⭐ Qaytarish · {amount} ⭐",
+    "ru": "⭐ Возврат · {amount} ⭐",
+    "en": "⭐ Refund · {amount} ⭐",
+    "kk": "⭐ Қайтару · {amount} ⭐"
+  },
+  "getme.btn.ledger_refund_confirm": {
+    "uz": "⚠️ Ha, qaytar",
+    "ru": "⚠️ Да, вернуть",
+    "en": "⚠️ Yes, refund",
+    "kk": "⚠️ Иә, қайтар"
+  },
+  "getme.btn.ledger_refund_cancel": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel",
+    "kk": "Болдырмау"
+  },
+  "getme.ledger.confirm_body": {
+    "uz": "⚠️ {amount} ⭐ qaytarilsinmi? Bu amalni ortga qaytarib bo'lmaydi.\n\nChek: `{charge}`",
+    "ru": "⚠️ Вернуть {amount} ⭐? Это действие необратимо.\n\nЧек: `{charge}`",
+    "en": "⚠️ Refund {amount} ⭐? This cannot be undone.\n\nCharge: `{charge}`",
+    "kk": "⚠️ {amount} ⭐ қайтарылсын ба? Бұл әрекетті кері қайтаруға болмайды.\n\nЧек: `{charge}`"
+  },
+  "getme.toast.ledger_refund_off": {
+    "uz": "Qaytarish o'chirilgan (PO tasdig'i kerak)",
+    "ru": "Возврат отключён (нужно одобрение PO)",
+    "en": "Refund disabled (PO approval required)",
+    "kk": "Қайтару өшірілген (PO мақұлдауы қажет)"
+  },
+  "getme.toast.ledger_refunded": {
+    "uz": "Qaytarildi ✅",
+    "ru": "Возврат выполнен ✅",
+    "en": "Refunded ✅",
+    "kk": "Қайтарылды ✅"
+  },
+  "getme.toast.ledger_refund_failed": {
+    "uz": "Qaytarish amalga oshmadi",
+    "ru": "Возврат не выполнен",
+    "en": "Refund failed",
+    "kk": "Қайтару орындалмады"
+  },
+  "getme.toast.ledger_txn_gone": {
+    "uz": "Tranzaksiya topilmadi (ro'yxat yangilangan)",
+    "ru": "Транзакция не найдена (список обновлён)",
+    "en": "Transaction not found (list refreshed)",
+    "kk": "Транзакция табылмады (тізім жаңарды)"
+  }
+}

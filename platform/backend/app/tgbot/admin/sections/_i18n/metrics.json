@@ -1,0 +1,104 @@
+{
+  "getme.sec.metrics.title": {
+    "uz": "Ko'rsatkichlar",
+    "ru": "Метрики",
+    "en": "Metrics",
+    "kk": "Көрсеткіштер"
+  },
+  "getme.metrics.headline": {
+    "uz": "{verdict} Puls: navbat va oqim",
+    "ru": "{verdict} Пульс: очередь и поток",
+    "en": "{verdict} Pulse: queue & flow",
+    "kk": "{verdict} Пульс: кезек және ағын"
+  },
+  "getme.metrics.funnel": {
+    "uz": "Voronka (24s): {new} yangi · {active} faol · {promos} promo · {logins} kod",
+    "ru": "Воронка (24ч): {new} новых · {active} активных · {promos} промо · {logins} код",
+    "en": "Funnel (24h): {new} new · {active} active · {promos} promo · {logins} code",
+    "kk": "Воронка (24с): {new} жаңа · {active} белсенді · {promos} промо · {logins} код"
+  },
+  "getme.metrics.funnel_unavailable": {
+    "uz": "Voronka: ma'lumot yo'q",
+    "ru": "Воронка: нет данных",
+    "en": "Funnel: unavailable",
+    "kk": "Воронка: дерек жоқ"
+  },
+  "getme.metrics.revenue": {
+    "uz": "Daromad: {total} (mayda birlik) · {paid} to'lov · {grants} faol ruxsat",
+    "ru": "Доход: {total} (мин. ед.) · {paid} оплат · {grants} актив. доступ",
+    "en": "Revenue: {total} (minor units) · {paid} paid · {grants} active grants",
+    "kk": "Кіріс: {total} (ұсақ бірлік) · {paid} төлем · {grants} белсенді рұқсат"
+  },
+  "getme.metrics.revenue_split": {
+    "uz": "Daromad: film {film_sum}/{film_cnt} · premium {prem_sum}/{prem_cnt} (summa/soni)",
+    "ru": "Доход: фильм {film_sum}/{film_cnt} · премиум {prem_sum}/{prem_cnt} (сумма/шт)",
+    "en": "Revenue: film {film_sum}/{film_cnt} · premium {prem_sum}/{prem_cnt} (sum/count)",
+    "kk": "Кіріс: фильм {film_sum}/{film_cnt} · премиум {prem_sum}/{prem_cnt} (сома/саны)"
+  },
+  "getme.metrics.revenue_unavailable": {
+    "uz": "Daromad: ma'lumot yo'q",
+    "ru": "Доход: нет данных",
+    "en": "Revenue: unavailable",
+    "kk": "Кіріс: дерек жоқ"
+  },
+  "getme.metrics.queue": {
+    "uz": "Navbat: {pending} kutmoqda · {running} ishlamoqda · {done} tayyor · {failed} xato",
+    "ru": "Очередь: {pending} в ожидании · {running} в работе · {done} готово · {failed} ошибок",
+    "en": "Queue: {pending} pending · {running} running · {done} done · {failed} failed",
+    "kk": "Кезек: {pending} күтуде · {running} орындалуда · {done} дайын · {failed} қате"
+  },
+  "getme.metrics.queue_error": {
+    "uz": "Navbatdagi so'nggi xato: {error}",
+    "ru": "Последняя ошибка очереди: {error}",
+    "en": "Newest queue error: {error}",
+    "kk": "Кезектегі соңғы қате: {error}"
+  },
+  "getme.metrics.queue_unavailable": {
+    "uz": "Navbat: ma'lumot yo'q",
+    "ru": "Очередь: нет данных",
+    "en": "Queue: unavailable",
+    "kk": "Кезек: дерек жоқ"
+  },
+  "getme.metrics.catalog": {
+    "uz": "Katalog: {active} faol · {takedowns} olib tashlangan",
+    "ru": "Каталог: {active} активных · {takedowns} снято",
+    "en": "Catalog: {active} active · {takedowns} taken down",
+    "kk": "Каталог: {active} белсенді · {takedowns} алынған"
+  },
+  "getme.metrics.catalog_mix": {
+    "uz": "Manba: telegram {telegram} · proxy {proxy} · youtube {youtube} | ochiq {free} · yopiq {gated}",
+    "ru": "Источник: telegram {telegram} · proxy {proxy} · youtube {youtube} | открыто {free} · закрыто {gated}",
+    "en": "Source: telegram {telegram} · proxy {proxy} · youtube {youtube} | free {free} · gated {gated}",
+    "kk": "Дереккөз: telegram {telegram} · proxy {proxy} · youtube {youtube} | ашық {free} · жабық {gated}"
+  },
+  "getme.metrics.catalog_unavailable": {
+    "uz": "Katalog: ma'lumot yo'q",
+    "ru": "Каталог: нет данных",
+    "en": "Catalog: unavailable",
+    "kk": "Каталог: дерек жоқ"
+  },
+  "getme.metrics.complaints_clear": {
+    "uz": "Shikoyatlar: ochiq shikoyat yo'q",
+    "ru": "Жалобы: открытых нет",
+    "en": "Complaints: none open",
+    "kk": "Шағымдар: ашық жоқ"
+  },
+  "getme.metrics.complaints_open": {
+    "uz": "⚠️ Shikoyatlar: {count} ochiq · eng eskisi {age} soat",
+    "ru": "⚠️ Жалобы: {count} открытых · старейшей {age} ч",
+    "en": "⚠️ Complaints: {count} open · oldest {age}h",
+    "kk": "⚠️ Шағымдар: {count} ашық · ең ескісі {age} сағ"
+  },
+  "getme.metrics.complaints_unavailable": {
+    "uz": "Shikoyatlar: ma'lumot yo'q",
+    "ru": "Жалобы: нет данных",
+    "en": "Complaints: unavailable",
+    "kk": "Шағымдар: дерек жоқ"
+  },
+  "getme.metrics.detail_title": {
+    "uz": "Batafsil ko'rsatkichlar",
+    "ru": "Детальные метрики",
+    "en": "Detailed metrics",
+    "kk": "Толық көрсеткіштер"
+  }
+}
