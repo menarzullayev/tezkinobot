@@ -155,15 +155,21 @@ async def _mark_sent(db: AsyncSession, telegram_id: int, kind: str, dedup_key: s
         return False
 
 
+def _watch_url(numeric_id: int) -> str:
+    """Deep link to a title. ``/code/:numericId`` is a CINEMA route — it does not exist in the library SPA,
+    so this must build on ``cinema_base_url``, never ``web_base_url`` (that one is the File Manager surface)."""
+    return f"{settings.cinema_base_url.rstrip('/')}/code/{numeric_id}"
+
+
 def compose_new_content(*, title: str, numeric_id: int, content_type: str) -> str:
     """The new-arrival message (Uzbek) with a deep link to the title."""
     kind = {"series": "Yangi serial", "cartoon": "Yangi multfilm"}.get(content_type, "Yangi kino")
-    url = f"{settings.web_base_url.rstrip('/')}/code/{numeric_id}"
+    url = _watch_url(numeric_id)
     return f"🎬 {kind}: {title}\nEndi tomosha qilsa bo'ladi 👉 {url}"
 
 
 def compose_reminder(*, title: str, numeric_id: int) -> str:
-    url = f"{settings.web_base_url.rstrip('/')}/code/{numeric_id}"
+    url = _watch_url(numeric_id)
     return f'⏳ "{title}" ni tomosha qilishni tugatmadingiz. Davom eting 👉 {url}'
 
 
