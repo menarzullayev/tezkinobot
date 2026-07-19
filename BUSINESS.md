@@ -209,6 +209,12 @@ fail-closed). Per-user rate-limit (shared-breaker self-DoS himoyasi). Mini-App-f
 1 CTA: follow + soft premium eslatma. Dedup-key marker (0 schema), signal autentifikatsiyalangan watch'ga bog'lanadi
 (views_count EMAS — inflatable), umumiy matn (maxfiylik), opt-in. Durable notif queue qayta ishlatiladi.
 
+**18.14 — Kontent xizmati qatlamlari.** ✅ **HAL QILINDI → ADR-020** (2026-07-20, product-council). **Ikki qatlam:**
+bepul = `proxy` manba (`FREE_PUBLIC`/`CHANNEL_GATED`, 9276 title — funnel jozibasi); pullik = `telegram` storage
+(`PREMIUM`/`PAY_PER_FILM`, curated ~200–500 top title). Pullik kontent **hech qachon** proxy'dan xizmat qilinmaydi
+(ADR-018 VETO). Rad etildi: to'liq storage migratsiyasi (≈7.2 TB, 3–6 hafta, bir yo'nalishli eshik) va katalogni
+qisqartirish (funnel zaiflashadi). *Shartlar:* A1 backfill · legacy Node proxy dekomissiyasi · id-space tuzatish.
+
 **18.7 (build faollashdi)** → **ADR-018** (2026-07-18, product-council). Payments un-defer: credential-free core HOZIR
 (viewer-bound ticket + **play-vaqti viewer-proof**, EntitlementGrant/Transaction, grant logic, gate wiring, Stars
 adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant faqat webhook. Jonli Stars go-live keyin.
@@ -217,8 +223,11 @@ adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant
 
 ## 19. Keyingi qadam (holat: 2026-07-20)
 
-**§18 dan 10 ta qaror HAL QILINDI** (18.1·2·3·4·7·8·9·11·12·13 → ADR-010/011/013/014/015/016/017/018) va
+**§18 dan 11 ta qaror HAL QILINDI** (18.1·2·3·4·7·8·9·11·12·13·14 → ADR-010/011/013/014/015/016/017/018/020) va
 **qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
+
+**Kontent qatlamlari (18.14 → ADR-020, 2026-07-20):** bepul = proxy · pullik = Telegram storage. Navbatdagi ish:
+A1 backfill (9276 title `is_watchable`) → legacy Node proxy dekomissiyasi → pullik qatlam uchun curated ingest.
 
 **Ochiq qolgan 3 ta PO qarori** (`/product-council` orqali):
 - **18.5 — film ochilishi UX** (tavsiya: (b) preview → gate)
