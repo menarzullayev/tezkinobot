@@ -548,7 +548,7 @@ msgid "getme.cap.business"
 msgstr "Business-подключение доступно"
 
 msgid "getme.cap.web_app"
-msgstr "Меню Mini App установлено"
+msgstr "Основное Mini App"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Меню команд пусто — пользователи не видят команды. Нажмите «Задать команды»."

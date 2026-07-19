@@ -547,7 +547,7 @@ msgid "getme.cap.business"
 msgstr "Business ulanish mumkin"
 
 msgid "getme.cap.web_app"
-msgstr "Mini App menyusi o'rnatilgan"
+msgstr "Asosiy Mini App"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Buyruq menyusi bo'sh — foydalanuvchilar buyruqlarni ko'rmaydi. \"Buyruqlarni o'rnat\" ni bosing."

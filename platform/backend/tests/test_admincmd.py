@@ -9,6 +9,8 @@ import asyncio
 import re
 from types import SimpleNamespace
 
+from aiogram.types import MenuButtonCommands
+
 from app.tgbot import admincmd
 from app.tgbot.admincmd import (
     _CB_REFRESH,
@@ -42,13 +44,25 @@ def _assert_balanced(html: str) -> None:
 class _FakeBot:
     """aiogram-Bot stand-in for the panel's live calls, recording the mutating ones (set_my_commands/menu)."""
 
-    def __init__(self, *, commands=None, menu_type="commands", webhook=True, stars=7):
-        self._commands = commands if commands is not None else []
-        self._menu_type = menu_type
+    def __init__(self, *, default_commands=None, webhook=True, stars=7):
+        # Command store keyed by (scope_class_name, language_code) — models the real Bot API: a scoped write does
+        # NOT populate the DEFAULT scope, so a panel that reads the wrong scope sees empty (bug 1).
+        self._commands: dict[tuple[str, str | None], list] = {}
+        if default_commands:
+            self._commands[("None", None)] = list(default_commands)  # seed DEFAULT scope only
+        # Menu store keyed by chat_id (None = global default). Models bug 2: the GLOBAL default does NOT round-trip a
+        # WebApp button — get(chat_id=None) always reports the built-in ``commands`` fallback even after a set; a
+        # PER-CHAT set (chat_id=<id>) DOES round-trip.
+        self._menu: dict[int | None, object] = {}
         self._webhook = webhook
         self._stars = stars
         self.set_commands_calls: list[dict] = []
-        self.set_menu_calls: list[object] = []
+        self.set_menu_calls: list[dict] = []
+        self.get_commands_calls: list[dict] = []
+
+    @staticmethod
+    def _scope_key(scope, language_code):
+        return (scope.__class__.__name__ if scope is not None else "None", language_code)
 
     async def get_me(self):
         return SimpleNamespace(
@@ -62,11 +76,29 @@ class _FakeBot:
             has_main_web_app=False,
         )
 
-    async def get_my_commands(self, **_kwargs):
-        return self._commands
+    async def get_my_commands(self, *, scope=None, language_code=None):
+        self.get_commands_calls.append({"scope": scope, "language_code": language_code})
+        return self._commands.get(self._scope_key(scope, language_code), [])
 
-    async def get_chat_menu_button(self, **_kwargs):
-        return SimpleNamespace(type=self._menu_type)
+    async def set_my_commands(self, commands, *, scope=None, language_code=None):
+        self.set_commands_calls.append({"commands": commands, "scope": scope, "language_code": language_code})
+        self._commands[self._scope_key(scope, language_code)] = list(commands)
+
+    async def get_chat_menu_button(self, *, chat_id=None):
+        # Global default (chat_id=None): the WebApp write never round-trips → built-in ``commands`` fallback.
+        if chat_id is None:
+            return MenuButtonCommands()
+        button = self._menu.get(chat_id)
+        if button is None:
+            # No per-chat override set yet → cascades to the built-in ``commands`` fallback.
+            return MenuButtonCommands()
+        # Return the real stored aiogram button (its ``.type`` is a MenuButtonType StrEnum, like the live API).
+        return button
+
+    async def set_chat_menu_button(self, *, chat_id=None, menu_button):
+        self.set_menu_calls.append({"chat_id": chat_id, "menu_button": menu_button})
+        if chat_id is not None:  # only a per-chat write is observable on read (bug-2 model)
+            self._menu[chat_id] = menu_button
 
     async def get_webhook_info(self):
         if self._webhook:
@@ -77,12 +109,6 @@ class _FakeBot:
         if self._stars is None:
             raise RuntimeError("stars not enabled")
         return SimpleNamespace(amount=self._stars, nanostar_amount=0)
-
-    async def set_my_commands(self, commands, **kwargs):
-        self.set_commands_calls.append({"commands": commands, **kwargs})
-
-    async def set_chat_menu_button(self, *, menu_button):
-        self.set_menu_calls.append(menu_button)
 
 
 class _FakeMessage:
@@ -146,7 +172,7 @@ def test_getme_admin_renders_interactive_panel(monkeypatch):
     monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
     monkeypatch.setattr(admincmd.settings, "bot_brand_emoji_yes", "")  # unset → plain flags
     monkeypatch.setattr(admincmd.settings, "bot_brand_emoji_no", "")
-    bot = _FakeBot(commands=[], menu_type="commands")
+    bot = _FakeBot()  # no commands registered, global-default menu → both warnings show
     msg = _FakeMessage(777, bot)
     asyncio.run(getme_command(msg))
 
@@ -275,7 +301,7 @@ def test_refresh_handles_message_not_modified(monkeypatch):
 
 def test_setcmds_registers_localized_command_set_per_language(monkeypatch):
     monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
-    bot = _FakeBot(commands=[])
+    bot = _FakeBot()
     cb = _FakeCallback(777, bot)
     asyncio.run(getme_set_commands(cb))
 
@@ -292,14 +318,17 @@ def test_setcmds_registers_localized_command_set_per_language(monkeypatch):
     assert "o'rnatildi" in cb.answers[0]["text"]  # ✅ toast
 
 
-def test_setmenu_sets_webapp_when_https(monkeypatch):
+def test_setmenu_sets_webapp_scoped_to_admin_chat_when_https(monkeypatch):
     monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
     monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
     bot = _FakeBot()
     cb = _FakeCallback(777, bot)
     asyncio.run(getme_set_menu(cb))
     assert len(bot.set_menu_calls) == 1
-    btn = bot.set_menu_calls[0]
+    call = bot.set_menu_calls[0]
+    # BUG 2 FIX: the SET is scoped to the acting admin's chat (not the global default) so it round-trips.
+    assert call["chat_id"] == 777
+    btn = call["menu_button"]
     assert btn.__class__.__name__ == "MenuButtonWebApp"
     assert btn.web_app.url == "https://library.example"
     assert cb.message.edits  # re-rendered
@@ -311,6 +340,72 @@ def test_setmenu_falls_back_to_default_when_not_https(monkeypatch):
     bot = _FakeBot()
     cb = _FakeCallback(777, bot)
     asyncio.run(getme_set_menu(cb))
-    assert bot.set_menu_calls[0].__class__.__name__ == "MenuButtonDefault"
+    call = bot.set_menu_calls[0]
+    assert call["chat_id"] == 777  # still scoped to the admin's chat
+    assert call["menu_button"].__class__.__name__ == "MenuButtonDefault"
     # the toast informs the admin an https URL is required (alert)
     assert cb.answers[0].get("show_alert") is True
+
+
+# ─────────────────────────────── BUG 1 + BUG 2 regression: self-report round-trips ───────────────────────────────
+
+
+def test_setcmds_then_read_reports_correct_count_and_clears_warning(monkeypatch):
+    # BUG 1: setcmds writes AllPrivateChats scope; the panel MUST read that scope, not the (empty) default, or it
+    # forever shows "0 ta" + the empty-commands warning. After setcmds the count reflects the managed set and the
+    # warning clears.
+    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    bot = _FakeBot()
+    cb = _FakeCallback(777, bot)
+    asyncio.run(getme_set_commands(cb))
+
+    html = md_to_html(cb.message.edits[-1]["text"])
+    expected = len(admincmd._MANAGED_COMMANDS)
+    assert f"{expected} ta" in html  # effective command count a DM user sees, not "0 ta"
+    assert "Buyruq menyusi bo'sh" not in html  # empty-commands warning cleared
+    # the panel read commands at the AllPrivateChats scope (bug-1 fix)
+    assert any(c["scope"].__class__.__name__ == "BotCommandScopeAllPrivateChats" for c in bot.get_commands_calls)
+
+
+def test_read_falls_back_to_default_scope_when_private_scope_empty(monkeypatch):
+    # A deployment that registered DEFAULT-scope commands (not via our button) must still report correctly: the
+    # scoped read returns empty → fall back to the default scope.
+    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    bot = _FakeBot(default_commands=[SimpleNamespace(command="start"), SimpleNamespace(command="help")])
+    msg = _FakeMessage(777, bot)
+    asyncio.run(getme_command(msg))
+    html = md_to_html(msg.answers[0]["text"])
+    assert "2 ta" in html  # fell back to the default scope's 2 commands
+    assert "Buyruq menyusi bo'sh" not in html
+
+
+def test_setmenu_then_read_reports_webapp_and_clears_warning(monkeypatch):
+    # BUG 2: setmenu writes a WebApp button scoped to the admin's chat; the panel reads the SAME chat scope so it
+    # round-trips. After setmenu the "Menyu tugma" line shows web_app and the menu warning clears.
+    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    bot = _FakeBot()
+    cb = _FakeCallback(777, bot)
+    asyncio.run(getme_set_menu(cb))
+
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert "web_app" in html  # Menyu tugma line reflects the WebApp button
+    assert "Mini App emas" not in html  # menu warning cleared
+
+
+def test_refresh_after_actions_keeps_reporting_correct_state(monkeypatch):
+    # Full live sequence: setcmds → setmenu → refresh. The refresh re-read must STILL report the applied state
+    # (this is the exact live-E2E failure — the panel reverted to "0 ta"/"commands" after refresh).
+    monkeypatch.setattr(admincmd, "is_bot_admin", lambda tid: True)
+    monkeypatch.setattr(admincmd.settings, "web_base_url", "https://library.example")
+    bot = _FakeBot()
+    cb = _FakeCallback(777, bot)
+    asyncio.run(getme_set_commands(cb))
+    asyncio.run(getme_set_menu(cb))
+    asyncio.run(getme_refresh(cb))
+
+    html = md_to_html(cb.message.edits[-1]["text"])
+    assert f"{len(admincmd._MANAGED_COMMANDS)} ta" in html  # commands still reported
+    assert "web_app" in html  # menu still reported
+    assert "Buyruq menyusi bo'sh" not in html and "Mini App emas" not in html  # both warnings stay cleared

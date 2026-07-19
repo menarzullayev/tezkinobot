@@ -40,7 +40,7 @@ from sqlalchemy import text as sql_text
 
 from ..config import get_settings
 from ..database import async_session
-from .i18n import ordered_locales, t
+from .i18n import current_locale, ordered_locales, t
 from .markup import custom_emoji, md_escape
 
 settings = get_settings()
@@ -128,12 +128,36 @@ async def _db_ok() -> bool:
         return False
 
 
-async def _gather(bot) -> dict:
-    """Fetch every live signal the panel renders. Each remote call degrades to a safe default on error so one
-    failing endpoint (e.g. Stars not enabled) never blanks the whole panel."""
+async def _read_effective_commands(bot):
+    """Read the commands a DM user actually SEES, not the (usually empty) default scope.
+
+    ``_apply_commands`` writes to ``BotCommandScopeAllPrivateChats`` per language, so the panel MUST read at that
+    same scope or it forever reports "0 ta" and the empty-commands warning never clears (live E2E bug 1). The count
+    is language-independent (the same 8 commands per locale), so we read with the acting admin's current locale.
+    If that scope is empty we fall back to the DEFAULT scope, so a deployment that registered default-scope commands
+    still reports correctly. Returns the effective command list (possibly empty).
+    """
+    scoped = await bot.get_my_commands(
+        scope=BotCommandScopeAllPrivateChats(),
+        language_code=current_locale.get(),
+    )
+    if scoped:
+        return scoped
+    # Fall back to the default scope (no scope / no language) — covers a bot whose commands live there.
+    return await bot.get_my_commands()
+
+
+async def _gather(bot, admin_id: int) -> dict:
+    """Fetch every live signal the panel renders, at the SCOPE a DM user actually gets (not the default scope).
+
+    ``admin_id`` scopes the menu-button read to the acting admin's chat so it round-trips with the scoped WRITE in
+    :func:`_apply_menu` (bug 2 — the GLOBAL default get/set does not round-trip: a global-default WebApp menu is
+    reported back as the built-in ``commands`` fallback). Each remote call degrades to a safe default on error so
+    one failing endpoint (e.g. Stars not enabled) never blanks the whole panel.
+    """
     me = await bot.get_me()
-    commands = await bot.get_my_commands()
-    menu = await bot.get_chat_menu_button()
+    commands = await _read_effective_commands(bot)
+    menu = await bot.get_chat_menu_button(chat_id=admin_id)
 
     try:
         webhook = await bot.get_webhook_info()
@@ -169,13 +193,23 @@ def _capabilities_block(me) -> list[str]:
     return lines
 
 
+def _menu_type(data: dict) -> str:
+    """The menu-button type as its clean Bot-API string (``web_app`` / ``commands`` / ``default``).
+
+    ``get_chat_menu_button`` returns a ``MenuButton`` whose ``.type`` is a ``MenuButtonType`` StrEnum; ``str(enum)``
+    would print the ugly ``MenuButtonType.WEB_APP`` repr, so we take ``.value`` when present. Robust to a plain
+    string too (the fakes / a default).
+    """
+    raw = getattr(data["menu"], "type", "?")
+    return getattr(raw, "value", raw)
+
+
 def _warnings_block(data: dict) -> list[str]:
     """Actionable ⚠️ hints for the gaps an admin should close (empty commands, non-web-app menu button)."""
     out: list[str] = []
     if not data["commands"]:
         out.append(t("getme.warn.no_commands"))
-    menu_type = getattr(data["menu"], "type", None)
-    if menu_type != "web_app":
+    if _menu_type(data) != "web_app":
         out.append(t("getme.warn.menu_not_webapp"))
     return out
 
@@ -237,7 +271,7 @@ def _panel_text(data: dict) -> str:
     blocks.append(
         [
             t("getme.commands", count=len(data["commands"])),
-            t("getme.menu_button", menu=getattr(data["menu"], "type", "?")),
+            t("getme.menu_button", menu=_menu_type(data)),
         ]
     )
     blocks.append(_health_block(data))
@@ -282,25 +316,34 @@ async def _apply_commands(bot) -> None:
         )
 
 
-async def _apply_menu(bot) -> bool:
+async def _apply_menu(bot, admin_id: int) -> bool:
     """Set the Mini-App menu button to a WebApp when ``web_base_url`` is https, else reset to default.
 
-    Returns True when a WebApp menu was set, False when it fell back to default (caller toasts accordingly). This
-    fixes the "menu button = commands" gap (the default menu shows the command list, not the Mini App).
+    Scoped to the acting admin's chat (``chat_id=admin_id``), NOT the global default. Bug 2: a GLOBAL-default
+    ``setChatMenuButton(MenuButtonWebApp)`` does not round-trip through ``getChatMenuButton`` (with no chat_id) — the
+    server reports it back as the built-in ``commands`` fallback, so the panel could never confirm its own write.
+    Scoping the SET to the admin's chat (matched by the scoped READ in :func:`_gather`) is symmetric AND lets the
+    admin actually see the Mini App button appear in their own chat. Returns True when a WebApp menu was set, False
+    when it fell back to default (caller toasts accordingly).
     """
     url = settings.web_base_url
     if url.startswith("https://"):
         await bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text=t("getme.menu.webapp_label"), web_app=WebAppInfo(url=url))
+            chat_id=admin_id,
+            menu_button=MenuButtonWebApp(text=t("getme.menu.webapp_label"), web_app=WebAppInfo(url=url)),
         )
         return True
-    await bot.set_chat_menu_button(menu_button=MenuButtonDefault())
+    await bot.set_chat_menu_button(chat_id=admin_id, menu_button=MenuButtonDefault())
     return False
 
 
 async def _render_panel_edit(callback: CallbackQuery) -> None:
-    """Re-fetch every signal and EDIT the panel message in place. Handles "message not modified" gracefully."""
-    data = await _gather(callback.bot)
+    """Re-fetch every signal (scoped to the acting admin's chat) and EDIT the panel message in place.
+
+    Handles "message not modified" gracefully. The ``callback.from_user.id`` is the acting admin's chat id — it
+    scopes the menu-button read so it round-trips with the scoped write (bug 2).
+    """
+    data = await _gather(callback.bot, callback.from_user.id)
     try:
         await callback.message.edit_text(_panel_text(data), reply_markup=_panel_keyboard(data["me"].id))
     except TelegramBadRequest as exc:
@@ -321,7 +364,7 @@ async def getme_command(message: Message) -> None:
         await message.answer(t("admin.denied"))
         return
 
-    data = await _gather(message.bot)
+    data = await _gather(message.bot, message.from_user.id)
     await message.answer(
         _panel_text(data),
         reply_markup=_panel_keyboard(data["me"].id),
@@ -356,7 +399,7 @@ async def getme_set_menu(callback: CallbackQuery) -> None:
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
-    set_webapp = await _apply_menu(callback.bot)
+    set_webapp = await _apply_menu(callback.bot, callback.from_user.id)
     await _render_panel_edit(callback)
     await callback.answer(
         t("getme.toast.menu_set") if set_webapp else t("getme.toast.menu_needs_https"), show_alert=not set_webapp

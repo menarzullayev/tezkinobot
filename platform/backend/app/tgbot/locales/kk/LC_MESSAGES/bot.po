@@ -547,7 +547,7 @@ msgid "getme.cap.business"
 msgstr "Business қосылым қолжетімді"
 
 msgid "getme.cap.web_app"
-msgstr "Mini App мәзірі орнатылған"
+msgstr "Негізгі Mini App"
 
 msgid "getme.warn.no_commands"
 msgstr "⚠️ Команда мәзірі бос — пайдаланушылар командаларды көрмейді. «Командаларды орнату» түймесін басыңыз."
