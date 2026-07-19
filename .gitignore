@@ -21,3 +21,12 @@ platform/backend/app/tgbot/locales/**/*.mo
 claudeDesign/**/uploads/*.png
 *.log
 .secrets/
+
+# Local agent scaffolding / memory (not part of the repo)
+.claude/agent-memory/
+platform/**/.claude/
+claudeDesign/**/.claude/
+# Dev databases
+*.db
+# Scratchpad working files
+scratchpad-*.md

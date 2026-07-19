@@ -261,7 +261,7 @@ def parse_detail_streams(html: str) -> dict[str, str]:
             q = re.sub(r"(\d+)p", lambda mm: mm.group(1) + "p", q, flags=re.I)
         if not q:
             m2 = re.search(r"(\d{3,4}p)", url, re.I)
-            q = m2.group(1).lower() if m2 else f"src{len(streams)+1}"
+            q = m2.group(1).lower() if m2 else f"src{len(streams) + 1}"
         streams[q] = url
 
     # download links

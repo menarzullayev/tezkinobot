@@ -114,9 +114,7 @@ def load_catalog(src_dir: Path) -> list[dict]:
             return data
         if isinstance(data, dict):
             return list(data.values())
-    raise FileNotFoundError(
-        f"No catalog.json or catalog_array.json in {src_dir}"
-    )
+    raise FileNotFoundError(f"No catalog.json or catalog_array.json in {src_dir}")
 
 
 def _is_seo_tail(text: str) -> bool:
@@ -293,6 +291,7 @@ def build(
     without = total - len(with_stream)
 
     selected = items if include_no_stream else with_stream
+
     # Newest first for catalog browsing
     def sort_key(it: dict):
         try:
@@ -350,7 +349,9 @@ def build(
 
     meta = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "source": str(src_dir.relative_to(ROOT)) if src_dir.is_relative_to(ROOT) else str(src_dir),
+        "source": str(src_dir.relative_to(ROOT))
+        if src_dir.is_relative_to(ROOT)
+        else str(src_dir),
         "totalInSource": total,
         "withStreams": len(with_stream),
         "withoutStreams": without,
