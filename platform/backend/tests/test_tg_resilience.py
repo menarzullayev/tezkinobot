@@ -155,3 +155,19 @@ def test_definitive_answers_never_open_the_circuit():
         with pytest.raises(UserNotParticipant):
             _run(resilient_call(fn, call_class="t", breaker=breaker, attempts=3, base_delay=0.0))
     assert breaker.is_open() is False
+
+
+def test_pool_is_not_constructed_at_import_time():
+    """The MTProto pool must be built inside the running loop, never at module import.
+
+    pyrotgfork >= 2.2 binds asyncio primitives when a Client is constructed, so an import-time pool attaches
+    to the wrong loop and `await client.start()` raises "got Future attached to a different loop" — MTProto
+    stays degraded (no playback, no storage forward) while the app boots green. Importing app.telegram here
+    must therefore leave the pool EMPTY, with build_clients() available for start_all_clients() to call.
+    """
+    import app.telegram as tg
+
+    assert tg.clients == [], "pool was constructed at import time — start() will bind to the wrong event loop"
+    assert callable(tg.build_clients)
+    # tg_client stays importable and fail-closed while the pool is empty (callers rely on this).
+    assert getattr(tg.tg_client, "is_connected", False) is False
