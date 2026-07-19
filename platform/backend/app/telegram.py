@@ -28,23 +28,37 @@ def get_session_name(index: int) -> str:
     return str(SESSION_DIR / f"bot_{index}")
 
 
-# Build a pool: main token first, then any helper tokens
-tokens = settings.all_bot_tokens
-clients = []
+# The pool is built LAZILY, inside the running event loop — see build_clients() / start_all_clients().
+#
+# pyrotgfork >= 2.2 binds asyncio primitives when the Client is CONSTRUCTED. Building the pool here, at
+# import time, attaches them to whatever loop happens to exist then; `await client.start()` later runs on
+# uvicorn's lifespan loop and raises "got Future attached to a different loop", leaving MTProto degraded
+# (no playback, no storage forward) while the app otherwise boots fine — a silent, easy-to-misread failure.
+# Pyrogram 2.0.x tolerated import-time construction, which is why this only appeared once the pinned fork
+# from requirements.txt was actually installed.
+clients: list = []
 
-for i, token in enumerate(tokens):
-    client = Client(
-        name=get_session_name(i),
-        api_id=settings.telegram_api_id,
-        api_hash=settings.telegram_api_hash,
-        bot_token=token,
-        ipv6=False,
-        max_concurrent_transmissions=settings.telegram_client_concurrency,
-        no_updates=True,  # aiogram owns updates; pyrotgfork is a call-only MTProto library
-    )
-    client.pool_index = i  # custom attr for logging
-    client.flood_until = 0.0  # monotonic ts until which this client is in FloodWait cooldown (0 = available)
-    clients.append(client)
+
+def build_clients() -> list:
+    """Construct the pool: main token first, then helper tokens.
+
+    MUST be called from inside the running event loop (see the module note above).
+    """
+    built = []
+    for i, token in enumerate(settings.all_bot_tokens):
+        client = Client(
+            name=get_session_name(i),
+            api_id=settings.telegram_api_id,
+            api_hash=settings.telegram_api_hash,
+            bot_token=token,
+            ipv6=False,
+            max_concurrent_transmissions=settings.telegram_client_concurrency,
+            no_updates=True,  # aiogram owns updates; pyrotgfork is a call-only MTProto library
+        )
+        client.pool_index = i  # custom attr for logging
+        client.flood_until = 0.0  # monotonic ts until which this client is in FloodWait cooldown (0 = available)
+        built.append(client)
+    return built
 
 
 # MTProto call client — message fetching, storage forward/delete, entitlement membership.
@@ -70,7 +84,26 @@ class _DisconnectedClient:
         raise RuntimeError("Telegram client not configured")
 
 
-tg_client = clients[0] if clients else _DisconnectedClient()
+_disconnected = _DisconnectedClient()
+
+
+class _MainClientProxy:
+    """Stable module-level handle for the main pool client (``clients[0]``).
+
+    The pool no longer exists at import time, but several modules bind ``from .telegram import tg_client`` at
+    import — rebinding a module global afterwards would leave them holding the stale stub. This proxy is that
+    stable object: every attribute access resolves against the live pool, falling back to the disconnected
+    stub while the pool is empty (so callers keep their fail-closed behaviour).
+    """
+
+    def __getattr__(self, name):
+        return getattr(clients[0] if clients else _disconnected, name)
+
+    def __setattr__(self, name, value):  # mark_flood_wait() writes flood_until through this handle
+        setattr(clients[0] if clients else _disconnected, name, value)
+
+
+tg_client = _MainClientProxy()
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +147,8 @@ async def start_one_client(i, c):
 
 
 async def start_all_clients():
+    if not clients:
+        clients.extend(build_clients())  # in-loop construction — required by pyrotgfork >= 2.2
     logger.info("Starting %d Telegram client(s)...", len(clients))
     await asyncio.gather(*(start_one_client(i, c) for i, c in enumerate(clients)))
 
