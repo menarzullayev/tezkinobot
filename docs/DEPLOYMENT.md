@@ -36,7 +36,7 @@ runs the pull+up above on each tag.
 | Var | Where | Notes |
 |---|---|---|
 | `JWT_SECRET` | backend env | **required in prod** — placeholder fails fast (SEC1, `ENVIRONMENT=production`) |
-| `ENVIRONMENT` | backend env | `production` (default in compose) enables the JWT-secret guard |
+| `ENVIRONMENT` | backend env | **`production` since 2026-07-20** — enables the SEC1 JWT fail-fast + the prod-gated `/getme` sentinels. Verified: boots, `/readyz` ready, pool connected, gate + catalog live |
 | `ADMIN_TOKEN` | backend env | admin API bearer (empty ⇒ admin API disabled, fail-closed) |
 | `STREAM_SIGNING_SECRET` | backend env | public stream HMAC ticket |
 | `TELEGRAM_API_ID/HASH/BOT_TOKEN` | backend env | bot/MTProto (app still boots without them — play/bot disabled). aiogram owns updates + pyrotgfork no_updates (hybrid) — one bot token, no getUpdates conflict |
