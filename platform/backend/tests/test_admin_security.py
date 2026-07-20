@@ -171,10 +171,30 @@ def test_security_section_registered_at_order_50():
 # ─────────────────────────────── nav render (fail-closed + full body) ───────────────────────────────
 
 
+# The five settings the security headline is computed from (`security_section._secret_postures`). Any test
+# asserting a headline must pin ALL of them: leaving one to the ambient .env is what made this file pass in CI
+# and fail on every configured machine, while never exercising the configured branch at all.
+_SECRET_FIELDS = ("jwt_secret", "stream_signing_secret", "admin_token", "telegram_api_id", "telegram_api_hash")
+
+
+def _pin_secrets(monkeypatch, *, configured: bool) -> None:
+    values = {
+        "jwt_secret": "a-real-jwt-secret-not-the-repo-default",
+        "stream_signing_secret": "a-real-signing-secret",
+        "admin_token": "a-real-admin-token",
+        "telegram_api_id": 1234567,
+        "telegram_api_hash": "a-real-api-hash",
+    }
+    empty = {"telegram_api_id": 0}
+    for field in _SECRET_FIELDS:
+        monkeypatch.setattr(security_section.settings, field, values[field] if configured else empty.get(field, ""))
+
+
 def test_nav_to_security_renders_and_is_balanced(monkeypatch):
     monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     _patch_shell_i18n(monkeypatch)
     monkeypatch.setattr(security_section.settings, "bot_use_custom_emoji", False)  # plain glyphs for stable asserts
+    _pin_secrets(monkeypatch, configured=False)  # assert the MISSING verdict against a KNOWN empty config
     cb = _NavCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}security")
     asyncio.run(getme_navigate(cb))
     assert len(cb.message.edits) == 1
@@ -403,3 +423,21 @@ def test_least_privilege_default_rights_produce_no_warning():
     # A genuinely broad grant must still warn.
     broad = ("set", ["can_manage_chat", "can_promote_members"])
     assert security_section._rights_block(broad)[0].startswith(security_section._mark(security_section._MARK_WARN))
+
+
+def test_security_headline_flips_when_the_secrets_are_present(monkeypatch):
+    """The mirror image, which nothing covered before: a fully configured deploy must NOT read as unsafe.
+
+    Both branches matter — the old test only ever ran the unconfigured one, so a regression in the configured
+    path (the one that actually ships) would have gone unnoticed.
+    """
+    monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
+    _patch_shell_i18n(monkeypatch)
+    monkeypatch.setattr(security_section.settings, "bot_use_custom_emoji", False)
+    _pin_secrets(monkeypatch, configured=True)
+
+    cb = _NavCallback(777, _FakeBot(), data=f"{_CB_NAV_PREFIX}security")
+    asyncio.run(getme_navigate(cb))
+    html = md_to_html(cb.message.edits[-1]["text"])
+    _assert_balanced(html)
+    assert _frag("getme.security.headline_bad") not in html, "a configured deploy is reported as missing a secret"
