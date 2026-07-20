@@ -12,6 +12,7 @@ Extracted from the former ``app/bot.py`` (pyrogram) during the aiogram-hybrid mi
 import logging
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Optional
 from urllib.parse import quote
 
@@ -27,6 +28,7 @@ from .core_store import core_async_session
 from .database import async_session
 from .models import User
 from .promo import PromoStatus, redeem as promo_redeem
+from .time_utils import utcnow
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.bot")
@@ -97,6 +99,14 @@ async def get_or_create_user(
     return user
 
 
+# How stale ``last_active`` may get before a returning user's row is touched again. Without this the column
+# only ever held ``created_at`` (nothing but ``set_user_language`` wrote it), so the admin panel's "active 24h"
+# counted NEW users, not active ones — ADR-023 #20 asks for real figures on the first screen, and a metric that
+# silently means something else is worse than no metric. Throttled because the File Manager calls this per
+# operation: exact to within 5 minutes is far more than the 24h window needs, at a fraction of the writes.
+_ACTIVITY_TOUCH_AFTER = timedelta(minutes=5)
+
+
 async def resolve_user(
     telegram_id: int,
     username: Optional[str] = None,
@@ -108,9 +118,9 @@ async def resolve_user(
     Returns ``(user, is_new)``. ``is_new`` is the onboarding segment signal (ADR-022): first contact gets the
     full introduction, everyone else gets the short one.
 
-    Deliberately NOT derived from ``User.last_active`` — ``/start`` never updates that column (the only
-    writer is ``set_user_language``), so it tracks ``created_at`` and would report every returning user as
-    new. The INSERT itself is the only trustworthy signal.
+    ``is_new`` is derived from the INSERT, never from ``User.last_active``. That stays true even though this
+    function now maintains ``last_active`` (below): a timestamp cannot distinguish "first ever contact" from
+    "first contact today", and the INSERT can.
 
     The IntegrityError branch reports ``is_new=False``: losing the insert race means somebody else created
     the row, so this call did not.
@@ -152,6 +162,14 @@ async def resolve_user(
                     raise
                 # No refresh needed: the platform session is expire_on_commit=False (database.py), so the
                 # freshly-SELECTed row's attributes stay live after commit (a refresh would be an extra round-trip).
+                await db.commit()
+        else:
+            # Returning user: keep ``last_active`` honest. ``onupdate=utcnow`` on the column only fires when
+            # the row is actually UPDATEd, and the returning path was pure SELECT — so the column never moved
+            # off ``created_at``.
+            now = utcnow()
+            if user.last_active is None or now - user.last_active >= _ACTIVITY_TOUCH_AFTER:
+                user.last_active = now
                 await db.commit()
 
         try:
