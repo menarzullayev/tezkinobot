@@ -29,6 +29,7 @@ from .emoji_base import base_glyphs, resolve_emoji_id
 from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
+from .discovery import router as discovery_router
 from .gate_watch import router as gate_watch_router
 from .markup import convert_emoji, md_to_html
 from .middleware import LocaleMiddleware
@@ -206,6 +207,11 @@ def build_dispatcher() -> Dispatcher:
     # (no live invoice is sent without a purchase trigger); its update types (pre_checkout / successful_payment
     # message) don't overlap the funnel/File-Manager surface, so those routers are unaffected.
     dp.include_router(payments_router)
+    # ADR-023 #9/#15/#16 — plain text: a bare promo code (the screenshot path, which had NO handler and so
+    # answered nothing) or a search. MUST come after the File Manager: this is a catch-all on `F.text`, and
+    # the File Manager owns text while an FSM step is live. `StateFilter(None)` is the actual guarantee —
+    # the ordering is belt and braces.
+    dp.include_router(discovery_router)
     # ADR-023 #6/#7: watch `chat_member` on the gate channel and resume the film the viewer was blocked on.
     # Registering this router is ALSO what makes Telegram send `chat_member` at all — aiogram derives
     # `allowed_updates` from the registered handlers, and that update type is not delivered by default.

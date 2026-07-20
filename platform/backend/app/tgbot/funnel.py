@@ -35,6 +35,7 @@ from ..bot_common import (
 from ..config import get_settings
 from ..database import async_session
 from ..models import LoginCode, User
+from ..promo import PromoStatus
 from ..time_utils import utcnow
 from .i18n import t
 from .keyboards import web_entry_button
@@ -142,15 +143,36 @@ async def start_plain(message: Message) -> None:
     await message.answer(text, reply_markup=markup)
 
 
-async def _dispatch_promo(message: Message, code_input: str) -> None:
-    """Redeem a promo code and route the user to the Mini-App (funnel entry, ADR-010 §18.1)."""
+async def dispatch_promo_code(message: Message, code_input: str) -> bool:
+    """Redeem a promo code. Returns True if the string WAS a code (handled), False if it was not one at all.
+
+    The boolean exists for the plain-text path (ADR-023 #9/#15): a code-shaped message that turns out not to
+    be a code should fall through to search rather than dead-end on "code not found". A code that IS real but
+    spent or expired returns True — the viewer gets that specific answer, because searching instead would hide
+    it behind an unrelated result list.
+    """
     outcome = await redeem_promo(code_input, user_ref=message.from_user.id)
+
+    if not outcome.ok and outcome.status in (PromoStatus.NOT_FOUND, PromoStatus.INACTIVE):
+        return False  # not a code — the caller decides what else to try
+
     if outcome.ok:
         kb = InlineKeyboardBuilder()
         kb.row(await _web_app_button(message.from_user.id, t("btn.watch")))
         await message.answer(outcome.message, reply_markup=kb.as_markup())
     else:
         await message.answer(outcome.message)
+    return True
+
+
+async def _dispatch_promo(message: Message, code_input: str) -> None:
+    """Explicit code entry (`/promo`, deep link): always answers, including "no such code".
+
+    Distinct from `dispatch_promo_code` on purpose — here the viewer stated they are entering a code, so
+    silently searching for it instead would be a worse answer than telling them it is wrong.
+    """
+    if not await dispatch_promo_code(message, code_input):
+        await message.answer(t("promo.not_found"))
 
 
 # ─────────────────────────────── /promo ───────────────────────────────

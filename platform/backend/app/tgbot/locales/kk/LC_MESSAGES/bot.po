@@ -1244,3 +1244,18 @@ msgstr "✅ Жазылғаныңыз үшін рақмет!\n\n🎬 {title} — 
 
 msgid "btn.watch_now"
 msgstr "🎬 Көру"
+
+msgid "promo.not_found"
+msgstr "❌ Мұндай код табылмады. Кодты тексеріп, қайта жіберіңіз."
+
+msgid "search.results"
+msgstr "🔎 «{query}» бойынша табылды:"
+
+msgid "search.none"
+msgstr "😕 «{query}» табылмады.\n\nОсы фильмді қосқанымызды қаласаңыз — төмендегі түймені басыңыз."
+
+msgid "search.requested"
+msgstr "✅ Сұрауыңыз қабылданды. Фильм қосылса хабарлаймыз."
+
+msgid "btn.request_film"
+msgstr "📦 Осы фильмді сұрау"

@@ -1240,3 +1240,18 @@ msgstr "✅ Thanks for joining!\n\n🎬 {title} — ready to watch 👇"
 
 msgid "btn.watch_now"
 msgstr "🎬 Watch now"
+
+msgid "promo.not_found"
+msgstr "❌ No such code. Check it and send again."
+
+msgid "search.results"
+msgstr "🔎 Found for “{query}”:"
+
+msgid "search.none"
+msgstr "😕 Nothing found for “{query}”.\n\nWant us to add this film? Tap below."
+
+msgid "search.requested"
+msgstr "✅ Request received. We'll let you know when it's added."
+
+msgid "btn.request_film"
+msgstr "📦 Request this film"

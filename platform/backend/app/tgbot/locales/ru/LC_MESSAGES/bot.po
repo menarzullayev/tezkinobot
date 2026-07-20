@@ -1248,3 +1248,18 @@ msgstr "✅ Спасибо за подписку!\n\n🎬 {title} — можно
 
 msgid "btn.watch_now"
 msgstr "🎬 Смотреть"
+
+msgid "promo.not_found"
+msgstr "❌ Такой код не найден. Проверьте код и отправьте снова."
+
+msgid "search.results"
+msgstr "🔎 Найдено по «{query}»:"
+
+msgid "search.none"
+msgstr "😕 «{query}» не найдено.\n\nЕсли хотите, чтобы мы добавили этот фильм — нажмите кнопку ниже."
+
+msgid "search.requested"
+msgstr "✅ Запрос принят. Сообщим, когда фильм появится."
+
+msgid "btn.request_film"
+msgstr "📦 Запросить фильм"

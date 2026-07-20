@@ -1243,3 +1243,18 @@ msgstr "✅ Rahmat, a'zo bo'ldingiz!\n\n🎬 {title} — endi tomosha qilsangiz 
 
 msgid "btn.watch_now"
 msgstr "🎬 Tomosha qilish"
+
+msgid "promo.not_found"
+msgstr "❌ Bunday kod topilmadi. Kodni tekshirib qayta yuboring."
+
+msgid "search.results"
+msgstr "🔎 «{query}» bo'yicha topildi:"
+
+msgid "search.none"
+msgstr "😕 «{query}» topilmadi.\n\nAgar shu kinoni qo'shishimizni istasangiz — pastdagi tugmani bosing."
+
+msgid "search.requested"
+msgstr "✅ So'rovingiz qabul qilindi. Kino qo'shilsa xabar beramiz."
+
+msgid "btn.request_film"
+msgstr "📦 Shu kinoni so'rash"
