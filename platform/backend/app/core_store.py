@@ -4,7 +4,9 @@ The platform mirrors canonical identity/resume into the transport-independent `c
 engine/DB (`core_database_url`). This keeps the migration non-breaking: no `users` table-name collision with
 platform's own DB, no cross-DB FK coupling. Full unification onto one DB is a later, explicitly-breaking phase.
 
-DB-agnostic: works on SQLite/MySQL/Postgres (core schema is dialect-flexible; FTS index is Postgres-only).
+Dialect support (2026-07-20 audit, measured): **SQLite + Postgres** — both CI-tested. **MySQL is NOT
+supported**: no async driver is declared, no CI leg exists, and `nulls_last()` (used on every browse/search)
+has no MySQL equivalent. Do not read this module as MySQL-ready.
 """
 
 from sqlalchemy.engine import make_url

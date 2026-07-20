@@ -18,7 +18,11 @@ router = APIRouter(prefix="/folders", tags=["Folders"])
 
 
 async def _descendant_folder_ids(db: AsyncSession, root_id: int) -> List[int]:
-    """Root folder + barcha ost-papka IDlari (rekursiv CTE; Postgres/SQLite/MySQL). DRY: move+delete ishlatadi."""
+    """Root folder + barcha ost-papka IDlari (rekursiv CTE). DRY: move+delete ishlatadi.
+
+    Postgres va SQLite'da test qilingan. Rekursiv CTE MySQL **8.0+** talab qiladi va MariaDB'da jim
+    ishlamaydi — MySQL baribir qo'llab-quvvatlanmaydi (2026-07-20 audit).
+    """
     query = text(
         """
         WITH RECURSIVE subfolders AS (
