@@ -67,6 +67,24 @@ msgstr "⚠️ This code has already been used."
 msgid "login.code_expired"
 msgstr "❌ This code has expired."
 
+msgid "login.use_login_command"
+msgstr "🔐 That is a sign-in code, not a promo code.\n\nSigning in via a link is disabled for security. Type the code manually:\n`/login CODE`"
+
+msgid "login.confirm_prompt"
+msgstr "🔐 **Confirm sign-in**\n\nA device is trying to sign in as you:\n\n📱 Device: {device}\n🌐 IP: {ip}\n\n⚠️ If this is not you — **Cancel**."
+
+msgid "login.device_unknown"
+msgstr "unknown"
+
+msgid "login.declined"
+msgstr "🚫 Sign-in declined. The code was not used."
+
+msgid "btn.login_confirm"
+msgstr "✅ Yes, that's me"
+
+msgid "btn.login_cancel"
+msgstr "🚫 Cancel"
+
 msgid "login.invalid"
 msgstr ""
 "❌ **Invalid code.**\n"
