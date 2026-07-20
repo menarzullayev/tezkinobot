@@ -272,12 +272,26 @@ export interface TicketResponse {
  * viewer-bound title can never play there — retrying is futile. The link lets the gate send them
  * to the bot instead of leaving them at a dead end.
  */
+/** One channel the viewer must join to pass the gate (ADR-023 #5/#10 — sold partner slots). */
+export interface GateChannel {
+    title: string
+    url: string
+}
+
 export class TicketError extends Error {
     readonly status: number
     readonly code: string
     readonly requiredAction: RequiredAction | null
     readonly channelUrl: string | null
     readonly botUrl: string | null
+    /**
+     * Every channel this viewer must join, when the gate is backed by sold slots.
+     *
+     * `channelUrl` remains the SINGLE blocking channel (the one the check stopped on), so a client that
+     * renders one button still converges — it just walks the list one join at a time. This array lets the
+     * viewer clear all of them in one pass instead.
+     */
+    readonly channels: GateChannel[]
 
     constructor(
         status: number,
@@ -285,6 +299,7 @@ export class TicketError extends Error {
         requiredAction: RequiredAction | null,
         channelUrl: string | null = null,
         botUrl: string | null = null,
+        channels: GateChannel[] = [],
     ) {
         super(code)
         this.name = 'TicketError'
@@ -293,6 +308,7 @@ export class TicketError extends Error {
         this.requiredAction = requiredAction
         this.channelUrl = channelUrl
         this.botUrl = botUrl
+        this.channels = channels
     }
 }
 
@@ -307,6 +323,7 @@ function toTicketError(err: unknown): TicketError {
                     required_action?: RequiredAction | null
                     channel_url?: string | null
                     bot_url?: string | null
+                    channels?: GateChannel[] | null
                 }
             }
         )?.detail
@@ -316,6 +333,7 @@ function toTicketError(err: unknown): TicketError {
             detail?.required_action ?? null,
             detail?.channel_url ?? null,
             detail?.bot_url ?? null,
+            Array.isArray(detail?.channels) ? detail.channels.filter((c) => c?.url) : [],
         )
     }
     return new TicketError(0, 'network_error', null)

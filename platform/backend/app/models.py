@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     text,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
@@ -444,11 +445,38 @@ class GateSlot(Base):
     title: Mapped[str] = mapped_column(String(128), nullable=False)  # button label the viewer sees
     invite_url: Mapped[str] = mapped_column(String(512), nullable=False)
     # Sold placements are usually PRIVATE invite links (`t.me/+...`), so the label carries the identity.
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("1"))
+    # `true()` not `text("1")`: Postgres rejects an integer literal as a boolean DEFAULT, so a text("1")
+    # server_default applies cleanly on SQLite and makes the migration unappliable in production — the same
+    # class of silent SQLite-only defect as the 33-char revision id in 0008.
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     # Campaign window. NULL expiry = runs until switched off; a past expiry drops it from rotation without
     # deleting the row, so its join history stays auditable for billing.
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     # Ordering seed for rotation. Higher first; ties break on id so the sequence is stable across processes.
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     joins_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class GateSlotJoin(Base):
+    """One viewer's join of one sold slot — the CPA line item, and the gate's progress marker (ADR-023 #5/#10).
+
+    Two problems share one row.
+
+    **Billing.** `GateSlot.joins_count` alone counts EVENTS, and Telegram sends a `chat_member` update on every
+    leave/rejoin — so a single person cycling a channel could invoice a partner arbitrarily many times. CPA
+    means unique people, so the unique (slot, viewer) constraint IS the invoice rule, not an optimisation.
+
+    **Completion.** A viewer assigned three slots joins them one at a time, and each join arrives as its own
+    update. Without a record of which are already done, the first join looks identical to the last — and
+    resuming the film then promises something the gate will still refuse. These rows say how far along they
+    are, with no extra Telegram calls.
+    """
+
+    __tablename__ = "gate_slot_joins"
+    __table_args__ = (UniqueConstraint("chat_id", "telegram_id", name="uq_gate_slot_join"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)

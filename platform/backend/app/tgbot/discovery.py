@@ -25,6 +25,7 @@ import logging
 import re
 
 from aiogram import F, Router
+from aiogram.enums import ChatType
 from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -39,6 +40,12 @@ from .i18n import SUPPORTED_LOCALES, reset_locale, set_locale, t
 logger = logging.getLogger("tezkino.tgbot.discovery")
 router = Router(name="discovery")
 settings = get_settings()
+
+# Private chats only — the same scoping every other router already has (`funnel.py`). Without it this
+# catch-all would answer plain text in ANY group the bot is added to, searching the catalogue for ordinary
+# conversation. It also guarantees `from_user` is set on every routed update.
+router.message.filter(F.chat.type == ChatType.PRIVATE)
+router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 
 # Promo codes are normalised to trimmed UPPERCASE alphanumerics (`promo._normalize_code`). The bound is
 # deliberately tight: a long alphanumeric string is far more likely to be a film title than a code, and
@@ -85,6 +92,20 @@ def _results_markup(hits: list[tuple[str, int]]) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
+def _request_payload(query: str) -> str:
+    """`req:<query>` trimmed to fit Telegram's callback_data limit, which is 64 BYTES — not characters.
+
+    Slicing characters was wrong in exactly the market this serves: Uzbek Cyrillic and Russian are two bytes
+    per character, so a 31-character title already overflows and Telegram rejects the whole message. The
+    viewer then gets NO reply at all — the same silence this module exists to remove, on the path where we
+    have the least to offer them.
+    """
+    budget = 64 - len("req:")
+    encoded = query.encode("utf-8")[:budget]
+    # A truncation can land mid-character; drop the partial tail rather than emit invalid UTF-8.
+    return "req:" + encoded.decode("utf-8", errors="ignore")
+
+
 def _request_markup(query: str) -> InlineKeyboardMarkup:
     """ADR-023 #16: a miss becomes a demand signal instead of a dead end.
 
@@ -92,7 +113,7 @@ def _request_markup(query: str) -> InlineKeyboardMarkup:
     viewer wandering off and coming back.
     """
     kb = InlineKeyboardBuilder()
-    kb.row(InlineKeyboardButton(text=t("btn.request_film"), callback_data=f"req:{query[:48]}"))
+    kb.row(InlineKeyboardButton(text=t("btn.request_film"), callback_data=_request_payload(query)))
     return kb.as_markup()
 
 
@@ -100,23 +121,46 @@ def _request_markup(query: str) -> InlineKeyboardMarkup:
 
 
 def _labels(key: str) -> set[str]:
-    """Every locale's rendering of one menu label.
+    """Every form of one menu label that Telegram might send back.
 
-    Pressing a reply-keyboard button SENDS ITS LABEL AS TEXT. Without this, tapping "🔍 Qidirish" would fall
-    into the search catch-all below and search for the word "Qidirish" — the menu would appear broken while
-    every component worked exactly as written.
+    Pressing a reply-keyboard button SENDS ITS LABEL AS TEXT — so this set is what the handler matches on, and
+    getting it wrong means the menu silently falls through to the search catch-all and searches for the word
+    "Qidirish".
+
+    BOTH forms are included, and that is the whole point. The send boundary (`tgbot._brand_button`) moves a
+    COVERED leading emoji off every button label into `icon_custom_emoji_id` and STRIPS it from the text —
+    including on reply keyboards. So the viewer's client holds "Qidirish" while the catalogue says
+    "🔍 Qidirish", and matching only the catalogue form never matches anything. Whether a given glyph is
+    covered depends on the emoji base, which is data, so both forms are always accepted rather than trying to
+    predict which one shipped.
 
     Resolved per call rather than frozen at import: locales reload at runtime (`i18n` recompiles a changed
-    `.po`), and a label cached from before the reload would silently stop matching.
+    `.po`), and a label cached from before a reload would silently stop matching.
     """
     out: set[str] = set()
     for loc in SUPPORTED_LOCALES:
         token = set_locale(loc)
         try:
-            out.add(t(key))
+            raw = t(key)
         finally:
             reset_locale(token)
-    return out
+        out.add(raw)
+        out.add(_without_leading_emoji(raw))
+    return {x for x in out if x}
+
+
+def _without_leading_emoji(text: str) -> str:
+    """The label as the send boundary rewrites it: leading covered glyph and one following space removed."""
+    # Lazy import: `tgbot/__init__` imports this module's router, so a top-level import would be circular.
+    from . import _leading_emoji_pattern
+
+    pattern = _leading_emoji_pattern()
+    if pattern is None:
+        return text
+    match = pattern.match(text)
+    if match is None:
+        return text
+    return text[match.end() :].lstrip()
 
 
 def _is_menu(key: str):

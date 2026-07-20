@@ -42,6 +42,9 @@ from .keyboards import web_entry_button
 
 settings = get_settings()
 
+# Below this the viewer count is left off: "3 viewers" is an argument against joining, not for it.
+_VIEWERS_FLOOR = 500
+
 
 def _cinema_url() -> str:
     return (settings.cinema_base_url or "").strip()
@@ -82,9 +85,15 @@ def _headline_line(figures: stats.Headline) -> str:
     Absent beats wrong: a failed probe renders nothing rather than "0 films", which would read as an empty
     catalogue on the one screen where the catalogue is the whole argument.
     """
-    if figures.titles:
-        return t("start.headline", titles=f"{figures.titles:,}".replace(",", " "))
-    return ""
+    if not figures.titles:
+        return ""
+    titles = f"{figures.titles:,}".replace(",", " ")
+    # ADR-023 #20 asked for catalogue size AND viewer count. The viewer count only earns its place once it is
+    # flattering: on a young product a small number argues against joining, which is the opposite of social
+    # proof. Below the floor the line degrades to the catalogue figure alone — still true, just less of it.
+    if figures.viewers and figures.viewers >= _VIEWERS_FLOOR:
+        return t("start.headline_full", titles=titles, viewers=f"{figures.viewers:,}".replace(",", " "))
+    return t("start.headline", titles=titles)
 
 
 async def build(telegram_id: int, *, is_new: bool, name: str | None = None) -> tuple[str, InlineKeyboardMarkup]:

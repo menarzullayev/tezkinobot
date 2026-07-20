@@ -88,26 +88,33 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     # ADR-023 #5/#10: credit the join to its partner slot first. This is the BILLABLE event, and it happens
     # whether or not the viewer had a film pending — settling on actual joins (CPA) is what keeps premium
     # skips from quietly shortchanging partners. A chat that is not a sold slot is a no-op lookup.
-    credited = False
     try:
         async with async_session() as db:
-            credited = await gate_slots.record_join(db, event.chat.id)
-    except Exception:  # noqa: BLE001 — billing must never be able to break delivery
-        logger.warning("gate_watch: could not credit slot for chat %s", event.chat.id, exc_info=True)
+            # Billing first, and per PERSON: a repeat join returns False because it is already invoiced.
+            await gate_slots.record_join(db, event.chat.id, user.id)
 
-    # Resuming is narrower than billing: only a GATE chat may consume the pending intent. The bot administers
-    # other chats (the storage channel, test groups), and consuming there would silently burn the intent — so
-    # the viewer's later join to the real gate would deliver nothing, which is the exact failure this feature
-    # exists to prevent.
-    own_channel = settings.entitlement_channel_id
-    if not credited and not (own_channel and event.chat.id == own_channel):
-        return
+            # Resuming is NARROWER than billing, on two axes.
+            #
+            # 1. Only a gate chat may consume the intent. The bot administers other chats (storage, test
+            #    groups); consuming there would silently burn the intent, so the viewer's later join to the
+            #    real gate would deliver nothing — the exact failure this feature exists to prevent.
+            # 2. Only the LAST of the viewer's assigned slots may consume it. They are asked to join up to
+            #    three, each arriving as its own update; announcing "your film is ready" after the first would
+            #    hand them a link the gate still refuses, which is worse than staying quiet.
+            assigned = await gate_slots.slots_for_viewer(db, user.id)
+            own_channel = settings.entitlement_channel_id
+            if assigned:
+                if event.chat.id not in {sl.chat_id for sl in assigned}:
+                    return
+                joined = await gate_slots.joined_chat_ids(db, user.id)
+                if not {sl.chat_id for sl in assigned} <= joined:
+                    return  # still owes at least one — stay quiet until the set is complete
+            elif not (own_channel and event.chat.id == own_channel):
+                return
 
-    try:
-        async with async_session() as db:
             content_ref = await gate_intent.consume(db, user.id)
     except Exception:  # noqa: BLE001
-        logger.warning("gate_watch: intent lookup failed for %s", user.id, exc_info=True)
+        logger.warning("gate_watch: join handling failed for %s", user.id, exc_info=True)
         return
 
     if not content_ref:

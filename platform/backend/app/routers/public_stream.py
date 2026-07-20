@@ -225,10 +225,13 @@ async def create_ticket(
         # "Kanalga qo'shil" button. Additive/backward-compatible (empty string in dev when unset); the
         # membership check remains the sole server-side boundary — this is a UX hint only.
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
-            detail["channel_url"] = settings.entitlement_channel_url
-            # ADR-023 #5/#10: the sold slots this viewer must join, in the order they were checked. Additive
-            # — `channel_url` stays for the existing Mini App, so an old client keeps working while the new
-            # one renders the full list.
+            # `channel_url` must point at the chat that ACTUALLY blocked this viewer. Once slots are sold the
+            # gate stops checking `entitlement_channel_url`, so advertising it would send the viewer to join a
+            # channel nobody verifies — they join, retry, and are refused forever while the backend looks
+            # healthy. The single-button client therefore converges by walking one blocker at a time.
+            blocking = next((s for s in gate_channels if s.chat_id == decision.blocking_channel), None)
+            detail["channel_url"] = blocking.invite_url if blocking else settings.entitlement_channel_url
+            # The full assigned set, so a client that can render several shows them all at once instead.
             if gate_channels:
                 detail["channels"] = [{"title": s.title, "url": s.invite_url} for s in gate_channels]
             # ADR-023 #6/#7: remember what they were trying to watch. Joining the channel takes them OUT of

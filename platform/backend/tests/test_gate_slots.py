@@ -167,7 +167,7 @@ def test_join_credits_the_right_slot(Session):
 
     async def _go():
         async with Session() as s:
-            credited = await gate_slots.record_join(s, -100_001)
+            credited = await gate_slots.record_join(s, -100_001, 555)
         async with Session() as s:
             rows = (await s.execute(select(GateSlot))).scalars().all()
         return credited, {r.chat_id: r.joins_count for r in rows}
@@ -178,28 +178,75 @@ def test_join_credits_the_right_slot(Session):
     assert counts[-100_000] == 0, "a join was credited to the wrong partner"
 
 
+def test_the_same_viewer_is_billed_once_per_slot(Session):
+    """THE invoice rule. Telegram re-sends chat_member on every leave/rejoin.
+
+    Counting events would let one person invoice a partner arbitrarily many times — CPA means unique people,
+    and the unique (chat_id, telegram_id) row is what enforces it.
+    """
+    _seed(Session, n=1)
+
+    async def _go():
+        results = []
+        for _ in range(20):  # leave / rejoin, over and over
+            async with Session() as s:
+                results.append(await gate_slots.record_join(s, -100_000, 555))
+        async with Session() as s:
+            return results, (await s.execute(select(GateSlot))).scalar_one().joins_count
+
+    results, count = asyncio.run(_go())
+    assert count == 1, f"one viewer produced an invoice for {count} joins"
+    assert results[0] is True and not any(results[1:]), "a repeat join was reported as newly billable"
+
+
+def test_different_viewers_each_count(Session):
+    _seed(Session, n=1)
+
+    async def _go():
+        for viewer in (1, 2, 3):
+            async with Session() as s:
+                await gate_slots.record_join(s, -100_000, viewer)
+        async with Session() as s:
+            return (await s.execute(select(GateSlot))).scalar_one().joins_count
+
+    assert asyncio.run(_go()) == 3
+
+
 def test_join_to_an_unsold_chat_credits_nobody(Session):
     """The bot administers other chats; those joins are not billable and must not raise."""
     _seed(Session, n=2)
 
     async def _go():
         async with Session() as s:
-            return await gate_slots.record_join(s, -999_999)
+            return await gate_slots.record_join(s, -999_999, 555)
 
     assert asyncio.run(_go()) is False
 
 
-def test_joins_accumulate(Session):
-    _seed(Session, n=1)
+def test_joined_chat_ids_reports_progress(Session):
+    """Used to tell "joined one of three" from "joined all three" without spending a get_chat_member."""
+    _seed(Session, n=3)
 
     async def _go():
-        for _ in range(3):
-            async with Session() as s:
-                await gate_slots.record_join(s, -100_000)
         async with Session() as s:
-            return (await s.execute(select(GateSlot))).scalar_one().joins_count
+            await gate_slots.record_join(s, -100_000, 555)
+            await gate_slots.record_join(s, -100_002, 555)
+        async with Session() as s:
+            return await gate_slots.joined_chat_ids(s, 555)
 
-    assert asyncio.run(_go()) == 3
+    assert asyncio.run(_go()) == {-100_000, -100_002}
+
+
+def test_progress_is_per_viewer(Session):
+    _seed(Session, n=2)
+
+    async def _go():
+        async with Session() as s:
+            await gate_slots.record_join(s, -100_000, 111)
+        async with Session() as s:
+            return await gate_slots.joined_chat_ids(s, 222)
+
+    assert asyncio.run(_go()) == set(), "one viewer's progress leaked into another's"
 
 
 def test_expired_slot_still_credits(Session):
@@ -208,7 +255,7 @@ def test_expired_slot_still_credits(Session):
 
     async def _go():
         async with Session() as s:
-            return await gate_slots.record_join(s, -100_000)
+            return await gate_slots.record_join(s, -100_000, 555)
 
     assert asyncio.run(_go()) is True
 

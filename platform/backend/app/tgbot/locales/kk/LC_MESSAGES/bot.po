@@ -1283,3 +1283,6 @@ msgstr "❓ Көмек"
 
 msgid "search.prompt"
 msgstr "🔍 Фильм атауын жазыңыз — табамын."
+
+msgid "start.headline_full"
+msgstr "🎬 Каталогта {titles} фильм · 👥 {viewers} көрермен"

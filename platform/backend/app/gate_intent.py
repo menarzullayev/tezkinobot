@@ -21,7 +21,7 @@ import logging
 from datetime import timedelta
 from typing import Optional
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import GateIntent
@@ -49,8 +49,17 @@ async def remember(db: Optional[AsyncSession], telegram_id: Optional[int], conte
         async with db.begin_nested():  # SAVEPOINT — never poison the caller's session
             # One row per viewer: replace rather than accumulate, so the delivery is always the LAST film they
             # actually wanted. A stale resume is worse than none.
-            await db.execute(delete(GateIntent).where(GateIntent.telegram_id == telegram_id))
-            db.add(GateIntent(telegram_id=telegram_id, content_ref=content_ref))
+            #
+            # UPDATE-then-INSERT rather than DELETE-then-INSERT: two concurrent denies for the same viewer
+            # could both delete, then both insert, and one loses the unique index — leaving whichever film
+            # happened to commit first, which is the OLDER intent. Updating in place has no such window.
+            updated = await db.execute(
+                update(GateIntent)
+                .where(GateIntent.telegram_id == telegram_id)
+                .values(content_ref=content_ref, created_at=utcnow())
+            )
+            if not updated.rowcount:
+                db.add(GateIntent(telegram_id=telegram_id, content_ref=content_ref))
         await db.commit()
         return True
     except Exception:  # noqa: BLE001 — remembering is a convenience; the 403 must still reach the viewer
@@ -68,14 +77,22 @@ async def consume(db: AsyncSession, telegram_id: int) -> Optional[str]:
     Expired intents are treated as absent AND removed, so the TTL is enforced on the read path even if the
     sweep has not run.
     """
-    row = (await db.execute(select(GateIntent).where(GateIntent.telegram_id == telegram_id))).scalar_one_or_none()
-    if row is None:
-        return None
-    fresh = utcnow() - row.created_at < INTENT_TTL if row.created_at else False
-    content_ref = row.content_ref if fresh else None
-    await db.execute(delete(GateIntent).where(GateIntent.telegram_id == telegram_id))
+    # DELETE ... RETURNING, not SELECT-then-DELETE. Two `chat_member` updates for the same viewer can arrive
+    # concurrently (Telegram retries, or the last two slots complete together); with a read-then-delete both
+    # would read the same row and BOTH would send the film. The delete is the claim, and exactly one caller
+    # can win it.
+    result = await db.execute(
+        delete(GateIntent)
+        .where(GateIntent.telegram_id == telegram_id)
+        .returning(GateIntent.content_ref, GateIntent.created_at)
+    )
+    row = result.first()
     await db.commit()
-    return content_ref
+    if row is None:
+        return None  # somebody else claimed it (or there was none) — deliver nothing, never twice
+    content_ref, created_at = row
+    fresh = created_at is not None and utcnow() - created_at < INTENT_TTL
+    return content_ref if fresh else None
 
 
 async def purge_expired(db: AsyncSession) -> int:

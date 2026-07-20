@@ -21,6 +21,8 @@ export interface GateCopy {
 export interface GateActions {
     /** Render the verify / retry button. False for terminal states (404, not-yet-shipped paywalls). */
     canRetry: boolean
+    /** Every channel to join (sold slots). Empty when the gate is the single own channel. */
+    joinChannels: { title: string; url: string }[]
     /** True for a live-verifiable channel-membership gate (join → verify loop). */
     isJoin: boolean
     /** JOIN_CHANNEL deep-link when the backend supplied one; null hides the join button (dev/absent). */
@@ -79,6 +81,9 @@ export function gateActions(error: TicketError): GateActions {
     const isJoin = error.status === 403 && error.requiredAction === 'join_channel'
     const url = error.channelUrl?.trim()
     const joinUrl = isJoin && url ? url : null
+    // ADR-023 #5/#10: with sold slots the viewer must join several. `joinUrl` stays the blocking one so a
+    // single-button render still converges; `joinChannels` lets the UI clear them all in one pass.
+    const joinChannels = isJoin ? error.channels.filter((c) => c.url?.trim()) : []
     const isLogin = error.status === 403 && error.requiredAction === 'login'
     const bot = error.botUrl?.trim()
     const openUrl = isLogin && bot ? bot : null
@@ -93,6 +98,7 @@ export function gateActions(error: TicketError): GateActions {
         canRetry,
         isJoin,
         joinUrl,
+        joinChannels,
         openUrl,
         verifyLabel: isJoin ? '✅ Tekshirish' : 'Qayta urinish',
         verifyBusyLabel: isJoin ? 'Tekshirilmoqda…' : 'Qayta urinilmoqda…',
