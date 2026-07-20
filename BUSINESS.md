@@ -159,6 +159,14 @@ Kanal-a'zolik gate = o'z-o'zini kuchaytiruvchi o'sish (homiy kanallar obunachi o
 ## 18. 🚦 Product Owner Decision List (faqat siz tasdiqlaysiz)
 Har biri texnik ishni ochadi/yopadi. Tavsiya berilgan — "tasdiqlang" desangiz shunga qurilaman.
 
+**18.0 — Ilk `/start` tajribasi (20 qaror).** ✅ **HAL QILINDI → ADR-023** (2026-07-20, interaktiv PO sessiyasi).
+Funnel kirish nuqtasining har bosqichi qoplandi: gate PLAY chegarasida qoladi, katalog gate'siz ko'rinadi,
+1 ta film bepul, Mini App birlamchi CTA, gate qayta urinishi holatni saqlaydi. **Ikkita model o'zgarishi:**
+(a) **gate endi daromad inventari** — cheklanmagan hamkor kanal/guruh sotiladi, bir vaqtda 3 tadan aylanma
+ko'rsatiladi; (b) premium gate ekranida taklif qilinadi. *Ochadi:* slot boshqaruvi admin paneli, per-kanal
+qo'shilish hisobi, bepul kvota mantig'i, `last_active` tuzatish (real raqam ko'rsatishdan oldin).
+*Diqqat:* premium × sotilgan slot kannibalizatsiyasi — ADR-023 CPA hisob-kitobini tavsiya qiladi.
+
 **18.1 — Promo kod domeni.** ✅ **HAL QILINDI → ADR-010** (2026-07-17). Alohida `PromoCode` jadval (b) —
 attribution + kampaniya + expiry + max_uses. `numeric_id`ni qayta ishlatish emas. *Ochadi:* promo domeni + bot flow.
 
