@@ -29,7 +29,7 @@ from aiogram.filters.chat_member_updated import JOIN_TRANSITION, ChatMemberUpdat
 from aiogram.types import ChatMemberUpdated, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from .. import gate_intent
+from .. import gate_intent, gate_slots
 from ..bot_common import resolve_user_locale
 from ..config import get_settings
 from ..core_store import core_async_session
@@ -81,12 +81,26 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     Fails silently by design. This is an unprompted courtesy message; if anything goes wrong the viewer still
     has the working Mini App retry, and a raised exception here would only spam the polling supervisor.
     """
-    gate_channel = settings.entitlement_channel_id
-    if gate_channel and event.chat.id != gate_channel:
-        return  # some other chat the bot administers — not the gate
-
     user = event.new_chat_member.user
     if user is None or user.is_bot:
+        return
+
+    # ADR-023 #5/#10: credit the join to its partner slot first. This is the BILLABLE event, and it happens
+    # whether or not the viewer had a film pending — settling on actual joins (CPA) is what keeps premium
+    # skips from quietly shortchanging partners. A chat that is not a sold slot is a no-op lookup.
+    credited = False
+    try:
+        async with async_session() as db:
+            credited = await gate_slots.record_join(db, event.chat.id)
+    except Exception:  # noqa: BLE001 — billing must never be able to break delivery
+        logger.warning("gate_watch: could not credit slot for chat %s", event.chat.id, exc_info=True)
+
+    # Resuming is narrower than billing: only a GATE chat may consume the pending intent. The bot administers
+    # other chats (the storage channel, test groups), and consuming there would silently burn the intent — so
+    # the viewer's later join to the real gate would deliver nothing, which is the exact failure this feature
+    # exists to prevent.
+    own_channel = settings.entitlement_channel_id
+    if not credited and not (own_channel and event.chat.id == own_channel):
         return
 
     try:

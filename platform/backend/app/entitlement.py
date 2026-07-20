@@ -112,6 +112,11 @@ class EntitlementContext:
     content_id: str
     access_policy: AccessPolicy
     viewer: Optional[ViewerIdentity] = None
+    # ADR-023 #5/#10: sotilgan gate slotlari (chat_id ro'yxati) — CHAQIRUVCHI hal qiladi.
+    # Gate DB'siz qoladi (shu sabab bu yerda ro'yxat, so'rov emas): slot inventari va rotatsiya
+    # `app.gate_slots` da, chaqiruvchi esa sessiyaga ega. Bo'sh → eski xatti-harakat
+    # (`ENTITLEMENT_CHANNEL_ID`), ya'ni o'zgarish additiv va regressiyasiz.
+    required_channels: tuple[int, ...] = ()
 
 
 @dataclass
@@ -314,8 +319,10 @@ class ChannelMembershipGate(Gate):
         if ctx.viewer is None:
             return Decision.denied("viewer_required", RequiredAction.LOGIN)
 
-        channel_id = self._resolve_channel_id()
-        if not channel_id:  # 0 / unset → fail-closed
+        # ADR-023 #5/#10: sotilgan slotlar bo'lsa — ularning HAMMASI talab qilinadi; bo'lmasa eski yagona
+        # kanal. Chaqiruvchi ro'yxatni allaqachon shu viewer uchun kesib bergan (max 3, `gate_slots.assign`).
+        channels = tuple(ctx.required_channels) or ((self._resolve_channel_id(),) if self._resolve_channel_id() else ())
+        if not channels:  # 0 / unset → fail-closed
             logger.warning("CHANNEL_GATED deny: entitlement channel not configured (content_id=%s)", ctx.content_id)
             return Decision.denied("channel_not_configured", RequiredAction.JOIN_CHANNEL)
 
@@ -328,19 +335,23 @@ class ChannelMembershipGate(Gate):
             if wait is not None:
                 return Decision.throttled(wait)
 
-        try:
-            member = await self._is_member(channel_id, ctx.viewer.telegram_id)
-        except Exception as exc:  # noqa: BLE001 — fail-closed: har qanday xato = a'zo emas
-            logger.warning(
-                "CHANNEL_GATED membership check failed (channel=%s, tg=%s): %s",
-                channel_id,
-                ctx.viewer.telegram_id,
-                exc,
-            )
-            return Decision.denied("membership_check_failed", RequiredAction.JOIN_CHANNEL)
+        # QISQA TUTASHUV: birinchi "a'zo emas" da to'xtaydi. Bu tejamkorlik emas, himoya — har kanal bitta
+        # `get_chat_member`, va rad etish (funnel'dagi eng ko'p uchraydigan natija) shu tufayli N emas, 1 ta
+        # chaqiruvga tushadi. Faqat TO'LIQ o'tgan viewer N ta chaqiruvni to'laydi.
+        for channel_id in channels:
+            try:
+                member = await self._is_member(channel_id, ctx.viewer.telegram_id)
+            except Exception as exc:  # noqa: BLE001 — fail-closed: har qanday xato = a'zo emas
+                logger.warning(
+                    "CHANNEL_GATED membership check failed (channel=%s, tg=%s): %s",
+                    channel_id,
+                    ctx.viewer.telegram_id,
+                    exc,
+                )
+                return Decision.denied("membership_check_failed", RequiredAction.JOIN_CHANNEL)
 
-        if not member:
-            return Decision.denied("not_a_member", RequiredAction.JOIN_CHANNEL)
+            if not member:
+                return Decision.denied("not_a_member", RequiredAction.JOIN_CHANNEL)
         return Decision.allowed()
 
 

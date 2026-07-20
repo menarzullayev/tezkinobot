@@ -417,3 +417,38 @@ class GateIntent(Base):
     telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True, nullable=False)
     content_ref: Mapped[str] = mapped_column(String(64), nullable=False)  # tezkino_id
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class GateSlot(Base):
+    """A partner channel sold a place in the gate (ADR-023 #5/#10).
+
+    ADR-023 turned the channel gate into REVENUE INVENTORY: channel, group and business owners buy a place in
+    front of every viewer who wants to watch. That is how @Maxfiy_kinobot (127k users) and the rest of the
+    observed market actually make money — six of the ten force channels, and the largest one's six gate
+    channels are all private invite links, i.e. sold placements rather than its own audience.
+
+    Inventory is unlimited but EXPOSURE is not: at most three are shown to any one viewer (#10). Beyond that
+    the gate becomes a wall and conversion collapses for every partner at once, so the cap protects the
+    product AND the thing being sold.
+
+    `joins_count` is the billable number. ADR-023 recommends settling partners on ACTUAL joins (CPA) rather
+    than a flat fee, precisely because premium viewers skip the gate — on CPA a skipped viewer simply does not
+    bill, and nobody is quietly shortchanged as premium adoption grows.
+    """
+
+    __tablename__ = "gate_slots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # The channel/group Telegram id, used for the membership check. Unique: one slot per chat.
+    chat_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)  # button label the viewer sees
+    invite_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    # Sold placements are usually PRIVATE invite links (`t.me/+...`), so the label carries the identity.
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("1"))
+    # Campaign window. NULL expiry = runs until switched off; a past expiry drops it from rotation without
+    # deleting the row, so its join history stays auditable for billing.
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Ordering seed for rotation. Higher first; ties break on id so the sequence is stable across processes.
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    joins_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
