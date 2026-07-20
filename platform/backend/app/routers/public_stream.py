@@ -48,7 +48,7 @@ from ..public_titles import (
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
 from ..webapp_auth import verify_init_data
-from .. import analytics
+from .. import analytics, gate_intent
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -210,6 +210,10 @@ async def create_ticket(
         # membership check remains the sole server-side boundary — this is a UX hint only.
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
             detail["channel_url"] = settings.entitlement_channel_url
+            # ADR-023 #6/#7: remember what they were trying to watch. Joining the channel takes them OUT of
+            # the Mini App, so the context they would come back to is already gone by then; the bot restores
+            # it from here the moment Telegram reports the join. Best-effort — never blocks this 403.
+            await gate_intent.remember(db, viewer.telegram_id if viewer else None, tezkino_id)
         # A LOGIN deny in a browser is a DEAD END: `initData` only exists inside the Mini App, so a
         # viewer-bound title can never play there no matter how many times the visitor retries. Carry the bot
         # deep-link so the SPA can send them somewhere instead of showing a broken player. Same shape and same

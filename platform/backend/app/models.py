@@ -392,3 +392,28 @@ class AnalyticsEvent(Base):
     content_ref: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)  # tezkino_id
     props: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # JSON, event-specific detail
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class GateIntent(Base):
+    """The film a viewer was blocked on, so joining the channel can resume it (ADR-023 #6/#7).
+
+    The funnel's worst moment is the gate: the viewer is inside the Mini App, taps play, is told to join a
+    channel, LEAVES for Telegram — and the Mini App context is gone. Coming back means finding the film again.
+    Every competitor bot observed on 2026-07-20 makes the user re-enter their code at this point; the one
+    genuinely good invention in that ecosystem is carrying the requested id through the retry.
+
+    This table is that memory, kept server-side rather than in a callback payload, because the return trip
+    happens through Telegram's `chat_member` update — there is no callback to carry state in. The bot watches
+    for the join and delivers the remembered film unprompted.
+
+    One row per viewer (`telegram_id` unique): only the LAST blocked film matters — an older intent is stale
+    intent, and resuming the wrong film is worse than resuming none. Rows are deleted once fulfilled and swept
+    by age, so this never becomes a second analytics log; `analytics_events` already keeps the history.
+    """
+
+    __tablename__ = "gate_intents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True, nullable=False)
+    content_ref: Mapped[str] = mapped_column(String(64), nullable=False)  # tezkino_id
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

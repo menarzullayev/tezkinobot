@@ -1,0 +1,91 @@
+"""Remember which film a viewer was blocked on, so joining the channel resumes it (ADR-023 #6/#7).
+
+The gate is the funnel's most expensive moment. A viewer inside the Mini App taps play, is told to join a
+channel, and LEAVES for Telegram — at which point the Mini App context is gone. Every Uzbek competitor bot
+observed on 2026-07-20 makes them start over from the code at this point.
+
+This module is the memory that avoids that. The API records an intent when a JOIN_CHANNEL gate denies; the
+bot watches Telegram's ``chat_member`` update and, the moment the viewer actually joins, sends them the film
+they wanted — unprompted, with no button pressed and nothing re-typed.
+
+Server-side rather than in a callback payload deliberately: the return trip arrives as a membership update,
+not as a button press, so there is no callback to carry state in.
+
+Failure policy matches ``analytics``: recording is best-effort and never breaks the gate response. Consuming
+is not — a failure there means the viewer silently gets nothing, so it is logged loudly.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+from typing import Optional
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .models import GateIntent
+from .time_utils import utcnow
+
+logger = logging.getLogger("tezkino.gate_intent")
+
+# An intent older than this is stale: the viewer moved on, and resuming a film they no longer want reads as
+# the bot being confused rather than helpful. Generous enough to survive "join the channel, get distracted,
+# come back after lunch".
+INTENT_TTL = timedelta(hours=24)
+
+
+async def remember(db: Optional[AsyncSession], telegram_id: Optional[int], content_ref: Optional[str]) -> bool:
+    """Record that this viewer was blocked on this film. Returns True if stored; NEVER raises.
+
+    **This COMMITS**, for the same reason ``analytics.record`` does: the gate handler runs a read-only session
+    nobody commits, so a flush-only row would vanish at session close.
+
+    Anonymous viewers (no telegram_id) are skipped — there is nobody to deliver to later.
+    """
+    if db is None or not telegram_id or not content_ref:
+        return False
+    try:
+        async with db.begin_nested():  # SAVEPOINT — never poison the caller's session
+            # One row per viewer: replace rather than accumulate, so the delivery is always the LAST film they
+            # actually wanted. A stale resume is worse than none.
+            await db.execute(delete(GateIntent).where(GateIntent.telegram_id == telegram_id))
+            db.add(GateIntent(telegram_id=telegram_id, content_ref=content_ref))
+        await db.commit()
+        return True
+    except Exception:  # noqa: BLE001 — remembering is a convenience; the 403 must still reach the viewer
+        logger.debug("gate intent not recorded for telegram_id=%s", telegram_id, exc_info=True)
+        return False
+
+
+async def consume(db: AsyncSession, telegram_id: int) -> Optional[str]:
+    """Take and clear this viewer's pending intent. Returns the content_ref, or None.
+
+    Deletes on read: delivery happens once. A second join event (leave/rejoin, or Telegram re-sending an
+    update) must not re-send the same film — that reads as spam, and the bot being blocked is the single most
+    expensive outcome in the funnel.
+
+    Expired intents are treated as absent AND removed, so the TTL is enforced on the read path even if the
+    sweep has not run.
+    """
+    row = (await db.execute(select(GateIntent).where(GateIntent.telegram_id == telegram_id))).scalar_one_or_none()
+    if row is None:
+        return None
+    fresh = utcnow() - row.created_at < INTENT_TTL if row.created_at else False
+    content_ref = row.content_ref if fresh else None
+    await db.execute(delete(GateIntent).where(GateIntent.telegram_id == telegram_id))
+    await db.commit()
+    return content_ref
+
+
+async def purge_expired(db: AsyncSession) -> int:
+    """Drop intents past their TTL. Returns the number removed.
+
+    Unfulfilled intents accumulate — a viewer who is blocked and never joins leaves a row behind. On SQLite on
+    a single box (the standing constraint until ~10K users) unbounded growth is a real cost, so this runs with
+    the other retention sweeps.
+    """
+    cutoff = utcnow() - INTENT_TTL
+    result = await db.execute(delete(GateIntent).where(GateIntent.created_at < cutoff))
+    await db.commit()
+    return int(result.rowcount or 0)

@@ -1234,3 +1234,12 @@ msgstr "Ogohlantirishlar: {count} ta"
 
 msgid "getme.dash.health_callplane"
 msgstr "⚠️ Chaqiruv tekisligi buzilgan — Diagnostikani ko'ring"
+
+msgid "gate.resumed"
+msgstr "✅ Rahmat, a'zo bo'ldingiz!\n\nSiz tanlagan kino tayyor 👇"
+
+msgid "gate.resumed_with_title"
+msgstr "✅ Rahmat, a'zo bo'ldingiz!\n\n🎬 {title} — endi tomosha qilsangiz bo'ladi 👇"
+
+msgid "btn.watch_now"
+msgstr "🎬 Tomosha qilish"
