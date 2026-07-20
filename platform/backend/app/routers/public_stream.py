@@ -48,6 +48,7 @@ from ..public_titles import (
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
 from ..webapp_auth import verify_init_data
+from .. import analytics
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -215,6 +216,17 @@ async def create_ticket(
         # rules as channel_url above — additive, empty when unset, UX hint only.
         elif decision.required_action == RequiredAction.LOGIN:
             detail["bot_url"] = settings.bot_url
+        # ADR-021: the deny REASON is the funnel's most valuable signal — it separates "never signed in"
+        # (browser dead end) from "signed in but not a channel member" (the join step actually working).
+        await analytics.record(
+            db,
+            analytics.EVT_GATE_DENIED,
+            user_ref=viewer.telegram_id if viewer else None,
+            content_ref=tezkino_id,
+            required_action=action,
+            reason=decision.reason,
+            policy=policy.value,
+        )
         raise HTTPException(status_code=403, detail=detail)
 
     # Best-effort watch-intent popularity signal (drives the "Top / mashhur" rail). NEVER blocks ticket issuance:
@@ -271,6 +283,17 @@ async def create_ticket(
     q = _valid_quality(body.quality)
     if q:
         play_url += f"&quality={q}"
+    # ADR-021: the allow side of the gate. Paired with gate.denied above this gives the conversion rate of the
+    # single step the whole funnel turns on. `surface` distinguishes Mini App (verified viewer) from browser.
+    await analytics.record(
+        db,
+        analytics.EVT_TICKET_ISSUED,
+        user_ref=viewer.telegram_id if viewer else None,
+        content_ref=tezkino_id,
+        policy=policy.value,
+        source=getattr(entry, "source_type", None),
+        surface="miniapp" if viewer else "anonymous",
+    )
     return {
         "playUrl": play_url,
         "expiresAt": exp,

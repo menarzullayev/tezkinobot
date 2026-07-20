@@ -351,3 +351,37 @@ class EntitlementGrant(Base):
     source_transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), nullable=False)
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)  # NULL = perpetual (PPV)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AnalyticsEvent(Base):
+    """Server-side funnel event log (ADR-021 — the internal half, and the source of truth).
+
+    Lives in the PLATFORM store, never in core: core stays measurement-agnostic for the same reason it stays
+    payment-agnostic (ADR-003 D2). The external product-analytics layer is a convenience surface on top; when
+    the two disagree, this table wins.
+
+    Shape is deliberately generic (`name` + JSON `props`) rather than a column per metric: the funnel questions
+    still open (§18.5 film-open UX, §18.10 exclusivity window, pricing) are not yet known in detail, and a
+    schema migration per new question would guarantee the measurement never ships. `name` is a dotted event
+    key (`ticket.requested`, `gate.denied`, `play.started`) so related events group with a prefix scan.
+
+    `user_ref` is the telegram_id when a verified viewer is known and NULL for anonymous traffic — that NULL is
+    itself a signal (browser vs Mini App). Storing the raw id here is fine: this is our own store. What must
+    NEVER leave for the external provider is the raw id (ADR-021 privacy boundary).
+
+    `created_at` is indexed because the retention sweep (ADR-021 requires one — SQLite must not grow unbounded)
+    filters on it, and because every funnel query is time-windowed.
+    """
+
+    __tablename__ = "analytics_events"
+    __table_args__ = (
+        # Funnel queries are "this event, in this window" — the composite serves them in one scan.
+        Index("ix_analytics_name_created", "name", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    user_ref: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, index=True)  # telegram_id or NULL
+    content_ref: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)  # tezkino_id
+    props: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # JSON, event-specific detail
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

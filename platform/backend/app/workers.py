@@ -10,6 +10,7 @@ import logging
 
 from sqlalchemy import delete
 
+from . import analytics
 from .database import async_session
 from .models import LoginCode
 from .notification_jobs import drain_notification_jobs
@@ -46,6 +47,19 @@ async def cleanup_expired_login_codes(session_factory=async_session) -> int:
         if deleted:
             logger.info("cleaned up %d expired login codes", deleted)
         return deleted
+
+
+async def purge_analytics_events(session_factory=async_session) -> int:
+    """Enforce the ADR-021 analytics retention window. Returns the number of rows removed.
+
+    Mandatory, not cosmetic: the event log is the one table in this system that grows with TRAFFIC rather than
+    with content, and the current store is SQLite. Without a sweep the measurement eventually becomes the
+    outage it was meant to detect.
+    """
+    async with session_factory() as db:
+        removed = await analytics.purge_expired(db)
+        await db.commit()
+        return removed
 
 
 async def _run_periodic(name: str, job, interval_seconds: float, stop: asyncio.Event) -> None:
@@ -103,4 +117,6 @@ class BackgroundWorkers:
 DEFAULT_JOBS = [
     ("login_code_cleanup", cleanup_expired_login_codes, 300.0),  # every 5 minutes
     ("notification_jobs", drain_notification_jobs, 10.0),  # drain the durable notify/broadcast queue every 10s
+    # Hourly is plenty: the window is measured in days, and a sweep that runs too often just burns I/O.
+    ("analytics_retention", purge_analytics_events, 3600.0),
 ]
