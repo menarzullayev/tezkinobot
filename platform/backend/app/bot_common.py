@@ -267,6 +267,10 @@ class PromoOutcome:
     ok: bool
     message: str
     content_id: Optional[int] = None
+    # Why it failed. Callers that must tell "this string is not a code at all" (fall through to search —
+    # ADR-023 #9/#15) from "this IS a code but it is spent" (say so; searching would hide a real answer)
+    # need the distinction, and `ok=False` alone cannot carry it.
+    status: Optional[PromoStatus] = None
 
 
 async def redeem_promo(code: str, user_ref: int) -> PromoOutcome:
@@ -284,10 +288,10 @@ async def redeem_promo(code: str, user_ref: int) -> PromoOutcome:
         if content_id is not None:
             # DEFERRED (§18.5): film-specific deep-link routing. For now we only surface the film id.
             ack += f"\nFilm: {content_id}"
-        return PromoOutcome(ok=True, message=ack, content_id=content_id)
+        return PromoOutcome(ok=True, message=ack, content_id=content_id, status=result.status)
 
     if result.status == PromoStatus.EXPIRED:
-        return PromoOutcome(ok=False, message="Bu kodning muddati o'tgan.")
+        return PromoOutcome(ok=False, message="Bu kodning muddati o'tgan.", status=result.status)
     if result.status == PromoStatus.EXHAUSTED:
-        return PromoOutcome(ok=False, message="Bu kod chegarasi to'lgan.")
-    return PromoOutcome(ok=False, message="Bunday kod topilmadi.")  # NOT_FOUND / INACTIVE
+        return PromoOutcome(ok=False, message="Bu kod chegarasi to'lgan.", status=result.status)
+    return PromoOutcome(ok=False, message="Bunday kod topilmadi.", status=result.status)  # NOT_FOUND / INACTIVE

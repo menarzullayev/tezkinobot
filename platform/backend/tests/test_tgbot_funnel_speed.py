@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.promo import PromoStatus
 from app.tgbot import funnel as funnel_mod
 from app.tgbot import i18n
 from app.tgbot.i18n import t
@@ -145,7 +146,10 @@ def test_promo_branches_answer_without_a_pause(monkeypatch, ok):
     from aiogram.types import InlineKeyboardButton
 
     async def _redeem(*a, **k):
-        return SimpleNamespace(ok=ok, message="promo javobi")
+        # `status` is part of PromoOutcome (ADR-023 #9): it separates "not a code at all" — which falls
+        # through to search — from "a real code that failed". EXPIRED keeps this test on the branch it is
+        # actually about: a code that resolves and answers, with no theatre in between.
+        return SimpleNamespace(ok=ok, message="promo javobi", status=PromoStatus.EXPIRED)
 
     async def _button(*a, **k):
         return InlineKeyboardButton(text="watch", url="https://x.example")
