@@ -177,8 +177,14 @@ paytda o'zgartiradi (two-way door). Model: Hybrid (bepul channel-gated + PPV + i
 **18.5 — Film ochilishi UX.** Kod kiritilgach: (a) avto-tomosha · (b) preview → gate · (c) trailer → gate → tomosha.
 **Tavsiya: (b)** — preview retention + gate konversiya.
 
-**18.6 — Analytics yondashuvi.** (a) ichki `AnalyticsEvent` jadval · (b) tashqi (PostHog/Umami) · (c) ikkalasi.
-**Tavsiya: (b) tashqi + minimal ichki funnel** — tez, boshqaruvsiz.
+**18.6 — Analytics yondashuvi.** ✅ **HAL QILINDI → ADR-021** (2026-07-20, product-council). **(c) ikkalasi to'liq:**
+tashqi mahsulot-analitikasi (SPA voqealari, dashboard) + ichki `AnalyticsEvent` (server voqealari, source of truth).
+Tavsiya (b) edi; PO (c) ni tanladi. Chegaralar: voqea jurnali **API qatlamida** (core o'lchov-agnostik qoladi),
+tashqi provayderga PII yuborilmaydi (faqat hash), yozish **fail-soft** — so'rovni hech qachon bloklamaydi.
+
+**18.15 — Gate ko'lami.** ✅ **HAL QILINDI** (2026-07-20). **Butun katalog (9276) `CHANNEL_GATED`** —
+kanal `@tezkinotop` (`-1004392657194`). ADR-010 + ADR-020 ning qo'llanilishi. Rad etilgan: bepul namuna +
+qolgani gated. *Yozib qo'yilgan risk:* taqqoslash bazasi yo'q → gate bounce'ga ta'sirini o'lchab bo'lmaydi.
 
 **18.7 — To'lov provayderi.** ✅ **HAL QILINDI → ADR-014** (2026-07-18, product-council). **Uchalasi parallel:**
 Telegram **Stars** (mobil Mini-App digital-goods, ~30%) + **Payme** + **Click** (karta, Uzcard/Humo, ~2-3%).
@@ -223,8 +229,11 @@ adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant
 
 ## 19. Keyingi qadam (holat: 2026-07-20)
 
-**§18 dan 11 ta qaror HAL QILINDI** (18.1·2·3·4·7·8·9·11·12·13·14 → ADR-010/011/013/014/015/016/017/018/020) va
-**qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
+**§18 dan 13 ta qaror HAL QILINDI** (18.1·2·3·4·6·7·8·9·11·12·13·14·15 → ADR-010/011/013/014/015/016/017/018/020/021)
+va **qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
+
+**Ochiq qolgani atigi 2 ta:** §18.5 (film-ochilish UX) · §18.10 (eksklyuziv oyna). Ikkalasi ham endi
+voronka raqamlarini kutadi — ADR-021 o'lchovi ishga tushgach dalil bilan hal qilinadi.
 
 **Kontent qatlamlari (18.14 → ADR-020, 2026-07-20):** bepul = proxy · pullik = Telegram storage.
 Ikkala qatlam ham **jonli tekshirilgan** (proxy → 302; storage → 206 + seek) va A1 ko'prik **ulangan**
