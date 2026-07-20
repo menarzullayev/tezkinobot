@@ -37,7 +37,6 @@ from ..database import async_session
 from ..models import LoginCode, User
 from ..time_utils import utcnow
 from .i18n import t
-from .interactions import typed_answer
 from .keyboards import web_entry_button
 from . import onboarding
 from .markup import md_escape
@@ -140,20 +139,18 @@ async def start_plain(message: Message) -> None:
     )
 
     text, markup = await onboarding.build(message.from_user.id, is_new=is_new)
-    # typed_answer: the /start welcome is the cold reel/TikTok visitor's first impression — worth the pause.
-    await typed_answer(message, text, reply_markup=markup)
+    await message.answer(text, reply_markup=markup)
 
 
 async def _dispatch_promo(message: Message, code_input: str) -> None:
     """Redeem a promo code and route the user to the Mini-App (funnel entry, ADR-010 §18.1)."""
     outcome = await redeem_promo(code_input, user_ref=message.from_user.id)
-    # typed_answer: the reel→promo redemption is the funnel's payoff moment — a human-latency ack sells it.
     if outcome.ok:
         kb = InlineKeyboardBuilder()
         kb.row(await _web_app_button(message.from_user.id, t("btn.watch")))
-        await typed_answer(message, outcome.message, reply_markup=kb.as_markup())
+        await message.answer(outcome.message, reply_markup=kb.as_markup())
     else:
-        await typed_answer(message, outcome.message)
+        await message.answer(outcome.message)
 
 
 # ─────────────────────────────── /promo ───────────────────────────────
@@ -181,8 +178,7 @@ async def promo_command(message: Message, command: CommandObject) -> None:
 @router.message(Command("help"))
 async def help_command(message: Message) -> None:
     """Full help guide."""
-    # typed_answer: /help is a considered read; a brief human pause keeps the funnel's warm tone.
-    await typed_answer(message, t("help.guide"))
+    await message.answer(t("help.guide"))
 
 
 # ─────────────────────────────── /web ───────────────────────────────

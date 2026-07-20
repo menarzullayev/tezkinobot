@@ -1,4 +1,4 @@
-"""Unit tests for the gettext bot UI catalog (``app.tgbot.i18n``) and the human-latency helper (ADR-019).
+"""Unit tests for the gettext bot UI catalog (``app.tgbot.i18n``).
 
 The catalog is gettext/`.po`: `uz` is the complete reference and `ru`/`en`/`kk` are fully translated. There is NO
 uz fallback (PO 2026-07-19): a key that is untranslated in a selected locale renders the SLUG (the key itself) as a
@@ -6,8 +6,7 @@ visible placeholder, NOT the uz text. These tests pin: (1) `t()` resolves a key 
 params; (2) each non-uz locale returns its OWN translation; (3) an untranslated key in a locale returns the slug —
 never uz (exercised with a synthetic temp catalog); (4) the `current_locale` contextvar drives the locale for a
 bare `t("key")`; (5) a genuinely-unknown key (in no catalog) raises `KeyError`; (6) `ngettext` picks the right
-per-locale plural form; (7) every reference template still renders to *balanced* HTML through `md_to_html`;
-(8) `_human_latency` stays in its band.
+per-locale plural form; (7) every reference template still renders to *balanced* HTML through `md_to_html`.
 """
 
 import re
@@ -25,7 +24,6 @@ from app.tgbot.i18n import (
     set_locale,
     t,
 )
-from app.tgbot.interactions import _MAX_LATENCY_S, _MIN_LATENCY_S, _human_latency
 from app.tgbot.markup import md_escape, md_to_html
 
 
@@ -233,19 +231,3 @@ def test_hostile_filename_stays_balanced_through_a_catalog_template():
     _assert_balanced_tags(out)
     assert out.count("<b>") == 1 and out.count("</b>") == 1  # only the author's bold survives
     assert "<code>" not in out  # the user's backticks did not open a code span
-
-
-# ─────────────────────────────── human-latency band ───────────────────────────────
-
-
-def test_human_latency_short_text_hits_floor():
-    assert _human_latency("") == _MIN_LATENCY_S
-
-
-def test_human_latency_long_text_saturates_at_ceiling():
-    assert _human_latency("x" * 10_000) == _MAX_LATENCY_S
-
-
-def test_human_latency_monotonic_within_band():
-    short, long = _human_latency("hi"), _human_latency("a longer reply that takes more words to read")
-    assert _MIN_LATENCY_S <= short <= long <= _MAX_LATENCY_S
