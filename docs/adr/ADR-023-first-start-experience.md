@@ -104,6 +104,28 @@ Kannibalizatsiya xavfi Oqibatlarda qayd etilgan.
 5. **#4 (qat'iy uz)** ru/kk auditoriyasi uchun birinchi taassurotni yomonlashtirishi mumkin. Sozlamalar
    yo'li ochiq va ko'rinadigan bo'lishi kerak.
 
+## Implementatsiya holati (2026-07-20)
+
+Yigirmasi ham kodda. Commitlar: `409b9a0` (#20 sharti — `last_active`), `73dd609` (#6/#7), `efcf649`
+(#9/#15/#16), `14f8da2` (#1/#11/#13/#14/#20), `5092469` (#5/#10), `aba2483` (review tuzatishlari).
+
+**Bajarildi:** #1 #2 #3 #4 #6 #7 #9 #10 #11 #12 #13 #14 #15 #16 #18(qisman) #19 #20.
+#4 kod o'zgarishisiz bajarilgan edi — `resolve_user_locale` allaqachon doim `uz` qaytaradi.
+
+**Qolgan ish:**
+
+1. **Slot sotish uchun admin paneli (#5).** Inventar, rotatsiya, tekshiruv va hisob ishlaydi; slot qo'shish
+   hozircha DB'ga qo'lda yozish. Bu sotuvni boshlash uchun oxirgi to'siq.
+2. **CPA hisob-kitobi (#5 × #17).** Kod endi har hamkor uchun *unikal* qo'shilishni sanaydi — ya'ni schyot
+   uchun to'g'ri raqam bor. Hamkor bilan shartnomani shu raqamga bog'lash — biznes jarayoni, kod emas.
+3. **#18 bepul kvota** — qaror qabul qilingan, entitlement qatlamida hisob mantig'i hali yozilmagan.
+4. **#20 tomoshabin soni** 500 chegarasidan past bo'lgani uchun hozir ko'rsatilmaydi (katalog hajmi
+   ko'rsatiladi). Auditoriya o'sgach o'zi paydo bo'ladi.
+
+Adversarial review (29 agent, 25 da'vo → 14 tasdiqlangan, `aba2483` da tuzatilgan) uchta kritik nuqson
+topdi: sotilgan slot gate'ni o'tib bo'lmas qilardi, 0016 migratsiyasi Postgres'da ishlamasdi, va doimiy
+menyu tugmalari hech qachon mos kelmasdi. Batafsil — o'sha commit xabarida.
+
 ### Supersedes / to'ldiradi
 
 - **ADR-022** — uch segmentli onboarding saqlanadi, lekin sovuq segment mazmuni #1/#13/#20 bo'yicha
