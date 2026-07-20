@@ -1,0 +1,91 @@
+{
+  "getme.sec.slots.title": {"uz": "Gate slotlari", "ru": "Слоты гейта", "en": "Gate slots", "kk": "Гейт слоттары"},
+
+  "getme.slots.empty": {
+    "uz": "Hozircha sotilgan slot yo'q.\n\nSlot qo'shsangiz, tomoshabin kino ko'rishdan oldin o'sha kanalga a'zo bo'ladi. Bitta tomoshabinga eng ko'pi 3 ta ko'rsatiladi.",
+    "ru": "Пока нет проданных слотов.\n\nДобавьте слот — и зритель будет подписываться на этот канал перед просмотром. Одному зрителю показывается максимум 3.",
+    "en": "No slots sold yet.\n\nAdd one and viewers will join that channel before watching. At most 3 are shown to any one viewer.",
+    "kk": "Әзірге сатылған слот жоқ.\n\nСлот қоссаңыз, көрермен фильм көрер алдында сол арнаға жазылады. Бір көрерменге ең көбі 3 көрсетіледі."
+  },
+  "getme.slots.summary": {
+    "uz": "**{live}/{total}** faol · bir tomoshabinga **{shown}** ta · jami **{joins}** ta a'zo",
+    "ru": "**{live}/{total}** активно · зрителю показывается **{shown}** · всего **{joins}** подписок",
+    "en": "**{live}/{total}** live · **{shown}** shown per viewer · **{joins}** joins total",
+    "kk": "**{live}/{total}** белсенді · көрерменге **{shown}** · барлығы **{joins}** жазылым"
+  },
+  "getme.slots.truncated": {
+    "uz": "…va yana {hidden} ta", "ru": "…и ещё {hidden}", "en": "…and {hidden} more", "kk": "…және тағы {hidden}"
+  },
+  "getme.slots.cap_note": {
+    "uz": "ℹ️ Inventar cheksiz, lekin bitta tomoshabinga {cap} tadan ko'p ko'rsatilmaydi — aks holda gate devorga aylanadi va konversiya HAMMA hamkor uchun tushadi.",
+    "ru": "ℹ️ Инвентарь не ограничен, но одному зрителю показывается не более {cap} — иначе гейт станет стеной и конверсия упадёт у ВСЕХ партнёров.",
+    "en": "ℹ️ Inventory is unlimited, but no viewer sees more than {cap} — past that the gate becomes a wall and conversion drops for EVERY partner.",
+    "kk": "ℹ️ Инвентарь шектеусіз, бірақ бір көрерменге {cap} артық көрсетілмейді — әйтпесе гейт қабырғаға айналады."
+  },
+
+  "getme.slots.status.live": {"uz": "🟢", "ru": "🟢", "en": "🟢", "kk": "🟢"},
+  "getme.slots.status.off": {"uz": "⚪️", "ru": "⚪️", "en": "⚪️", "kk": "⚪️"},
+  "getme.slots.status.expired": {"uz": "🔴", "ru": "🔴", "en": "🔴", "kk": "🔴"},
+
+  "getme.slots.add_prompt": {
+    "uz": "Kanalni yuboring:\n\n• kanaldan istalgan postni **forward** qiling, yoki\n• ochiq kanal bo'lsa **@username** yozing\n\n⚠️ Bot o'sha kanalda **admin** bo'lishi shart — aks holda Telegram qo'shilishlar haqida xabar bermaydi va slot hech qachon hisoblanmaydi.",
+    "ru": "Отправьте канал:\n\n• **перешлите** любой пост из канала, или\n• напишите **@username** (для публичного)\n\n⚠️ Бот должен быть **админом** канала — иначе Telegram не сообщит о подписках и слот никогда не засчитается.",
+    "en": "Send the channel:\n\n• **forward** any post from it, or\n• send its **@username** if public\n\n⚠️ The bot must be an **admin** there — otherwise Telegram reports no joins and the slot never bills.",
+    "kk": "Арнаны жіберіңіз:\n\n• кез келген постты **форвард** етіңіз, немесе\n• ашық арна болса **@username** жазыңыз\n\n⚠️ Бот сол арнада **админ** болуы керек."
+  },
+  "getme.slots.add_unreadable": {
+    "uz": "Tushunmadim. Kanaldan post forward qiling yoki @username yuboring.",
+    "ru": "Не понял. Перешлите пост из канала или отправьте @username.",
+    "en": "Could not read that. Forward a post from the channel or send its @username.",
+    "kk": "Түсінбедім. Арнадан пост форвард етіңіз немесе @username жіберіңіз."
+  },
+  "getme.slots.add_not_found": {
+    "uz": "Bunday kanal topilmadi. Maxfiy (t.me/+…) havola Bot API orqali ochilmaydi — postni forward qiling.",
+    "ru": "Канал не найден. Приватная ссылка (t.me/+…) не открывается через Bot API — перешлите пост.",
+    "en": "Channel not found. A private t.me/+… link cannot be resolved by the Bot API — forward a post instead.",
+    "kk": "Арна табылмады. Жабық сілтеме (t.me/+…) Bot API арқылы ашылмайды — постты форвард етіңіз."
+  },
+  "getme.slots.add_not_admin": {
+    "uz": "❌ «{title}» kanalida bot admin emas.\n\nSlot qo'shilmadi — chunki bot admin bo'lmasa Telegram qo'shilishlar haqida xabar yubormaydi: hamkor hech narsa olmaydi va buni hech kim sezmaydi. Botni admin qilib, qayta urinib ko'ring.",
+    "ru": "❌ Бот не админ в «{title}».\n\nСлот не создан — без прав админа Telegram не сообщает о подписках: партнёр не получит ничего, и это останется незамеченным. Сделайте бота админом и повторите.",
+    "en": "❌ The bot is not an admin of “{title}”.\n\nSlot not created — without admin rights Telegram reports no joins, so the partner would earn nothing and nothing would report a fault. Make the bot an admin and retry.",
+    "kk": "❌ «{title}» арнасында бот админ емес.\n\nСлот құрылмады — админ болмаса Telegram жазылымдар туралы хабарламайды."
+  },
+  "getme.slots.add_no_invite": {
+    "uz": "Taklif havolasi yaratilmadi. Botga «Invite users via link» huquqini bering.",
+    "ru": "Не удалось создать ссылку-приглашение. Дайте боту право «Invite users via link».",
+    "en": "Could not create an invite link. Grant the bot the “Invite users via link” right.",
+    "kk": "Шақыру сілтемесі жасалмады. Ботқа «Invite users via link» құқығын беріңіз."
+  },
+  "getme.slots.add_ok": {
+    "uz": "✅ «{title}» slot sifatida qo'shildi va faollashtirildi.",
+    "ru": "✅ «{title}» добавлен как слот и активирован.",
+    "en": "✅ “{title}” added as a slot and activated.",
+    "kk": "✅ «{title}» слот ретінде қосылды."
+  },
+  "getme.slots.gone": {"uz": "Bu slot allaqachon yo'q.", "ru": "Этого слота уже нет.", "en": "That slot is gone.", "kk": "Бұл слот жоқ."},
+  "getme.slots.drop_confirm": {
+    "uz": "Slotni butunlay o'chirasizmi? Bu qaytarilmaydi.",
+    "ru": "Удалить слот полностью? Это необратимо.",
+    "en": "Delete the slot permanently? This cannot be undone.",
+    "kk": "Слотты біржола өшіру керек пе? Бұл қайтарылмайды."
+  },
+  "getme.slots.drop_billed": {
+    "uz": "O'chirib bo'lmaydi — bu slotda a'zolar hisoblangan. Uni o'chirish hisob-kitobni yo'q qiladi; o'rniga faolsizlantiring.",
+    "ru": "Нельзя удалить — по слоту уже засчитаны подписки. Удаление уничтожит расчёт; отключите его вместо этого.",
+    "en": "Cannot delete — this slot has billed joins. Deleting would destroy the invoice; deactivate it instead.",
+    "kk": "Өшіруге болмайды — бұл слот бойынша жазылымдар есептелген. Оны өшіріңіз."
+  },
+
+  "getme.btn.slot_add": {"uz": "➕ Slot qo'shish", "ru": "➕ Добавить слот", "en": "➕ Add slot", "kk": "➕ Слот қосу"},
+  "getme.btn.slot_on": {"uz": "▶️", "ru": "▶️", "en": "▶️", "kk": "▶️"},
+  "getme.btn.slot_off": {"uz": "⏸", "ru": "⏸", "en": "⏸", "kk": "⏸"},
+  "getme.btn.slot_drop": {"uz": "🗑", "ru": "🗑", "en": "🗑", "kk": "🗑"},
+  "getme.btn.slot_drop_yes": {"uz": "🗑 Ha, o'chir", "ru": "🗑 Да, удалить", "en": "🗑 Yes, delete", "kk": "🗑 Иә, өшір"},
+  "getme.btn.cancel": {"uz": "Bekor qilish", "ru": "Отмена", "en": "Cancel", "kk": "Болдырмау"},
+
+  "getme.toast.slot_on": {"uz": "Slot yoqildi", "ru": "Слот включён", "en": "Slot enabled", "kk": "Слот қосылды"},
+  "getme.toast.slot_off": {"uz": "Slot o'chirildi", "ru": "Слот выключен", "en": "Slot disabled", "kk": "Слот өшірілді"},
+  "getme.toast.slot_dropped": {"uz": "Slot o'chirildi", "ru": "Слот удалён", "en": "Slot deleted", "kk": "Слот жойылды"},
+  "getme.toast.cancelled": {"uz": "Bekor qilindi", "ru": "Отменено", "en": "Cancelled", "kk": "Болдырылмады"}
+}

@@ -114,8 +114,11 @@ Yigirmasi ham kodda. Commitlar: `409b9a0` (#20 sharti — `last_active`), `73dd6
 
 **Qolgan ish:**
 
-1. **Slot sotish uchun admin paneli (#5).** Inventar, rotatsiya, tekshiruv va hisob ishlaydi; slot qo'shish
-   hozircha DB'ga qo'lda yozish. Bu sotuvni boshlash uchun oxirgi to'siq.
+1. ~~Slot sotish uchun admin paneli (#5)~~ ✅ **BAJARILDI** — `/getme → 🧩 Gate slotlari`. Kanal forward
+   qilinadi yoki @username yuboriladi; panel botning o'sha kanalda **admin ekanini tekshiradi** va admin
+   bo'lmasa slot yaratmaydi (usiz Telegram qo'shilish haqida xabar bermaydi — hamkor nol oladi va buni hech
+   kim sezmaydi). Taklif havolasi o'zimiz tomonidan yaratiladi. Hisoblangan slotni o'chirib bo'lmaydi —
+   faqat faolsizlantirish (`joins_count` va `gate_slot_joins` — bu schyot).
 2. **CPA hisob-kitobi (#5 × #17).** Kod endi har hamkor uchun *unikal* qo'shilishni sanaydi — ya'ni schyot
    uchun to'g'ri raqam bor. Hamkor bilan shartnomani shu raqamga bog'lash — biznes jarayoni, kod emas.
 3. **#18 bepul kvota** — qaror qabul qilingan, entitlement qatlamida hisob mantig'i hali yozilmagan.

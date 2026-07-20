@@ -1290,3 +1290,78 @@ msgstr "🔍 Напишите название фильма — я найду."
 
 msgid "start.headline_full"
 msgstr "🎬 {titles} фильмов в каталоге · 👥 {viewers} зрителей"
+
+msgid "getme.sec.slots.title"
+msgstr "Слоты гейта"
+
+msgid "getme.slots.empty"
+msgstr "Пока нет проданных слотов.\n\nДобавьте слот — и зритель будет подписываться на этот канал перед просмотром. Одному зрителю показывается максимум 3."
+
+msgid "getme.slots.summary"
+msgstr "**{live}/{total}** активно · зрителю показывается **{shown}** · всего **{joins}** подписок"
+
+msgid "getme.slots.truncated"
+msgstr "…и ещё {hidden}"
+
+msgid "getme.slots.cap_note"
+msgstr "ℹ️ Инвентарь не ограничен, но одному зрителю показывается не более {cap} — иначе гейт станет стеной и конверсия упадёт у ВСЕХ партнёров."
+
+msgid "getme.slots.status.live"
+msgstr "🟢"
+
+msgid "getme.slots.status.off"
+msgstr "⚪️"
+
+msgid "getme.slots.status.expired"
+msgstr "🔴"
+
+msgid "getme.slots.add_prompt"
+msgstr "Отправьте канал:\n\n• **перешлите** любой пост из канала, или\n• напишите **@username** (для публичного)\n\n⚠️ Бот должен быть **админом** канала — иначе Telegram не сообщит о подписках и слот никогда не засчитается."
+
+msgid "getme.slots.add_unreadable"
+msgstr "Не понял. Перешлите пост из канала или отправьте @username."
+
+msgid "getme.slots.add_not_found"
+msgstr "Канал не найден. Приватная ссылка (t.me/+…) не открывается через Bot API — перешлите пост."
+
+msgid "getme.slots.add_not_admin"
+msgstr "❌ Бот не админ в «{title}».\n\nСлот не создан — без прав админа Telegram не сообщает о подписках: партнёр не получит ничего, и это останется незамеченным. Сделайте бота админом и повторите."
+
+msgid "getme.slots.add_no_invite"
+msgstr "Не удалось создать ссылку-приглашение. Дайте боту право «Invite users via link»."
+
+msgid "getme.slots.add_ok"
+msgstr "✅ «{title}» добавлен как слот и активирован."
+
+msgid "getme.slots.gone"
+msgstr "Этого слота уже нет."
+
+msgid "getme.slots.drop_confirm"
+msgstr "Удалить слот полностью? Это необратимо."
+
+msgid "getme.slots.drop_billed"
+msgstr "Нельзя удалить — по слоту уже засчитаны подписки. Удаление уничтожит расчёт; отключите его вместо этого."
+
+msgid "getme.btn.slot_add"
+msgstr "➕ Добавить слот"
+
+msgid "getme.btn.slot_on"
+msgstr "▶️"
+
+msgid "getme.btn.slot_off"
+msgstr "⏸"
+
+msgid "getme.btn.slot_drop"
+msgstr "🗑"
+
+msgid "getme.btn.slot_drop_yes"
+msgstr "🗑 Да, удалить"
+
+msgid "getme.toast.slot_on"
+msgstr "Слот включён"
+
+msgid "getme.toast.slot_off"
+msgstr "Слот выключен"
+
+msgid "getme.toast.slot_dropped"
+msgstr "Слот удалён"

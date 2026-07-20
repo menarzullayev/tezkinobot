@@ -1282,3 +1282,78 @@ msgstr "🔍 Type a film name — I'll find it."
 
 msgid "start.headline_full"
 msgstr "🎬 {titles} films in the catalogue · 👥 {viewers} viewers"
+
+msgid "getme.sec.slots.title"
+msgstr "Gate slots"
+
+msgid "getme.slots.empty"
+msgstr "No slots sold yet.\n\nAdd one and viewers will join that channel before watching. At most 3 are shown to any one viewer."
+
+msgid "getme.slots.summary"
+msgstr "**{live}/{total}** live · **{shown}** shown per viewer · **{joins}** joins total"
+
+msgid "getme.slots.truncated"
+msgstr "…and {hidden} more"
+
+msgid "getme.slots.cap_note"
+msgstr "ℹ️ Inventory is unlimited, but no viewer sees more than {cap} — past that the gate becomes a wall and conversion drops for EVERY partner."
+
+msgid "getme.slots.status.live"
+msgstr "🟢"
+
+msgid "getme.slots.status.off"
+msgstr "⚪️"
+
+msgid "getme.slots.status.expired"
+msgstr "🔴"
+
+msgid "getme.slots.add_prompt"
+msgstr "Send the channel:\n\n• **forward** any post from it, or\n• send its **@username** if public\n\n⚠️ The bot must be an **admin** there — otherwise Telegram reports no joins and the slot never bills."
+
+msgid "getme.slots.add_unreadable"
+msgstr "Could not read that. Forward a post from the channel or send its @username."
+
+msgid "getme.slots.add_not_found"
+msgstr "Channel not found. A private t.me/+… link cannot be resolved by the Bot API — forward a post instead."
+
+msgid "getme.slots.add_not_admin"
+msgstr "❌ The bot is not an admin of “{title}”.\n\nSlot not created — without admin rights Telegram reports no joins, so the partner would earn nothing and nothing would report a fault. Make the bot an admin and retry."
+
+msgid "getme.slots.add_no_invite"
+msgstr "Could not create an invite link. Grant the bot the “Invite users via link” right."
+
+msgid "getme.slots.add_ok"
+msgstr "✅ “{title}” added as a slot and activated."
+
+msgid "getme.slots.gone"
+msgstr "That slot is gone."
+
+msgid "getme.slots.drop_confirm"
+msgstr "Delete the slot permanently? This cannot be undone."
+
+msgid "getme.slots.drop_billed"
+msgstr "Cannot delete — this slot has billed joins. Deleting would destroy the invoice; deactivate it instead."
+
+msgid "getme.btn.slot_add"
+msgstr "➕ Add slot"
+
+msgid "getme.btn.slot_on"
+msgstr "▶️"
+
+msgid "getme.btn.slot_off"
+msgstr "⏸"
+
+msgid "getme.btn.slot_drop"
+msgstr "🗑"
+
+msgid "getme.btn.slot_drop_yes"
+msgstr "🗑 Yes, delete"
+
+msgid "getme.toast.slot_on"
+msgstr "Slot enabled"
+
+msgid "getme.toast.slot_off"
+msgstr "Slot disabled"
+
+msgid "getme.toast.slot_dropped"
+msgstr "Slot deleted"
