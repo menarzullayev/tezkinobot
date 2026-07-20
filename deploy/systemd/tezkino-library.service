@@ -4,6 +4,10 @@ Documentation=https://github.com/menarzullayev/tezkinobot/blob/main/docs/DEPLOYM
 After=network-online.target
 Wants=network-online.target
 
+# StartLimit* belong in [Unit]; in [Service] systemd ignores them silently.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
 
@@ -16,8 +20,6 @@ ExecStart=/usr/bin/python3 deploy/spa_server.py platform/web/dist --port 8790 --
 # Loopback only; the Cloudflare tunnel (library.bugvector.uz → :8790) is the sole public path in.
 Restart=always
 RestartSec=5s
-StartLimitIntervalSec=60
-StartLimitBurst=5
 
 # Serves static files and nothing else — no writes anywhere, so lock it down harder than the backend.
 NoNewPrivileges=true
