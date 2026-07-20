@@ -110,24 +110,18 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
     if not code_input:
         return await start_plain(message)
 
-    # A code is a LOGIN code iff a row exists in login_codes; otherwise it's a promo code.
+    # ADR-022: a deep link NEVER claims a login code. `/auth/generate-code` is unauthenticated, so anyone
+    # could mint a code and send `t.me/<bot>?start=CODE` to a victim — one tap used to hand the attacker a
+    # session as that victim (device-code phishing). Claiming now requires a TYPED `/login <CODE>` plus an
+    # explicit confirmation. We still RECOGNISE login codes here, purely to give an honest instruction
+    # instead of a confusing "promo code not found".
     async with async_session() as db:
         result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
-        login_code = result.scalar_one_or_none()
-
-        if login_code:
-            if login_code.expires_at > utcnow() and not login_code.telegram_id:
-                login_code.telegram_id = message.from_user.id
-                await db.commit()
-                await message.answer(t("login.success_device"))
-                return
-            if login_code.telegram_id:
-                await message.answer(t("login.code_used"))
-                return
-            await message.answer(t("login.code_expired"))
+        if result.scalar_one_or_none() is not None:
+            await message.answer(t("login.use_login_command"))
             return
 
-    # Not a login code → treat as a promo code.
+    # Not a login code → treat as a promo code (the funnel entry this deep link is actually for).
     await _dispatch_promo(message, code_input)
 
 
@@ -238,9 +232,22 @@ async def login_command(message: Message, command: CommandObject) -> None:
                 await message.answer(t("login.already_used"))
                 return
 
-            login_code.telegram_id = message.from_user.id
-            await db.commit()
-            await message.answer(t("login.success_tv"))
+            # ADR-022: do NOT bind here. Show WHAT is being approved and let the human decide — a
+            # confirmation without context is the prompt people click through, which is exactly the
+            # failure mode this replaces.
+            kb = InlineKeyboardBuilder()
+            kb.row(
+                InlineKeyboardButton(text=t("btn.login_confirm"), callback_data=f"{_CB_LOGIN_OK}{code_input}"),
+                InlineKeyboardButton(text=t("btn.login_cancel"), callback_data=_CB_LOGIN_NO),
+            )
+            await message.answer(
+                t(
+                    "login.confirm_prompt",
+                    device=md_escape(login_code.device_label or t("login.device_unknown")),
+                    ip=md_escape(login_code.request_ip or t("login.device_unknown")),
+                ),
+                reply_markup=kb.as_markup(),
+            )
         return
 
     # Generate a fresh code (SEC3: cryptographically strong, 8-char keyspace).
@@ -256,6 +263,45 @@ async def login_command(message: Message, command: CommandObject) -> None:
         )
         await db.commit()
     await message.answer(t("login.code_generated", code=code))
+
+
+# Callback prefixes for the login confirmation (ADR-022).
+_CB_LOGIN_OK = "login:ok:"
+_CB_LOGIN_NO = "login:no"
+
+
+@router.callback_query(F.data.startswith(_CB_LOGIN_OK))
+async def login_confirm(callback: CallbackQuery) -> None:
+    """Bind the code ONLY on explicit confirmation, re-validating everything at confirm time.
+
+    The callback payload is attacker-influenceable, so nothing in it is trusted beyond the code string: the
+    row is re-read and re-checked (exists / not expired / not already claimed) before binding. The binding
+    uses `callback.from_user.id` — the person who pressed — never anything carried in the payload.
+    """
+    code_input = (callback.data or "")[len(_CB_LOGIN_OK) :].strip().upper()
+    async with async_session() as db:
+        result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
+        login_code = result.scalar_one_or_none()
+        if not login_code:
+            await callback.answer(t("login.invalid"), show_alert=True)
+            return
+        if login_code.expires_at < utcnow():
+            await callback.answer(t("login.expired"), show_alert=True)
+            return
+        if login_code.telegram_id:  # claimed while the prompt sat open
+            await callback.answer(t("login.already_used"), show_alert=True)
+            return
+        login_code.telegram_id = callback.from_user.id
+        await db.commit()
+    await callback.answer()
+    await callback.message.edit_text(t("login.success_tv"))
+
+
+@router.callback_query(F.data == _CB_LOGIN_NO)
+async def login_cancel(callback: CallbackQuery) -> None:
+    """Decline the sign-in. The code stays unclaimed and simply expires."""
+    await callback.answer()
+    await callback.message.edit_text(t("login.declined"))
 
 
 # ─────────────────────────────── /logout_all ───────────────────────────────

@@ -144,6 +144,13 @@ class LoginCode(Base):
     telegram_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Request context of the device that ASKED for this code (ADR-022). Without it the /login confirmation
+    # degrades to "Confirm? [Yes]" — the prompt people click through — and delivers little of the protection
+    # it exists for. `/auth/generate-code` is unauthenticated, so this is the only signal the approver has
+    # to tell their own TV apart from an attacker's browser. Nullable: rows minted before this column exists,
+    # and any caller that supplies no headers, simply show "unknown".
+    request_ip: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)  # 45 = IPv6 max
+    device_label: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # e.g. "Chrome · Windows"
 
 
 class PublicTitle(Base):

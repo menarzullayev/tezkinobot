@@ -66,6 +66,24 @@ msgstr "⚠️ Bu kod allaqachon ishlatilgan."
 msgid "login.code_expired"
 msgstr "❌ Bu kodning muddati o'tgan."
 
+msgid "login.use_login_command"
+msgstr "🔐 Bu — kirish kodi, promo kod emas.\n\nXavfsizlik uchun havola orqali kirish o'chirilgan. Kodni qo'lda tering:\n`/login KOD`"
+
+msgid "login.confirm_prompt"
+msgstr "🔐 **Kirishni tasdiqlang**\n\nQuyidagi qurilma sizning hisobingiz bilan kirmoqchi:\n\n📱 Qurilma: {device}\n🌐 IP: {ip}\n\n⚠️ Agar bu siz bo'lmasangiz — **Bekor qiling**."
+
+msgid "login.device_unknown"
+msgstr "noma'lum"
+
+msgid "login.declined"
+msgstr "🚫 Kirish rad etildi. Kod ishlatilmadi."
+
+msgid "btn.login_confirm"
+msgstr "✅ Ha, bu men"
+
+msgid "btn.login_cancel"
+msgstr "🚫 Bekor"
+
 msgid "login.invalid"
 msgstr ""
 "❌ **Kod noto'g'ri.**\n"

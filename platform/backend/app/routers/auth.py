@@ -113,6 +113,42 @@ async def get_current_user_info(
     )
 
 
+# ── device context for the /login confirmation (ADR-022) ──────────────────────────────────────────────
+# `/auth/generate-code` is unauthenticated, so the Telegram-side approver has no other way to tell their own
+# TV from an attacker's browser. A coarse label is deliberate: enough to recognise "this is my telly", not a
+# fingerprint. Truncated hard — the column is 64 chars and a UA string is attacker-controlled input.
+_UA_BROWSERS = (("Edg", "Edge"), ("OPR", "Opera"), ("Chrome", "Chrome"), ("Safari", "Safari"), ("Firefox", "Firefox"))
+_UA_PLATFORMS = (
+    ("Android", "Android"),
+    ("iPhone", "iPhone"),
+    ("iPad", "iPad"),
+    ("Windows", "Windows"),
+    ("Mac OS", "macOS"),
+    ("Macintosh", "macOS"),
+    ("Linux", "Linux"),
+    ("SmartTV", "Smart TV"),
+    ("Tizen", "Samsung TV"),
+)
+
+
+def describe_device(user_agent: str | None) -> str | None:
+    """Coarse "Browser · Platform" label from a User-Agent, or None when it tells us nothing."""
+    if not user_agent:
+        return None
+    browser = next((name for token, name in _UA_BROWSERS if token in user_agent), None)
+    platform = next((name for token, name in _UA_PLATFORMS if token in user_agent), None)
+    label = " · ".join(p for p in (browser, platform) if p)
+    return label[:64] or None
+
+
+def client_ip(request: Request) -> str | None:
+    """Caller IP, honouring the tunnel/proxy header. Only the FIRST hop is trusted-ish and it is display-only."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()[:45] or None
+    return request.client.host[:45] if request.client else None
+
+
 @router.post("/generate-code", response_model=LoginCodeResponse)
 @limiter.limit("30/minute")  # SEC7: unauthenticated endpoint — rate-limit to bound abuse/row-growth
 async def generate_login_code(
@@ -132,7 +168,13 @@ async def generate_login_code(
     # SEC7: retry on the rare unique-code collision instead of surfacing an IntegrityError as a 500.
     for _ in range(5):
         code = "".join(secrets.choice(alphabet) for _ in range(8))
-        login_code = LoginCode(code=code, telegram_id=None, expires_at=expires_at)
+        login_code = LoginCode(
+            code=code,
+            telegram_id=None,
+            expires_at=expires_at,
+            request_ip=client_ip(request),
+            device_label=describe_device(request.headers.get("user-agent")),
+        )
         db.add(login_code)
         try:
             await db.commit()

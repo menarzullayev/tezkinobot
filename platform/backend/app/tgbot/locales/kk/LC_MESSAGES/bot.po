@@ -67,6 +67,24 @@ msgstr "⚠️ Бұл код бұрын пайдаланылған."
 msgid "login.code_expired"
 msgstr "❌ Бұл кодтың мерзімі өтіп кеткен."
 
+msgid "login.use_login_command"
+msgstr "🔐 Бұл — кіру коды, промокод емес.\n\nҚауіпсіздік үшін сілтеме арқылы кіру өшірілген. Кодты қолмен теріңіз:\n`/login КОД`"
+
+msgid "login.confirm_prompt"
+msgstr "🔐 **Кіруді растаңыз**\n\nҚұрылғы сіздің атыңыздан кірмекші:\n\n📱 Құрылғы: {device}\n🌐 IP: {ip}\n\n⚠️ Егер бұл сіз болмасаңыз — **Бас тартыңыз**."
+
+msgid "login.device_unknown"
+msgstr "белгісіз"
+
+msgid "login.declined"
+msgstr "🚫 Кіру қабылданбады. Код қолданылмады."
+
+msgid "btn.login_confirm"
+msgstr "✅ Иә, бұл мен"
+
+msgid "btn.login_cancel"
+msgstr "🚫 Бас тарту"
+
 msgid "login.invalid"
 msgstr ""
 "❌ **Код қате.**\n"

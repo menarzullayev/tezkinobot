@@ -68,6 +68,24 @@ msgstr "⚠️ Этот код уже использован."
 msgid "login.code_expired"
 msgstr "❌ Срок действия этого кода истёк."
 
+msgid "login.use_login_command"
+msgstr "🔐 Это код входа, а не промокод.\n\nВход по ссылке отключён в целях безопасности. Введите код вручную:\n`/login КОД`"
+
+msgid "login.confirm_prompt"
+msgstr "🔐 **Подтвердите вход**\n\nУстройство пытается войти в ваш аккаунт:\n\n📱 Устройство: {device}\n🌐 IP: {ip}\n\n⚠️ Если это не вы — **Отмените**."
+
+msgid "login.device_unknown"
+msgstr "неизвестно"
+
+msgid "login.declined"
+msgstr "🚫 Вход отклонён. Код не использован."
+
+msgid "btn.login_confirm"
+msgstr "✅ Да, это я"
+
+msgid "btn.login_cancel"
+msgstr "🚫 Отмена"
+
 msgid "login.invalid"
 msgstr ""
 "❌ **Неверный код.**\n"
