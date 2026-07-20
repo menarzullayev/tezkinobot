@@ -139,7 +139,7 @@ async def keyboard(ctx: PanelContext) -> Optional[InlineKeyboardMarkup]:
 
 
 SECTION = register(
-    Section(id="slots", icon="🧩", title_key="getme.sec.slots.title", order=45, render=render, keyboard=keyboard)
+    Section(id="slots", icon="🎟", title_key="getme.sec.slots.title", order=45, render=render, keyboard=keyboard)
 )
 
 router = Router(name="admin.section.slots")
