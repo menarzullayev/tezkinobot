@@ -98,7 +98,7 @@ def test_lowercase_code_is_normalised(wired, monkeypatch):
 
 
 def test_code_shaped_non_code_falls_through_to_search(wired, monkeypatch):
-    """"DUNE" looks like a code but isn't one — the viewer meant the film."""
+    """ "DUNE" looks like a code but isn't one — the viewer meant the film."""
     _stub_promo(monkeypatch, wired, handled=False)
     wired["hits"] = [("Dune", 42)]
     msg = _FakeMessage("DUNE")

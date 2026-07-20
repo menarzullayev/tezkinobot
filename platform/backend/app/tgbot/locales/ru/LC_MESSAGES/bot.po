@@ -1263,3 +1263,27 @@ msgstr "✅ Запрос принят. Сообщим, когда фильм п�
 
 msgid "btn.request_film"
 msgstr "📦 Запросить фильм"
+
+msgid "start.hello"
+msgstr "👋 Здравствуйте!"
+
+msgid "start.hello_named"
+msgstr "👋 Здравствуйте, {name}!"
+
+msgid "start.headline"
+msgstr "🎬 В каталоге {titles} фильмов и сериалов"
+
+msgid "start.menu_hint"
+msgstr "Пользуйтесь меню внизу в любое время 👇"
+
+msgid "menu.cinema"
+msgstr "🎬 Кинотеатр"
+
+msgid "menu.search"
+msgstr "🔍 Поиск"
+
+msgid "menu.help"
+msgstr "❓ Помощь"
+
+msgid "search.prompt"
+msgstr "🔍 Напишите название фильма — я найду."

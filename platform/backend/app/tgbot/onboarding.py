@@ -1,29 +1,41 @@
-"""`/start` onboarding — three segments (ADR-022).
+"""`/start` — the first screen (ADR-022 segments, rebuilt to ADR-023 #1/#11/#13/#14/#20).
 
-`/start` is the one screen every acquisition channel terminates on: a reel viewer, a promo-code visitor and
-the operator all arrive here. Before this module it served ONE static File Manager screen — "this is your
-personal media library, upload files here" — with no cinema button and no mention of the channel gate, while
-the product it fronts is a gated cinema of 9277 titles (ADR-020/021). That is a leak at the very top of the
-funnel, which is what this fixes.
+`/start` is where every acquisition channel terminates: a reel viewer, a promo-code visitor and the operator
+all arrive here. ADR-022 replaced a File Manager screen with three segments. ADR-023 then re-decided what the
+screen is FOR, and the answer changed its shape:
 
-Segments:
-  * **cold** (first contact) — what Tezkino IS, the cinema entry, and the channel gate explained UP FRONT so
-    the viewer meets it prepared instead of being surprised by a 403 later.
-  * **returning** — short. Repeating the full tutorial to someone who has already read it is noise.
-  * **admin** — either of the above plus one console row. Rendered per-viewer in a private chat, so it leaks
-    nothing to anyone else; `is_bot_admin` stays fail-closed on an empty BOT_ADMIN_IDS.
+* **#1 — the job is to get them watching**, not to explain the product. A reel viewer arrives with a specific
+  intent ("that film"), not a question ("what is this bot?"). Copy is short; the cinema is the first thing
+  they can press.
+* **#13 — the Mini App is the primary CTA.** It is the one thing the ten Uzbek competitors captured on
+  2026-07-20 cannot match: only two have any WebApp at all, and one of those passes an unsigned user_id.
+* **#11 — greet by name.** Four competitors do; it costs nothing and Telegram already gives us the name.
+* **#14 — inline AND a persistent menu.** Inline for contextual actions, a reply keyboard for navigation, so
+  finding "search" again never means scrolling back through the chat.
+* **#20 — real headline figures.** Catalogue size is the honest, verifiable number where Tezkino is far ahead;
+  it renders only when the probe actually produced one (see `stats`).
 
-This module owns the segment → (text, keyboard) mapping ONLY. The segment SIGNAL comes from
-`bot_common.resolve_user`, and `funnel.py` merely binds the result onto aiogram — that module's own contract
-(`funnel.py:6-7`) says DB rules do not live there.
+Segments stay: **cold** gets the gate explained up front so the first 403 is expected rather than a wall;
+**returning** gets a short line; **admin** gets one extra console row, rendered per-viewer in a private chat,
+with `is_bot_admin` fail-closed on an empty allow-list.
+
+This module owns segment → (text, keyboards) ONLY. The segment SIGNAL is `bot_common.resolve_user`, and
+`funnel.py` binds the result onto aiogram — DB rules live in neither (ADR-003).
 """
 
 from __future__ import annotations
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    WebAppInfo,
+)
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from ..config import get_settings
+from . import stats
 from .admin.panel import is_bot_admin
 from .i18n import t
 from .keyboards import web_entry_button
@@ -31,35 +43,75 @@ from .keyboards import web_entry_button
 settings = get_settings()
 
 
+def _cinema_url() -> str:
+    return (settings.cinema_base_url or "").strip()
+
+
 def _cinema_button(text: str) -> InlineKeyboardButton | None:
-    """Cinema entry. Telegram only accepts a WebApp URL over HTTPS, so an http:// dev host degrades to a
-    plain URL button rather than crashing the whole keyboard (same rule as `keyboards.web_entry_button`)."""
-    url = (settings.cinema_base_url or "").strip()
+    """Cinema entry. Telegram only accepts a WebApp URL over HTTPS, so an http:// dev host degrades to a plain
+    URL button rather than crashing the whole keyboard (same rule as `keyboards.web_entry_button`)."""
+    url = _cinema_url()
     if not url:
         return None
     if url.startswith("https://"):
-        from aiogram.types import WebAppInfo
-
         return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
     return InlineKeyboardButton(text=text, url=url)
 
 
-async def build(telegram_id: int, *, is_new: bool) -> tuple[str, InlineKeyboardMarkup]:
-    """Return the (text, keyboard) for this viewer's segment."""
+def menu_keyboard() -> ReplyKeyboardMarkup:
+    """The persistent navigation bar (ADR-023 #14).
+
+    Deliberately three buttons. A reply keyboard occupies the screen permanently, so every row costs attention
+    on every message forever; @Tarixiy_Filmbot ships four and it already crowds a phone.
+
+    The cinema is a WebApp button, which opens the Mini App WITHOUT sending a message. The other two DO send
+    their label as text — which is why `discovery` recognises those labels in every locale ahead of its search
+    catch-all, or pressing "Qidirish" would search for the word "Qidirish".
+    """
+    url = _cinema_url()
+    rows: list[list[KeyboardButton]] = []
+    if url.startswith("https://"):
+        rows.append([KeyboardButton(text=t("menu.cinema"), web_app=WebAppInfo(url=url))])
+    rows.append([KeyboardButton(text=t("menu.search")), KeyboardButton(text=t("menu.help"))])
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True)
+
+
+def _headline_line(figures: stats.Headline) -> str:
+    """The social-proof line, or an empty string.
+
+    Absent beats wrong: a failed probe renders nothing rather than "0 films", which would read as an empty
+    catalogue on the one screen where the catalogue is the whole argument.
+    """
+    if figures.titles:
+        return t("start.headline", titles=f"{figures.titles:,}".replace(",", " "))
+    return ""
+
+
+async def build(telegram_id: int, *, is_new: bool, name: str | None = None) -> tuple[str, InlineKeyboardMarkup]:
+    """Return the (text, inline keyboard) for this viewer's segment.
+
+    The persistent menu is a SEPARATE markup (`menu_keyboard`) because Telegram allows only one markup per
+    message; `funnel.start_plain` sends it alongside.
+    """
     kb = InlineKeyboardBuilder()
 
-    # Primary CTA is the cinema for everyone — it is what the product is now.
+    # Primary CTA first: it is what the product IS (#13), and what a reel viewer came for (#1).
     cinema = _cinema_button(t("btn.open_cinema"))
     if cinema is not None:
         kb.row(cinema)
 
-    if is_new:
-        # Cold: the channel gate is stated before it is hit, so the first 403 is expected rather than a wall.
-        text = t("start.cold", channel=settings.entitlement_channel_url or "@tezkinotop")
-    else:
-        text = t("start.returning")
+    greeting = t("start.hello_named", name=name) if name else t("start.hello")
+    body = (
+        t("start.cold", channel=settings.entitlement_channel_url or "@tezkinotop") if is_new else t("start.returning")
+    )
 
-    # File Manager is a real feature but no longer the headline — demoted to a secondary row.
+    parts = [greeting, body]
+    proof = _headline_line(await stats.headline())
+    if proof:
+        parts.append(proof)
+    text = "\n\n".join(p for p in parts if p)
+
+    # File Manager is a real feature but no longer the headline — secondary row.
     kb.row(await web_entry_button(telegram_id, t("btn.my_library")))
 
     if is_bot_admin(telegram_id):

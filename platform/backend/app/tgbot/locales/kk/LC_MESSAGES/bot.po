@@ -1259,3 +1259,27 @@ msgstr "✅ Сұрауыңыз қабылданды. Фильм қосылса �
 
 msgid "btn.request_film"
 msgstr "📦 Осы фильмді сұрау"
+
+msgid "start.hello"
+msgstr "👋 Сәлеметсіз бе!"
+
+msgid "start.hello_named"
+msgstr "👋 Сәлеметсіз бе, {name}!"
+
+msgid "start.headline"
+msgstr "🎬 Каталогта {titles} фильм және сериал"
+
+msgid "start.menu_hint"
+msgstr "Төмендегі мәзірді кез келген уақытта қолданыңыз 👇"
+
+msgid "menu.cinema"
+msgstr "🎬 Кинотеатр"
+
+msgid "menu.search"
+msgstr "🔍 Іздеу"
+
+msgid "menu.help"
+msgstr "❓ Көмек"
+
+msgid "search.prompt"
+msgstr "🔍 Фильм атауын жазыңыз — табамын."

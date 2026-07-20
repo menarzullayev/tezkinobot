@@ -34,7 +34,7 @@ from ..bot_common import get_or_create_user
 from ..database import async_session
 from ..config import get_settings
 from ..core_store import core_async_session
-from .i18n import t
+from .i18n import SUPPORTED_LOCALES, reset_locale, set_locale, t
 
 logger = logging.getLogger("tezkino.tgbot.discovery")
 router = Router(name="discovery")
@@ -94,6 +94,44 @@ def _request_markup(query: str) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("btn.request_film"), callback_data=f"req:{query[:48]}"))
     return kb.as_markup()
+
+
+# ─────────────────────────────── persistent menu labels ───────────────────────────────
+
+
+def _labels(key: str) -> set[str]:
+    """Every locale's rendering of one menu label.
+
+    Pressing a reply-keyboard button SENDS ITS LABEL AS TEXT. Without this, tapping "🔍 Qidirish" would fall
+    into the search catch-all below and search for the word "Qidirish" — the menu would appear broken while
+    every component worked exactly as written.
+
+    Resolved per call rather than frozen at import: locales reload at runtime (`i18n` recompiles a changed
+    `.po`), and a label cached from before the reload would silently stop matching.
+    """
+    out: set[str] = set()
+    for loc in SUPPORTED_LOCALES:
+        token = set_locale(loc)
+        try:
+            out.add(t(key))
+        finally:
+            reset_locale(token)
+    return out
+
+
+def _is_menu(key: str):
+    return lambda text: bool(text) and text.strip() in _labels(key)
+
+
+# Registered BEFORE the catch-all: aiogram matches handlers in registration order.
+@router.message(StateFilter(None), F.text.func(_is_menu("menu.search")))
+async def on_menu_search(message: Message) -> None:
+    await message.answer(t("search.prompt"))
+
+
+@router.message(StateFilter(None), F.text.func(_is_menu("menu.help")))
+async def on_menu_help(message: Message) -> None:
+    await message.answer(t("help.guide"))
 
 
 @router.message(StateFilter(None), F.text & ~F.text.startswith("/"))

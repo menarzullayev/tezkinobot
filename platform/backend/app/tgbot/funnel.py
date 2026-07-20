@@ -139,8 +139,15 @@ async def start_plain(message: Message) -> None:
         message.from_user.last_name,
     )
 
-    text, markup = await onboarding.build(message.from_user.id, is_new=is_new)
+    text, markup = await onboarding.build(message.from_user.id, is_new=is_new, name=message.from_user.first_name)
     await message.answer(text, reply_markup=markup)
+
+    # ADR-023 #14: install the persistent navigation menu. Telegram allows ONE markup per message, so this
+    # cannot ride along with the inline CTAs above — and the inline row wins that slot, because the cinema
+    # button is the whole point of the screen (#13). The menu is `is_persistent`, so it survives; sending it
+    # only on FIRST contact keeps every later /start to a single message.
+    if is_new:
+        await message.answer(t("start.menu_hint"), reply_markup=onboarding.menu_keyboard())
 
 
 async def dispatch_promo_code(message: Message, code_input: str) -> bool:
