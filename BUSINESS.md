@@ -221,6 +221,13 @@ bepul = `proxy` manba (`FREE_PUBLIC`/`CHANNEL_GATED`, 9276 title — funnel jozi
 (ADR-018 VETO). Rad etildi: to'liq storage migratsiyasi (≈7.2 TB, 3–6 hafta, bir yo'nalishli eshik) va katalogni
 qisqartirish (funnel zaiflashadi). *Shartlar:* A1 backfill · legacy Node proxy dekomissiyasi · id-space tuzatish.
 
+**18.16 — `/start` onboarding + login-kod himoyasi.** ✅ **HAL QILINDI → ADR-022** (2026-07-20, product-council).
+**Uch segment:** sovuq (kinoteatr tanishtiruvi + Mini App + kanal-gate konteksti) · qaytgan (qisqa, davom ettirish) ·
+admin (+ `/getme` qatori). Rad etildi: bitta ekran (A), minimal patch (C), kechiktirish (D).
+**Xavfsizlik (majlis paytida topilgan jonli blocker):** `/start <CODE>` login kodni tasdiqsiz claim qilardi va
+`/auth/generate-code` autentifikatsiyasiz — bir bosishlik hisob-o'g'irlash zanjiri. Qaror: login kod **faqat**
+terilgan `/login <CODE>` orqali **va** qurilma kontekstli tasdiq oynasi bilan. `/start` faqat promo qoladi.
+
 **18.7 (build faollashdi)** → **ADR-018** (2026-07-18, product-council). Payments un-defer: credential-free core HOZIR
 (viewer-bound ticket + **play-vaqti viewer-proof**, EntitlementGrant/Transaction, grant logic, gate wiring, Stars
 adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant faqat webhook. Jonli Stars go-live keyin.
@@ -229,7 +236,7 @@ adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant
 
 ## 19. Keyingi qadam (holat: 2026-07-20)
 
-**§18 dan 13 ta qaror HAL QILINDI** (18.1·2·3·4·6·7·8·9·11·12·13·14·15 → ADR-010/011/013/014/015/016/017/018/020/021)
+**§18 dan 14 ta qaror HAL QILINDI** (18.1·2·3·4·6·7·8·9·11·12·13·14·15·16 → ADR-010/011/013/014/015/016/017/018/020/021/022)
 va **qurilgan** — entitlement gate, promo domeni, channel-gate, payments core, For-You rail, upsell.
 
 **Ochiq qolgani atigi 2 ta:** §18.5 (film-ochilish UX) · §18.10 (eksklyuziv oyna). Ikkalasi ham endi
