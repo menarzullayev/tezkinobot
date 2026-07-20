@@ -1,41 +1,50 @@
-# Tezkino Platform Backend
+# Tezkino Platform Backend — PINNED.
+#
+# Exact pins, not ranges. Two production incidents in one day (2026-07-20) came from unpinned ranges:
+#   * Babel resolved to 2.18 in CI while dev had 2.10 → a coverage-gate test failed only in CI.
+#   * pyrotgfork resolved to 2.2.24, which binds asyncio primitives at Client construction → the MTProto
+#     pool silently stayed degraded (no playback, no storage forward) while the app booted green. The
+#     environment that had ever worked was an undocumented system-wide Pyrogram 2.0.106.
+# A range says "any future release is fine"; nothing here had tested that claim.
+#
+# These are the versions running in production and verified end-to-end (streaming both tiers, bot, gate).
+# UPGRADING IS A DELIBERATE ACT: bump one line, run `pytest core/tests platform/backend/tests`, and boot
+# the app to confirm /readyz reports pool_connected=true — a degraded pool does NOT fail the boot.
 
 # Telegram MTProto Client (call-only: 2GB storage forward/delete, streaming, entitlement)
-pyrotgfork>=2.2.0
-TgCrypto>=1.2.3
+pyrotgfork==2.2.24
+TgCrypto==1.2.5
 
 # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
-aiogram>=3.28
+aiogram==3.30.0
 
 # Web Framework
-fastapi>=0.109.0
-uvicorn[standard]>=0.27.0
+fastapi==0.139.2
+uvicorn[standard]==0.51.0
 
 # Database
-sqlalchemy>=2.0.0
-asyncpg>=0.29.0
-aiosqlite>=0.19.0
-alembic>=1.13.0
+sqlalchemy==2.0.51
+asyncpg==0.31.0
+aiosqlite==0.22.1
+alembic==1.18.5
 
 # Internationalization (bot UI, ADR-019) — .po parsing + .po→.mo compile at runtime
-Babel>=2.10
+Babel==2.18.0
 
 # Validation
-pydantic>=2.5.0
-pydantic-settings>=2.1.0
+pydantic==2.13.4
+pydantic-settings==2.14.2
 
 # Authentication
-python-jose[cryptography]>=3.3.0
-passlib[bcrypt]>=1.7.4
+python-jose[cryptography]==3.5.0
+passlib[bcrypt]==1.7.4
 
 # Utilities
-python-multipart>=0.0.6
-aiofiles>=23.2.0
+python-multipart==0.0.32
+aiofiles==25.1.0
 
 # Rate Limiting
-slowapi>=0.1.9
-
-
+slowapi==0.1.10
 
 # Observability
-prometheus-client>=0.20.0
+prometheus_client==0.25.0

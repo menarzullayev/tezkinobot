@@ -4,7 +4,8 @@ Platforma jadvallari: users, folders, files, watch_progress, login_codes, public
 core/ katalog jadvallari (mediacontent, media_files, episodes, favorites, resume) — ALOHIDA store,
 `core/alembic` bilan boshqariladi (ADR-004/006). Bu migratsiya ularga tegmaydi.
 
-Dialect-portable (owner DB-flexible): oddiy tiplar (enum/FTS yo'q) — SQLite/Postgres/MySQL'da ishlaydi.
+Dialect-portable: oddiy tiplar (enum/FTS yo'q). SQLite va Postgres'da **test qilingan**; MySQL'da DDL toza
+compile bo'ladi, lekin async driver ham, CI ham yo'q — ya'ni tasdiqlanmagan (2026-07-20 audit).
 SQLite uchun `batch_alter_table` (kelajakdagi ALTER'lar uchun). Avtogeneratsiya qilingan, keyin ko'rib chiqilgan.
 
 Revision ID: 0001_platform_baseline

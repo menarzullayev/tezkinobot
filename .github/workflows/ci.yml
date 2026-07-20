@@ -7,7 +7,8 @@ on:
 
 # Quality gates for the transport-independent core/ and the platform backend.
 # Commands mirror the local DoD gates (CLAUDE.md) and were verified locally, incl. the
-# Postgres migration paths (enum TYPE + FTS GIN) against a real postgres:16.
+# Postgres migration paths (enum TYPE) against a real postgres:16. No FTS GIN — ADR-007 replaced it with
+# substring ILIKE, and core/tests/test_db_agnostic.py asserts the index is absent.
 jobs:
   core:
     name: core · ruff · mypy · pytest

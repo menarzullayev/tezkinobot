@@ -1,6 +1,8 @@
 """DB-agnostic: core sxemasi SQLite'da ham create_all bo'ladi.
 
-Owner qarori: DB Postgres/MySQL/SQLite'da moslashuvchan ishlasin. Qidiruv substring ILIKE (ADR-007) —
+Owner qarori: DB moslashuvchan ishlasin. HOLAT (2026-07-20 portability audit): Postgres va SQLite —
+**qo'llab-quvvatlanadi va CI'da test qilinadi**; MySQL — **niyat, kod emas** (async driver yo'q, CI yo'q,
+`nulls_last()` MySQL sintaksisida mavjud emas). Bu test faqat SQLite'ni tegadi. Qidiruv substring ILIKE (ADR-007) —
 funksional FTS GIN indeks yo'q, shuning uchun sxema hech qanday Postgres-only xususiyatsiz quriladi.
 """
 
