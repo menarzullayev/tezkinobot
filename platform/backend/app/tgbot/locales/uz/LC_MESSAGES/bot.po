@@ -1045,6 +1045,15 @@ msgstr "{verdict} Puls: navbat va oqim"
 msgid "getme.metrics.funnel"
 msgstr "Voronka (24s): {new} yangi · {active} faol · {promos} promo · {logins} kod"
 
+msgid "getme.metrics.watchgate"
+msgstr "Gate: {issued} o‘tdi · {denied} rad · {rate}% konversiya"
+
+msgid "getme.metrics.watchgate_detail"
+msgstr "Rad sabablari: {reasons}"
+
+msgid "getme.metrics.watchgate_unavailable"
+msgstr "Gate ko‘rsatkichi mavjud emas"
+
 msgid "getme.metrics.funnel_unavailable"
 msgstr "Voronka: ma'lumot yo'q"
 
