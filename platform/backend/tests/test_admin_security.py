@@ -379,3 +379,27 @@ def test_branded_emoji_when_toggle_on(monkeypatch):
     html = md_to_html(body)
     _assert_balanced(html)
     assert "<tg-emoji" in html  # at least one branded verdict glyph
+
+
+def test_can_manage_chat_is_not_flagged_as_broad():
+    """A warning nobody can clear is worse than no warning.
+
+    Telegram forces `can_manage_chat` on for every administrator — setMyDefaultAdministratorRights with
+    `can_manage_chat: false` comes back `true` (verified against the live Bot API, 2026-07-20). Listing it as
+    a "surprisingly broad" right therefore produced a permanent ⚠️ that no operator action could resolve,
+    which trains people to ignore the whole security section. The rights that stay flagged are the revocable
+    ones: delete / restrict / promote / post.
+    """
+    assert "can_manage_chat" not in security_section._BROAD_RIGHTS
+    for revocable in ("can_delete_messages", "can_restrict_members", "can_promote_members", "can_post_messages"):
+        assert revocable in security_section._BROAD_RIGHTS
+
+
+def test_least_privilege_default_rights_produce_no_warning():
+    """The posture we actually shipped: only the Telegram-forced baseline + invite → clean panel."""
+    probe = ("set", ["can_manage_chat", "can_invite_users"])
+    assert security_section._rights_block(probe)[0].startswith(security_section._mark(security_section._MARK_OK))
+
+    # A genuinely broad grant must still warn.
+    broad = ("set", ["can_manage_chat", "can_promote_members"])
+    assert security_section._rights_block(broad)[0].startswith(security_section._mark(security_section._MARK_WARN))
