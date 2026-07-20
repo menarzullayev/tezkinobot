@@ -1360,3 +1360,12 @@ msgstr "Slot deleted"
 
 msgid "code.found"
 msgstr "🎬 “{title}” found! Tap to watch 👇"
+
+msgid "getme.metrics.attribution"
+msgstr "Reel codes (24h): {breakdown}"
+
+msgid "getme.metrics.attribution_empty"
+msgstr "Reel codes (24h): none yet"
+
+msgid "getme.metrics.attribution_unavailable"
+msgstr "Reel codes — unavailable"

@@ -122,6 +122,24 @@ async def _watch_gate() -> tuple[str, str]:
         return _unavailable("getme.metrics.watchgate_unavailable"), ""
 
 
+async def _attribution() -> str:
+    """Reel-code entries in 24h grouped by platform — which channel drives viewers (ADR-024).
+
+    The payoff of per-platform codes: a bare "N arrivals" number can't tell Instagram from TikTok, this can.
+    Degrades to an "unavailable" line like every other probe.
+    """
+    try:
+        async with _sessionmaker() as db:
+            by_platform = await analytics.platform_breakdown(db, hours=24)
+        if not by_platform:
+            return t("getme.metrics.attribution_empty")
+        parts = ", ".join(f"{k} {v}" for k, v in sorted(by_platform.items(), key=lambda kv: -kv[1]))
+        return t("getme.metrics.attribution", breakdown=md_escape(parts))
+    except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
+        logger.debug("getme metrics: attribution probe failed", exc_info=True)
+        return _unavailable("getme.metrics.attribution_unavailable")
+
+
 # ─────────────────────────────── #10 revenue + entitlement ledger (⚠️ display-only) ───────────────────────────────
 
 
@@ -299,8 +317,8 @@ async def render(ctx: PanelContext) -> str:
     "unavailable" line so one failing table never blanks the others. Author markup-dialect (``**bold**`` / `` `code` ``
     / ``>>> `` blockquote / emoji glyphs); the send boundary brands emoji + converts markup.
     """
-    funnel, watchgate, revenue, queue, catalog, complaints = await asyncio.gather(
-        _funnel(), _watch_gate(), _revenue(), _queue(), _catalog(), _complaints()
+    funnel, watchgate, attribution, revenue, queue, catalog, complaints = await asyncio.gather(
+        _funnel(), _watch_gate(), _attribution(), _revenue(), _queue(), _catalog(), _complaints()
     )
     watchgate_line, watchgate_detail = watchgate
     revenue_line, revenue_detail = revenue
@@ -315,6 +333,7 @@ async def render(ctx: PanelContext) -> str:
         "",
         f"👥 {funnel}",
         f"🎟 {watchgate_line}",
+        f"📣 {attribution}",
         f"💰 {revenue_line}",
         f"📥 {queue_line}",
         f"🎬 {catalog_line}",

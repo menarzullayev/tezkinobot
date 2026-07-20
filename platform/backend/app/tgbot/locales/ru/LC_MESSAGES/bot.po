@@ -1368,3 +1368,12 @@ msgstr "Слот удалён"
 
 msgid "code.found"
 msgstr "🎬 «{title}» найден! Нажмите, чтобы смотреть 👇"
+
+msgid "getme.metrics.attribution"
+msgstr "Reel-коды (24ч): {breakdown}"
+
+msgid "getme.metrics.attribution_empty"
+msgstr "Reel-коды (24ч): пока нет"
+
+msgid "getme.metrics.attribution_unavailable"
+msgstr "Reel-коды — недоступно"

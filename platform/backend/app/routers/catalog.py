@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db.models.enums import MediaContentType
+from core.db.queries.code_queries import direct_code as _direct_code
 from core.db.queries.media_file_queries import get_media_files_for_content
 from core.db.queries.media_queries import (
     get_all_media_content,
@@ -58,6 +59,9 @@ class CatalogDetail(MediaContentDetail):
     is_watchable: bool = False
     watch_id: Optional[str] = None
     source_type: Optional[str] = None
+    # ADR-024 #8: the film's canonical DIRECT reel code — what the app shows as "Kod:" and builds the bot
+    # deep link from. The per-platform codes are for reels; this is the one shown in-app. None until backfilled.
+    direct_code: Optional[str] = None
     # ADR-013 Faza 1b: the proxy variant quality labels available for this title (e.g. ["1080p","720p","480p"],
     # highest first) so the player can render a selector. Display metadata only — the variant URLs stay
     # server-side (resolved after the ticket gate). None for telegram-sourced or un-backfilled titles.
@@ -109,6 +113,7 @@ def _detail(
     watch_id: Optional[str] = None,
     source_type: Optional[str] = None,
     available_qualities: Optional[list[str]] = None,
+    direct_code: Optional[str] = None,
 ) -> CatalogDetail:
     base = MediaContentRead.model_validate(content).model_dump()
     return CatalogDetail(
@@ -119,6 +124,7 @@ def _detail(
         watch_id=watch_id,
         source_type=source_type,
         available_qualities=available_qualities,
+        direct_code=direct_code,
     )
 
 
@@ -235,6 +241,7 @@ async def get_by_code(
         watch_id=watch_id,
         source_type=source_type,
         available_qualities=qualities,
+        direct_code=await _direct_code(core_db, full.id),
     )
 
 
@@ -253,6 +260,7 @@ async def get_content_detail(
     return _detail(
         content,
         files,
+        direct_code=await _direct_code(core_db, content.id),
         is_watchable=is_watchable,
         watch_id=watch_id,
         source_type=source_type,

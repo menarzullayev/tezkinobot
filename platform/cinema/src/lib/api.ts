@@ -71,6 +71,9 @@ export interface CatalogDetail extends CatalogItem {
     // ADR-013 Faza 1b: proxy quality labels (highest first, e.g. ["1080p","720p","480p"]) for the player's
     // quality selector. Absent/null → single-quality (the player shows no selector). Display metadata only.
     available_qualities?: string[] | null
+    // ADR-024 #8: the canonical DIRECT reel code — shown as "Kod:" and used for the bot deep link. The
+    // per-platform codes are for reels; this is the one the app surfaces. Null until backfilled.
+    direct_code?: string | null
 }
 
 export interface CatalogPage {

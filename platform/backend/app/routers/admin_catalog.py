@@ -9,6 +9,7 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -127,3 +128,50 @@ async def admin_delete(content_id: int, core_db: AsyncSession = Depends(get_core
     if not ok:
         raise HTTPException(status_code=404, detail="Content not found")
     await core_db.commit()
+
+
+# ─────────────────────────────── ADR-024 codes ───────────────────────────────
+
+
+class CustomCodeCreate(BaseModel):
+    """A vanity code to attach to a film (TITANIK, TIK-TITANIK). Must carry a non-digit (ADR-024 #7)."""
+
+    code: str = Field(..., min_length=1, max_length=64)
+    platform: str = "direct"
+
+
+class CodeRow(BaseModel):
+    code: str
+    platform: str
+    is_custom: bool
+
+
+@router.get("/{content_id}/codes", response_model=List[CodeRow])
+async def admin_list_codes(content_id: int, core_db: AsyncSession = Depends(get_core_db)):
+    """Every reel code for a film — the six auto codes plus any custom ones (ADR-024)."""
+    from core.db.queries.code_queries import codes_for_content
+
+    rows = await codes_for_content(core_db, content_id)
+    return [CodeRow(code=r.code, platform=r.platform, is_custom=r.is_custom) for r in rows]
+
+
+@router.post("/{content_id}/codes", response_model=CodeRow, status_code=201)
+async def admin_add_custom_code(
+    content_id: int, payload: CustomCodeCreate, core_db: AsyncSession = Depends(get_core_db)
+):
+    """Attach a custom vanity code (ADR-024 #7). 422 if it has no non-digit; 409 if the code is already taken.
+
+    The global UNIQUE spans auto AND custom, so a vanity code can never shadow a real minted number — a taken
+    code (whatever film it belongs to) is rejected here rather than silently overwriting.
+    """
+    from core.db.models.codes import CodePlatform
+    from core.services.code_mint import add_custom_code, is_valid_custom_code
+
+    if not is_valid_custom_code(payload.code):
+        raise HTTPException(status_code=422, detail="custom_code_needs_a_letter")
+    platform = next((p for p in CodePlatform if p.value == payload.platform), CodePlatform.DIRECT)
+    row = await add_custom_code(core_db, content_id, payload.code, platform)
+    if row is None:
+        raise HTTPException(status_code=409, detail="code_taken")
+    await core_db.commit()
+    return CodeRow(code=row.code, platform=row.platform, is_custom=row.is_custom)

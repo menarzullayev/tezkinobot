@@ -101,3 +101,46 @@ async def _flow():
 
 def test_admin_catalog_crud():
     asyncio.run(_flow())
+
+
+# ---- ADR-024: reel code admin (list + attach custom vanity code) ----
+
+
+def test_admin_custom_codes(monkeypatch):
+    """Admins attach vanity codes (TITANIK); a pure-digit one is rejected, a taken one 409s."""
+    from fastapi import HTTPException
+
+    from app.routers.admin_catalog import CustomCodeCreate, admin_add_custom_code, admin_list_codes
+    from core.db.models.enums import MediaContentType
+    from core.services import code_mint
+
+    async def _flow():
+        engine = create_async_engine(
+            "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        )
+        async with engine.begin() as conn:
+            await conn.run_sync(CoreBase.metadata.create_all)
+        Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with Session() as db:
+            db.add(Movie(id=1, content_type=MediaContentType.MOVIE, numeric_id=42, title="Titanik"))
+            await db.commit()
+            await code_mint.mint_all_platforms(db, 1)
+            await db.commit()
+
+            ok = await admin_add_custom_code(1, CustomCodeCreate(code="TITANIK"), core_db=db)
+            with pytest.raises(HTTPException) as digit:
+                await admin_add_custom_code(1, CustomCodeCreate(code="12345"), core_db=db)
+            with pytest.raises(HTTPException) as taken:
+                await admin_add_custom_code(1, CustomCodeCreate(code="TITANIK"), core_db=db)
+
+            rows = await admin_list_codes(1, core_db=db)
+        await engine.dispose()
+        return ok, digit.value.status_code, taken.value.status_code, rows
+
+    ok, digit_status, taken_status, rows = asyncio.run(_flow())
+    assert ok.code == "TITANIK" and ok.is_custom is True
+    assert digit_status == 422, "a pure-digit custom code must be rejected"
+    assert taken_status == 409, "an already-taken code must 409, not silently overwrite"
+    # 6 auto codes + 1 custom
+    assert len([r for r in rows if not r.is_custom]) == 6
+    assert any(r.code == "TITANIK" and r.is_custom for r in rows)
