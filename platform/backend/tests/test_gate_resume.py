@@ -206,7 +206,12 @@ def test_join_without_intent_stays_quiet(wired):
 
 
 def test_other_chat_is_ignored(wired):
-    """The bot may administer several chats; only the gate channel resumes anything."""
+    """The bot may administer several chats (storage channel, test groups); only a GATE chat resumes.
+
+    Consuming the intent elsewhere would silently burn it, so the viewer's LATER join to the real gate would
+    deliver nothing — the exact failure this feature exists to prevent. Since ADR-023 #5 "gate chat" means the
+    own channel OR a sold partner slot, which is why `record_join` returning False is part of the test.
+    """
 
     async def _seed():
         async with wired() as s:

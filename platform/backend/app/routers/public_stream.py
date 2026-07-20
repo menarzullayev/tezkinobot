@@ -26,6 +26,7 @@ from ..core_store import get_core_db
 from ..database import get_db
 from core.db.queries.media_queries import increment_views_by_custom_code
 from ..entitlement import (
+    AccessPolicy,
     EntitlementContext,
     EntitlementService,
     RequiredAction,
@@ -48,7 +49,7 @@ from ..public_titles import (
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
 from ..webapp_auth import verify_init_data
-from .. import analytics, gate_intent
+from .. import analytics, gate_intent, gate_slots
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -192,7 +193,22 @@ async def create_ticket(
             "Ticket deny: unknown access_policy %r for %s", getattr(entry, "access_policy", None), tezkino_id
         )
         raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": None})
-    ctx = EntitlementContext(content_id=tezkino_id, access_policy=policy, viewer=viewer)
+    # ADR-023 #5/#10: resolve THIS viewer's slice of the sold gate inventory (max 3, deterministic per
+    # viewer). Done here, not in the gate, because the gate is deliberately DB-free — and because the same
+    # list must be rendered on the deny below, so deriving it twice from one place keeps them identical.
+    gate_channels: list = []
+    if policy == AccessPolicy.CHANNEL_GATED:
+        try:
+            gate_channels = await gate_slots.slots_for_viewer(db, viewer.telegram_id if viewer else None)
+        except Exception:  # noqa: BLE001 — no inventory table / probe failure → fall back to the own channel
+            logger.warning("gate slot lookup failed; falling back to the configured channel", exc_info=True)
+
+    ctx = EntitlementContext(
+        content_id=tezkino_id,
+        access_policy=policy,
+        viewer=viewer,
+        required_channels=tuple(s.chat_id for s in gate_channels),
+    )
     decision = await entitlement_service.evaluate(ctx)
     if not decision.allow:
         # ADR-016: a rate-limited membership re-check (verify-spam pre-guard, fired BEFORE get_chat_member) →
@@ -210,6 +226,11 @@ async def create_ticket(
         # membership check remains the sole server-side boundary — this is a UX hint only.
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
             detail["channel_url"] = settings.entitlement_channel_url
+            # ADR-023 #5/#10: the sold slots this viewer must join, in the order they were checked. Additive
+            # — `channel_url` stays for the existing Mini App, so an old client keeps working while the new
+            # one renders the full list.
+            if gate_channels:
+                detail["channels"] = [{"title": s.title, "url": s.invite_url} for s in gate_channels]
             # ADR-023 #6/#7: remember what they were trying to watch. Joining the channel takes them OUT of
             # the Mini App, so the context they would come back to is already gone by then; the bot restores
             # it from here the moment Telegram reports the join. Best-effort — never blocks this 403.
