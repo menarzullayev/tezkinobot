@@ -18,6 +18,7 @@ from . import fleet  # noqa: E402,F401 — imported for its import-time register
 from . import ledger  # noqa: E402,F401 — imported for its import-time register() side effect
 from . import metrics  # noqa: E402,F401 — imported for its import-time register() side effect
 from . import overview  # noqa: E402,F401 — imported for its import-time register() side effect
+from . import slots  # noqa: E402,F401 — imported for its import-time register() side effect
 from . import security  # noqa: E402,F401 — imported for its import-time register() side effect
 
 __all__ = [

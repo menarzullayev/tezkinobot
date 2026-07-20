@@ -1286,3 +1286,78 @@ msgstr "🔍 Фильм атауын жазыңыз — табамын."
 
 msgid "start.headline_full"
 msgstr "🎬 Каталогта {titles} фильм · 👥 {viewers} көрермен"
+
+msgid "getme.sec.slots.title"
+msgstr "Гейт слоттары"
+
+msgid "getme.slots.empty"
+msgstr "Әзірге сатылған слот жоқ.\n\nСлот қоссаңыз, көрермен фильм көрер алдында сол арнаға жазылады. Бір көрерменге ең көбі 3 көрсетіледі."
+
+msgid "getme.slots.summary"
+msgstr "**{live}/{total}** белсенді · көрерменге **{shown}** · барлығы **{joins}** жазылым"
+
+msgid "getme.slots.truncated"
+msgstr "…және тағы {hidden}"
+
+msgid "getme.slots.cap_note"
+msgstr "ℹ️ Инвентарь шектеусіз, бірақ бір көрерменге {cap} артық көрсетілмейді — әйтпесе гейт қабырғаға айналады."
+
+msgid "getme.slots.status.live"
+msgstr "🟢"
+
+msgid "getme.slots.status.off"
+msgstr "⚪️"
+
+msgid "getme.slots.status.expired"
+msgstr "🔴"
+
+msgid "getme.slots.add_prompt"
+msgstr "Арнаны жіберіңіз:\n\n• кез келген постты **форвард** етіңіз, немесе\n• ашық арна болса **@username** жазыңыз\n\n⚠️ Бот сол арнада **админ** болуы керек."
+
+msgid "getme.slots.add_unreadable"
+msgstr "Түсінбедім. Арнадан пост форвард етіңіз немесе @username жіберіңіз."
+
+msgid "getme.slots.add_not_found"
+msgstr "Арна табылмады. Жабық сілтеме (t.me/+…) Bot API арқылы ашылмайды — постты форвард етіңіз."
+
+msgid "getme.slots.add_not_admin"
+msgstr "❌ «{title}» арнасында бот админ емес.\n\nСлот құрылмады — админ болмаса Telegram жазылымдар туралы хабарламайды."
+
+msgid "getme.slots.add_no_invite"
+msgstr "Шақыру сілтемесі жасалмады. Ботқа «Invite users via link» құқығын беріңіз."
+
+msgid "getme.slots.add_ok"
+msgstr "✅ «{title}» слот ретінде қосылды."
+
+msgid "getme.slots.gone"
+msgstr "Бұл слот жоқ."
+
+msgid "getme.slots.drop_confirm"
+msgstr "Слотты біржола өшіру керек пе? Бұл қайтарылмайды."
+
+msgid "getme.slots.drop_billed"
+msgstr "Өшіруге болмайды — бұл слот бойынша жазылымдар есептелген. Оны өшіріңіз."
+
+msgid "getme.btn.slot_add"
+msgstr "➕ Слот қосу"
+
+msgid "getme.btn.slot_on"
+msgstr "▶️"
+
+msgid "getme.btn.slot_off"
+msgstr "⏸"
+
+msgid "getme.btn.slot_drop"
+msgstr "🗑"
+
+msgid "getme.btn.slot_drop_yes"
+msgstr "🗑 Иә, өшір"
+
+msgid "getme.toast.slot_on"
+msgstr "Слот қосылды"
+
+msgid "getme.toast.slot_off"
+msgstr "Слот өшірілді"
+
+msgid "getme.toast.slot_dropped"
+msgstr "Слот жойылды"

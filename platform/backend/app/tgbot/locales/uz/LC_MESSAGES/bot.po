@@ -1285,3 +1285,78 @@ msgstr "🔍 Kino nomini yozing — men topaman."
 
 msgid "start.headline_full"
 msgstr "🎬 Katalogda {titles} ta kino · 👥 {viewers} tomoshabin"
+
+msgid "getme.sec.slots.title"
+msgstr "Gate slotlari"
+
+msgid "getme.slots.empty"
+msgstr "Hozircha sotilgan slot yo'q.\n\nSlot qo'shsangiz, tomoshabin kino ko'rishdan oldin o'sha kanalga a'zo bo'ladi. Bitta tomoshabinga eng ko'pi 3 ta ko'rsatiladi."
+
+msgid "getme.slots.summary"
+msgstr "**{live}/{total}** faol · bir tomoshabinga **{shown}** ta · jami **{joins}** ta a'zo"
+
+msgid "getme.slots.truncated"
+msgstr "…va yana {hidden} ta"
+
+msgid "getme.slots.cap_note"
+msgstr "ℹ️ Inventar cheksiz, lekin bitta tomoshabinga {cap} tadan ko'p ko'rsatilmaydi — aks holda gate devorga aylanadi va konversiya HAMMA hamkor uchun tushadi."
+
+msgid "getme.slots.status.live"
+msgstr "🟢"
+
+msgid "getme.slots.status.off"
+msgstr "⚪️"
+
+msgid "getme.slots.status.expired"
+msgstr "🔴"
+
+msgid "getme.slots.add_prompt"
+msgstr "Kanalni yuboring:\n\n• kanaldan istalgan postni **forward** qiling, yoki\n• ochiq kanal bo'lsa **@username** yozing\n\n⚠️ Bot o'sha kanalda **admin** bo'lishi shart — aks holda Telegram qo'shilishlar haqida xabar bermaydi va slot hech qachon hisoblanmaydi."
+
+msgid "getme.slots.add_unreadable"
+msgstr "Tushunmadim. Kanaldan post forward qiling yoki @username yuboring."
+
+msgid "getme.slots.add_not_found"
+msgstr "Bunday kanal topilmadi. Maxfiy (t.me/+…) havola Bot API orqali ochilmaydi — postni forward qiling."
+
+msgid "getme.slots.add_not_admin"
+msgstr "❌ «{title}» kanalida bot admin emas.\n\nSlot qo'shilmadi — chunki bot admin bo'lmasa Telegram qo'shilishlar haqida xabar yubormaydi: hamkor hech narsa olmaydi va buni hech kim sezmaydi. Botni admin qilib, qayta urinib ko'ring."
+
+msgid "getme.slots.add_no_invite"
+msgstr "Taklif havolasi yaratilmadi. Botga «Invite users via link» huquqini bering."
+
+msgid "getme.slots.add_ok"
+msgstr "✅ «{title}» slot sifatida qo'shildi va faollashtirildi."
+
+msgid "getme.slots.gone"
+msgstr "Bu slot allaqachon yo'q."
+
+msgid "getme.slots.drop_confirm"
+msgstr "Slotni butunlay o'chirasizmi? Bu qaytarilmaydi."
+
+msgid "getme.slots.drop_billed"
+msgstr "O'chirib bo'lmaydi — bu slotda a'zolar hisoblangan. Uni o'chirish hisob-kitobni yo'q qiladi; o'rniga faolsizlantiring."
+
+msgid "getme.btn.slot_add"
+msgstr "➕ Slot qo'shish"
+
+msgid "getme.btn.slot_on"
+msgstr "▶️"
+
+msgid "getme.btn.slot_off"
+msgstr "⏸"
+
+msgid "getme.btn.slot_drop"
+msgstr "🗑"
+
+msgid "getme.btn.slot_drop_yes"
+msgstr "🗑 Ha, o'chir"
+
+msgid "getme.toast.slot_on"
+msgstr "Slot yoqildi"
+
+msgid "getme.toast.slot_off"
+msgstr "Slot o'chirildi"
+
+msgid "getme.toast.slot_dropped"
+msgstr "Slot o'chirildi"
