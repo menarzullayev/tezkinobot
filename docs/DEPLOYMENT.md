@@ -62,8 +62,9 @@ routers (funnel · File Manager · payments · fallback) + Uzbek i18n load clean
 
 **⚠️ Payments (PAY_PER_FILM/PREMIUM) — DO NOT enable revenue until ALL clear (ADR-018, memory `payments-go-live-blockers`):**
 1. Play-time viewer-proof cookie (`<video>` split-origin — anti-sharing lever not yet closed).
-2. Legacy Node `stream-proxy/src/server.js` decommissioned / not sharing the live `STREAM_SIGNING_SECRET` (it is
-   gate/VETO/tid-blind).
+2. ~~Legacy Node `stream-proxy` decommissioned~~ — **DONE 2026-07-20.** The directory is deleted (recoverable
+   from git history) and the `stream.bugvector.uz` tunnel ingress is removed, so it can no longer be reached
+   publicly even if someone starts it. It could mint UNGATED tickets with the same `STREAM_SIGNING_SECRET`.
 3. Live bot token + real Stars (invoice handlers are dormant until a purchase trigger).
 4. Price / free-limit model — `/product-council` PO sub-decision (§18.4); config default is a placeholder.
 The credential-free payments core is built + 3× security-reviewed; paid gates stay deny-stubs (no grant can exist)
@@ -91,7 +92,6 @@ Public surface is **one site**; the library/admin surface stays internal.
 |---|---|---|
 | `tezkino.bugvector.uz` | **Cloudflare Pages** (project `tezkino`) | `platform/cinema` build — public cinema **and** the Telegram Mini App |
 | `api.bugvector.uz` | cloudflared tunnel | `localhost:8100` — FastAPI backend (`/api`, `/v1`) |
-| `stream.bugvector.uz` | cloudflared tunnel | `localhost:8787` — **legacy Node stream-proxy** (ADR-018 P2: decommission) |
 | `library.bugvector.uz` | cloudflared tunnel | `localhost:8790` — File Manager + `/admin` (internal only) |
 
 Deploy the public site (static, survives this machine being off):

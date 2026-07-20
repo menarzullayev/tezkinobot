@@ -32,8 +32,6 @@ def _seed_candidates() -> list[Path]:
     candidates = [here.parent.parent / "data" / "public_titles.json"]  # backend/data (== /app/data in image)
     if len(parents) > 2:
         candidates.append(parents[2] / "data" / "public_titles.json")  # platform/data (repo layout)
-    if len(parents) > 3:
-        candidates.append(parents[3] / "stream-proxy" / "data" / "index.json")  # stream-proxy seed (repo layout)
     return candidates
 
 
