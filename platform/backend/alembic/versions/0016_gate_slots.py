@@ -23,7 +23,7 @@ def upgrade() -> None:
         sa.Column("chat_id", sa.BigInteger(), nullable=False),
         sa.Column("title", sa.String(length=128), nullable=False),
         sa.Column("invite_url", sa.String(length=512), nullable=False),
-        sa.Column("is_active", sa.Boolean(), server_default=sa.text("1"), nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
         sa.Column("expires_at", sa.DateTime(), nullable=True),
         sa.Column("priority", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("joins_count", sa.Integer(), server_default=sa.text("0"), nullable=False),

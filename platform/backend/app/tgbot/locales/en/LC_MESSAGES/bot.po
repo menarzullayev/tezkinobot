@@ -1279,3 +1279,6 @@ msgstr "❓ Help"
 
 msgid "search.prompt"
 msgstr "🔍 Type a film name — I'll find it."
+
+msgid "start.headline_full"
+msgstr "🎬 {titles} films in the catalogue · 👥 {viewers} viewers"

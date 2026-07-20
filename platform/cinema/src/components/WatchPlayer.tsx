@@ -96,11 +96,30 @@ function WatchGate({
             {cooling && error.status !== 429 && <p className="watch-gate__hint">Biroz kuting…</p>}
             {(actions.joinUrl || actions.openUrl || actions.canRetry) && (
                 <div className="watch-gate__actions">
-                    {actions.joinUrl && (
-                        <button type="button" className="btn btn--primary" onClick={() => onJoin(actions.joinUrl!)}>
-                            📢 Kanalga qo'shil
-                        </button>
-                    )}
+                    {/* ADR-023 #5/#10: sold gate slots — the viewer must join EVERY channel shown. Rendering
+                        the whole set lets them clear it in one pass; falling back to `joinUrl` alone keeps the
+                        single-own-channel gate exactly as it was. Without this the viewer only ever sees one
+                        button, and once slots are sold that button is not what the gate actually checks. */}
+                    {actions.joinChannels.length > 0
+                        ? actions.joinChannels.map((c) => (
+                              <button
+                                  key={c.url}
+                                  type="button"
+                                  className="btn btn--primary"
+                                  onClick={() => onJoin(c.url)}
+                              >
+                                  📢 {c.title}
+                              </button>
+                          ))
+                        : actions.joinUrl && (
+                              <button
+                                  type="button"
+                                  className="btn btn--primary"
+                                  onClick={() => onJoin(actions.joinUrl!)}
+                              >
+                                  📢 Kanalga qo'shil
+                              </button>
+                          )}
                     {/* Browser dead end (LOGIN): no initData here ever, so the only useful action is to leave
                         for Telegram. Reuses onJoin — it is just "open this t.me link" in both cases. */}
                     {actions.openUrl && (

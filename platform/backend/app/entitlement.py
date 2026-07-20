@@ -131,6 +131,10 @@ class Decision:
     reason: str = ""
     required_action: Optional[RequiredAction] = None
     retry_after: Optional[int] = None
+    # ADR-023 #5/#10: WHICH channel stopped them. With sold slots the gate no longer checks the channel the
+    # deny used to advertise, so without this the client shows a join button for a chat that is not verified —
+    # the viewer joins it, retries, and is refused forever. The caller maps this back to that slot's invite.
+    blocking_channel: Optional[int] = None
 
     @classmethod
     def allowed(cls) -> "Decision":
@@ -351,7 +355,9 @@ class ChannelMembershipGate(Gate):
                 return Decision.denied("membership_check_failed", RequiredAction.JOIN_CHANNEL)
 
             if not member:
-                return Decision.denied("not_a_member", RequiredAction.JOIN_CHANNEL)
+                decision = Decision.denied("not_a_member", RequiredAction.JOIN_CHANNEL)
+                decision.blocking_channel = channel_id
+                return decision
         return Decision.allowed()
 
 

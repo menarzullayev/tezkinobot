@@ -251,3 +251,64 @@ def test_send_failure_is_swallowed(wired):
             raise RuntimeError("Forbidden: bot was blocked by the user")
 
     asyncio.run(gate_watch.on_channel_join(_join_event(), _Blocked()))  # must not raise
+
+
+# ─────────────────────────────── multi-slot completion (review fix) ───────────────────────────────
+
+
+def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
+    """Joining ONE assigned slot must stay quiet.
+
+    The viewer is asked to join up to three, each arriving as its own chat_member update. Announcing "your
+    film is ready" after the first hands them a link the gate will still refuse — worse than silence, because
+    it teaches them the bot lies. Found by adversarial review; the original code consumed on the first join.
+    """
+    from app import gate_slots
+    from app.models import GateSlot
+
+    async def _seed():
+        async with wired() as s:
+            for i in range(3):
+                s.add(GateSlot(chat_id=-200 - i, title=f"P{i}", invite_url="u"))
+            await s.commit()
+            await gate_intent.remember(s, VIEWER, FILM)
+
+    asyncio.run(_seed())
+
+    async def _assigned(db, tid, limit=3):
+        async with wired() as s:
+            return await gate_slots.active_slots(s)
+
+    monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
+
+    bot = _FakeBot()
+    asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=-200), bot))
+    assert bot.sent == [], "resumed after one of three joins — the gate would still refuse"
+    assert len(_rows(wired)) == 1, "the intent was consumed before the viewer could actually watch"
+
+
+def test_last_of_three_joins_resumes(wired, monkeypatch):
+    from app import gate_slots
+    from app.models import GateSlot
+
+    async def _seed():
+        async with wired() as s:
+            for i in range(3):
+                s.add(GateSlot(chat_id=-200 - i, title=f"P{i}", invite_url="u"))
+            await s.commit()
+            await gate_intent.remember(s, VIEWER, FILM)
+
+    asyncio.run(_seed())
+
+    async def _assigned(db, tid, limit=3):
+        async with wired() as s:
+            return await gate_slots.active_slots(s)
+
+    monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
+
+    bot = _FakeBot()
+    for chat in (-200, -201, -202):
+        asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=chat), bot))
+
+    assert len(bot.sent) == 1, f"expected exactly one resume after the final join, got {len(bot.sent)}"
+    assert _rows(wired) == []

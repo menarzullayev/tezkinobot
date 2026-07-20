@@ -1282,3 +1282,6 @@ msgstr "❓ Yordam"
 
 msgid "search.prompt"
 msgstr "🔍 Kino nomini yozing — men topaman."
+
+msgid "start.headline_full"
+msgstr "🎬 Katalogda {titles} ta kino · 👥 {viewers} tomoshabin"

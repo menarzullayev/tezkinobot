@@ -23,9 +23,10 @@ import logging
 from typing import Optional, Sequence
 
 from sqlalchemy import or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import GateSlot
+from .models import GateSlot, GateSlotJoin
 from .time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_slots")
@@ -78,17 +79,40 @@ async def slots_for_viewer(db: AsyncSession, telegram_id: Optional[int], limit: 
     return assign(slots, telegram_id, limit)
 
 
-async def record_join(db: AsyncSession, chat_id: int) -> bool:
-    """Credit a join to the slot for `chat_id`. Returns True if a slot was credited.
+async def record_join(db: AsyncSession, chat_id: int, telegram_id: int) -> bool:
+    """Record that THIS viewer joined this slot. Returns True if it is a slot AND this is their first join.
 
-    Atomic increment rather than read-modify-write: joins arrive as concurrent `chat_member` updates, and a
-    lost increment is a partner being under-billed for work we actually did.
+    Billing is per PERSON, not per event. Telegram emits `chat_member` on every leave/rejoin, so counting
+    events would let one viewer invoice a partner arbitrarily many times — the unique (chat_id, telegram_id)
+    row is the invoice rule and the database enforces it.
+
+    The counter is still incremented atomically (never read-modify-write) so concurrent first-joins from
+    different viewers cannot lose each other. The IntegrityError branch is the normal repeat path, not an
+    error: it means "already billed", which is the correct outcome.
     """
-    result = await db.execute(
-        update(GateSlot).where(GateSlot.chat_id == chat_id).values(joins_count=GateSlot.joins_count + 1)
-    )
+    slot = (await db.execute(select(GateSlot).where(GateSlot.chat_id == chat_id))).scalar_one_or_none()
+    if slot is None:
+        return False  # a chat we administer that nobody bought — not billable
+
+    try:
+        async with db.begin_nested():  # SAVEPOINT: a duplicate must not poison the caller's session
+            db.add(GateSlotJoin(chat_id=chat_id, telegram_id=telegram_id))
+    except IntegrityError:
+        await db.rollback()
+        return False  # this viewer already counted for this slot
+
+    await db.execute(update(GateSlot).where(GateSlot.chat_id == chat_id).values(joins_count=GateSlot.joins_count + 1))
     await db.commit()
-    credited = bool(result.rowcount)
-    if credited:
-        logger.info("gate slot credited a join: chat_id=%s", chat_id)
-    return credited
+    logger.info("gate slot credited a NEW joiner: chat_id=%s telegram_id=%s", chat_id, telegram_id)
+    return True
+
+
+async def joined_chat_ids(db: AsyncSession, telegram_id: int) -> set[int]:
+    """Every sold slot this viewer has joined, from our own records.
+
+    Used to tell "joined one of three" from "joined all three" without spending a `get_chat_member` per slot
+    on a path that is not the gate. The gate itself remains the only authority on access — this only decides
+    whether it is worth telling the viewer their film is ready.
+    """
+    rows = await db.execute(select(GateSlotJoin.chat_id).where(GateSlotJoin.telegram_id == telegram_id))
+    return {int(r) for r in rows.scalars().all()}
