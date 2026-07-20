@@ -173,6 +173,38 @@ with that token → 200; without it → 401.
 > Still shell-launched: nothing. The remaining single point of failure is that all of this runs on one machine
 > behind one tunnel (blocker B2).
 
+## Analytics (ADR-021)
+
+Two layers. The **internal** one is live and is the source of truth; the **external** one is built but inert
+until a provider key exists.
+
+| Layer | Where | State |
+|---|---|---|
+| `analytics_events` table + `app/analytics.py` | platform store, API layer (never core) | **live** |
+| retention sweep | `workers.DEFAULT_JOBS` → hourly | **live**, 90-day window |
+| external tracker | `cinema/src/lib/analytics.ts` | **inert** — ships nothing without a key |
+
+```bash
+ANALYTICS_ENABLED=true        # kill switch; recording is fail-soft either way
+ANALYTICS_RETENTION_DAYS=90   # 0 disables the sweep — do not run 0 in production
+```
+
+To turn the external layer on, pick a provider, then rebuild the SPA with:
+
+```bash
+VITE_ANALYTICS_KEY=<ingest key> VITE_ANALYTICS_HOST=https://<provider-host> \
+  VITE_API_BASE_URL=https://api.bugvector.uz npm run build
+```
+
+> The key is a **write-only ingest key**, not a secret — it reaches the browser by design. The raw
+> `telegram_id` and raw `initData` never leave the device: the only identifier sent is a salted SHA-256 hash
+> (ADR-021 privacy boundary, pinned by a test). The transport is a plain JSON POST behind a seam; swapping in
+> a provider SDK touches only `send()` in that file.
+
+Recording rules that must survive any future edit: it runs in a **SAVEPOINT** (a failed measurement write must
+not poison the caller's session — a measurement bug must never take down the gate) and it **commits**, because
+the handlers that emit events run read-only sessions nobody commits and a flush-only row silently vanishes.
+
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
 - Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.

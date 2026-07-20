@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Synt
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 import { formatClock } from '../lib/format'
+import { EV, track } from '../lib/analytics'
 import { gateActions, gateMessage } from '../lib/gate'
 import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
 import { getResume, resumeSeekTarget } from '../lib/resume'
@@ -81,6 +82,13 @@ function WatchGate({
     const actions = gateActions(error)
     const verifyDisabled = pending || cooling
 
+    // ADR-021: the gate is the funnel's decisive moment — pair this with the server-side `gate.denied` to see
+    // both what the backend decided AND what the viewer actually saw. Keyed on the outcome, not on render, so
+    // a re-render (cooldown tick, pending flip) does not inflate the count.
+    useEffect(() => {
+        track(EV.gateShown, { reason: error.requiredAction ?? 'unknown', status: error.status })
+    }, [error.requiredAction, error.status])
+
     return (
         <div className="watch-gate" role="alert" aria-busy={pending}>
             <p className="watch-gate__title">{title}</p>
@@ -96,7 +104,15 @@ function WatchGate({
                     {/* Browser dead end (LOGIN): no initData here ever, so the only useful action is to leave
                         for Telegram. Reuses onJoin — it is just "open this t.me link" in both cases. */}
                     {actions.openUrl && (
-                        <button type="button" className="btn btn--primary" onClick={() => onJoin(actions.openUrl!)}>
+                        <button
+                            type="button"
+                            className="btn btn--primary"
+                            onClick={() => {
+                                // The one conversion this dead end can produce: browser → Telegram.
+                                track(EV.gateCtaClicked, { reason: error.requiredAction ?? 'unknown' })
+                                onJoin(actions.openUrl!)
+                            }}
+                        >
                             💬 Telegram'da ochish
                         </button>
                     )}

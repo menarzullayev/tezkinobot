@@ -105,6 +105,16 @@ class Settings(BaseSettings):
     # and since the whole catalog is CHANNEL_GATED (ADR-021 §18.15), that is every browser play attempt.
     # UX hint only; the server-side entitlement decision remains the sole boundary.
     bot_url: str = Field("", alias="BOT_URL")
+    # ADR-021 measurement. `analytics_enabled` is the kill switch: if the event write ever becomes a problem
+    # it can be turned off without a deploy, and the product keeps working (recording is fail-soft anyway).
+    # Retention is mandatory, not optional — the store is SQLite and an unbounded event table is the one way
+    # this measurement could itself cause an outage. 0 disables the sweep (kept for tests).
+    analytics_enabled: bool = Field(True, alias="ANALYTICS_ENABLED")
+    analytics_retention_days: int = Field(90, alias="ANALYTICS_RETENTION_DAYS")
+    # Public key for the EXTERNAL product-analytics layer (SPA side). Empty → the SPA ships no tracker at all.
+    # Never a secret: it is a write-only ingest key that reaches the browser regardless.
+    analytics_public_key: str = Field("", alias="ANALYTICS_PUBLIC_KEY")
+    analytics_host: str = Field("", alias="ANALYTICS_HOST")
     # Max accepted age of a Telegram WebApp initData `auth_date` (replay protection, ADR-011 §4). Older →
     # rejected → viewer treated as anonymous. Default 24h matches Telegram's own initData validity guidance.
     webapp_initdata_max_age_seconds: int = Field(86400, alias="WEBAPP_INITDATA_MAX_AGE")
