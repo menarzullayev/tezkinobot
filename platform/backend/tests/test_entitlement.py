@@ -445,7 +445,10 @@ async def _ticket_flow():
         with pytest.raises(ps.HTTPException) as ei:
             await ps.create_ticket(ps.TicketRequest(id="gated-1"), _DummyRequest(), db)
         assert ei.value.status_code == 403
-        assert ei.value.detail == {"error": "forbidden", "required_action": "login"}
+        # `bot_url` is additive on the LOGIN branch (empty when unset) — assert the gate outcome, not the
+        # exact dict, so a future UX hint does not break an entitlement test again.
+        assert ei.value.detail["error"] == "forbidden"
+        assert ei.value.detail["required_action"] == "login"
     await engine.dispose()
 
 

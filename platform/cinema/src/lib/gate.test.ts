@@ -7,8 +7,9 @@ function err(
     status: number,
     requiredAction: TicketError['requiredAction'] = null,
     channelUrl: string | null = null,
+    botUrl: string | null = null,
 ): TicketError {
-    return new TicketError(status, 'x', requiredAction, channelUrl)
+    return new TicketError(status, 'x', requiredAction, channelUrl, botUrl)
 }
 
 describe('gateMessage — Uzbek copy per outcome', () => {
@@ -29,7 +30,7 @@ describe('gateMessage — Uzbek copy per outcome', () => {
     })
 
     it('403 login / premium / purchase → distinct copy', () => {
-        expect(gateMessage(err(403, 'login')).title).toMatch(/ilovaga kiring/i)
+        expect(gateMessage(err(403, 'login')).title).toMatch(/Telegram’da oching/i)
         expect(gateMessage(err(403, 'premium_required')).title).toMatch(/Premium/)
         expect(gateMessage(err(403, 'purchase_required')).title).toMatch(/sotib olish/i)
     })
@@ -61,14 +62,38 @@ describe('gateActions — which buttons the gate shows', () => {
         expect(gateActions(err(403, 'join_channel', '   ')).joinUrl).toBeNull()
     })
 
-    it('login / network / 429 → generic retry, no join button', () => {
-        for (const e of [err(403, 'login'), err(0), err(429)]) {
+    it('network / 429 → generic retry, no join button', () => {
+        for (const e of [err(0), err(429)]) {
             const a = gateActions(e)
             expect(a.isJoin).toBe(false)
             expect(a.joinUrl).toBeNull()
+            expect(a.openUrl).toBeNull()
             expect(a.canRetry).toBe(true)
             expect(a.verifyLabel).toBe('Qayta urinish')
         }
+    })
+
+    it('login WITH bot_url → "open in Telegram" link and NO retry', () => {
+        // A browser has no initData, so retrying a LOGIN gate can never succeed — offering the button
+        // would be a loop. The only useful affordance is leaving for Telegram.
+        const a = gateActions(err(403, 'login', null, 'https://t.me/tezkinotopbot'))
+        expect(a.openUrl).toBe('https://t.me/tezkinotopbot')
+        expect(a.canRetry).toBe(false)
+        expect(a.isJoin).toBe(false)
+        expect(a.joinUrl).toBeNull()
+    })
+
+    it('login WITHOUT bot_url (dev/absent) → no link, still no futile retry', () => {
+        for (const missing of [null, '   ']) {
+            const a = gateActions(err(403, 'login', null, missing))
+            expect(a.openUrl).toBeNull()
+            expect(a.canRetry).toBe(false)
+        }
+    })
+
+    it('bot_url on a NON-login outcome is ignored', () => {
+        expect(gateActions(err(403, 'join_channel', 'https://t.me/c', 'https://t.me/b')).openUrl).toBeNull()
+        expect(gateActions(err(429, null, null, 'https://t.me/b')).openUrl).toBeNull()
     })
 
     it('404 / premium / purchase → no retry button (terminal)', () => {

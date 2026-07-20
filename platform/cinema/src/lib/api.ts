@@ -267,18 +267,24 @@ export interface TicketResponse {
  * `channelUrl` carries the JOIN_CHANNEL deep-link the backend attaches to a `join_channel`
  * 403 (ADR-016) so the gate can render a "Kanalga qo'shil" button. Null for every other
  * outcome (and in dev before the backend ships the field).
+ *
+ * `botUrl` is the same idea for a LOGIN 403: a browser visitor has no Telegram `initData`, so a
+ * viewer-bound title can never play there — retrying is futile. The link lets the gate send them
+ * to the bot instead of leaving them at a dead end.
  */
 export class TicketError extends Error {
     readonly status: number
     readonly code: string
     readonly requiredAction: RequiredAction | null
     readonly channelUrl: string | null
+    readonly botUrl: string | null
 
     constructor(
         status: number,
         code: string,
         requiredAction: RequiredAction | null,
         channelUrl: string | null = null,
+        botUrl: string | null = null,
     ) {
         super(code)
         this.name = 'TicketError'
@@ -286,6 +292,7 @@ export class TicketError extends Error {
         this.code = code
         this.requiredAction = requiredAction
         this.channelUrl = channelUrl
+        this.botUrl = botUrl
     }
 }
 
@@ -295,7 +302,12 @@ function toTicketError(err: unknown): TicketError {
         // ADR-016: the JOIN_CHANNEL 403 detail carries `channel_url` alongside `required_action`.
         const detail = (
             err.response.data as {
-                detail?: { error?: string; required_action?: RequiredAction | null; channel_url?: string | null }
+                detail?: {
+                    error?: string
+                    required_action?: RequiredAction | null
+                    channel_url?: string | null
+                    bot_url?: string | null
+                }
             }
         )?.detail
         return new TicketError(
@@ -303,6 +315,7 @@ function toTicketError(err: unknown): TicketError {
             detail?.error ?? 'error',
             detail?.required_action ?? null,
             detail?.channel_url ?? null,
+            detail?.bot_url ?? null,
         )
     }
     return new TicketError(0, 'network_error', null)

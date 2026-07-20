@@ -99,6 +99,12 @@ class Settings(BaseSettings):
     # the Mini-App can render a "Kanalga qo'shil" button. May be empty in dev (frontend renders no button then);
     # it is a UX hint only — the server-side membership check stays the sole access boundary.
     entitlement_channel_url: str = Field("", alias="ENTITLEMENT_CHANNEL_URL")
+    # Public https://t.me/<bot> link. Surfaced in a LOGIN 403 so the cinema SPA can offer a way OUT of the
+    # dead end: a browser visitor has no Telegram `initData`, so any viewer-bound title (CHANNEL_GATED and
+    # up) can never play there. Without this the gate copy says "open the Mini App" with nothing to click —
+    # and since the whole catalog is CHANNEL_GATED (ADR-021 §18.15), that is every browser play attempt.
+    # UX hint only; the server-side entitlement decision remains the sole boundary.
+    bot_url: str = Field("", alias="BOT_URL")
     # Max accepted age of a Telegram WebApp initData `auth_date` (replay protection, ADR-011 §4). Older →
     # rejected → viewer treated as anonymous. Default 24h matches Telegram's own initData validity guidance.
     webapp_initdata_max_age_seconds: int = Field(86400, alias="WEBAPP_INITDATA_MAX_AGE")

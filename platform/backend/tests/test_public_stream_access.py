@@ -118,7 +118,8 @@ async def _admin_flow():
         with pytest.raises(ps.HTTPException) as ei:
             await ps.create_ticket(ps.TicketRequest(id="gated"), _DummyRequest(), db)
         assert ei.value.status_code == 403
-        assert ei.value.detail == {"error": "forbidden", "required_action": "login"}
+        # `bot_url` is additive on the LOGIN branch — empty here because it is unset in this test's settings.
+        assert ei.value.detail == {"error": "forbidden", "required_action": "login", "bot_url": ""}
 
         # 2. Invalid policy → 400 invalid_access_policy (never silently coalesced to a default).
         with pytest.raises(ps.HTTPException) as ei2:
@@ -300,3 +301,50 @@ def test_ticket_recheck_per_user_rate_limited(monkeypatch):
         ),
     )
     asyncio.run(_recheck_flow(clock, spy))
+
+
+# ----------------------------------------------------------------- LOGIN dead end carries the bot deep-link
+
+BOT_URL = "https://t.me/tezkinotopbot"
+
+
+async def _login_flow_no_initdata():
+    """A browser visit: no `X-Telegram-Init-Data` header at all → viewer is None."""
+    engine, Session = await _new_db()
+    try:
+        async with Session() as db:
+            await ps.admin_register(
+                ps.AdminRegisterRequest(id="film-x", messageId=99, access_policy="channel_gated"),
+                db,
+                authorization=f"Bearer {ADMIN_TOKEN}",
+            )
+            await ps.create_ticket(ps.TicketRequest(id="film-x"), _DummyRequest(), db, x_telegram_init_data=None)
+    finally:
+        await engine.dispose()
+
+
+def test_login_403_carries_bot_url(monkeypatch):
+    """A LOGIN deny in a browser is terminal — `initData` only exists inside the Mini App, so no amount of
+    retrying can ever satisfy a viewer-bound gate there. The 403 therefore carries the bot deep-link so the
+    SPA can offer a way out instead of a broken player. Matters because the whole catalog is CHANNEL_GATED
+    (ADR-021 §18.15), which makes this every browser play attempt."""
+    _install_gate(monkeypatch, member=False)
+    monkeypatch.setattr(ps.settings, "bot_url", BOT_URL)
+
+    with pytest.raises(ps.HTTPException) as ei:
+        asyncio.run(_login_flow_no_initdata())
+
+    assert ei.value.status_code == 403
+    assert ei.value.detail == {"error": "forbidden", "required_action": "login", "bot_url": BOT_URL}
+    # The channel link belongs to the JOIN_CHANNEL branch only — it must not leak into a LOGIN deny.
+    assert "channel_url" not in ei.value.detail
+
+
+def test_login_403_without_bot_url_stays_valid(monkeypatch):
+    """Unset in dev → the field is present but empty; the SPA hides the button rather than crashing."""
+    _install_gate(monkeypatch, member=False)
+    monkeypatch.setattr(ps.settings, "bot_url", "")
+    with pytest.raises(ps.HTTPException) as ei:
+        asyncio.run(_login_flow_no_initdata())
+    assert ei.value.detail["required_action"] == "login"
+    assert ei.value.detail["bot_url"] == ""

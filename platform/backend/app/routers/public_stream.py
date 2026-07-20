@@ -209,6 +209,12 @@ async def create_ticket(
         # membership check remains the sole server-side boundary — this is a UX hint only.
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
             detail["channel_url"] = settings.entitlement_channel_url
+        # A LOGIN deny in a browser is a DEAD END: `initData` only exists inside the Mini App, so a
+        # viewer-bound title can never play there no matter how many times the visitor retries. Carry the bot
+        # deep-link so the SPA can send them somewhere instead of showing a broken player. Same shape and same
+        # rules as channel_url above — additive, empty when unset, UX hint only.
+        elif decision.required_action == RequiredAction.LOGIN:
+            detail["bot_url"] = settings.bot_url
         raise HTTPException(status_code=403, detail=detail)
 
     # Best-effort watch-intent popularity signal (drives the "Top / mashhur" rail). NEVER blocks ticket issuance:
