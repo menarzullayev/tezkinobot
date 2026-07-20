@@ -130,7 +130,7 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
 async def start_plain(message: Message) -> None:
     """/start with no payload — welcome + Mini-App entry."""
     # ADR-022: three segments. `resolve_user` reports whether THIS call created the row — the only
-    # trustworthy first-contact signal, since /start never writes `last_active`.
+    # trustworthy first-contact signal (a timestamp cannot tell "first ever" from "first today").
     _user, is_new = await resolve_user(
         message.from_user.id,
         message.from_user.username,
