@@ -4,6 +4,13 @@ Documentation=https://github.com/menarzullayev/tezkinobot/blob/main/docs/DEPLOYM
 After=network-online.target
 Wants=network-online.target
 
+# StartLimit* belong in [Unit], NOT [Service] — systemd logged
+# "Unknown key name 'StartLimitIntervalSec' in section 'Service', ignoring" and the limit was silently OFF.
+# It matters now that the app exits on an unrecoverable polling failure: without it a revoked token would
+# restart-loop forever instead of stopping visibly in `failed`.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
 
@@ -18,17 +25,21 @@ Environment=PYTHONPATH=/home/nsn/Telegram/tezkinobot
 
 # Dedicated venv OUTSIDE the repo, built from requirements.txt — a repo-local or /tmp venv would
 # vanish on a clean/prune and take the service with it.
+# Wait for DNS before starting. After a power cut this unit wins the race against systemd-resolved:
+# on 2026-07-20 the bot's getUpdates failed with "Temporary failure in name resolution" 5s after boot.
+# Never fatal (always exits 0) — this only avoids burning restart budget; the in-process supervisor in
+# app.main is what actually guarantees recovery.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do getent hosts api.telegram.org >/dev/null 2>&1 && exit 0; sleep 2; done; exit 0'
+
 ExecStart=/home/nsn/.local/share/tezkino-backend/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8100
 
 # Bound to loopback on purpose: the Cloudflare tunnel is the only public path in (api.bugvector.uz).
 Restart=always
 RestartSec=5s
-# Don't hammer a genuinely broken config: 5 restarts / 60s, then stop and stay failed.
-StartLimitIntervalSec=60
-StartLimitBurst=5
 
 # Give the MTProto pool + aiogram polling time to shut down cleanly (avoids a getUpdates conflict
 # on the next start).
+TimeoutStartSec=180
 TimeoutStopSec=20
 KillSignal=SIGINT
 

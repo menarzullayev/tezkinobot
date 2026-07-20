@@ -84,16 +84,84 @@ logger = logging.getLogger(__name__)
 background_workers = BackgroundWorkers()
 
 
+# Polling supervision. Logging a dead poller is not enough: the process keeps serving HTTP, so systemd sees a
+# healthy unit and never restarts it, and the bot stays offline indefinitely. That is exactly what happened on
+# the 2026-07-20 power cut — the box booted, DNS was not up yet, `getUpdates` failed with
+# "Temporary failure in name resolution" 5s after start, and the bot was dead for ~18 minutes under an
+# `active (running)` unit. The MTProto pool survived the same outage purely because pyrogram retries internally.
+#
+# So: retry in-process first (a blip must not take the streaming API down with it), and if the outage outlives
+# the budget, exit so systemd restarts the whole unit. The unit's StartLimit* then bounds a genuinely broken
+# config (e.g. a revoked token) instead of letting it restart forever.
+_POLL_BACKOFF_S = (2, 5, 15, 30, 60)
+_POLL_MAX_ATTEMPTS = 12  # ~5.5 min of retrying before handing over to systemd
+_POLL_HEALTHY_AFTER_S = 60.0  # polling this long counts as healthy; a later death restarts the budget
+
+
+def _request_process_exit() -> None:
+    """Ask uvicorn to shut down, so systemd's Restart=always can bring the unit back cleanly.
+
+    SIGTERM (not os._exit) so the lifespan still runs: the MTProto pool and the aiogram session get closed,
+    which avoids a `getUpdates Conflict` against ourselves on the next start.
+    """
+    import signal
+
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
+async def _supervised_polling(dp, bot) -> None:
+    """Run aiogram polling forever, surviving transient network loss.
+
+    `start_polling` returning at all is abnormal — it is an infinite loop by contract — so both an exception
+    and a clean return are treated as an outage and retried.
+    """
+    import time
+
+    attempt = 0
+    while True:
+        started = time.monotonic()
+        outcome: str
+        try:
+            # drop_pending_updates: never replay a backlog accumulated while we were offline.
+            await dp.start_polling(bot, handle_signals=False, drop_pending_updates=True)
+            outcome = "returned without error"
+        except asyncio.CancelledError:
+            raise  # expected on shutdown — do not retry
+        except Exception as exc:  # noqa: BLE001 — any failure is an outage; the type does not change the plan
+            outcome = repr(exc)
+
+        # A long healthy run followed by a blip is not the same as failing to start at all.
+        if time.monotonic() - started >= _POLL_HEALTHY_AFTER_S:
+            attempt = 0
+        attempt += 1
+
+        if attempt >= _POLL_MAX_ATTEMPTS:
+            logger.critical(
+                "aiogram polling failed %s times — bot is OFFLINE, exiting so systemd restarts the unit: %s",
+                attempt,
+                outcome,
+            )
+            _request_process_exit()
+            return
+
+        delay = _POLL_BACKOFF_S[min(attempt - 1, len(_POLL_BACKOFF_S) - 1)]
+        logger.error(
+            "aiogram polling stopped (attempt %s/%s) — bot OFFLINE, retrying in %ss: %s",
+            attempt,
+            _POLL_MAX_ATTEMPTS,
+            delay,
+            outcome,
+        )
+        await asyncio.sleep(delay)
+
+
 def _log_polling_exit(task: "asyncio.Task") -> None:
-    """Done-callback for the aiogram polling task: log any abnormal termination (loud), stay quiet on a clean
-    shutdown cancellation. Makes a silent bot outage (bad token / getUpdates Conflict) visible in the logs."""
+    """Backstop: the supervisor itself should never die. Quiet on the expected shutdown cancellation."""
     if task.cancelled():
-        return  # expected on shutdown
+        return
     exc = task.exception()
     if exc is not None:
-        logger.error("aiogram polling stopped unexpectedly — bot is OFFLINE: %r", exc)
-    else:
-        logger.warning("aiogram polling ended without error (unexpected) — bot is OFFLINE")
+        logger.critical("polling supervisor crashed — bot is OFFLINE: %r", exc)
 
 
 @asynccontextmanager
@@ -143,14 +211,12 @@ async def lifespan(app: FastAPI):
     aiogram_task: asyncio.Task | None = None
     if aiogram_bot is not None:
         dp = build_dispatcher()
-        # drop_pending_updates: don't replay a backlog accumulated while the bot was offline.
+        # Supervised: a dead poller (bad token, `Conflict: terminated by other getUpdates`, or a network/DNS
+        # outage like the one after the 2026-07-20 power cut) is retried in-process, then escalated to systemd.
         aiogram_task = asyncio.create_task(
-            dp.start_polling(aiogram_bot, handle_signals=False, drop_pending_updates=True),
+            _supervised_polling(dp, aiogram_bot),
             name="aiogram-polling",
         )
-        # Surface abnormal death (bad token, or `Conflict: terminated by other getUpdates` — the coexistence
-        # failure this hybrid is engineered to avoid). Without this the task dies and HTTP keeps serving with
-        # the bot silently offline. Clean shutdown cancellation is expected and stays quiet.
         aiogram_task.add_done_callback(_log_polling_exit)
         logger.info("aiogram command bot polling started (funnel + File Manager)")
 
