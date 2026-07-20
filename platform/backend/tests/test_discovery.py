@@ -119,7 +119,12 @@ def test_real_but_spent_code_is_not_searched(wired, monkeypatch):
 # ─────────────────────────────── search ───────────────────────────────
 
 
-def test_free_text_searches(wired):
+def test_free_text_searches(wired, monkeypatch):
+    # "interstellar" is 12 uppercase characters, so it MATCHES the code shape and takes the promo branch
+    # first. Without stubbing it this test reached the real promo store — which is how it passed locally
+    # (a populated dev DB) and failed in CI (no tables). Multi-word queries skip the branch; single-word
+    # ones do not, and single-word is the common case.
+    _stub_promo(monkeypatch, wired, handled=False)
     wired["hits"] = [("Interstellar", 7), ("Inception", 9)]
     msg = _FakeMessage("interstellar")
     asyncio.run(discovery.on_plain_text(msg))
@@ -130,8 +135,9 @@ def test_free_text_searches(wired):
     assert "Interstellar" in buttons[0].text
 
 
-def test_no_results_offers_a_request(wired):
+def test_no_results_offers_a_request(wired, monkeypatch):
     """ADR-023 #16: a miss becomes a demand signal, not a dead end."""
+    _stub_promo(monkeypatch, wired, handled=False)
     wired["hits"] = []
     msg = _FakeMessage("bir yo'q kino")
     asyncio.run(discovery.on_plain_text(msg))
@@ -200,3 +206,26 @@ def test_commands_are_not_swallowed():
     handler = next(h for h in discovery.router.message.handlers if h.callback is discovery.on_plain_text)
     magic = [f for f in handler.filters if not hasattr(f.callback, "state")]
     assert magic, "no text filter registered at all"
+
+
+def test_promo_store_outage_still_answers_with_a_search(wired, monkeypatch):
+    """CI caught this: a code-shaped query that hits a broken promo store must not go silent.
+
+    The code shape is broad by design — "INTERSTELLAR" is 12 uppercase characters and takes the promo branch
+    — so an exception there would silence ordinary SEARCHES, the exact dead end this module removes. An
+    adversarial reviewer raised this and a verifier refuted it; CI then proved the refutation wrong by
+    failing on `no such table: promo_codes`.
+    """
+    from app.tgbot import funnel
+
+    async def _boom(message, code):
+        raise RuntimeError("no such table: promo_codes")
+
+    monkeypatch.setattr(funnel, "dispatch_promo_code", _boom)
+    wired["hits"] = [("Interstellar", 7)]
+
+    msg = _FakeMessage("interstellar")
+    asyncio.run(discovery.on_plain_text(msg))
+
+    assert msg.replies, "a promo-store outage silenced a search"
+    assert wired["search"] == ["interstellar"]

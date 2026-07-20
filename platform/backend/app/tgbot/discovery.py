@@ -197,8 +197,15 @@ async def on_plain_text(message: Message) -> None:
         # the dispatcher, and a top-level import back into funnel would be circular.
         from .funnel import dispatch_promo_code
 
-        if await dispatch_promo_code(message, text.upper()):
-            return  # it was a real code and has been handled
+        try:
+            if await dispatch_promo_code(message, text.upper()):
+                return  # it was a real code and has been handled
+        except Exception:  # noqa: BLE001
+            # A promo-store failure must NOT eat the message. The code shape is broad on purpose — a
+            # one-word title like "INTERSTELLAR" is 12 uppercase characters and takes this branch — so a
+            # database hiccup here would silence ordinary SEARCHES, which is the exact dead end this module
+            # exists to remove. Fall through and answer with what we can.
+            logger.warning("promo lookup failed for %r; falling through to search", text, exc_info=True)
 
     hits = await search_titles(text)
     if hits:
