@@ -201,6 +201,24 @@ def test_getme_denies_non_admin(monkeypatch):
 # ─────────────────────────────── DASHBOARD render (command) ───────────────────────────────
 
 
+@pytest.fixture(autouse=True)
+def _call_plane_healthy(monkeypatch):
+    """Pin the MTProto call-plane probe instead of inheriting it from the developer's .env.
+
+    `panel.health_verdict` folds `telegram.telegram_status()` into the dashboard verdict so the panel can
+    never claim "healthy" while play/forward are dead. That probe reads REAL process state: with a bot token
+    configured but no pool connected — i.e. every test run on a configured machine — it reports "degraded",
+    and the verdict became a call-plane warning no matter what the test set up.
+
+    That is why these tests passed in CI and failed locally: CI has no .env, so the probe returned a
+    different answer. A test whose result depends on whether the developer configured their machine is not
+    testing the thing it names. Individual tests override this to assert the degraded path.
+    """
+    import app.telegram as telegram_mod
+
+    monkeypatch.setattr(telegram_mod, "telegram_status", lambda: {"status": "ok"})
+
+
 def test_getme_admin_renders_dashboard(monkeypatch):
     monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     bot = _FakeBot()  # no commands registered, global-default menu → both warnings show

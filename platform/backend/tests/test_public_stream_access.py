@@ -118,8 +118,12 @@ async def _admin_flow():
         with pytest.raises(ps.HTTPException) as ei:
             await ps.create_ticket(ps.TicketRequest(id="gated"), _DummyRequest(), db)
         assert ei.value.status_code == 403
-        # `bot_url` is additive on the LOGIN branch — empty here because it is unset in this test's settings.
-        assert ei.value.detail == {"error": "forbidden", "required_action": "login", "bot_url": ""}
+        # `bot_url` is additive on the LOGIN branch and comes from CONFIG. Asserting it is "" encoded "the
+        # developer has no .env" — true in CI, false on any working machine, which is why this failed locally
+        # while CI stayed green. Compare against the configured value instead.
+        assert ei.value.detail["error"] == "forbidden"
+        assert ei.value.detail["required_action"] == "login"
+        assert ei.value.detail["bot_url"] == ps.settings.bot_url
 
         # 2. Invalid policy → 400 invalid_access_policy (never silently coalesced to a default).
         with pytest.raises(ps.HTTPException) as ei2:
