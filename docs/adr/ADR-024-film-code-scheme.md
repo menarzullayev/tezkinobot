@@ -86,6 +86,28 @@ qaytadan generatsiyani tanladi. Bu xavfsiz, chunki reel funnel hali jonli emas (
 6. **Xato-terish xavfi qabul qilindi (#4):** zich qisqa fazoda xato terilgan kod boshqa filmga tushishi mumkin.
    Kontent gate ortida bo'lgani uchun eng yomon holat — noto'g'ri film sahifasi, foydalanuvchi qayta yozadi.
 
+## Implementatsiya holati (2026-07-21)
+
+Barcha qarorlar qurildi va jonli tasdiqlandi.
+
+**Bajarildi:**
+- `content_codes` jadval + global unique + partial auto-slot indeks (core, SQLite+Postgres round-trip).
+- `code_mint` — o'zgaruvchan uzunlik, 80% da o'sish, sof tasodifiy, per-platforma, idempotent (13 test).
+- Backfill: 9276 film → 55 656 kod, uzunlik ≤5 (ADR matematikasiga aynan mos).
+- Funnel: plain-text va deep-link kodni resolve qiladi + `code.entry` bilan platforma attribution yozadi.
+- SPA: `direct` kod "Kod:" sifatida ko'rsatiladi (#8).
+- Admin API: custom vanity kod biriktirish (`POST /admin/catalog/{id}/codes`, harf-shart, 409/422).
+- Attribution ko'rsatkichi: `/getme` metrics "Reel kodlari (24s): instagram N, tiktok M".
+
+**Jonli tasdiq:** kod "250" → «Superqiz» + instagram attribution; `/start 519` → tiktok attribution.
+
+**Qolgan ish (kelajak, ataylab hozir emas):** ADR eski `numeric_id`/`custom_code` ustunlarini olib
+tashlashni ko'zda tutgan. Bu ~12 downstream joyni (follow/complaint/entitlement/cinema route) qayta
+bog'lashni talab qiladi va jonli tizimni beqarorlashtiradi. Qaror qiymati (per-platforma kodlar +
+attribution) allaqachon ishlaydi; ustun olib tashlash **additiv** yo'l bilan, qatlam-qatlam qilinadi —
+avval hamma o'qish `content_codes`ga o'tkaziladi, keyingina eski ustunlar olib tashlanadi. Cinema hozircha
+`numeric_id` orqali marshrutlaydi (kod ichdagi resolve orqali topiladi, foydalanuvchi numeric_id ko'rmaydi).
+
 ## Supersedes / to'ldiradi
 
 - **ADR-012 (A1 ko'prik)** — `PublicTitle.tezkino_id == MediaContent.custom_code` 1:1 ko'prigi qayta ko'rib
