@@ -201,9 +201,14 @@ _BROAD_RIGHTS: tuple[str, ...] = (
     "can_delete_messages",
     "can_restrict_members",
     "can_promote_members",
-    "can_manage_chat",
     "can_post_messages",
 )
+
+# `can_manage_chat` is deliberately NOT in the list above. Telegram forces it on for every administrator:
+# calling setMyDefaultAdministratorRights with `can_manage_chat: false` returns it as `true` (verified against
+# the live Bot API, 2026-07-20). Flagging it therefore produced a ⚠️ that NO configuration could ever clear,
+# and a permanent warning is worse than none — it teaches the reader to ignore this whole section. The rights
+# that remain flagged are the ones an operator can actually revoke.
 
 
 async def _default_rights(bot: Any) -> tuple[str, list[str]] | None:
