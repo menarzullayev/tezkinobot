@@ -21,15 +21,25 @@ from aiogram.types import Message
 
 logger = logging.getLogger("tezkino.tgbot.interactions")
 
-# Latency band: a short pause that scales with reply length but stays snappy. ``1 + len/60`` gives ~1.0s for a
-# one-liner and saturates at 2.5s for a long /help — long enough to feel human, short enough not to annoy.
-_MIN_LATENCY_S = 1.0
-_MAX_LATENCY_S = 2.5
-_CHARS_PER_SECOND = 60.0
+# Latency band. The previous values (min 1.0s, 2.5s cap, 60 chars/s) claimed to scale with reply length but
+# saturated at just 91 characters — so EVERY typed reply paused the full 2.5s, including the /start welcome
+# and the promo-code payoff, i.e. the two highest-intent moments in the funnel. Measured 2026-07-20: 2500ms
+# of deliberate sleep against ~100ms of actual server work.
+#
+# These values keep the effect while making it real: the curve stays proportional up to ~360 characters
+# (longer than any onboarding screen) instead of flat-lining immediately.
+_MIN_LATENCY_S = 0.3
+_MAX_LATENCY_S = 1.2
+_CHARS_PER_SECOND = 400.0
 
 
 def _human_latency(text: str) -> float:
-    """A short, length-proportional pause (seconds) that reads as a human typing, bounded to [1.0, 2.5]."""
+    """A short, length-proportional pause (seconds) that reads as a human typing.
+
+    Bounded to [``_MIN_LATENCY_S``, ``_MAX_LATENCY_S``]. The band must stay wide enough that ordinary replies
+    land INSIDE it — a curve that saturates at every realistic length is a constant delay wearing a
+    proportional costume, which is exactly the bug this replaces.
+    """
     return min(_MIN_LATENCY_S + len(text) / _CHARS_PER_SECOND, _MAX_LATENCY_S)
 
 
