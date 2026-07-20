@@ -1,0 +1,44 @@
+{
+ "bot": "@FilmoroMedia_bot",
+ "account": "narzullayevs",
+ "GATE": "YO'Q — qidiruvga yo'naltiradi",
+ "start_reply": {
+  "text": "🎬 FilmoroBotga xush kelibsiz!\n\nKinolarni qidiring, tomosha qiling va zavqlaning!\n\n📝 Kino nomini yozing — qidiraman!\n\nBiz videodagi qimor reklamalariga qarshimiz uni sayt qo'shgan biz emas.",
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "🌐 Web orqali ko'rish",
+      "web_app": {
+       "url": "https://f0069.5fh.ru/filmoro/web.php?user_id=1396503733"
+      }
+     }
+    ],
+    [
+     {
+      "text": "🔍 Kino qidirish",
+      "callback_data": "search_movie"
+     }
+    ],
+    [
+     {
+      "text": "👑 Premium obuna",
+      "callback_data": "premium_info"
+     },
+     {
+      "text": "📦 Buyurtma",
+      "callback_data": "order_movie"
+     }
+    ],
+    [
+     {
+      "text": "📊 Mening hisobim",
+      "callback_data": "my_account"
+     }
+    ]
+   ]
+  }
+ },
+ "SECURITY_FLAW": "WebApp URL'da user_id OCHIQ query param, IMZO YO'Q: web.php?user_id=1396503733 — istalgan odam user_id ni almashtirib boshqa foydalanuvchi bo'lib kira oladi. Telegram initData HMAC ishlatilmagan.",
+ "NOTE": "'Buyurtma' (film so'rash) tugmasi bor. Qimor reklamasi haqida ogohlantirish — manba saytdan olinishini tan oladi."
+}

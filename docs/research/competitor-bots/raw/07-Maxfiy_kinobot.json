@@ -1,0 +1,62 @@
+{
+ "bot": "@Maxfiy_kinobot",
+ "active_users_count": 127495,
+ "account": "narzullayevs",
+ "RANK": "eng katta — 127k faol foydalanuvchi",
+ "start_reply": {
+  "text": "❌ Kechirasiz, botimizdan foydalanish uchun ushbu kanallarga obuna bo'lishingiz kerak.\n\n💎 Yoki «PREMIUM» obunasini sotib oling va botdan hech qanday kanallarga obuna bo'lmasdan cheklovlarsiz foydalaning!",
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "1 - kanal",
+      "url": "https://t.me/+KHXR3Prkf105NTUy"
+     }
+    ],
+    [
+     {
+      "text": "2 - kanal",
+      "url": "https://t.me/+YLtD4QzKv_UxNGQy"
+     }
+    ],
+    [
+     {
+      "text": "3 - kanal",
+      "url": "https://t.me/+D5VIaLbl8dYwNjli"
+     }
+    ],
+    [
+     {
+      "text": "4 - kanal",
+      "url": "https://t.me/+piehjHy_8NZkNjQy"
+     }
+    ],
+    [
+     {
+      "text": "5 - kanal",
+      "url": "https://t.me/+PvxngwaajC9hY2Y6"
+     }
+    ],
+    [
+     {
+      "text": "6 - kanal",
+      "url": "https://t.me/+SVW85KfAzCQ1M2Vi"
+     }
+    ],
+    [
+     {
+      "text": "✅ Tasdiqlash",
+      "callback_data": "user-channel-ok"
+     }
+    ],
+    [
+     {
+      "text": "💎 PREMIUM",
+      "callback_data": "premium-home"
+     }
+    ]
+   ]
+  }
+ },
+ "NOTE": "Gate va undan QUTULISH bir ekranda sotiladi. 6 kanal ham maxfiy invite havola (t.me/+...) — ya'ni ochiq kanal emas, sotilgan slot."
+}

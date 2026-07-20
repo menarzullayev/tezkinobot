@@ -1,0 +1,73 @@
+{
+ "bot": "@JoniFilm_Bot",
+ "active_users_count": 22006,
+ "account": "saidakbar",
+ "start_reply": {
+  "text": "❌ Kechirasiz botimizdan foydalanishdan oldin ushbu kanallarga a'zo bo'lishingiz kerak.",
+  "entities": [
+   {
+    "type": "BOLD",
+    "offset": 2,
+    "length": 84
+   }
+  ],
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "Vodiyliklar Bugun | Расмий канал",
+      "url": "https://t.me/Vodiyliklar_bugun"
+     }
+    ],
+    [
+     {
+      "text": "Kanal 1",
+      "url": "https://t.me/+6bfZy50odx4wMGUy"
+     }
+    ],
+    [
+     {
+      "text": "Kanal 2",
+      "url": "https://t.me/+r_OI2Lgvpr4zMDky"
+     }
+    ],
+    [
+     {
+      "text": "FUTGOAL",
+      "url": "https://t.me/+BB8ABOHGitI3YmYy"
+     }
+    ],
+    [
+     {
+      "text": "X701 pramakod",
+      "url": "https://t.me/+qx_hFCy3BF81OTgy"
+     }
+    ],
+    [
+     {
+      "text": "Yqngiliklar",
+      "url": "https://t.me/+pazE7JU5aT1lMTYy"
+     }
+    ],
+    [
+     {
+      "text": "✅ Tekshirish",
+      "callback_data": "checkSub"
+     }
+    ]
+   ]
+  }
+ },
+ "prior_broadcasts": [
+  {
+   "media": "VIDEO",
+   "caption": "🎁 MAXSUS TAKLIF: https://pari-pulse.com/Shjnf — Paripulse ilovasida ro'yxatdan o'ting, 200% gacha bonus. Promokod: JONIFILM",
+   "affiliate": "pari-pulse.com/Shjnf-app"
+  },
+  {
+   "media": "PHOTO",
+   "caption": "🏆 JCH-2026 FINALIGA 100 TA FRIBET! Promokod: JONI777",
+   "affiliate": "https://refpa42156.com/L?tag=d_5757990m_118431c_&site=5757990&ad=118431"
+  }
+ ]
+}

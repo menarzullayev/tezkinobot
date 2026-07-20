@@ -1,0 +1,33 @@
+{
+ "bot": "@kinogold_tv_bot",
+ "account": "narzullayevs",
+ "start_reply": {
+  "text": "🔔 Botdan foydalanish uchun kanallarga obuna bo'ling!\n\nObuna bo'lgach ✅ Tekshirish bosing.\n\n💎 VIP olish (obunasiz kirish) bo'lsangiz kanallarga obuna bo'lmasdan ham foydalanishingiz mumkin!",
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "Kinolar",
+      "url": "https://t.me/kinogold_tv1",
+      "icon_custom_emoji_id": "5355328445742077191"
+     }
+    ],
+    [
+     {
+      "text": "Tekshirish",
+      "callback_data": "check_sub",
+      "style": "SUCCESS"
+     }
+    ],
+    [
+     {
+      "text": "VIP olish (obunasiz kirish)",
+      "callback_data": "vip_buy",
+      "style": "PRIMARY"
+     }
+    ]
+   ]
+  }
+ },
+ "NOTE": "Custom emoji + ButtonStyle.SUCCESS/PRIMARY — yangi Bot API imkoniyatlari ishlatilgan."
+}

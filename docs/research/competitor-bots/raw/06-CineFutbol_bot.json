@@ -1,0 +1,15 @@
+{
+ "bot": "@CineFutbol_bot",
+ "account": "saidakbar",
+ "start_reply": "JAVOB KELMADI (bot /start ga javob bermadi)",
+ "prior_message": {
+  "text": "📋🎬 Kinofilmlar ro'yxati: (1/16) — Nazorat ro'yosi, So'ngi bahodir, Sherik, Labirint 1-3, Hayvonlar shahri 2, Uyda yolģiz 1-2, Neja 1",
+  "source_channel": "@kinolashamz",
+  "buttons": "movie_6 … movie_16, 'Keyingi ➡️' → all_page_1"
+ },
+ "bot_flags": {
+  "has_main_web_app": true,
+  "inline_query_placeholder": "Search..."
+ },
+ "NOTE": "Kinolashamz_bot BILAN BIR XIL DVIJOK: bir xil format, bir xil movie_N sxemasi, bir xil @kinolashamz manbasi. Klon/reseller."
+}

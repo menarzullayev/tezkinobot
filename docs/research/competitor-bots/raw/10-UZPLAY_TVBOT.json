@@ -1,0 +1,31 @@
+{
+ "bot": "@UZPLAY_TVBOT",
+ "active_users_count": 36224,
+ "account": "saidakbar",
+ "start_reply": {
+  "text": "⚠️ Botdan to'liq foydalanish uchun quyidagi kanallarga obuna bo'ling!\n\n❗️ VIP foydalanuvchilar uchun majburiy kanallarga obuna bo'lish ko'rsatilmaydi.",
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "❌ UZPLAY.TV | JONLI EFIRDAGI JANG",
+      "url": "https://t.me/UzPlayTv_rasmiy"
+     }
+    ],
+    [
+     {
+      "text": "🔄 Tekshirish",
+      "callback_data": "checksuv"
+     }
+    ],
+    [
+     {
+      "text": "💎 VIP SOTIB OLISH",
+      "callback_data": "premium"
+     }
+    ]
+   ]
+  }
+ },
+ "NOTE": "Kanal tugmasi oldida ❌ — ya'ni a'zo EMASligi holati tugmada ko'rsatilgan (holat indikatori)."
+}

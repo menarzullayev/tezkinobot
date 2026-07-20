@@ -1,0 +1,25 @@
+{
+ "bot": "@Tarixiy_Filmbot",
+ "active_users_count": 15882,
+ "account": "saidakbar",
+ "GATE": "YO'Q — /start darhol menyu beradi",
+ "start_reply": {
+  "text": "👋 Assalamu alaykum, Saidakbar!\n\n😊 Sizni bu yerda ko'rib turganimdan xursandman.",
+  "reply_markup": {
+   "ReplyKeyboardMarkup": [
+    [
+     "🎥 BARCHA SERIALLAR"
+    ],
+    [
+     "👤 Balans",
+     "📨 Yordam"
+    ],
+    [
+     "📘 Botni ishlatish qo'llanmasi"
+    ]
+   ],
+   "resize_keyboard": true
+  }
+ },
+ "NOTE": "'Balans' — kredit/hisob tizimi. ReplyKeyboard (inline emas) — doimiy menyu."
+}
