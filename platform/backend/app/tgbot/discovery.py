@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import re
+from typing import Optional
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -90,6 +91,54 @@ def _results_markup(hits: list[tuple[str, int]]) -> InlineKeyboardMarkup:
     for title, numeric_id in hits:
         kb.row(_title_button(title, numeric_id))
     return kb.as_markup()
+
+
+async def resolve_film_code(code: str) -> Optional[tuple[str, int, str]]:
+    """A typed reel code → (title, numeric_id, platform), or None (ADR-024).
+
+    This is the reel funnel's real entry: the viewer types the number printed on an Instagram/TikTok/YouTube
+    reel, and the platform it resolves to is the attribution we came here for. Never raises — a core-store
+    hiccup must not eat the message; the caller falls through to promo/search.
+    """
+    try:
+        from core.db.queries.code_queries import resolve_code
+
+        async with core_async_session() as core_db:
+            result = await resolve_code(core_db, code)
+        if result is None:
+            return None
+        content, platform = result
+        numeric_id = getattr(content, "numeric_id", None)
+        if not numeric_id:
+            return None  # cannot route to the cinema without an id
+        return content.title, numeric_id, str(platform)
+    except Exception:  # noqa: BLE001
+        logger.warning("film-code resolve failed for %r", code, exc_info=True)
+        return None
+
+
+async def deliver_film(message: Message, title: str, numeric_id: int, platform: str) -> None:
+    """Route a resolved reel code to the film, and record which platform drove the viewer (the attribution).
+
+    The film is gated at PLAY (ADR-011), so this just opens the cinema at the title — the gate applies there.
+    The analytics event is the whole point of per-platform codes: it separates an Instagram arrival from a
+    TikTok one. Recording is best-effort and must never block delivery.
+    """
+    try:
+        async with async_session() as db:
+            await analytics.record(
+                db,
+                analytics.EVT_CODE_ENTRY,
+                user_ref=message.from_user.id,
+                content_ref=str(numeric_id),
+                platform=platform,
+            )
+    except Exception:  # noqa: BLE001 — the film matters more than the measurement
+        logger.warning("code entry not recorded (%s, %s)", numeric_id, platform, exc_info=True)
+
+    kb = InlineKeyboardBuilder()
+    kb.row(_title_button(t("btn.watch"), numeric_id))
+    await message.answer(t("code.found", title=title), reply_markup=kb.as_markup())
 
 
 def _request_payload(query: str) -> str:
@@ -191,6 +240,16 @@ async def on_plain_text(message: Message) -> None:
         message.from_user.first_name,
         message.from_user.last_name,
     )
+
+    # ADR-024: a reel FILM code, tried FIRST and OUTSIDE the code-shape gate. Film codes can be 3-digit
+    # numbers (below the promo shape's 4-char floor) or custom codes with dashes ("TIK-TITANIK", which the
+    # `[A-Z0-9]` shape rejects), so gating on `_looks_like_code` would miss them. This is one exact,
+    # indexed-unique lookup — cheap enough to try on any message — and it is what the per-platform scheme is
+    # for: it delivers the film AND records which platform drove the viewer.
+    film = await resolve_film_code(text)
+    if film is not None:
+        await deliver_film(message, *film)
+        return
 
     if _looks_like_code(text):
         # Imported here rather than at module import: funnel imports this module's router indirectly through

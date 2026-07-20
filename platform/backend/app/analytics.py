@@ -39,6 +39,8 @@ EVT_GRANT_CREATED = "grant.created"
 # ADR-023 #16: a search that found nothing, turned into a demand signal. The single most useful thing a miss
 # can produce — it says what to license next, in the viewer's own words.
 EVT_FILM_REQUESTED = "film.requested"
+# ADR-024: a reel code was typed. `props.platform` is the attribution — which channel drove this viewer.
+EVT_CODE_ENTRY = "code.entry"
 
 # Props are a small JSON blob, not an audit log — cap it so a pathological caller cannot bloat the row.
 _MAX_PROPS_CHARS = 2000

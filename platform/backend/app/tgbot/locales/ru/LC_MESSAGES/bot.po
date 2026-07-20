@@ -1365,3 +1365,6 @@ msgstr "Слот выключен"
 
 msgid "getme.toast.slot_dropped"
 msgstr "Слот удалён"
+
+msgid "code.found"
+msgstr "🎬 «{title}» найден! Нажмите, чтобы смотреть 👇"

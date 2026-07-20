@@ -123,6 +123,16 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
             await message.answer(t("login.use_login_command"))
             return
 
+    # ADR-024: a reel FILM code via deep link (t.me/<bot>?start=<code>) — resolved with the RAW payload, not
+    # the uppercased one, because custom codes preserve case. Tried before promo: it delivers the film and
+    # records the platform attribution. Lazy import breaks the funnel↔discovery cycle.
+    from .discovery import deliver_film, resolve_film_code
+
+    film = await resolve_film_code((command.args or "").strip())
+    if film is not None:
+        await deliver_film(message, *film)
+        return
+
     # Not a login code → treat as a promo code (the funnel entry this deep link is actually for).
     await _dispatch_promo(message, code_input)
 

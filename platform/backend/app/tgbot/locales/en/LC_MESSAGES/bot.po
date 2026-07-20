@@ -1357,3 +1357,6 @@ msgstr "Slot disabled"
 
 msgid "getme.toast.slot_dropped"
 msgstr "Slot deleted"
+
+msgid "code.found"
+msgstr "🎬 “{title}” found! Tap to watch 👇"
