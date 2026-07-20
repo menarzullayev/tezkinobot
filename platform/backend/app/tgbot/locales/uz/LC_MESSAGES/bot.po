@@ -22,6 +22,21 @@ msgstr ""
 "Kechirasiz, bu bot faqat ruxsat berilgan foydalanuvchilar uchun.\n"
 "Telegram ID'ingiz: `{uid}`"
 
+msgid "start.cold"
+msgstr "🎬 **Tezkino — o‘zbek tilida kinoteatr**\n\nMinglab film, serial, anime va multfilm — o‘zbek dublyajida, reklamasiz.\n\n**Qanday ishlaydi:**\n1️⃣ Pastdagi tugmadan Kinoteatrni oching\n2️⃣ Filmni tanlang va tomosha qiling\n\n🔐 Filmlar {channel} kanali a‘zolari uchun ochiq — bir marta a‘zo bo‘lsangiz, hammasi ochiladi.\n\n💡 Reelsdan kod olgan bo‘lsangiz: `/promo KOD`"
+
+msgid "start.returning"
+msgstr "🎬 **Xush kelibsiz!**\n\nKinoteatr sizni kutmoqda — davom ettiring yoki yangiliklarni ko‘ring."
+
+msgid "start.admin_note"
+msgstr "🛠 Siz adminsiz — boshqaruv paneli quyida."
+
+msgid "btn.open_cinema"
+msgstr "🎬 Kinoteatrni ochish"
+
+msgid "btn.admin_console"
+msgstr "🛠 Boshqaruv paneli"
+
 msgid "start.welcome"
 msgstr ""
 "📺 **Tezkinoga xush kelibsiz!**\n"

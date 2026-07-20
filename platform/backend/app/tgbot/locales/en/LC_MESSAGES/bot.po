@@ -23,6 +23,21 @@ msgstr ""
 "Sorry, this bot is for authorized users only.\n"
 "Your Telegram ID: `{uid}`"
 
+msgid "start.cold"
+msgstr "🎬 **Tezkino — cinema in Uzbek**\n\nThousands of films, series, anime and cartoons — Uzbek dubbed, ad-free.\n\n**How it works:**\n1️⃣ Open the Cinema with the button below\n2️⃣ Pick a film and watch\n\n🔐 Films are open to members of {channel} — join once and everything unlocks.\n\n💡 Got a code from Reels: `/promo CODE`"
+
+msgid "start.returning"
+msgstr "🎬 **Welcome back!**\n\nThe Cinema is waiting — pick up where you left off or see what's new."
+
+msgid "start.admin_note"
+msgstr "🛠 You are an admin — the console is below."
+
+msgid "btn.open_cinema"
+msgstr "🎬 Open the Cinema"
+
+msgid "btn.admin_console"
+msgstr "🛠 Admin console"
+
 msgid "start.welcome"
 msgstr ""
 "📺 **Welcome to Tezkino!**\n"
