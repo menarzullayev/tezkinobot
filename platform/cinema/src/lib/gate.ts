@@ -25,6 +25,12 @@ export interface GateActions {
     isJoin: boolean
     /** JOIN_CHANNEL deep-link when the backend supplied one; null hides the join button (dev/absent). */
     joinUrl: string | null
+    /**
+     * LOGIN deep-link to the bot, for the browser dead end: `initData` exists only inside the Mini App, so a
+     * viewer-bound title can NEVER play in a plain browser and "Tekshirish" would loop forever. Null when the
+     * backend supplied no link (dev/absent) — then the panel falls back to copy alone.
+     */
+    openUrl: string | null
     /** Idle label for the verify / retry button. */
     verifyLabel: string
     /** In-flight label for the verify / retry button (debounce feedback). */
@@ -49,8 +55,8 @@ export function gateMessage(error: TicketError): GateCopy {
                 }
             case 'login':
                 return {
-                    title: 'Tomosha uchun ilovaga kiring',
-                    note: 'Mini ilovani Telegram orqali oching.',
+                    title: 'Tomosha uchun Telegram’da oching',
+                    note: 'Bu film Telegram ilovasi ichida ochiladi — brauzerda tomosha qilib bo‘lmaydi.',
                 }
             case 'premium_required':
                 return { title: 'Bu film Premium uchun', note: 'Premium obuna tez orada.' }
@@ -73,14 +79,21 @@ export function gateActions(error: TicketError): GateActions {
     const isJoin = error.status === 403 && error.requiredAction === 'join_channel'
     const url = error.channelUrl?.trim()
     const joinUrl = isJoin && url ? url : null
+    const isLogin = error.status === 403 && error.requiredAction === 'login'
+    const bot = error.botUrl?.trim()
+    const openUrl = isLogin && bot ? bot : null
     const canRetry =
         error.status !== 404 &&
         error.requiredAction !== 'premium_required' &&
-        error.requiredAction !== 'purchase_required'
+        error.requiredAction !== 'purchase_required' &&
+        // Retrying a LOGIN gate in a browser can never succeed — there is no initData to acquire here.
+        // Offer the way out (openUrl) instead of a button that is guaranteed to fail.
+        !isLogin
     return {
         canRetry,
         isJoin,
         joinUrl,
+        openUrl,
         verifyLabel: isJoin ? '✅ Tekshirish' : 'Qayta urinish',
         verifyBusyLabel: isJoin ? 'Tekshirilmoqda…' : 'Qayta urinilmoqda…',
     }

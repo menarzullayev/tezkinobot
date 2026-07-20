@@ -86,11 +86,18 @@ function WatchGate({
             <p className="watch-gate__title">{title}</p>
             {note && <p className="watch-gate__note">{note}</p>}
             {cooling && error.status !== 429 && <p className="watch-gate__hint">Biroz kuting…</p>}
-            {(actions.joinUrl || actions.canRetry) && (
+            {(actions.joinUrl || actions.openUrl || actions.canRetry) && (
                 <div className="watch-gate__actions">
                     {actions.joinUrl && (
                         <button type="button" className="btn btn--primary" onClick={() => onJoin(actions.joinUrl!)}>
                             📢 Kanalga qo'shil
+                        </button>
+                    )}
+                    {/* Browser dead end (LOGIN): no initData here ever, so the only useful action is to leave
+                        for Telegram. Reuses onJoin — it is just "open this t.me link" in both cases. */}
+                    {actions.openUrl && (
+                        <button type="button" className="btn btn--primary" onClick={() => onJoin(actions.openUrl!)}>
+                            💬 Telegram'da ochish
                         </button>
                     )}
                     {actions.canRetry && (
