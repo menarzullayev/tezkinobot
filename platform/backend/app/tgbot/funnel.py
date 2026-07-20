@@ -26,6 +26,7 @@ from sqlalchemy import select
 
 from ..auth_session import bump_auth_version
 from ..bot_common import (
+    resolve_user,
     build_web_auth_url,
     get_or_create_user,
     mint_web_login_token,
@@ -38,6 +39,7 @@ from ..time_utils import utcnow
 from .i18n import t
 from .interactions import typed_answer
 from .keyboards import web_entry_button
+from . import onboarding
 from .markup import md_escape
 
 settings = get_settings()
@@ -128,21 +130,18 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
 @router.message(CommandStart(deep_link=False))
 async def start_plain(message: Message) -> None:
     """/start with no payload — welcome + Mini-App entry."""
-    await get_or_create_user(
+    # ADR-022: three segments. `resolve_user` reports whether THIS call created the row — the only
+    # trustworthy first-contact signal, since /start never writes `last_active`.
+    _user, is_new = await resolve_user(
         message.from_user.id,
         message.from_user.username,
         message.from_user.first_name,
         message.from_user.last_name,
     )
 
-    kb = InlineKeyboardBuilder()
-    kb.row(await _web_app_button(message.from_user.id, t("btn.my_library")))
-    kb.row(
-        InlineKeyboardButton(text=t("btn.my_files"), callback_data="show_files"),
-        InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"),
-    )
+    text, markup = await onboarding.build(message.from_user.id, is_new=is_new)
     # typed_answer: the /start welcome is the cold reel/TikTok visitor's first impression — worth the pause.
-    await typed_answer(message, t("start.welcome"), reply_markup=kb.as_markup())
+    await typed_answer(message, text, reply_markup=markup)
 
 
 async def _dispatch_promo(message: Message, code_input: str) -> None:

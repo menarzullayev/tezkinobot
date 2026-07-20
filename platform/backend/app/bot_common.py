@@ -87,13 +87,40 @@ async def get_or_create_user(
     first_name: Optional[str] = None,
     last_name: Optional[str] = None,
 ) -> User:
-    """Get or create a platform User and best-effort mirror the identity into the separate core store.
+    """Get or create a platform User (see :func:`resolve_user` for the first-contact flag).
+
+    Kept as the plain-``User`` entry point because ~11 call sites want exactly that; only onboarding needs
+    to know whether this was a first contact, and churning every caller for one consumer's flag is a poor
+    trade. ADR-022 requires the segment SIGNAL to live here rather than in ``funnel.py``, which it does.
+    """
+    user, _ = await resolve_user(telegram_id, username, first_name, last_name)
+    return user
+
+
+async def resolve_user(
+    telegram_id: int,
+    username: Optional[str] = None,
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
+) -> tuple[User, bool]:
+    """Get or create the platform User, and report whether THIS call created it.
+
+    Returns ``(user, is_new)``. ``is_new`` is the onboarding segment signal (ADR-022): first contact gets the
+    full introduction, everyone else gets the short one.
+
+    Deliberately NOT derived from ``User.last_active`` — ``/start`` never updates that column (the only
+    writer is ``set_user_language``), so it tracks ``created_at`` and would report every returning user as
+    new. The INSERT itself is the only trustworthy signal.
+
+    The IntegrityError branch reports ``is_new=False``: losing the insert race means somebody else created
+    the row, so this call did not.
 
     Core mirror is non-breaking (Strangler phase-1b): if the core store is unavailable the bot continues.
     """
     async with async_session() as db:
         result = await db.execute(select(User).where(User.telegram_id == telegram_id))
         user = result.scalar_one_or_none()
+        is_new = False
 
         if user is None:
             try:
@@ -114,6 +141,7 @@ async def get_or_create_user(
                     await db.flush()
                 await db.commit()
                 await db.refresh(user)
+                is_new = True  # this call inserted the row — first contact
             except IntegrityError:
                 # The SAVEPOINT already rolled back only the failed INSERT; the outer transaction stays
                 # usable, so we re-SELECT the winner's row (which is now committed/visible) and reuse it.
@@ -141,7 +169,7 @@ async def get_or_create_user(
                 "core.users mirror failed for telegram_id=%s", telegram_id, exc_info=True
             )
 
-        return user
+        return user, is_new
 
 
 async def resolve_user_locale(telegram_id: int) -> str:
