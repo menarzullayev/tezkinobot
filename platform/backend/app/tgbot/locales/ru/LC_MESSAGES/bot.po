@@ -1239,3 +1239,12 @@ msgstr "Предупреждений: {count}"
 
 msgid "getme.dash.health_callplane"
 msgstr "⚠️ Плоскость вызовов нарушена — откройте Диагностику"
+
+msgid "gate.resumed"
+msgstr "✅ Спасибо за подписку!\n\nВыбранный фильм готов 👇"
+
+msgid "gate.resumed_with_title"
+msgstr "✅ Спасибо за подписку!\n\n🎬 {title} — можно смотреть 👇"
+
+msgid "btn.watch_now"
+msgstr "🎬 Смотреть"

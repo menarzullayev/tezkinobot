@@ -1231,3 +1231,12 @@ msgstr "Warnings: {count}"
 
 msgid "getme.dash.health_callplane"
 msgstr "⚠️ Call plane degraded — open Diagnostics"
+
+msgid "gate.resumed"
+msgstr "✅ Thanks for joining!\n\nThe film you picked is ready 👇"
+
+msgid "gate.resumed_with_title"
+msgstr "✅ Thanks for joining!\n\n🎬 {title} — ready to watch 👇"
+
+msgid "btn.watch_now"
+msgstr "🎬 Watch now"

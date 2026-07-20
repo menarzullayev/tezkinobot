@@ -1235,3 +1235,12 @@ msgstr "Ескертулер: {count}"
 
 msgid "getme.dash.health_callplane"
 msgstr "⚠️ Шақыру жазықтығы бұзылған — Диагностиканы ашыңыз"
+
+msgid "gate.resumed"
+msgstr "✅ Жазылғаныңыз үшін рақмет!\n\nТаңдаған фильміңіз дайын 👇"
+
+msgid "gate.resumed_with_title"
+msgstr "✅ Жазылғаныңыз үшін рақмет!\n\n🎬 {title} — енді көруге болады 👇"
+
+msgid "btn.watch_now"
+msgstr "🎬 Көру"

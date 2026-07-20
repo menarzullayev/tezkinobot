@@ -10,7 +10,7 @@ import logging
 
 from sqlalchemy import delete
 
-from . import analytics
+from . import analytics, gate_intent
 from .database import async_session
 from .models import LoginCode
 from .notification_jobs import drain_notification_jobs
@@ -60,6 +60,17 @@ async def purge_analytics_events(session_factory=async_session) -> int:
         removed = await analytics.purge_expired(db)
         await db.commit()
         return removed
+
+
+async def purge_gate_intents(session_factory=async_session) -> int:
+    """Drop gate intents past their TTL (ADR-023 #6/#7). Returns the number removed.
+
+    A viewer who is blocked and never joins leaves a row behind, so this grows with FAILED conversions —
+    exactly the traffic that scales fastest when a campaign underperforms. Same reasoning as the analytics
+    sweep: SQLite on a single box until ~10K users, so nothing may grow unbounded.
+    """
+    async with session_factory() as db:
+        return await gate_intent.purge_expired(db)
 
 
 async def _run_periodic(name: str, job, interval_seconds: float, stop: asyncio.Event) -> None:
@@ -119,4 +130,6 @@ DEFAULT_JOBS = [
     ("notification_jobs", drain_notification_jobs, 10.0),  # drain the durable notify/broadcast queue every 10s
     # Hourly is plenty: the window is measured in days, and a sweep that runs too often just burns I/O.
     ("analytics_retention", purge_analytics_events, 3600.0),
+    # Same cadence and same reason as analytics: the TTL is 24h, so hourly is ample.
+    ("gate_intent_retention", purge_gate_intents, 3600.0),
 ]

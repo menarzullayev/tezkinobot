@@ -29,6 +29,7 @@ from .emoji_base import base_glyphs, resolve_emoji_id
 from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
+from .gate_watch import router as gate_watch_router
 from .markup import convert_emoji, md_to_html
 from .middleware import LocaleMiddleware
 from .payments import router as payments_router
@@ -205,6 +206,10 @@ def build_dispatcher() -> Dispatcher:
     # (no live invoice is sent without a purchase trigger); its update types (pre_checkout / successful_payment
     # message) don't overlap the funnel/File-Manager surface, so those routers are unaffected.
     dp.include_router(payments_router)
+    # ADR-023 #6/#7: watch `chat_member` on the gate channel and resume the film the viewer was blocked on.
+    # Registering this router is ALSO what makes Telegram send `chat_member` at all — aiogram derives
+    # `allowed_updates` from the registered handlers, and that update type is not delivered by default.
+    dp.include_router(gate_watch_router)
     # Fallback LAST: dismiss any callback no live handler matched (stale/renamed inline keyboard) so the
     # client spinner never hangs. Must be included after the real routers — it matches every callback.
     dp.include_router(fallback_router)
