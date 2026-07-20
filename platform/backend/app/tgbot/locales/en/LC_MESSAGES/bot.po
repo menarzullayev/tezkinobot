@@ -1042,6 +1042,15 @@ msgstr "{verdict} Pulse: queue & flow"
 msgid "getme.metrics.funnel"
 msgstr "Funnel (24h): {new} new · {active} active · {promos} promo · {logins} code"
 
+msgid "getme.metrics.watchgate"
+msgstr "Gate: {issued} passed · {denied} denied · {rate}% conversion"
+
+msgid "getme.metrics.watchgate_detail"
+msgstr "Deny reasons: {reasons}"
+
+msgid "getme.metrics.watchgate_unavailable"
+msgstr "Gate metric unavailable"
+
 msgid "getme.metrics.funnel_unavailable"
 msgstr "Funnel: unavailable"
 

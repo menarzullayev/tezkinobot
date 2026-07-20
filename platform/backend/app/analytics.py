@@ -112,6 +112,31 @@ async def purge_expired(db: AsyncSession, *, retention_days: Optional[int] = Non
     return removed
 
 
+async def deny_breakdown(db: AsyncSession, *, hours: int = 24) -> dict[str, int]:
+    """Gate denials in the last `hours`, grouped by `required_action`.
+
+    This is the funnel's most actionable number: `login` means a browser dead end (nobody can ever satisfy it
+    there), `join_channel` means the gate is doing its job and the viewer is one tap from converting. Mixing
+    them into a single "denied" count hides which of the two is happening.
+
+    Counted in PYTHON rather than with a JSON operator on purpose: `json_extract` is SQLite syntax and
+    `->>` is Postgres syntax, and core/platform must behave identically on both (ADR-004/006). The window is
+    bounded by retention, so the row set stays small.
+    """
+    since = utcnow() - timedelta(hours=hours)
+    rows = await db.execute(
+        select(AnalyticsEvent.props).where(AnalyticsEvent.name == EVT_GATE_DENIED, AnalyticsEvent.created_at >= since)
+    )
+    out: dict[str, int] = {}
+    for (props,) in rows.all():
+        try:
+            action = (json.loads(props) or {}).get("required_action") or "unknown"
+        except Exception:  # noqa: BLE001 — a malformed row must not break the panel
+            action = "unknown"
+        out[str(action)] = out.get(str(action), 0) + 1
+    return out
+
+
 async def funnel_counts(db: AsyncSession, *, hours: int = 24) -> dict[str, int]:
     """Event counts in the last `hours`, keyed by event name. Powers the /getme metrics panel."""
     since = utcnow() - timedelta(hours=hours)

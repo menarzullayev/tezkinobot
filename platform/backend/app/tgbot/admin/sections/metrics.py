@@ -35,6 +35,7 @@ from ....models import (
     Transaction,
     User,
 )
+from .... import analytics
 from ....promo import PromoRedemption
 from ....time_utils import utcnow
 from ...i18n import t
@@ -85,6 +86,40 @@ async def _funnel() -> str:
     except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
         logger.debug("getme metrics: funnel probe failed", exc_info=True)
         return _unavailable("getme.metrics.funnel_unavailable")
+
+
+# ─────────────────────────────── #9b watch-gate conversion (ADR-021 event log) ───────────────────────────────
+
+
+async def _watch_gate() -> tuple[str, str]:
+    """Ticket issued vs gate denied in 24h, plus WHY the denials happened. Returns (summary, detail).
+
+    This is the number the whole funnel turns on and the reason ADR-021 exists: §18.5 (film-open UX),
+    §18.10 (exclusivity window) and pricing all need it. The counters above it (#9) measure people ARRIVING;
+    this measures whether they got to WATCH.
+
+    The deny split matters more than the total: `login` is a browser dead end nobody can satisfy there, while
+    `join_channel` is the gate working as designed with the viewer one tap from converting. Reported as a pass
+    rate over attempts, so it stays meaningful at any traffic level. Degrades to an "unavailable" line like
+    every other probe — a measurement outage must never blank the panel.
+    """
+    try:
+        async with _sessionmaker() as db:
+            counts = await analytics.funnel_counts(db, hours=24)
+            reasons = await analytics.deny_breakdown(db, hours=24)
+        issued = int(counts.get(analytics.EVT_TICKET_ISSUED, 0))
+        denied = int(counts.get(analytics.EVT_GATE_DENIED, 0))
+        attempts = issued + denied
+        rate = round(issued * 100 / attempts) if attempts else 0
+        summary = t("getme.metrics.watchgate", issued=issued, denied=denied, rate=rate)
+        if not reasons:
+            return summary, ""
+        # Most common reason first — that is the one worth acting on.
+        parts = ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]))
+        return summary, t("getme.metrics.watchgate_detail", reasons=md_escape(parts))
+    except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
+        logger.debug("getme metrics: watch-gate probe failed", exc_info=True)
+        return _unavailable("getme.metrics.watchgate_unavailable"), ""
 
 
 # ─────────────────────────────── #10 revenue + entitlement ledger (⚠️ display-only) ───────────────────────────────
@@ -264,9 +299,10 @@ async def render(ctx: PanelContext) -> str:
     "unavailable" line so one failing table never blanks the others. Author markup-dialect (``**bold**`` / `` `code` ``
     / ``>>> `` blockquote / emoji glyphs); the send boundary brands emoji + converts markup.
     """
-    funnel, revenue, queue, catalog, complaints = await asyncio.gather(
-        _funnel(), _revenue(), _queue(), _catalog(), _complaints()
+    funnel, watchgate, revenue, queue, catalog, complaints = await asyncio.gather(
+        _funnel(), _watch_gate(), _revenue(), _queue(), _catalog(), _complaints()
     )
+    watchgate_line, watchgate_detail = watchgate
     revenue_line, revenue_detail = revenue
     queue_line, queue_detail, queue_ok = queue
     catalog_line, catalog_detail = catalog
@@ -278,6 +314,7 @@ async def render(ctx: PanelContext) -> str:
         headline,
         "",
         f"👥 {funnel}",
+        f"🎟 {watchgate_line}",
         f"💰 {revenue_line}",
         f"📥 {queue_line}",
         f"🎬 {catalog_line}",
@@ -286,7 +323,7 @@ async def render(ctx: PanelContext) -> str:
 
     # Collapsed technical view: the heavy/raw rows (per-source split, ledger split, newest failed error).
     detail: list[str] = [f">>> {t('getme.metrics.detail_title')}"]
-    for line in (revenue_detail, queue_detail, catalog_detail):
+    for line in (watchgate_detail, revenue_detail, queue_detail, catalog_detail):
         if line:
             detail.append(f">>> {line}")
 

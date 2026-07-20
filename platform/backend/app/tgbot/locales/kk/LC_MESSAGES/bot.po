@@ -1046,6 +1046,15 @@ msgstr ""
 "Воронка (24с): {new} жаңа · {active} белсенді · {promos} промо · {logins}"
 " код"
 
+msgid "getme.metrics.watchgate"
+msgstr "Гейт: {issued} өтті · {denied} бас тартылды · {rate}% конверсия"
+
+msgid "getme.metrics.watchgate_detail"
+msgstr "Бас тарту себептері: {reasons}"
+
+msgid "getme.metrics.watchgate_unavailable"
+msgstr "Гейт көрсеткіші қолжетімсіз"
+
 msgid "getme.metrics.funnel_unavailable"
 msgstr "Воронка: дерек жоқ"
 

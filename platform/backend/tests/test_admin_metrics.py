@@ -19,7 +19,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import text as sa_text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app import analytics
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
@@ -344,3 +347,74 @@ def test_nav_to_metrics_fail_closed(monkeypatch):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
+
+
+# ─────────────────────────────── #9b watch-gate conversion (ADR-021) ───────────────────────────────
+
+
+def test_metrics_watch_gate_reports_conversion_and_deny_reasons(monkeypatch):
+    """The gate line is the number ADR-021 was built for: how many attempts got through, and why the rest did not.
+
+    The deny SPLIT is the actionable half — `login` is a browser dead end nobody can satisfy there, while
+    `join_channel` is the gate working with the viewer one tap from converting. A single "denied" total hides
+    which of the two is happening, so both the rate and the breakdown are asserted.
+    """
+
+    async def _run():
+        engine, Session = await _make_store(seed=False)
+        _bind(monkeypatch, Session)
+        async with Session() as db:
+            # 3 attempts got through, 3 were denied (2 browser dead ends, 1 real channel gate) → 50%.
+            for _ in range(3):
+                await analytics.record(db, analytics.EVT_TICKET_ISSUED, content_ref="am-1")
+            for _ in range(2):
+                await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-1", required_action="login")
+            await analytics.record(
+                db, analytics.EVT_GATE_DENIED, content_ref="am-2", required_action="join_channel"
+            )
+        body = await _render_en()
+        await engine.dispose()
+        return body
+
+    body = asyncio.run(_run())
+    assert "3 passed" in body and "3 denied" in body
+    assert "50% conversion" in body
+    # `md_escape` encodes `_` as `&#95;` (the send boundary turns it back into `_` in Telegram), so compare
+    # against the decoded text rather than asserting on the wire form.
+    decoded = body.replace("&#95;", "_")
+    assert "login 2" in decoded and "join_channel 1" in decoded
+    # Most common reason first, so the line leads with what is worth acting on.
+    assert decoded.index("login 2") < decoded.index("join_channel 1")
+
+
+def test_metrics_watch_gate_with_no_events_is_not_an_error(monkeypatch):
+    """A brand-new deployment has zero events. That must read as 0%, not as a broken probe."""
+
+    async def _run():
+        engine, Session = await _make_store(seed=False)
+        _bind(monkeypatch, Session)
+        body = await _render_en()
+        await engine.dispose()
+        return body
+
+    body = asyncio.run(_run())
+    assert "0 passed" in body and "0 denied" in body
+    assert "unavailable" not in body.lower()
+
+
+def test_metrics_watch_gate_degrades_when_event_table_missing(monkeypatch):
+    """A measurement outage must never blank the panel — the other probes still render."""
+
+    async def _run():
+        engine, Session = await _make_store(seed=True)
+        async with Session() as db:
+            await db.execute(sa_text("DROP TABLE analytics_events"))
+            await db.commit()
+        _bind(monkeypatch, Session)
+        body = await _render_en()
+        await engine.dispose()
+        return body
+
+    body = asyncio.run(_run())
+    assert "unavailable" in body.lower()  # the gate line degraded…
+    assert "Catalog" in body or "catalog" in body  # …and the rest of the panel still rendered

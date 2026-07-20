@@ -1050,6 +1050,15 @@ msgstr ""
 "Воронка (24ч): {new} новых · {active} активных · {promos} промо · "
 "{logins} код"
 
+msgid "getme.metrics.watchgate"
+msgstr "Гейт: {issued} прошло · {denied} отказов · {rate}% конверсия"
+
+msgid "getme.metrics.watchgate_detail"
+msgstr "Причины отказов: {reasons}"
+
+msgid "getme.metrics.watchgate_unavailable"
+msgstr "Метрика гейта недоступна"
+
 msgid "getme.metrics.funnel_unavailable"
 msgstr "Воронка: нет данных"
 
