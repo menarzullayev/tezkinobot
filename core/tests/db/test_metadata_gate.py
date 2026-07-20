@@ -10,6 +10,7 @@ IN_TABLES = {
     "users",
     "favorites",
     "resume",
+    "content_codes",  # ADR-024: reel-funnel per-platform film codes
 }
 
 

@@ -4,6 +4,7 @@ Bu barrel import qilinganda core.metadata aynan 9 IN jadval bilan to'ladi (metad
 """
 
 from core.db.models.base import AuditMixin, Base
+from core.db.models.codes import CodePlatform, ContentCode
 from core.db.models.enums import MediaContentType, MovieFileType
 from core.db.models.library import Favorite, ResumePosition
 from core.db.models.media import Cartoon, Episode, MediaContent, MediaFile, Movie, Series
@@ -14,6 +15,8 @@ __all__ = [
     "AuditMixin",
     "MediaContentType",
     "MovieFileType",
+    "CodePlatform",
+    "ContentCode",
     "User",
     "MediaContent",
     "Movie",
