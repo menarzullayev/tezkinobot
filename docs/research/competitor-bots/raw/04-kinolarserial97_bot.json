@@ -1,0 +1,48 @@
+{
+ "bot": "@kinolarserial97_bot",
+ "account": "saidakbar",
+ "start_reply": {
+  "text": "👋 Salom, Saidakbar!\n\nBotdan foydalanish uchun quyidagi kanallarga a'zo bo'lishingiz kerak:",
+  "entities": [
+   {
+    "type": "BOLD",
+    "offset": 3,
+    "length": 17
+   }
+  ],
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "🍿 Trent kinolar Orginal 🍿",
+      "url": "https://t.me/Trent_kinolar_arginal"
+     }
+    ],
+    [
+     {
+      "text": "🍿 Trent kinolar Orginal 🍿 chati",
+      "url": "https://t.me/Trent_kinolar_orginal"
+     }
+    ],
+    [
+     {
+      "text": "Maktab Maslahatchilari",
+      "url": "https://t.me/Maktab_maslahatchilari_uzb"
+     }
+    ],
+    [
+     {
+      "text": "✅ Obunani tasdiqlash",
+      "callback_data": "checkSub|search"
+     }
+    ]
+   ]
+  },
+  "NOTE": "callback_data HOLAT saqlaydi: 'checkSub|search' — tekshiruvdan keyin qaytiladigan joy"
+ },
+ "operator_broadcasts": [
+  "assalomu alaykum hammaga botimizga kanal yo guruh ulamoqchi bo'lsangiz lichkaga yozing jonli obunachilar bilan to'ldiramiz",
+  "bot va telegram kanal uchun admin va adminka kerak — aloqa: @Donxkino_bot"
+ ],
+ "NOTE": "operator gate slotlarini OCHIQ sotadi — 'jonli obunachilar bilan to'ldiramiz'"
+}

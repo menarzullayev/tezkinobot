@@ -1,0 +1,51 @@
+{
+ "bot": "@Kinolashamz_bot",
+ "active_users_count": 874,
+ "account": "saidakbar",
+ "bot_flags": {
+  "is_business_bot": true,
+  "has_main_web_app": true,
+  "can_connect_to_business": true,
+  "inline_query_placeholder": "🔍Qidirish....."
+ },
+ "start_reply": {
+  "media": "PHOTO",
+  "caption": "👋 Assalomu alaykum Saidakbar Narzullayev\n🎬 Botdagi eng zo'r filmlarni tomosha qilish uchun faqat 1ta rasmiy kanalimizga obuna bo'lishingiz kerak!\n💡 Kanalga obuna bo'lgach, siz barcha filmlarga kirish huquqiga ega bo'lasiz!",
+  "caption_entities": [
+   {
+    "type": "TEXT_MENTION",
+    "offset": 20,
+    "length": 21,
+    "note": "foydalanuvchi ismi mention qilingan"
+   }
+  ],
+  "reply_markup": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "📢 @kinolashamz",
+      "url": "https://t.me/kinolashamz"
+     }
+    ],
+    [
+     {
+      "text": "✅ Tekshirish",
+      "callback_data": "check_sub"
+     }
+    ]
+   ]
+  }
+ },
+ "prior_catalog_screens": [
+  {
+   "text": "📋🎬 Kinofilmlar ro'yxati: (1/17) — 1. Uyga qaytish, 2. Ijtimoiy tarmoq, 3. Nazorat ro'yosi, 4. Ajdarho Bosasi, 5. So'ngi bahodir, 6. Sherik, 7-9. Labirint 1-3, 10. Hayvonlar shahri 2",
+   "buttons": "1..10 → callback_data movie_4 … movie_13, 'Keyingi ➡️' → all_page_1",
+   "NOTE": "callback_data = movie_<KETMA-KET INT> — enumeratsiya qilinadi"
+  },
+  {
+   "text": "🏆 Top kinolar: (1/15) — 🥇 Farz (2026) 👁207 · 🥈 Mortal Kombat 1 👁76 · 🥉 Òrin almashganlar 👁54 · Uyga qaytish 👁49 · Mortal Kombat 2 👁48 …",
+   "buttons": "movie_167, movie_163, movie_162, movie_4, movie_164 … 'Keyingi ➡️' → top_page_1",
+   "NOTE": "ommaviy ko'rishlar soni ko'rsatilgan"
+  }
+ ]
+}
