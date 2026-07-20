@@ -119,9 +119,15 @@ def test_help_makes_no_pre_send_calls_to_the_bot():
 
 
 def test_start_answers_without_an_artificial_pause(real_copy_funnel):
-    """Backstop for a pause added without touching the bot (inline sleep, new helper, slow decorator)."""
+    """Backstop for a pause added without touching the bot (inline sleep, new helper, slow decorator).
+
+    First contact sends TWO messages by design (ADR-023 #14): the welcome carries the inline CTAs, and a
+    second short message installs the persistent menu — Telegram allows one markup per message and the inline
+    row wins that slot. The timing budget covers BOTH, which is the stricter check.
+    """
     elapsed, msg = _run(funnel_mod.start_plain)
-    assert msg.replies == [real_copy_funnel]
+    assert msg.replies[0] == real_copy_funnel, "the welcome copy is no longer the first thing sent"
+    assert len(msg.replies) == 2, f"expected welcome + menu install, got {len(msg.replies)} message(s)"
     assert elapsed < MAX_HANDLER_SECONDS, (
         f"/start took {elapsed:.2f}s on real copy with the DB stubbed — an artificial delay is back"
     )

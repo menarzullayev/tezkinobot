@@ -1258,3 +1258,27 @@ msgstr "✅ So'rovingiz qabul qilindi. Kino qo'shilsa xabar beramiz."
 
 msgid "btn.request_film"
 msgstr "📦 Shu kinoni so'rash"
+
+msgid "start.hello"
+msgstr "👋 Assalomu alaykum!"
+
+msgid "start.hello_named"
+msgstr "👋 Assalomu alaykum, {name}!"
+
+msgid "start.headline"
+msgstr "🎬 Katalogda {titles} ta kino va serial"
+
+msgid "start.menu_hint"
+msgstr "Pastdagi menyudan istalgan vaqtda foydalaning 👇"
+
+msgid "menu.cinema"
+msgstr "🎬 Kinoteatr"
+
+msgid "menu.search"
+msgstr "🔍 Qidirish"
+
+msgid "menu.help"
+msgstr "❓ Yordam"
+
+msgid "search.prompt"
+msgstr "🔍 Kino nomini yozing — men topaman."

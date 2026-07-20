@@ -1255,3 +1255,27 @@ msgstr "✅ Request received. We'll let you know when it's added."
 
 msgid "btn.request_film"
 msgstr "📦 Request this film"
+
+msgid "start.hello"
+msgstr "👋 Hello!"
+
+msgid "start.hello_named"
+msgstr "👋 Hello, {name}!"
+
+msgid "start.headline"
+msgstr "🎬 {titles} films and series in the catalogue"
+
+msgid "start.menu_hint"
+msgstr "Use the menu below any time 👇"
+
+msgid "menu.cinema"
+msgstr "🎬 Cinema"
+
+msgid "menu.search"
+msgstr "🔍 Search"
+
+msgid "menu.help"
+msgstr "❓ Help"
+
+msgid "search.prompt"
+msgstr "🔍 Type a film name — I'll find it."
