@@ -1361,3 +1361,6 @@ msgstr "Слот өшірілді"
 
 msgid "getme.toast.slot_dropped"
 msgstr "Слот жойылды"
+
+msgid "code.found"
+msgstr "🎬 «{title}» табылды! Көру үшін басыңыз 👇"
