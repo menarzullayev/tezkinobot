@@ -100,5 +100,23 @@
     "ru": "Детальные метрики",
     "en": "Detailed metrics",
     "kk": "Толық көрсеткіштер"
+  },
+  "getme.metrics.attribution": {
+    "uz": "Reel kodlari (24s): {breakdown}",
+    "ru": "Reel-коды (24ч): {breakdown}",
+    "en": "Reel codes (24h): {breakdown}",
+    "kk": "Reel кодтары (24с): {breakdown}"
+  },
+  "getme.metrics.attribution_empty": {
+    "uz": "Reel kodlari (24s): hali yo'q",
+    "ru": "Reel-коды (24ч): пока нет",
+    "en": "Reel codes (24h): none yet",
+    "kk": "Reel кодтары (24с): әзірге жоқ"
+  },
+  "getme.metrics.attribution_unavailable": {
+    "uz": "Reel kodlari — mavjud emas",
+    "ru": "Reel-коды — недоступно",
+    "en": "Reel codes — unavailable",
+    "kk": "Reel кодтары — қолжетімсіз"
   }
 }

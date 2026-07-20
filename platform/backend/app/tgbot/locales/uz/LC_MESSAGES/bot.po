@@ -1363,3 +1363,12 @@ msgstr "Slot o'chirildi"
 
 msgid "code.found"
 msgstr "🎬 «{title}» topildi! Tomosha qilish uchun bosing 👇"
+
+msgid "getme.metrics.attribution"
+msgstr "Reel kodlari (24s): {breakdown}"
+
+msgid "getme.metrics.attribution_empty"
+msgstr "Reel kodlari (24s): hali yo'q"
+
+msgid "getme.metrics.attribution_unavailable"
+msgstr "Reel kodlari — mavjud emas"

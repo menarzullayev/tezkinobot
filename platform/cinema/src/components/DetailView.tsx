@@ -96,7 +96,7 @@ function FactsCard({ data }: { data: CatalogDetail }) {
     if (data.country) rows.push(['Mamlakat', data.country])
     if (data.release_year != null) rows.push(['Yil', String(data.release_year)])
     rows.push(['Ovoz', languageLabel(data.language)])
-    rows.push(['Kod', String(data.custom_code ?? data.numeric_id)])
+    rows.push(['Kod', String(data.direct_code ?? data.custom_code ?? data.numeric_id)])
     rows.push(['Ko‘rishlar', `${formatViews(data.views_count)} marta`])
     if (data.rating !== null && !Number.isNaN(data.rating)) rows.push(['Reyting', `★ ${formatRating(data.rating)}`])
 
@@ -194,7 +194,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                 {isEpisodic && seasons.length > 0 && <EpisodeList seasons={seasons} onPlay={handleWatch} />}
 
                 <div ref={downloadsRef} style={{ scrollMarginTop: 80 }}>
-                    <DownloadList files={data.media_files} startCode={data.custom_code ?? data.numeric_id} />
+                    <DownloadList files={data.media_files} startCode={data.direct_code ?? data.custom_code ?? data.numeric_id} />
                 </div>
 
                 {data.genre && <SimilarRail data={data} />}

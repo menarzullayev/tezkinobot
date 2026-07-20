@@ -142,6 +142,26 @@ async def deny_breakdown(db: AsyncSession, *, hours: int = 24) -> dict[str, int]
     return out
 
 
+async def platform_breakdown(db: AsyncSession, *, hours: int = 24) -> dict[str, int]:
+    """Reel-code entries in the last `hours`, grouped by platform — the payoff of per-platform codes (ADR-024).
+
+    This is the number the whole scheme exists to produce: which acquisition channel actually drives viewers.
+    Counted in Python for the same dialect-portability reason as `deny_breakdown` (no json_extract / ->>).
+    """
+    since = utcnow() - timedelta(hours=hours)
+    rows = await db.execute(
+        select(AnalyticsEvent.props).where(AnalyticsEvent.name == EVT_CODE_ENTRY, AnalyticsEvent.created_at >= since)
+    )
+    out: dict[str, int] = {}
+    for (props,) in rows.all():
+        try:
+            platform = (json.loads(props) or {}).get("platform") or "unknown"
+        except Exception:  # noqa: BLE001 — a malformed row must not break the panel
+            platform = "unknown"
+        out[str(platform)] = out.get(str(platform), 0) + 1
+    return out
+
+
 async def funnel_counts(db: AsyncSession, *, hours: int = 24) -> dict[str, int]:
     """Event counts in the last `hours`, keyed by event name. Powers the /getme metrics panel."""
     since = utcnow() - timedelta(hours=hours)

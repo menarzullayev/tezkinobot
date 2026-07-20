@@ -1364,3 +1364,12 @@ msgstr "Слот жойылды"
 
 msgid "code.found"
 msgstr "🎬 «{title}» табылды! Көру үшін басыңыз 👇"
+
+msgid "getme.metrics.attribution"
+msgstr "Reel кодтары (24с): {breakdown}"
+
+msgid "getme.metrics.attribution_empty"
+msgstr "Reel кодтары (24с): әзірге жоқ"
+
+msgid "getme.metrics.attribution_unavailable"
+msgstr "Reel кодтары — қолжетімсіз"
