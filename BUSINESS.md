@@ -229,6 +229,13 @@ bepul = `proxy` manba (`FREE_PUBLIC`/`CHANNEL_GATED`, 9276 title — funnel jozi
 (ADR-018 VETO). Rad etildi: to'liq storage migratsiyasi (≈7.2 TB, 3–6 hafta, bir yo'nalishli eshik) va katalogni
 qisqartirish (funnel zaiflashadi). *Shartlar:* A1 backfill · legacy Node proxy dekomissiyasi · id-space tuzatish.
 
+**18.17 — Film kodlari sxemasi.** ✅ **HAL QILINDI → ADR-024** (2026-07-21, interaktiv PO sessiyasi). Reel funnel
+kodlari: **o'zgaruvchan uzunlik (min 3 xona, o'sib boradi, 80% da), sof tasodifiy, boshlang'ich nolsiz**. **Har
+platforma alohida kod** (attribution) — 6 platforma: `direct`/`instagram`/`tiktok`/`youtube`/`telegram`/`facebook`;
+`direct` = ilovada ko'rinadigan kanonik kod. Custom kod (TITANIK) **kamida 1 harf** shart (auto raqamli fazodan
+ajratilgan). Mavjud ~9277 kod **qaytadan generatsiya**. Matematik: 100k film × 6 = 600k kod → ≤6 xona, cheksiz o'sadi.
+*Ochadi:* yangi `content_codes` jadval (global unique) + mint xizmati + ~12 downstream qayta bog'lash.
+
 **18.16 — `/start` onboarding + login-kod himoyasi.** ✅ **HAL QILINDI → ADR-022** (2026-07-20, product-council).
 **Uch segment:** sovuq (kinoteatr tanishtiruvi + Mini App + kanal-gate konteksti) · qaytgan (qisqa, davom ettirish) ·
 admin (+ `/getme` qatori). Rad etildi: bitta ekran (A), minimal patch (C), kechiktirish (D).
