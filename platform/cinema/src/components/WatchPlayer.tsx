@@ -1,9 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
+import type Hls from 'hls.js'
 import { useCreateTicket } from '../lib/api'
 import type { TicketError } from '../lib/api'
 import { formatClock } from '../lib/format'
 import { EV, track } from '../lib/analytics'
 import { gateActions, gateMessage } from '../lib/gate'
+import { attachMediaSource, destroyHls } from '../lib/hls'
 import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
 import { getResume, resumeSeekTarget } from '../lib/resume'
 import {
@@ -33,6 +35,13 @@ interface WatchPlayerProps {
     onProgress?: (position: number, duration: number) => void
     /** Proxy quality labels (highest first) for the selector; absent/empty → no selector shown. */
     availableQualities?: string[] | null
+    /**
+     * Treat the signed play URL as HLS (hls.js), even when the path is `/v1/play` (302 → .m3u8).
+     * Use for live / proxy HLS titles such as ZO'R TV.
+     */
+    forceHls?: boolean
+    /** Auto-start the gated ticket request once mounted (live TV surface). */
+    autoPlay?: boolean
 }
 
 /** Imperative handle so the hero CTA / episode rows can start the SAME gated request. */
@@ -164,7 +173,7 @@ function WatchGate({
  * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
  */
 const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
-    { titleId, watchId, isWatchable, tone, posterUrl, onProgress, availableQualities },
+    { titleId, watchId, isWatchable, tone, posterUrl, onProgress, availableQualities, forceHls = false, autoPlay = false },
     ref,
 ) {
     const ticket = useCreateTicket()
@@ -172,15 +181,18 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     const [quality, setQuality] = useState<Quality>(readQuality)
     const [resumedAt, setResumedAt] = useState<number | null>(null) // seconds → "Davom ettirdik" banner
     const [mediaErrCode, setMediaErrCode] = useState<number | null>(null) // <video> error → fallback panel
+    const [blockedFootball, setBlockedFootball] = useState(false)
     // Persisted gate/error: kept across a verify-in-flight AND a transient 429 so the join
     // affordance (channel link + "Tekshirish") doesn't flicker away mid-loop (ADR-016).
     const [gate, setGate] = useState<TicketError | null>(null)
     const [cooling, setCooling] = useState(false) // post-429 verify cooldown (disables the button briefly)
     const lastReport = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
+    const hlsRef = useRef<Hls | null>(null)
     const resumeAt = useRef(0) // seconds to seek to after a quality switch reloads the <video>
     const didInitialSeek = useRef(false) // guard: restore the stored position once per play session
     const hasQualities = Array.isArray(availableQualities) && availableQualities.length > 1
+    const autoPlayTried = useRef(false)
 
     // Auto-dismiss the "Davom ettirdik" banner after a few seconds (fade handled in CSS;
     // the global prefers-reduced-motion rule neutralizes the animation).
@@ -231,6 +243,7 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     setMediaErrCode(null)
                     setGate(null)
                     setCooling(false)
+                    setBlockedFootball(false)
                     setPlaying(true)
                     // Immersive Telegram fullscreen + guard against an accidental swipe-down close mid-playback.
                     requestFullscreen()
@@ -259,11 +272,18 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
 
     // Leave the player: undo the Telegram fullscreen + closing guard.
     const stopPlaying = () => {
+        destroyHls(hlsRef.current)
+        hlsRef.current = null
+        if (videoRef.current) {
+            videoRef.current.removeAttribute('src')
+            videoRef.current.load()
+        }
         exitFullscreen()
         setClosingConfirmation(false)
         setPlaying(false)
         setGate(null)
         setCooling(false)
+        setBlockedFootball(false)
         ticket.reset()
     }
 
@@ -274,12 +294,19 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         resumeAt.current = videoRef.current?.currentTime ?? 0
         setResumedAt(null) // don't let the resume banner linger across a quality switch
         setMediaErrCode(null) // the new source may decode where the old one failed
+        setBlockedFootball(false)
         setQuality(q)
         writeQuality(q)
     }
     const onLoadedMetadata = (e: SyntheticEvent<HTMLVideoElement>) => {
         const v = e.currentTarget
         setMediaErrCode(null) // metadata loaded → the current source is playable
+        // Live HLS: skip VOD resume seek (duration is often infinite / unstable).
+        if (forceHls) {
+            didInitialSeek.current = true
+            resumeAt.current = 0
+            return
+        }
         // Quality-switch reprise wins: seek back to the pre-switch position, silently (no banner).
         if (resumeAt.current > 0) {
             v.currentTime = resumeAt.current
@@ -303,11 +330,52 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         hapticNotify('error')
         setMediaErrCode(e.currentTarget.error?.code ?? 0)
     }
-    // Retry a transient failure: clear the panel and re-fetch the same signed source.
+    // Retry a transient failure: clear the panel and re-attach the signed source.
     const retryVideo = () => {
         setMediaErrCode(null)
-        videoRef.current?.load()
+        setBlockedFootball(false)
+        // Re-run the attach effect by toggling a no-op via remount of source — quality state already drives it.
+        if (videoRef.current && ticket.data) {
+            destroyHls(hlsRef.current)
+            hlsRef.current = null
+            const src = withQuality(ticket.data.playUrl, quality)
+            const result = attachMediaSource(videoRef.current, src, {
+                forceHls,
+                onBlocked: setBlockedFootball,
+            })
+            hlsRef.current = result.hls
+            void videoRef.current.play().catch(() => {})
+        }
     }
+
+    // Attach HLS / progressive source whenever the signed play URL or quality changes.
+    useEffect(() => {
+        if (!playing || !ticket.data) return
+        const video = videoRef.current
+        if (!video) return
+        destroyHls(hlsRef.current)
+        hlsRef.current = null
+        const src = withQuality(ticket.data.playUrl, quality)
+        const result = attachMediaSource(video, src, {
+            forceHls,
+            onBlocked: setBlockedFootball,
+        })
+        hlsRef.current = result.hls
+        void video.play().catch(() => {})
+        return () => {
+            destroyHls(hlsRef.current)
+            hlsRef.current = null
+        }
+    }, [playing, ticket.data, quality, forceHls])
+
+    // Live surface: request a ticket once when watchable (still gated — Constitution Rule 5).
+    useEffect(() => {
+        if (!autoPlay || autoPlayTried.current) return
+        if (!isWatchable || !watchId) return
+        autoPlayTried.current = true
+        requestTicket()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once on mount when ready
+    }, [autoPlay, isWatchable, watchId])
 
     // Hero "Onlayn ko'rish" + episode rows drive playback through the same gated request.
     useImperativeHandle(ref, () => ({
@@ -365,7 +433,6 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     <video
                         ref={videoRef}
                         className="wplayer__video"
-                        src={withQuality(ticket.data.playUrl, quality)}
                         controls
                         autoPlay
                         playsInline
@@ -377,6 +444,14 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                     >
                         Brauzeringiz videoni qo'llab-quvvatlamaydi.
                     </video>
+                    {blockedFootball && (
+                        <div className="wplayer__blocked" role="status">
+                            <strong>Efir yopiq</strong>
+                            <span>
+                                CDN futbol huquqi sabab vaqtincha blocked-football slate ko‘rsatmoqda.
+                            </span>
+                        </div>
+                    )}
                     {resumedAt != null && mediaErrCode == null && (
                         <div className="resume-banner" role="status">
                             Davom ettirdik — {formatClock(resumedAt)}

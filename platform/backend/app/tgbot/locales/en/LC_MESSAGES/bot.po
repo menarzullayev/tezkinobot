@@ -35,6 +35,9 @@ msgstr "🛠 You are an admin — the console is below."
 msgid "btn.open_cinema"
 msgstr "🎬 Open the Cinema"
 
+msgid "btn.open_zortv"
+msgstr "📺 ZO'R TV — live"
+
 msgid "btn.admin_console"
 msgstr "🛠 Admin console"
 

@@ -27,6 +27,12 @@ const ContinueIcon = () => (
         <path d="M12 8v4l3 2" />
     </svg>
 )
+const LiveIcon = () => (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="6" width="18" height="12" rx="2" />
+        <path d="M8 18v2M16 18v2M12 10v4M10 12h4" />
+    </svg>
+)
 const SunIcon = () => (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="4.5" />
@@ -90,6 +96,15 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             >
                 <ContinueIcon />
                 Davom ettirish
+            </Link>
+            <Link
+                to="/live"
+                className={`navitem${location.pathname.startsWith('/live') ? ' is-active' : ''}`}
+                aria-current={location.pathname.startsWith('/live') ? 'page' : undefined}
+                onClick={onClose}
+            >
+                <LiveIcon />
+                Jonli TV
             </Link>
 
             <div className="sidebar__section">Bo‘limlar</div>

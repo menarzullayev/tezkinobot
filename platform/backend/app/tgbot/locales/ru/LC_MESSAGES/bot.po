@@ -36,6 +36,9 @@ msgstr "🛠 Вы администратор — панель управлени
 msgid "btn.open_cinema"
 msgstr "🎬 Открыть Кинотеатр"
 
+msgid "btn.open_zortv"
+msgstr "📺 ZO'R TV — прямой эфир"
+
 msgid "btn.admin_console"
 msgstr "🛠 Панель управления"
 

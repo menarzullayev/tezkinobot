@@ -2552,6 +2552,30 @@ h3 {
     border-color: rgba(255, 255, 255, 0.34);
 }
 
+.wplayer__blocked {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: rgba(12, 10, 8, 0.9);
+    border: 1px solid rgba(201, 162, 39, 0.4);
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: rgba(250, 249, 245, 0.88);
+    pointer-events: none;
+}
+
+.wplayer__blocked strong {
+    color: #e8c547;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+
 /* Dark gate + ghost button overrides scoped to the watch screen. */
 .tscreen .watch-gate {
     background: var(--watch-surf);
@@ -2831,4 +2855,204 @@ h3 {
     .thero__poster {
         width: clamp(120px, 30vw, 160px);
     }
+}
+
+/* ---- Browse LIVE CTA ---------------------------------------------------- */
+
+.live-cta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    text-decoration: none;
+    color: inherit;
+    background: linear-gradient(105deg, rgba(20, 18, 16, 0.92), rgba(42, 32, 18, 0.85));
+    border: 1px solid rgba(201, 162, 39, 0.28);
+    border-radius: 12px;
+    transition: border-color 0.2s, transform 0.15s;
+}
+
+.live-cta:hover {
+    border-color: rgba(201, 162, 39, 0.55);
+    transform: translateY(-1px);
+}
+
+.live-cta__pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #ff8a8a;
+    background: rgba(226, 61, 61, 0.15);
+    border: 1px solid rgba(226, 61, 61, 0.4);
+    padding: 4px 8px;
+    border-radius: 3px;
+}
+
+.live-cta__title {
+    flex: 1;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.live-cta__go {
+    font-size: 13px;
+    color: var(--accent-warm, #c9a227);
+    font-weight: 600;
+}
+
+/* ---- Live TV immersive page --------------------------------------------- */
+
+.live {
+    position: relative;
+    min-height: 100dvh;
+    color: #f2f0ea;
+    background: #0a0b0e;
+    overflow-x: hidden;
+}
+
+.live__room {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 80% 50% at 50% 30%, #1c2030 0%, transparent 55%),
+        linear-gradient(180deg, #151820 0%, #0a0b0e 50%, #08090c 100%);
+}
+
+.live__top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 1.1rem clamp(1rem, 4vw, 2rem);
+}
+
+.live__back {
+    color: #9a968c;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.live__back:hover {
+    color: #f2f0ea;
+}
+
+.live__brand {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    line-height: 1;
+}
+
+.live__mark {
+    font-family: var(--font-display, Georgia, serif);
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    letter-spacing: 0.04em;
+}
+
+.live__tv {
+    font-family: var(--font-display, Georgia, serif);
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    letter-spacing: 0.1em;
+    color: #e8b84a;
+}
+
+.live__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.live__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #ff8a8a;
+    background: rgba(226, 61, 61, 0.15);
+    border: 1px solid rgba(226, 61, 61, 0.4);
+    border-radius: 2px;
+}
+
+.live__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e23d3d;
+    box-shadow: 0 0 8px #e23d3d;
+    animation: live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.live__clock {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #9a968c;
+}
+
+.live__stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0 clamp(0.75rem, 3vw, 2rem) 2.5rem;
+}
+
+.live__tv {
+    width: min(100%, 960px);
+}
+
+.live__bezel {
+    background: linear-gradient(145deg, #2e313c 0%, #1a1c22 40%, #0e0f13 100%);
+    padding: clamp(10px, 1.6vw, 16px);
+    border-radius: 14px;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+        0 40px 80px rgba(0, 0, 0, 0.65);
+}
+
+.live__bezel .wplayer {
+    margin: 0;
+}
+
+.live__bezel .wplayer__frame {
+    border-radius: 4px;
+}
+
+.live__stand {
+    width: 28%;
+    height: 12px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #2a2d36, #12131a);
+    border-radius: 0 0 6px 6px;
+}
+
+.live__hint {
+    font-size: 0.78rem;
+    color: #9a968c;
+    text-align: center;
+}
+
+.live__hint a {
+    color: #e8b84a;
 }

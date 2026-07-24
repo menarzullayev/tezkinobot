@@ -144,7 +144,16 @@ export default function BrowsePage() {
 
     return (
         <div className="content">
-            {!filtered && <Hero />}
+            {!filtered && (
+                <>
+                    <Link to="/live" className="live-cta">
+                        <span className="live-cta__pill">LIVE</span>
+                        <span className="live-cta__title">ZO'R TV — jonli efir</span>
+                        <span className="live-cta__go">Tomosha →</span>
+                    </Link>
+                    <Hero />
+                </>
+            )}
             <YearChips />
             <GenreGrid />
 

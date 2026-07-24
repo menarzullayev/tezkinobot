@@ -35,6 +35,9 @@ msgstr "🛠 Сіз әкімшісіз — басқару панелі төме�
 msgid "btn.open_cinema"
 msgstr "🎬 Кинотеатрды ашу"
 
+msgid "btn.open_zortv"
+msgstr "📺 ZO'R TV — тікелей эфир"
+
 msgid "btn.admin_console"
 msgstr "🛠 Басқару панелі"
 

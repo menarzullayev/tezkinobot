@@ -34,6 +34,9 @@ msgstr "🛠 Siz adminsiz — boshqaruv paneli quyida."
 msgid "btn.open_cinema"
 msgstr "🎬 Kinoteatrni ochish"
 
+msgid "btn.open_zortv"
+msgstr "📺 ZO'R TV — jonli efir"
+
 msgid "btn.admin_console"
 msgstr "🛠 Boshqaruv paneli"
 

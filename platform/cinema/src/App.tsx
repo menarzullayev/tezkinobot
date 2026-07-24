@@ -6,6 +6,7 @@ import TitlePage from './pages/TitlePage'
 import CodePage from './pages/CodePage'
 import FavoritesPage from './pages/FavoritesPage'
 import ContinuePage from './pages/ContinuePage'
+import LivePage from './pages/LivePage'
 import { StateView } from './components/StateViews'
 import { useServerSync } from './lib/useServerSync'
 
@@ -48,9 +49,11 @@ export default function App() {
                 />
             </Route>
 
-            {/* The immersive title screen renders full-bleed, OUTSIDE the Layout shell. */}
+            {/* Immersive surfaces render full-bleed, OUTSIDE the Layout shell. */}
             <Route path="/title/:id" element={<TitlePage />} />
             <Route path="/code/:numericId" element={<CodePage />} />
+            <Route path="/live" element={<LivePage />} />
+            <Route path="/live/zortv" element={<LivePage />} />
         </Routes>
     )
 }
