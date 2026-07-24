@@ -182,6 +182,7 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                                 tone={toneForSeed(data.id)}
                                 posterUrl={data.poster_url ?? null}
                                 availableQualities={data.available_qualities}
+                                forceHls={data.watch_id === 'live-zortv' || data.custom_code === 'live-zortv'}
                                 onProgress={(pos, dur) => recordProgress(data, pos, dur, Date.now())}
                             />
                         </div>

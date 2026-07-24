@@ -63,6 +63,19 @@ def test_resolve_nothing_usable():
     assert resolve_proxy_url(_entry("not-json"), "720p") is None
 
 
+def test_resolve_zortv_style_variants():
+    """ZO'R TV seed map (1080/720/576) resolves like any other proxy quality set."""
+    z = {
+        "1080p": "https://stream8.cinerama.uz/1016/tracks-v1a1/mono.m3u8",
+        "720p": "https://stream8.cinerama.uz/1016/tracks-v2a1/mono.m3u8",
+        "576p": "https://stream8.cinerama.uz/1016/tracks-v3a1/mono.m3u8",
+    }
+    assert resolve_proxy_url(_entry(z, stream_url=z["1080p"]), "720p") == z["720p"]
+    assert resolve_proxy_url(_entry(z, stream_url=z["1080p"]), "576p") == z["576p"]
+    assert resolve_proxy_url(_entry(z, stream_url=z["1080p"]), None) == z["1080p"]
+    assert _variant_labels(json.dumps(z)) == ["1080p", "720p", "576p"]
+
+
 def test_variant_labels_sorted_high_first():
     assert _variant_labels(json.dumps({"480p": "a", "1080p": "b", "720p": "c"})) == ["1080p", "720p", "480p"]
 

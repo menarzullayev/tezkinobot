@@ -50,12 +50,13 @@ def _cinema_url() -> str:
     return (settings.cinema_base_url or "").strip()
 
 
-def _cinema_button(text: str) -> InlineKeyboardButton | None:
+def _cinema_button(text: str, *, path: str = "") -> InlineKeyboardButton | None:
     """Cinema entry. Telegram only accepts a WebApp URL over HTTPS, so an http:// dev host degrades to a plain
     URL button rather than crashing the whole keyboard (same rule as `keyboards.web_entry_button`)."""
-    url = _cinema_url()
-    if not url:
+    base = _cinema_url()
+    if not base:
         return None
+    url = f"{base.rstrip('/')}/{path.lstrip('/')}" if path else base
     if url.startswith("https://"):
         return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
     return InlineKeyboardButton(text=text, url=url)
@@ -108,6 +109,10 @@ async def build(telegram_id: int, *, is_new: bool, name: str | None = None) -> t
     cinema = _cinema_button(t("btn.open_cinema"))
     if cinema is not None:
         kb.row(cinema)
+
+    live = _cinema_button(t("btn.open_zortv"), path="/live")
+    if live is not None:
+        kb.row(live)
 
     greeting = t("start.hello_named", name=name) if name else t("start.hello")
     body = (
