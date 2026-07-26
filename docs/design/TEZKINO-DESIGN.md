@@ -1,113 +1,135 @@
 # Tezkino Design System
 
-> Status: **Draft skeleton** — visual decisions to be locked in [Claude Design](https://claude.com/product/design), then written here, then implemented in code.
-> Reference: `claude-reference-DESIGN.md` (Anthropic / Claude visual language notes).
-> Method: Anthropic `frontend-design` skill in `.cursor/skills/frontend-design/SKILL.md`.
+> Status: **AMALDAGI** (2026-07-26). Bu hujjat `platform/cinema` da **hozir ishlab turgan** dizaynni
+> tavsiflaydi — taklif emas, tavsif. Tokenlar `platform/cinema/src/styles.css` dan aynan olingan.
+> Kod bilan hujjat farq qilsa — **kod haq**, hujjat yangilanadi.
 
-## Product brief (locked)
+## Product brief
 
 | | |
 |---|---|
-| **Product** | Tezkino — O‘zbek tilida tarjima kinoteatr (SPA + library) |
-| **Audience** | Tez film topish, poster bo‘yicha skan, darhol tomosha |
-| **Surfaces** | Cinema browse / watch · Library web · (optional) TV |
-| **Job to be done** | 3 soniyada: kategoriya → film → play |
-| **Out of scope for v1 redesign** | New catalog crawl, stream infra, Penpot as source of truth |
+| **Mahsulot** | Tezkino — o'zbek tilida tarjima kinoteatr (web SPA · Telegram Mini App · bot) |
+| **Auditoriya** | Poster bo'yicha skanlaydi, 3 soniyada tanlaydi, darhol ko'radi |
+| **Yuzalar** | Browse · Detail · Watch · Bot/Mini App |
+| **Funnel** | Instagram reel → **film kodi** → bot → gate → tomosha |
 
-## Decision log (fill after Claude Design)
+---
 
-| ID | Decision | Options | Choice | Owner | Date |
-|---|---|---|---|---|---|
-| D1 | Canvas | Light parchment · Warm dark · Dual | _TBD in Claude Design_ | | |
-| D2 | Accent | Terracotta `#C96442` · Coral `#D97757` · Keep gold `#C9A227` | _TBD_ | | |
-| D3 | Display type | Serif (Georgia/Newsreader) · Keep Syne | _TBD_ | | |
-| D4 | Body type | Sans (system / Manrope / IBM Plex) | _TBD_ | | |
-| D5 | Signature | Editorial hero · Serif titles · Terracotta play · Broadsheet rails | _TBD_ | | |
-| D6 | Card chrome | Soft radius 8–12 · Hairline / 0 radius · Ring-only shadow | _TBD_ | | |
-| D7 | Motion | Almost none · Staggered rails · Hover lift only | _TBD_ | | |
+## Decision log — amalda
 
-## Claude language — principles (always)
+| ID | Qaror | Tanlov | Izoh |
+|---|---|---|---|
+| **D1** | Canvas | **Iliq parchment** `#f5f4ed`, `[data-theme='dark']` bilan qorong'i variant `#141413` | Ikki tema ham ishlaydi, `theme.ts` localStorage'da saqlaydi |
+| **D2** | Aksent | **Terracotta** `#c96442` (+ `--accent-soft` `#d97757`, qorong'i yuzada `--accent-warm` `#e0a07f`) | Reyting uchun alohida `--gold` `#c9962b` |
+| **D3** | Display shrift | **Newsreader** serif (fallback Georgia) | Self-hosted `@fontsource` |
+| **D4** | Body shrift | **Manrope** | Kirill + lotin + `o'`/`g'` to'g'ri chiziladi |
+| **D5** | Watch ekrani | **Har doim qorong'i**, temadan mustaqil (`--watch-*`) | Poster va video uchun och fon yaramaydi |
+| **D6** | Kartochka | Radius `12px` / `8px`, chuqurlik `--ring` halqalari orqali | Og'ir soya emas |
+| **D7** | Harakat | Hover lift; `prefers-reduced-motion` hurmat qilinadi | |
 
-These are **how Claude thinks**, not necessarily a 1:1 copy of claude.ai colors on a cinema app.
+---
 
-1. **Warm neutrals only** — no cool blue-grays. Every gray has a yellow–brown undertone.
-2. **Typography carries personality** — serif for authority / titles; sans for controls.
-3. **Scarce accent** — one brand color, mostly on CTA / play / focus. Not on every chip.
-4. **Depth via rings & surfaces**, not heavy drop shadows or purple gradients.
-5. **Whitespace = confidence** — sections breathe; don’t pack like a torrent site.
-6. **One signature** — spend boldness once; everything else stays quiet.
-7. **Copy is UI** — short Uzbek labels, sentence case, clear empty/error states.
-
-## Candidate token set (Claude reference)
-
-Use until D1–D7 are locked. Replace freely after Claude Design export.
+## Token to'plami — `styles.css:9-71` dan
 
 ```css
 :root {
-  /* Light (claude.ai–like) */
-  --canvas: #f5f4ed;          /* parchment */
-  --surface: #faf9f5;         /* ivory */
-  --sand: #e8e6dc;
-  --ink: #141413;
-  --text-2: #5e5d59;          /* olive gray */
-  --text-3: #87867f;          /* stone */
-  --border: #e8e6dc;
-  --accent: #c96442;          /* terracotta */
-  --accent-soft: #d97757;     /* coral */
+  /* Light ("Kunduzgi") */
+  --h-bg:      #f5f4ed;   /* parchment — sahifa foni */
+  --h-panel:   #faf9f5;   /* ivory — panel, kartochka */
+  --h-ink:     #141413;   /* asosiy matn */
+  --h-text:    #4d4c48;   /* ikkilamchi matn */
+  --h-muted:   #87867f;   /* meta */
+  --h-border:  #e6e4d9;
+  --h-rule:    #e3e1d6;
 
-  /* Dark cinema variant of same warmth */
-  --canvas-dark: #141413;
-  --surface-dark: #30302e;
-  --text-on-dark: #b0aea5;
+  /* Aksent — terracotta */
+  --accent:      #c96442;
+  --accent-soft: #d97757;
+  --accent-ink:  #faf9f5;
+  --accent-warm: #e0a07f;   /* qorong'i yuzada / reyting */
+  --gold:        #c9962b;
 
-  --font-display: "Newsreader", "Georgia", serif; /* Anthropic Serif stand-in */
-  --font-body: "Manrope", system-ui, sans-serif;  /* Anthropic Sans stand-in */
-  --radius: 10px;
-  --ring: 0 0 0 1px rgba(20, 20, 19, 0.12);
+  /* Immersiv watch — HAR DOIM qorong'i, temadan mustaqil */
+  --watch-bg:   #141413;
+  --watch-surf: #201e1b;
+  --watch-line: rgba(255,255,255,.07);
+
+  --radius: 12px;  --radius-sm: 8px;
+  --ring:        0 0 0 1px rgba(20,20,19,.10);
+  --ring-strong: 0 0 0 1px rgba(20,20,19,.16);
+  --shadow-lift: 0 10px 28px -14px rgba(20,20,19,.28);
+
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-body:    'Manrope', system-ui, -apple-system, sans-serif;
+
+  --maxw: 1240px;
+}
+
+[data-theme='dark'] {
+  --h-bg: #141413;  --h-panel: #1c1b19;  --h-ink: #faf9f5;
+  --h-text: #b0aea5;  --h-muted: #8a897f;
+  --h-border: #2c2b28;  --h-rule: #2c2b28;
 }
 ```
 
-## Anti-patterns (do not ship)
+`--canvas`, `--surface`, `--ink`, `--text-2`, `--text-3`, `--border` — eski nomlar, `--h-*` ga alias
+(`styles.css:44-53`). Yangi kod to'g'ridan `--h-*` ishlatsin.
 
-From Anthropic frontend-design skill + our past UI:
+> **Diqqat:** `telegram.ts` Mini App chrome rangini `--h-bg` va `--h-panel` dan o'qiydi
+> (`syncTelegramChrome`). Bu ikki tokenning nomi o'zgarsa, Mini App header rangi buziladi.
 
-- Inter / purple gradient / generic “AI SaaS” hero
-- Cool Netflix clone with neon cyan + harsh #000
-- Gold chrome everywhere + redundant brand wordmarks
-- Sticky header + sticky search colliding with rail titles
-- SEO titles on cards (`2026 Qozoq Filmi…`)
-- More than one competing accent (gold + terracotta + cyan)
+---
 
-> Note: cream + serif + terracotta is itself becoming an **AI default cluster**. If Claude Design picks that for Tezkino, we must still differentiate via **cinema-native signature** (poster typography, editorial featured row, watch immersion) — not paste a chat UI onto a film site.
+## Anti-patternlar — ship qilinmaydi
 
-## Screens to prototype in Claude Design
+- **Netflix klonlash:** sof `#000` + `#e50914` qizil
+- **Bir nechta raqobatlashuvchi aksent** — terracotta yagona brend rangi; `--gold` faqat reyting uchun
+- **Sovuq kulranglar** — har kulrangda iliq (sariq-jigarrang) ohang bo'lsin
+- **Inter + binafsha gradient + "AI SaaS" hero**
+- **Kartochkada SEO sarlavha** — `… 2026 Uzbek tilida O'zbekcha tarjima kino Full HD tas-ix skachat`
+- **Kartochkada janr sifatida kontent turi** — `TREYLER`, `XORIJ`
+- **Poster'siz kartochka uchun rangli placeholder** — neytral + sarlavha yetarli
+- **Yopishqoq header + yopishqoq qidiruvning rail sarlavhasi bilan to'qnashishi**
 
-Order matters — lock system on the first two.
+---
 
-1. **Home / browse** — featured thesis + category rails + search
-2. **Watch** — player, meta overlay, related rail
-3. **Empty / loading / error** — skeleton, no results, stream fail
-4. **Library login + app** (if dual surface)
+## Accessibility floor (majburiy)
 
-Export / handoff: HTML or annotated frames + this file updated (D1–D7 filled).
+- Matn kontrasti fon ustida ≥ **4.5:1**; 12px+ meta ≥ **3:1**
+- Fokus halqasi har interaktiv elementda ko'rinadi
+- `prefers-reduced-motion: reduce` → hover lift va transition'lar o'chadi
+- Poster kartochkasi klaviatura bilan yuriladi, `alt` = film nomi
+- Player boshqaruvlari klaviatura bilan to'liq boshqariladi
 
-## Implementation gate
+---
 
-Code rewrite in `tezkinobot/src` starts only when:
+## 2026-07-26 — qora canvas yo'nalishi ko'rib chiqildi va rad etildi
 
-- [ ] D1–D7 filled above
-- [ ] Claude Design link or exported HTML attached under `docs/design/exports/`
-- [ ] One sentence signature written under “Signature”
-- [ ] Accessibility floor agreed (focus ring, reduced motion)
+Shu kuni muqobil yo'nalish sinaldi: uchta **to'liq ishlaydigan** React konsepti qurilib yonma-yon
+taqqoslandi — A «Afisha» (qora `#0c0d0f` + ko'k-yashil `#17a2a0` + Archivo Condensed),
+B «Kod» (siyoh + signal-amber, buyruq qatori umurtqa, kod birinchi darajali obyekt),
+C «Arxiv» (grafit, akromatik — aksent inversiya orqali, filtr paneli + zich grid).
 
-### Signature (one sentence)
+Uchalasi ham build/test gate'idan o'tgan edi (39/39 test, hardcode hex yo'q, konsol xatosi yo'q),
+lekin **PO uchalasini ham rad etdi** — mahsulot shu hujjatdagi parchment tizimida qoladi.
 
-> _TBD — example: “Film title set in warm serif over a full-bleed featured poster; everything else is quiet sand and terracotta play.”_
+- Konseptlar saqlanadi: `feature/cinema-concept-{a-afisha,b-kod,c-arxiv}` branch'lari va
+  `.claude/worktrees/concept-{a,b,c}` worktree'lari
+- Rad etilgan taklif matni: `docs/design/rejected/2026-07-26-dark-canvas-proposal.md`
+- Spec: `docs/superpowers/specs/2026-07-26-cinema-frontend-concepts-design.md`
 
-## References
+**Bu yo'nalish PO qayta ochmaguncha yana taklif qilinmaydi.**
 
-- Product: https://claude.com/product/design
-- News: https://www.anthropic.com/news/claude-design-anthropic-labs
-- Frontend skill blog: https://claude.com/blog/improving-frontend-design-through-skills
-- Local skill: `.cursor/skills/frontend-design/SKILL.md`
-- Local Claude tokens ref: `docs/design/claude-reference-DESIGN.md`
+---
+
+## Ochiq masalalar (dizayn emas, lekin dizaynga ta'sir qiladi)
+
+Uchala konsept ustida ishlash paytida topilgan, hozircha **tuzatilmagan**:
+
+1. **`release_year` buzilgan** — ba'zi qatorlarda `numeric_id` bilan almashgan; katalogda 2067-yilgacha
+   yillar chiqadi. "Yangi filmlar" ro'yxati shu sababli noto'g'ri saralanadi.
+2. **Ingest iflosliklari** — sarlavhada SEO dumi, `genre` ustunida `Xorij`/`Treyler`, tavsifda
+   `[xfgiven_…]` CMS qoldig'i, baholanmagan filmlarga `★ 0.0`. Yechim view qatlamida emas, ingest'da.
+3. **Posterlar 207×290px** (`/uploads/mini/`) — kattaroq variant serverda yo'q. Hero yoki katta
+   poster ishlatadigan har qanday dizayn shunga uriladi.
+4. **Katalog soni farqi** — API 9,775 ta qaytaradi, lokal `data/asilmedia/catalog_array.json` da 13,597 ta.

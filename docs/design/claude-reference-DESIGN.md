@@ -1,5 +1,17 @@
 # Design System: Claude (Anthropic)
 
+> ## ⛔ DEPRECATED — Tezkino dizayni uchun MANBA EMAS (2026-07-26)
+>
+> Bu hujjat **Anthropic/Claude brendining** tavsifi. U hech qachon Tezkino'ning dizayn brief'i bo'lmasligi kerak edi,
+> lekin amalda shunday ishlatilgan: `#f5f4ed` parchment + `#c96442` terracotta + serif display to'g'ridan-to'g'ri
+> kodga ko'chgan. Natijada sayt Claude'ning nusxasiga o'xshab qolgan — Anthropic'ning o'z `frontend-design`
+> skill'i bu kombinatsiyani "AI tomonidan yozilgan" degan **birinchi belgi** deb sanaydi.
+>
+> **Tezkino dizayni uchun yagona manba: [`TEZKINO-DESIGN.md`](TEZKINO-DESIGN.md).**
+>
+> Bu fayl faqat tarixiy ma'lumot uchun saqlanmoqda (nima uchun eski palitra bekor qilinganini tushuntirish uchun).
+> Undan rang, shrift yoki token **ko'chirilmaydi**.
+
 ## 1. Visual Theme & Atmosphere
 
 Claude's interface is a literary salon reimagined as a product page — warm, unhurried, and quietly intellectual. The entire experience is built on a parchment-toned canvas (`#f5f4ed`) that deliberately evokes the feeling of high-quality paper rather than a digital surface. Where most AI product pages lean into cold, futuristic aesthetics, Claude's design radiates human warmth, as if the AI itself has good taste in interior design.
