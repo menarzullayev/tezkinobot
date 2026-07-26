@@ -9,7 +9,10 @@ O'zbek tarjima kinoteatr monorepo. Metodologiya: `docs/superpowers/specs/2026-07
 
 ## Til / matn
 - Kod izohlari va commit: inglizcha OK. UI matnlari: o'zbekcha, sentence-case, qisqa.
-- Dizayn tokenlari: parchment `#f5f4ed` + terracotta `#c96442`, Newsreader serif + Manrope (`docs/design/`).
+- Dizayn tokenlari: parchment canvas `#f5f4ed` + terracotta aksent `#c96442`, Newsreader (display) + Manrope (body).
+  Qorong'i tema `[data-theme='dark']`; watch ekrani har doim qorong'i. Yagona manba: `docs/design/TEZKINO-DESIGN.md`.
+  ⛔ Palitra/tipografika migratsiyasi taklif qilinmaydi — 2026-07-26 da uchta muqobil konsept qurilib
+  taqqoslangan va PO uchalasini ham rad etgan (`docs/design/rejected/2026-07-26-dark-canvas-proposal.md`).
 
 ## Build / test
 - Frontend: `npm run dev` / `npm run build` (Vite).
