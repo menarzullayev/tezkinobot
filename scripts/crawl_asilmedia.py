@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """
-AsilMedia unique catalog crawler (listing + optional detail streams).
+AsilMedia unique catalog crawler (listing + detail streams + incremental sync).
 
 Outputs:
   data/asilmedia/catalog.json   — unique films by news id
-  data/asilmedia/progress.json  — resume state
+  data/asilmedia/progress.json  — resume / sync state
   data/asilmedia/summary.json   — counts / timing
+  data/asilmedia/catalog_array.json — flat export (newest first)
 
 Usage:
-  python3 scripts/crawl_asilmedia.py              # listing + streams
+  python3 scripts/crawl_asilmedia.py                 # full listing + streams (resume)
   python3 scripts/crawl_asilmedia.py --listing-only
   python3 scripts/crawl_asilmedia.py --streams-only
+  python3 scripts/crawl_asilmedia.py --incremental   # RSS + top pages → new/changed only
+  python3 scripts/crawl_asilmedia.py --incremental --pages 5 --limit-streams 200
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import re
 import sys
@@ -24,7 +28,9 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from typing import Any, Optional
 
 from bs4 import BeautifulSoup
 
@@ -36,6 +42,7 @@ SUMMARY_PATH = DATA / "summary.json"
 
 UA = "Mozilla/5.0 (compatible; TezkinoCatalog/1.0; +https://tezkino.bugvector.uz)"
 BASE = "https://asilmedia.org"
+RSS_URL = f"{BASE}/rss.xml"
 
 CATEGORIES = [
     "tarjima_kinolar",
@@ -43,16 +50,46 @@ CATEGORIES = [
     "rusfilm",
     "serial",
     "multfilmlar_multiklar",
-    "premyera",
+    "premyera",  # site nav label: Treylerlar (Tez kunda)
     "dasturlar",
     "o-yinlar",
     "onlayn-tv",
+    "zarfilm",
+    "movies-in-english",
 ]
 
 ID_RE = re.compile(r"/(\d+)-[^\"'\s>]+\.html")
-SLEEP_LISTING = (0.35, 0.65)
-SLEEP_DETAIL = (0.45, 0.9)
+GUID_ID_RE = re.compile(r"/(\d+)-")
+SLEEP_LISTING = (0.30, 0.55)
+SLEEP_DETAIL = (0.40, 0.85)
 MAX_RETRIES = 4
+QUALITY_ORDER = ["1080p", "720p", "480p", "360p", "240p"]
+
+# Russian genre tokens → cinema taxonomy (enrich_genres.TAXONOMY / cinema sidebar)
+_RU_GENRE_MAP = {
+    "приключения": "Sarguzasht",
+    "боевик": "Jangari",
+    "фэнтези": "Fentezi",
+    "фантастика": "Fantastika",
+    "триллер": "Triller",
+    "драма": "Drama",
+    "ужасы": "Qo'rqinchli",
+    "комедия": "Komediya",
+    "мелодрама": "Melodrama",
+    "детектив": "Detektiv",
+    "криминал": "Detektiv",
+    "мультфильм": "Multfilm",
+    "семейный": "Oilaviy",
+    "исторический": "Tarixiy",
+    "документальный": "Hujjatli",
+    "спорт": "Sport",
+    "музыкальный": "Musiqiy",
+    "музыка": "Musiqiy",
+    "научная фантастика": "Ilmiy-fantastika",
+    "биография": "Hujjatli",
+    "военный": "Jangari",
+    "вестерн": "Sarguzasht",
+}
 
 
 def utc_now() -> str:
@@ -67,7 +104,8 @@ def load_json(path: Path, default):
 
 def save_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    # Unique tmp avoids races when two writers share *.json.tmp
+    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)
 
@@ -80,15 +118,15 @@ def fetch(url: str) -> str:
                 url,
                 headers={
                     "User-Agent": UA,
-                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                     "Accept-Language": "uz,ru;q=0.8,en;q=0.6",
                 },
             )
-            with urllib.request.urlopen(req, timeout=45) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 return resp.read().decode("utf-8", "replace")
         except Exception as e:  # noqa: BLE001
             last_err = e
-            time.sleep(min(8.0, 0.8 * attempt + random.random()))
+            time.sleep(min(4.0, 0.5 * attempt + random.random()))
     raise RuntimeError(f"fetch failed {url}: {last_err}")
 
 
@@ -102,6 +140,8 @@ def last_page_for(html: str, slug: str) -> int:
 
 
 def abs_url(href: str) -> str:
+    if not href:
+        return ""
     if href.startswith("http"):
         return href
     if href.startswith("//"):
@@ -109,6 +149,18 @@ def abs_url(href: str) -> str:
     if not href.startswith("/"):
         href = "/" + href
     return BASE + href
+
+
+def _card_root(a):
+    """Nearest article/card ancestor for a listing link (bs4 has no reliable Tag.closest here)."""
+    for parent in a.parents:
+        name = getattr(parent, "name", None)
+        if name == "article":
+            return parent
+        classes = parent.get("class") if hasattr(parent, "get") else None
+        if classes and "card" in classes:
+            return parent
+    return a
 
 
 def parse_listing_cards(html: str, category: str) -> list[dict]:
@@ -119,7 +171,6 @@ def parse_listing_cards(html: str, category: str) -> list[dict]:
         m = ID_RE.search(href)
         if not m:
             continue
-        news_id = m.group(1)
         title_el = a.select_one(".card__title, h2, h3")
         title = (title_el.get_text(" ", strip=True) if title_el else "") or (
             a.get("title") or ""
@@ -130,16 +181,28 @@ def parse_listing_cards(html: str, category: str) -> list[dict]:
             poster = img.get("src") or img.get("data-src") or ""
             if poster:
                 poster = abs_url(poster)
+        card = _card_root(a)
+        qualities = [
+            b.get_text(strip=True)
+            for b in card.select(".badge--hd, .badge--quality, .card__badges .badge")
+            if b.get_text(strip=True)
+        ]
+        rating_el = card.select_one(".card__rating, .badge--rating")
+        rating_text = rating_el.get_text(" ", strip=True) if rating_el else ""
+        episode_el = card.select_one(".card__episode, .card__status, .badge--episode")
+        episode_badge = episode_el.get_text(" ", strip=True) if episode_el else ""
         items.append(
             {
-                "id": news_id,
+                "id": m.group(1),
                 "title": title,
                 "url": abs_url(href.split("#")[0]),
                 "poster": poster,
                 "category": category,
+                "listing_qualities": qualities,
+                "listing_rating": rating_text,
+                "episode_badge": episode_badge,
             }
         )
-    # fallback: any film links on page
     if not items:
         seen = set()
         for a in soup.select("a[href]"):
@@ -147,7 +210,6 @@ def parse_listing_cards(html: str, category: str) -> list[dict]:
             m = ID_RE.search(href)
             if not m or m.group(1) in seen:
                 continue
-            # skip nav / unrelated
             if "/films/" in href and ".html" not in href:
                 continue
             seen.add(m.group(1))
@@ -163,22 +225,42 @@ def parse_listing_cards(html: str, category: str) -> list[dict]:
     return items
 
 
-def merge_item(catalog: dict, item: dict) -> None:
-    nid = item["id"]
-    if nid not in catalog:
-        catalog[nid] = {
-            "id": nid,
-            "title": item.get("title") or "",
-            "url": item.get("url") or "",
-            "poster": item.get("poster") or "",
-            "categories": [],
-            "streams": {},
-            "qualities": [],
-            "source": "asilmedia",
-            "enriched": False,
-            "enriched_at": None,
-            "error": None,
-        }
+def empty_row(nid: str) -> dict[str, Any]:
+    return {
+        "id": nid,
+        "title": "",
+        "url": "",
+        "poster": "",
+        "categories": [],
+        "streams": {},
+        "qualities": [],
+        "source": "asilmedia",
+        "enriched": False,
+        "enriched_at": None,
+        "error": None,
+        "genres": [],
+        "genre_uz": None,
+        "director": None,
+        "actors": [],
+        "duration_text": None,
+        "duration_seconds": None,
+        "likes": None,
+        "dislikes": None,
+        "screenshots": [],
+        "episode_badge": None,
+        "published_at": None,
+        "synopsis": None,
+        "year": None,
+        "country": None,
+    }
+
+
+def merge_item(catalog: dict, item: dict) -> bool:
+    """Merge listing/RSS item into catalog. Returns True if this is a new id."""
+    nid = str(item["id"])
+    is_new = nid not in catalog
+    if is_new:
+        catalog[nid] = empty_row(nid)
     row = catalog[nid]
     cat = item.get("category")
     if cat and cat not in row["categories"]:
@@ -187,25 +269,49 @@ def merge_item(catalog: dict, item: dict) -> None:
         not row["title"] or len(item["title"]) > len(row["title"])
     ):
         row["title"] = item["title"]
-    if item.get("poster") and not row["poster"]:
+    if item.get("poster") and not row.get("poster"):
         row["poster"] = item["poster"]
-    if item.get("url") and not row["url"]:
+    if item.get("url") and not row.get("url"):
         row["url"] = item["url"]
+    if item.get("episode_badge"):
+        row["episode_badge"] = item["episode_badge"]
+    if item.get("synopsis") and not row.get("synopsis"):
+        row["synopsis"] = item["synopsis"]
+    if item.get("published_at"):
+        row["published_at"] = item["published_at"]
+    return is_new
 
 
-def crawl_listings(catalog: dict, progress: dict) -> None:
+def crawl_listings(
+    catalog: dict,
+    progress: dict,
+    *,
+    force_pages: Optional[int] = None,
+    categories: Optional[list[str]] = None,
+) -> int:
+    """Crawl category listings. If force_pages is set, always re-fetch pages 1..N (incremental).
+
+    Returns count of newly discovered ids.
+    """
     done_pages = set(progress.get("listing_done") or [])
-    for slug in CATEGORIES:
+    new_count = 0
+    slugs = categories or CATEGORIES
+    for slug in slugs:
         list_url = f"{BASE}/films/{slug}/"
         print(f"\n== listing {slug}", flush=True)
-        html1 = fetch(list_url)
+        try:
+            html1 = fetch(list_url)
+        except Exception as e:  # noqa: BLE001
+            print(f"   ERROR fetch {slug}: {e}", flush=True)
+            continue
         sleep_range(SLEEP_LISTING)
         lp = last_page_for(html1, slug)
         print(f"   pages: {lp}", flush=True)
+        page_limit = lp if force_pages is None else min(lp, force_pages)
 
-        for page in range(1, lp + 1):
+        for page in range(1, page_limit + 1):
             key = f"{slug}:{page}"
-            if key in done_pages:
+            if force_pages is None and key in done_pages:
                 continue
             url = list_url if page == 1 else f"{BASE}/films/{slug}/page/{page}/"
             try:
@@ -214,15 +320,18 @@ def crawl_listings(catalog: dict, progress: dict) -> None:
                     sleep_range(SLEEP_LISTING)
                 cards = parse_listing_cards(html, slug)
                 for c in cards:
-                    merge_item(catalog, c)
-                done_pages.add(key)
-                progress["listing_done"] = sorted(done_pages)
+                    if merge_item(catalog, c):
+                        new_count += 1
+                if force_pages is None:
+                    done_pages.add(key)
+                    progress["listing_done"] = sorted(done_pages)
                 progress["updated_at"] = utc_now()
-                if page == 1 or page % 10 == 0 or page == lp:
+                if page == 1 or page % 10 == 0 or page == page_limit:
                     save_json(CATALOG_PATH, catalog)
                     save_json(PROGRESS_PATH, progress)
                     print(
-                        f"   {slug} p{page}/{lp} cards={len(cards)} unique={len(catalog)}",
+                        f"   {slug} p{page}/{page_limit} cards={len(cards)} "
+                        f"unique={len(catalog)} new={new_count}",
                         flush=True,
                     )
             except Exception as e:  # noqa: BLE001
@@ -233,14 +342,31 @@ def crawl_listings(catalog: dict, progress: dict) -> None:
                 save_json(PROGRESS_PATH, progress)
                 sleep_range((1.5, 3.0))
 
-    progress["listing_complete"] = True
+    if force_pages is None:
+        progress["listing_complete"] = True
     progress["updated_at"] = utc_now()
     save_json(CATALOG_PATH, catalog)
     save_json(PROGRESS_PATH, progress)
-    print(f"\nListing done. unique={len(catalog)}", flush=True)
+    print(f"\nListing done. unique={len(catalog)} new={new_count}", flush=True)
+    return new_count
 
 
-QUALITY_ORDER = ["480p", "720p", "1080p", "360p", "240p"]
+def _normalize_quality(name: str, url: str, existing: dict[str, str]) -> str:
+    m = re.search(r"(\d{3,4})\s*[pP]", name) or re.search(r"(\d{3,4})\s*[pP]", url)
+    base = (m.group(1) + "p") if m else ""
+    server_m = re.search(r"(\d+)\s*-?\s*server", name, re.I)
+    server_n = server_m.group(1) if server_m else ""
+    if base:
+        key = base if not server_n or server_n == "1" else f"{base}-{server_n}"
+    else:
+        key = f"src{len(existing) + 1}"
+    # avoid overwrite collisions
+    if key in existing and existing[key] != url:
+        n = 2
+        while f"{key}-{n}" in existing:
+            n += 1
+        key = f"{key}-{n}"
+    return key
 
 
 def parse_detail_streams(html: str) -> dict[str, str]:
@@ -252,19 +378,9 @@ def parse_detail_streams(html: str) -> dict[str, str]:
         name = (btn.get("data-name") or btn.get_text(" ", strip=True) or "").strip()
         if not url or not url.startswith("http"):
             continue
-        q = name if re.search(r"\d{3,4}p", name, re.I) else ""
-        m = re.search(r"(\d{3,4}p)", name, re.I)
-        if m:
-            q = m.group(1).lower().replace("P", "p")
-            q = q if q.endswith("p") else q + "p"
-            # normalize 720P -> 720p
-            q = re.sub(r"(\d+)p", lambda mm: mm.group(1) + "p", q, flags=re.I)
-        if not q:
-            m2 = re.search(r"(\d{3,4}p)", url, re.I)
-            q = m2.group(1).lower() if m2 else f"src{len(streams) + 1}"
+        q = _normalize_quality(name, url, streams)
         streams[q] = url
 
-    # download links
     for a in soup.select("a[href]"):
         href = a.get("href") or ""
         if "fayllar" not in href and not href.endswith(".mp4"):
@@ -272,14 +388,10 @@ def parse_detail_streams(html: str) -> dict[str, str]:
         if not href.startswith("http"):
             continue
         text = a.get_text(" ", strip=True)
-        m = re.search(r"(\d{3,4}p)", text + " " + href, re.I)
-        if not m:
-            continue
-        q = m.group(1).lower()
+        q = _normalize_quality(text, href, streams)
         streams.setdefault(q, href)
 
-    # ordered clean
-    ordered = {}
+    ordered: dict[str, str] = {}
     for q in QUALITY_ORDER:
         if q in streams:
             ordered[q] = streams[q]
@@ -289,9 +401,93 @@ def parse_detail_streams(html: str) -> dict[str, str]:
     return ordered
 
 
+def _parse_meta_block(soup: BeautifulSoup) -> dict[str, Any]:
+    """Extract Janr / Rejissyor / Aktyorlar / Yil / Davomiyligi from detail page."""
+    out: dict[str, Any] = {
+        "genres": [],
+        "director": None,
+        "actors": [],
+        "year": None,
+        "country": None,
+        "duration_text": None,
+        "duration_seconds": None,
+    }
+    # Prefer a contiguous text blob that contains the labels
+    blob = ""
+    for el in soup.select(
+        ".fs-info, .finfo, .full-info, .pmovie__info, .page__text, .full-story"
+    ):
+        t = el.get_text(" ", strip=True)
+        if "Janr" in t or "Rejissyor" in t or "Aktyorlar" in t:
+            blob = t
+            break
+    if not blob:
+        # fallback: whole page text (bounded)
+        blob = soup.get_text(" ", strip=True)[:4000]
+
+    def _slice(label: str, stop_labels: tuple[str, ...]) -> str:
+        m = re.search(
+            rf"{label}\s*:\s*(.+?)(?=(?:{'|'.join(stop_labels)})\s*:|$)", blob, re.I
+        )
+        return m.group(1).strip(" ,;") if m else ""
+
+    stops = (
+        "Janr",
+        "Rejissyor",
+        "Aktyorlar",
+        "Yil",
+        "Davomiyligi",
+        "Davlat",
+        "Tarjima",
+    )
+    janr = _slice("Janr", stops)
+    if janr:
+        out["genres"] = [g.strip() for g in re.split(r"[,/]", janr) if g.strip()][:12]
+    director = _slice("Rejissyor", stops)
+    if director:
+        out["director"] = director[:200]
+    actors = _slice("Aktyorlar", stops)
+    if actors:
+        out["actors"] = [a.strip() for a in actors.split(",") if a.strip()][:30]
+    year_s = _slice("Yil", stops)
+    ym = re.search(r"(19|20)\d{2}", year_s or blob)
+    if ym:
+        out["year"] = int(ym.group(0))
+    country = _slice("Davlat", stops)
+    if country:
+        out["country"] = country[:100]
+    dur = _slice("Davomiyligi", stops)
+    if dur:
+        out["duration_text"] = dur[:80]
+        dm = re.search(r"(\d+)\s*(?:soat|час|h)", dur, re.I)
+        mm = re.search(r"(\d+)\s*(?:min|мин|дақиқа|daq)", dur, re.I)
+        seconds = 0
+        if dm:
+            seconds += int(dm.group(1)) * 3600
+        if mm:
+            seconds += int(mm.group(1)) * 60
+        if not seconds:
+            only_m = re.search(r"(\d{2,3})", dur)
+            if only_m:
+                seconds = int(only_m.group(1)) * 60
+        out["duration_seconds"] = seconds or None
+    return out
+
+
+def map_genre_uz(genres_ru: list[str]) -> Optional[str]:
+    for g in genres_ru:
+        key = g.strip().lower()
+        if key in _RU_GENRE_MAP:
+            return _RU_GENRE_MAP[key]
+        # substring match
+        for ru, uz in _RU_GENRE_MAP.items():
+            if ru in key:
+                return uz
+    return None
+
+
 def clean_title(raw: str) -> str:
     t = re.sub(r"\s+", " ", raw or "").strip()
-    # shorten noisy SEO titles a bit: take before year/uzbek markers if very long
     if len(t) > 120:
         m = re.split(r"\s+Uzbek tilida|\s+O'zbekcha|\s+Premyera|\s+/", t, maxsplit=1)
         if m and len(m[0]) >= 3:
@@ -299,46 +495,118 @@ def clean_title(raw: str) -> str:
     return t
 
 
-def enrich_streams(catalog: dict, progress: dict, limit: int | None = None) -> None:
-    ids = sorted(catalog.keys(), key=lambda x: int(x))
+def enrich_one(row: dict[str, Any]) -> None:
+    url = row.get("url")
+    if not url:
+        row["error"] = "no_url"
+        return
+    html = fetch(url)
+    sleep_range(SLEEP_DETAIL)
+    streams = parse_detail_streams(html)
+    soup = BeautifulSoup(html, "lxml")
+    h1 = soup.select_one("h1")
+    if h1:
+        row["title"] = clean_title(h1.get_text(" ", strip=True)) or row["title"]
+    og = soup.select_one('meta[property="og:image"]')
+    if og and og.get("content"):
+        row["poster"] = abs_url(og["content"])
+    desc = soup.select_one(".full-text, .fs-text, [itemprop='description']")
+    if desc:
+        row["synopsis"] = desc.get_text(" ", strip=True)[:1200]
+    else:
+        md = soup.select_one('meta[name="description"]')
+        if md and md.get("content") and not row.get("synopsis"):
+            row["synopsis"] = md["content"].strip()[:1200]
+
+    meta = _parse_meta_block(soup)
+    if meta["genres"]:
+        row["genres"] = meta["genres"]
+        row["genre_uz"] = map_genre_uz(meta["genres"])
+    if meta["director"]:
+        row["director"] = meta["director"]
+    if meta["actors"]:
+        row["actors"] = meta["actors"]
+    if meta["duration_text"]:
+        row["duration_text"] = meta["duration_text"]
+        row["duration_seconds"] = meta["duration_seconds"]
+    if meta["year"]:
+        row["year"] = meta["year"]
+    if meta.get("country"):
+        row["country"] = meta["country"]
+    elif not row.get("year"):
+        year_m = re.search(
+            r"\b((?:19|20)\d{2})\b", (row.get("title") or "") + " " + url
+        )
+        if year_m:
+            row["year"] = int(year_m.group(1))
+
+    likes_el = soup.select_one(".frate-likes, [class*=likes]")
+    dis_el = soup.select_one(".frate-dislikes, [class*=dislikes]")
+    if likes_el:
+        lm = re.search(r"\d+", likes_el.get_text())
+        if lm:
+            row["likes"] = int(lm.group(0))
+    if dis_el:
+        dm = re.search(r"\d+", dis_el.get_text())
+        if dm:
+            row["dislikes"] = int(dm.group(0))
+
+    shots = []
+    for img in soup.select(
+        "img.fs-screenshot, .fs-screenshots img, [class*=screenshot] img, img[class*=screenshot]"
+    ):
+        src = abs_url(img.get("src") or img.get("data-src") or "")
+        if src and src not in shots:
+            shots.append(src)
+        if len(shots) >= 8:
+            break
+    if shots:
+        row["screenshots"] = shots
+
+    # episode badge from detail if present
+    ep = soup.select_one(".card__episode, .fs-episode, [class*=episode]")
+    if ep and ep.get_text(strip=True):
+        row["episode_badge"] = ep.get_text(" ", strip=True)[:80]
+
+    row["streams"] = streams
+    row["qualities"] = list(streams.keys())
+    row["enriched"] = True
+    row["enriched_at"] = utc_now()
+    row["error"] = None if streams else "no_streams_found"
+
+
+def enrich_streams(
+    catalog: dict,
+    progress: dict,
+    *,
+    limit: int | None = None,
+    only_ids: Optional[set[str]] = None,
+    force: bool = False,
+) -> int:
+    """Enrich detail pages. Returns number of rows processed."""
     done = set(progress.get("streams_done") or [])
-    pending = [i for i in ids if i not in done and not catalog[i].get("enriched")]
+    if only_ids is not None:
+        pending = [i for i in sorted(only_ids, key=lambda x: int(x)) if i in catalog]
+    else:
+        ids = sorted(catalog.keys(), key=lambda x: int(x))
+        if force:
+            pending = ids
+        else:
+            pending = [
+                i for i in ids if i not in done and not catalog[i].get("enriched")
+            ]
+
     if limit is not None:
         pending = pending[:limit]
 
     total = len(pending)
-    print(f"\n== enrich streams pending={total} (already done={len(done)})", flush=True)
+    print(f"\n== enrich streams pending={total}", flush=True)
+    processed = 0
 
     for n, nid in enumerate(pending, 1):
         row = catalog[nid]
-        url = row.get("url")
-        if not url:
-            done.add(nid)
-            continue
         try:
-            html = fetch(url)
-            sleep_range(SLEEP_DETAIL)
-            streams = parse_detail_streams(html)
-            soup = BeautifulSoup(html, "lxml")
-            h1 = soup.select_one("h1")
-            if h1:
-                row["title"] = clean_title(h1.get_text(" ", strip=True)) or row["title"]
-            og = soup.select_one('meta[property="og:image"]')
-            if og and og.get("content"):
-                row["poster"] = og["content"]
-            # synopsis
-            desc = soup.select_one(".full-text, .fs-text, [itemprop='description']")
-            if desc:
-                row["synopsis"] = desc.get_text(" ", strip=True)[:800]
-            year_m = re.search(r"\b(19|20)\d{2}\b", row.get("title", "") + " " + url)
-            if year_m:
-                row["year"] = int(year_m.group(0))
-
-            row["streams"] = streams
-            row["qualities"] = list(streams.keys())
-            row["enriched"] = True
-            row["enriched_at"] = utc_now()
-            row["error"] = None if streams else "no_streams_found"
+            enrich_one(row)
         except Exception as e:  # noqa: BLE001
             row["error"] = str(e)[:300]
             print(f"   ERROR {nid}: {e}", flush=True)
@@ -347,8 +615,9 @@ def enrich_streams(catalog: dict, progress: dict, limit: int | None = None) -> N
         done.add(nid)
         progress["streams_done"] = sorted(done)
         progress["updated_at"] = utc_now()
+        processed += 1
 
-        if n % 25 == 0 or n == total:
+        if n % 50 == 0 or n == total:
             save_json(CATALOG_PATH, catalog)
             save_json(PROGRESS_PATH, progress)
             with_streams = sum(1 for v in catalog.values() if v.get("streams"))
@@ -358,10 +627,175 @@ def enrich_streams(catalog: dict, progress: dict, limit: int | None = None) -> N
                 flush=True,
             )
 
-    progress["streams_complete"] = len(done) >= len(ids)
+    progress["streams_complete"] = len(done) >= len(catalog)
     progress["updated_at"] = utc_now()
     save_json(CATALOG_PATH, catalog)
     save_json(PROGRESS_PATH, progress)
+    return processed
+
+
+def parse_rss(xml_text: str) -> list[dict]:
+    """Parse AsilMedia RSS (DLE short+full duplicated items). Dedupes by news id."""
+    # DLE wraps items in custom tags; extract <item>...</item> blocks
+    items_raw = re.findall(r"<item\b[^>]*>.*?</item>", xml_text, flags=re.I | re.S)
+    seen: set[str] = set()
+    out: list[dict] = []
+    for block in items_raw:
+        try:
+            # simpler regex extract
+            title_m = re.search(r"<title>(.*?)</title>", block, re.I | re.S)
+            link_m = re.search(r"<link>(.*?)</link>", block, re.I | re.S)
+            guid_m = re.search(r"<guid[^>]*>(.*?)</guid>", block, re.I | re.S)
+            cat_m = re.search(r"<category>(.*?)</category>", block, re.I | re.S)
+            date_m = re.search(r"<pubDate>(.*?)</pubDate>", block, re.I | re.S)
+            desc_m = re.search(r"<description>(.*?)</description>", block, re.I | re.S)
+            turbo_m = re.search(
+                r"<turbo:content[^>]*><!\[CDATA\[(.*?)\]\]></turbo:content>",
+                block,
+                re.I | re.S,
+            )
+            link = (
+                link_m.group(1) if link_m else guid_m.group(1) if guid_m else ""
+            ).strip()
+            link = re.sub(r"<!\[CDATA\[|\]\]>", "", link).strip()
+            id_m = GUID_ID_RE.search(link) or GUID_ID_RE.search(block)
+            if not id_m:
+                continue
+            nid = id_m.group(1)
+            if nid in seen:
+                continue
+            seen.add(nid)
+            title = re.sub(
+                r"<!\[CDATA\[|\]\]>", "", title_m.group(1) if title_m else ""
+            ).strip()
+            title = BeautifulSoup(title, "lxml").get_text(" ", strip=True)
+            cat_raw = BeautifulSoup(
+                re.sub(r"<!\[CDATA\[|\]\]>", "", cat_m.group(1) if cat_m else ""),
+                "lxml",
+            ).get_text(" ", strip=True)
+            category = _map_rss_category(cat_raw)
+            synopsis = ""
+            if turbo_m:
+                synopsis = BeautifulSoup(turbo_m.group(1), "lxml").get_text(
+                    " ", strip=True
+                )[:1200]
+            elif desc_m:
+                synopsis = BeautifulSoup(
+                    re.sub(r"<!\[CDATA\[|\]\]>", "", desc_m.group(1)), "lxml"
+                ).get_text(" ", strip=True)[:1200]
+            pub = None
+            if date_m:
+                try:
+                    pub = (
+                        parsedate_to_datetime(date_m.group(1).strip())
+                        .astimezone(timezone.utc)
+                        .isoformat()
+                    )
+                except Exception:  # noqa: BLE001
+                    pub = date_m.group(1).strip()
+            # poster from description img
+            poster = ""
+            img_m = re.search(r'<img[^>]+src="([^"]+)"', block, re.I)
+            if img_m:
+                poster = abs_url(img_m.group(1))
+            out.append(
+                {
+                    "id": nid,
+                    "title": title,
+                    "url": abs_url(link),
+                    "poster": poster,
+                    "category": category,
+                    "synopsis": synopsis,
+                    "published_at": pub,
+                }
+            )
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def _map_rss_category(raw: str) -> str:
+    low = (raw or "").lower()
+    if "serial" in low:
+        return "serial"
+    if "multfilm" in low:
+        return "multfilmlar_multiklar"
+    if "treyler" in low or "tez kunda" in low:
+        return "premyera"
+    if "rus" in low:
+        return "rusfilm"
+    if "xorij" in low or "zarfilm" in low:
+        return "zarfilm"
+    return "tarjima_kinolar"
+
+
+def crawl_rss(catalog: dict, progress: dict) -> tuple[int, set[str]]:
+    """Fetch RSS and merge. Returns (new_count, touched_ids)."""
+    print("\n== RSS feed", flush=True)
+    xml = fetch(RSS_URL)
+    items = parse_rss(xml)
+    print(f"   rss unique items={len(items)}", flush=True)
+    new_count = 0
+    touched: set[str] = set()
+    for it in items:
+        is_new = merge_item(catalog, it)
+        touched.add(str(it["id"]))
+        if is_new:
+            new_count += 1
+            # new items must be re-enriched
+            catalog[str(it["id"])]["enriched"] = False
+        else:
+            # if pubDate newer than enriched_at → mark for re-enrich (serial episode updates)
+            row = catalog[str(it["id"])]
+            pub = it.get("published_at")
+            enr = row.get("enriched_at")
+            if pub and enr and pub > enr:
+                row["enriched"] = False
+                touched.add(str(it["id"]))
+            elif pub and not enr:
+                row["enriched"] = False
+    progress["rss_last_at"] = utc_now()
+    progress["rss_items"] = len(items)
+    progress["updated_at"] = utc_now()
+    save_json(CATALOG_PATH, catalog)
+    save_json(PROGRESS_PATH, progress)
+    print(f"   rss new={new_count} touched={len(touched)}", flush=True)
+    return new_count, touched
+
+
+def crawl_incremental(
+    catalog: dict,
+    progress: dict,
+    *,
+    pages: int = 3,
+    limit_streams: int | None = None,
+) -> dict[str, int]:
+    """RSS + top category pages + enrich only new/stale rows."""
+    stats = {"rss_new": 0, "listing_new": 0, "enriched": 0}
+    rss_new, touched = crawl_rss(catalog, progress)
+    stats["rss_new"] = rss_new
+
+    listing_new = crawl_listings(catalog, progress, force_pages=pages)
+    stats["listing_new"] = listing_new
+
+    # pending = not enriched OR in touched and missing streams
+    pending_ids = {
+        nid
+        for nid, row in catalog.items()
+        if (not row.get("enriched")) or (nid in touched and not row.get("streams"))
+    }
+    # also brand-new from listing
+    for nid, row in catalog.items():
+        if not row.get("enriched") and not row.get("streams"):
+            pending_ids.add(nid)
+
+    print(f"\n== incremental pending enrich={len(pending_ids)}", flush=True)
+    stats["enriched"] = enrich_streams(
+        catalog, progress, limit=limit_streams, only_ids=pending_ids, force=True
+    )
+    progress["last_incremental_at"] = utc_now()
+    save_json(PROGRESS_PATH, progress)
+    return stats
 
 
 def write_summary(catalog: dict, progress: dict, started: str) -> None:
@@ -379,11 +813,11 @@ def write_summary(catalog: dict, progress: dict, started: str) -> None:
         "by_category": dict(sorted(by_cat.items(), key=lambda x: -x[1])),
         "listing_complete": bool(progress.get("listing_complete")),
         "streams_complete": bool(progress.get("streams_complete")),
+        "last_incremental_at": progress.get("last_incremental_at"),
         "max_id": max((int(i) for i in catalog), default=0),
         "min_id": min((int(i) for i in catalog), default=0),
     }
     save_json(SUMMARY_PATH, summary)
-    # also flat array export for app import
     export = sorted(catalog.values(), key=lambda r: int(r["id"]), reverse=True)
     save_json(DATA / "catalog_array.json", export)
     print("\n=== SUMMARY ===", flush=True)
@@ -394,24 +828,45 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--listing-only", action="store_true")
     ap.add_argument("--streams-only", action="store_true")
+    ap.add_argument(
+        "--incremental", action="store_true", help="RSS + top pages + enrich deltas"
+    )
+    ap.add_argument(
+        "--pages", type=int, default=3, help="Top pages per category in --incremental"
+    )
     ap.add_argument("--limit-streams", type=int, default=None)
+    ap.add_argument(
+        "--categories",
+        type=str,
+        default="",
+        help="Comma-separated category slugs override (full listing mode)",
+    )
     args = ap.parse_args()
 
     DATA.mkdir(parents=True, exist_ok=True)
     started = utc_now()
     catalog = load_json(CATALOG_PATH, {})
-    # normalize if stored as list
     if isinstance(catalog, list):
         catalog = {str(x["id"]): x for x in catalog}
+    # ensure string keys
+    catalog = {str(k): v for k, v in catalog.items()}
     progress = load_json(PROGRESS_PATH, {"listing_done": [], "streams_done": []})
 
     print(f"Tezkino AsilMedia crawler start {started}", flush=True)
     print(f"existing unique={len(catalog)}", flush=True)
 
-    if not args.streams_only:
-        crawl_listings(catalog, progress)
-    if not args.listing_only:
-        enrich_streams(catalog, progress, limit=args.limit_streams)
+    cats = [c.strip() for c in args.categories.split(",") if c.strip()] or None
+
+    if args.incremental:
+        stats = crawl_incremental(
+            catalog, progress, pages=args.pages, limit_streams=args.limit_streams
+        )
+        print(f"\nIncremental stats: {stats}", flush=True)
+    else:
+        if not args.streams_only:
+            crawl_listings(catalog, progress, categories=cats)
+        if not args.listing_only:
+            enrich_streams(catalog, progress, limit=args.limit_streams)
 
     write_summary(catalog, progress, started)
     return 0

@@ -41,6 +41,8 @@ export interface CatalogItem {
     // Optional public poster URL. A parallel backend task is adding this; when present
     // the poster renders <img src={poster_url}> and the gradient tone becomes the fallback.
     poster_url?: string | null
+    /** Rich crawl metadata (director, actors, screenshots, likes, …). */
+    properties?: Record<string, unknown> | null
 }
 
 export interface CatalogEpisode {
@@ -88,6 +90,7 @@ export interface CatalogBrowseParams {
     genre?: string
     release_year?: number
     country?: string
+    language?: string
     min_rating?: number
     sort_by?: CatalogSortBy
     sort_order?: SortOrder

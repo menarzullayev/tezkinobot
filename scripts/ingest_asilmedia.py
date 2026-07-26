@@ -59,10 +59,35 @@ GENRE_LABELS = {
     "tarjima_kinolar": "Tarjima",
     "multfilmlar_multiklar": "Multfilm",
     "serial": "Serial",
-    "premyera": "Premyera",
+    "premyera": "Treyler",  # site nav: Treylerlar (Tez kunda)
     "rusfilm": "Rus film",
     "xorijfilm": "Xorij",
+    "zarfilm": "Xorij",
+    "movies-in-english": "Xorij",
 }
+
+# Prefer these over coarse category labels when already stored / derived.
+_TAXONOMY_GENRES = frozenset(
+    {
+        "Jangari",
+        "Komediya",
+        "Triller",
+        "Drama",
+        "Oilaviy",
+        "Multfilm",
+        "Fantastika",
+        "Ilmiy-fantastika",
+        "Qo'rqinchli",
+        "Melodrama",
+        "Detektiv",
+        "Tarixiy",
+        "Sarguzasht",
+        "Hujjatli",
+        "Sport",
+        "Musiqiy",
+        "Fentezi",
+    }
+)
 
 # Best-quality preference order; anything else falls back to the highest numeric-prefixed quality that has an
 # http(s) URL (so `2160p`/`src1` still resolve deterministically).
@@ -218,6 +243,49 @@ def primary_genre(categories: Any) -> Optional[str]:
     return None
 
 
+def resolve_genre(record: dict[str, Any]) -> Optional[str]:
+    """Prefer detail-mapped Uzbek taxonomy → genres list → category label."""
+    genre_uz = record.get("genre_uz")
+    if isinstance(genre_uz, str) and genre_uz.strip() in _TAXONOMY_GENRES:
+        return genre_uz.strip()
+    for g in _as_list(record.get("genres")):
+        # already Uzbek taxonomy?
+        if g in _TAXONOMY_GENRES:
+            return g
+    return primary_genre(record.get("categories"))
+
+
+def resolve_language(categories: Any) -> str:
+    cats = set(_as_list(categories))
+    if "movies-in-english" in cats:
+        return "english"
+    if "zarfilm" in cats or "rusfilm" in cats:
+        return "russian"
+    return "uzbek"
+
+
+def rating_from_votes(likes: Any, dislikes: Any) -> Optional[float]:
+    """Map AsilMedia +/- votes to a 0–10 display rating. None if no votes."""
+    try:
+        up = int(likes) if likes is not None else 0
+        down = int(dislikes) if dislikes is not None else 0
+    except (TypeError, ValueError):
+        return None
+    total = up + down
+    if total <= 0:
+        return None
+    return round(min(10.0, max(0.0, 10.0 * up / total)), 1)
+
+
+def parse_duration_seconds(record: dict[str, Any]) -> Optional[int]:
+    raw = record.get("duration_seconds")
+    try:
+        value = int(raw) if raw is not None else 0
+    except (TypeError, ValueError):
+        value = 0
+    return value if value > 0 else None
+
+
 def is_non_film_only(categories: Any) -> bool:
     """True when the record has categories and every one of them is non-film → not watchable, skip."""
     cats = _as_list(categories)
@@ -233,12 +301,27 @@ def parse_year(year: Any) -> Optional[int]:
     return value if 1888 <= value <= 2100 else None
 
 
-def build_description(synopsis: Any, raw_title: str) -> Optional[str]:
-    """`synopsis` (if any) + the RAW title (prefixed, so nothing is lost). None if both empty."""
+def build_description(
+    synopsis: Any, raw_title: str, record: Optional[dict[str, Any]] = None
+) -> Optional[str]:
+    """Synopsis + optional credits + RAW title. None if everything empty."""
     parts: list[str] = []
     text = (synopsis or "").strip() if isinstance(synopsis, str) else ""
     if text:
         parts.append(text)
+    rec = record or {}
+    if rec.get("director"):
+        parts.append(f"Rejissyor: {rec['director']}")
+    actors = _as_list(rec.get("actors"))
+    if actors:
+        parts.append("Aktyorlar: " + ", ".join(actors[:12]))
+    if rec.get("duration_text"):
+        parts.append(f"Davomiyligi: {rec['duration_text']}")
+    if rec.get("episode_badge"):
+        parts.append(f"Holat: {rec['episode_badge']}")
+    genres = _as_list(rec.get("genres"))
+    if genres:
+        parts.append("Janr: " + ", ".join(genres[:8]))
     raw = (raw_title or "").strip()
     if raw:
         parts.append(f"Asl nom: {raw}")
@@ -260,24 +343,69 @@ class Skip:
 
 @dataclass(frozen=True)
 class ContentDraft:
-    """A transformed, validated-ready draft for one watchable AsilMedia title."""
+    """A transformed draft for one AsilMedia title. `stream_url` may be None for trailers (browse-only)."""
 
     content_type: str
     numeric_id: int
     custom_code: str
     title: str
     raw_title: str
-    stream_url: str
-    quality: str
-    stream_variants: dict[str, str] = field(
-        default_factory=dict
-    )  # {quality: url} — ADR-013 Faza 1b
+    stream_url: Optional[str]
+    quality: Optional[str]
+    stream_variants: dict[str, str] = field(default_factory=dict)
     description: Optional[str] = None
     release_year: Optional[int] = None
     genre: Optional[str] = None
     poster_url: Optional[str] = None
     language: str = "uzbek"
+    rating: Optional[float] = None
+    duration_seconds: Optional[int] = None
+    properties: Optional[dict[str, Any]] = None
+    country: Optional[str] = None
     is_published: bool = True
+    is_trailer: bool = False
+
+
+def build_properties(record: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Pack every useful crawl field into MediaContent.properties (max depth)."""
+    props: dict[str, Any] = {}
+    if record.get("director"):
+        props["director"] = str(record["director"])[:200]
+    actors = _as_list(record.get("actors"))
+    if actors:
+        props["actors"] = actors[:40]
+    genres = _as_list(record.get("genres"))
+    if genres:
+        props["genres_ru"] = genres[:16]
+    shots = record.get("screenshots")
+    if isinstance(shots, list) and shots:
+        props["screenshots"] = [str(s)[:1024] for s in shots[:12] if _is_http(s)]
+    if record.get("likes") is not None:
+        try:
+            props["likes"] = int(record["likes"])
+        except (TypeError, ValueError):
+            pass
+    if record.get("dislikes") is not None:
+        try:
+            props["dislikes"] = int(record["dislikes"])
+        except (TypeError, ValueError):
+            pass
+    if record.get("duration_text"):
+        props["duration_text"] = str(record["duration_text"])[:80]
+    if record.get("episode_badge"):
+        props["episode_badge"] = str(record["episode_badge"])[:80]
+    if record.get("published_at"):
+        props["published_at"] = str(record["published_at"])[:64]
+    if record.get("url") and _is_http(record.get("url")):
+        props["source_url"] = str(record["url"])[:2048]
+    cats = _as_list(record.get("categories"))
+    if cats:
+        props["categories"] = cats
+    if record.get("genre_uz"):
+        props["genre_uz"] = str(record["genre_uz"])[:100]
+    if record.get("country"):
+        props["country"] = str(record["country"])[:100]
+    return props or None
 
 
 def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
@@ -286,16 +414,19 @@ def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
     if is_non_film_only(categories):
         return Skip("non_film")
 
+    cats = set(_as_list(categories))
+    is_trailer = "premyera" in cats
+
     stream_url, quality = pick_stream(record.get("streams"))
     if stream_url is None or quality is None:
-        return Skip("no_stream")
+        if not is_trailer:
+            return Skip("no_stream")
+        stream_url, quality = None, None
 
     raw_id = record.get("id")
     if raw_id is None:
         raise ValueError("record has no id")
-    numeric_id = int(
-        raw_id
-    )  # ValueError on non-numeric id → counted as an error by the caller
+    numeric_id = int(raw_id)
     if numeric_id < 1:
         raise ValueError(f"numeric_id must be >= 1, got {numeric_id}")
 
@@ -303,22 +434,35 @@ def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
     release_year = parse_year(record.get("year"))
     title = clean_title(raw_title, release_year) or f"AsilMedia {numeric_id}"
 
+    genre = resolve_genre(record)
+    if is_trailer:
+        genre = "Treyler"
+    elif genre not in _TAXONOMY_GENRES:
+        if "movies-in-english" in cats or "zarfilm" in cats or "rusfilm" in cats:
+            genre = "Xorij"
+
     return ContentDraft(
         content_type=content_type_for(categories),
         numeric_id=numeric_id,
         custom_code=f"am-{numeric_id}",
         title=title[:_TITLE_MAX],
         raw_title=raw_title,
-        stream_url=stream_url[:_STREAM_URL_MAX],
+        stream_url=(stream_url[:_STREAM_URL_MAX] if stream_url else None),
         quality=quality,
         stream_variants={
             q: u[:_STREAM_URL_MAX]
             for q, u in all_streams(record.get("streams")).items()
         },
-        description=build_description(record.get("synopsis"), raw_title),
+        description=build_description(record.get("synopsis"), raw_title, record),
         release_year=release_year,
-        genre=primary_genre(categories),
+        genre=genre,
         poster_url=clean_poster(record.get("poster")),
+        language=resolve_language(categories),
+        rating=rating_from_votes(record.get("likes"), record.get("dislikes")),
+        duration_seconds=parse_duration_seconds(record),
+        properties=build_properties(record),
+        country=(str(record["country"])[:100] if record.get("country") else None),
+        is_trailer=is_trailer,
     )
 
 
@@ -350,6 +494,8 @@ async def _upsert_proxy_title(platform_session: Any, draft: ContentDraft) -> Non
     )
     if draft.title:
         row.title = draft.title[:_PUBLIC_TITLE_MAX]
+    if draft.duration_seconds:
+        row.duration = draft.duration_seconds
 
 
 def _draft_fields(draft: ContentDraft) -> dict[str, Any]:
@@ -366,7 +512,10 @@ def _draft_fields(draft: ContentDraft) -> dict[str, Any]:
         genre=draft.genre,
         poster_url=draft.poster_url,
         language=draft.language,
+        rating=draft.rating,
         is_published=draft.is_published,
+        properties=draft.properties,
+        country=draft.country,
     )
     return create.model_dump()
 
@@ -377,6 +526,7 @@ async def write_draft(
     """Write one draft into both stores. Returns 'created' or 'updated'. Idempotent (pre-check by numeric_id).
 
     Core and platform are two independent stores (ADR-004/006) → each is committed separately.
+    Trailers without a stream create/update core only (browseable, not watchable).
     """
     from core.db.models.enums import MediaContentType
     from core.db.queries.admin_queries import create_content, update_content
@@ -392,12 +542,28 @@ async def write_draft(
         await create_content(core_session, ct_enum, fields)
         action = "created"
     else:
+        # Preserve curated taxonomy genres (genres.json / enrich_genres) over coarse category labels.
+        existing_genre = getattr(existing, "genre", None)
+        draft_genre = fields.get("genre")
+        if (
+            existing_genre
+            and existing_genre in _TAXONOMY_GENRES
+            and (not draft_genre or draft_genre not in _TAXONOMY_GENRES)
+            and draft_genre != "Treyler"
+        ):
+            fields["genre"] = existing_genre
+        # Merge properties rather than wipe on partial re-ingest
+        if draft.properties and getattr(existing, "properties", None):
+            merged = dict(existing.properties or {})
+            merged.update(draft.properties)
+            fields["properties"] = merged
         await update_content(core_session, existing.id, fields)
         action = "updated"
     await core_session.commit()
 
-    await _upsert_proxy_title(platform_session, draft)
-    await platform_session.commit()
+    if draft.stream_url:
+        await _upsert_proxy_title(platform_session, draft)
+        await platform_session.commit()
     return action
 
 

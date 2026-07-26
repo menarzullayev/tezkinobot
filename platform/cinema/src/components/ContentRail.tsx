@@ -8,9 +8,13 @@ interface ContentRailProps {
     marker: string
     /** Optional content-type filter (movie/series/cartoon); omit for a cross-type rail. */
     contentType?: CatalogContentType
+    /** Optional genre substring filter (e.g. Treyler, Xorij). */
+    genre?: string
+    /** Optional exact language filter (uzbek | russian | english). */
+    language?: string
     /** Sort dimension for the rail (default recency). "release_year" = new, "views_count" = popular. */
     sortBy?: CatalogSortBy
-    /** "Barchasi" target; defaults to the type filter or the sort view. */
+    /** "Barchasi" target; defaults to the type/genre/lang filter or the sort view. */
     allHref?: string
 }
 
@@ -19,12 +23,33 @@ interface ContentRailProps {
  * the first page; renders nothing while empty so the home never shows a blank rail. "Barchasi" jumps to
  * the filtered grid for that dimension.
  */
-export default function ContentRail({ title, marker, contentType, sortBy = 'created_at', allHref }: ContentRailProps) {
-    const query = useCatalogBrowseInfinite({ content_type: contentType, sort_by: sortBy, sort_order: 'desc' })
+export default function ContentRail({
+    title,
+    marker,
+    contentType,
+    genre,
+    language,
+    sortBy = 'created_at',
+    allHref,
+}: ContentRailProps) {
+    const query = useCatalogBrowseInfinite({
+        content_type: contentType,
+        genre,
+        language,
+        sort_by: sortBy,
+        sort_order: 'desc',
+    })
     const items = query.data?.pages[0]?.items ?? []
-    const href = allHref ?? (contentType ? `/?type=${contentType}` : `/?sort=${sortBy}`)
+    const href =
+        allHref ??
+        (genre
+            ? `/?genre=${encodeURIComponent(genre)}`
+            : language
+              ? `/?lang=${encodeURIComponent(language)}`
+              : contentType
+                ? `/?type=${contentType}`
+                : `/?sort=${sortBy}`)
 
-    // Loading — a light rail of skeleton posters so the home doesn't jump.
     if (query.isPending) {
         return (
             <section className="rail-block">
@@ -43,7 +68,6 @@ export default function ContentRail({ title, marker, contentType, sortBy = 'crea
         )
     }
 
-    // Error or empty — omit the rail entirely (tasteful, no blank shelf).
     if (query.isError || items.length === 0) return null
 
     return (
