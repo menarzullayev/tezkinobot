@@ -98,7 +98,9 @@ def draft_as_dict(draft: ZorTvDraft) -> dict[str, Any]:
     }
 
 
-async def write_zortv(core_session: Any, platform_session: Any, draft: ZorTvDraft) -> str:
+async def write_zortv(
+    core_session: Any, platform_session: Any, draft: ZorTvDraft
+) -> str:
     """Upsert core MediaContent + platform PublicTitle. Returns 'created' or 'updated'."""
     from sqlalchemy import select
 
@@ -171,8 +173,12 @@ async def _run_with_dbs(core_url: str, platform_url: str, draft: ZorTvDraft) -> 
 
     core_engine = _make_async_engine(core_url)
     platform_engine = _make_async_engine(platform_url)
-    core_sm = async_sessionmaker(core_engine, class_=AsyncSession, expire_on_commit=False)
-    platform_sm = async_sessionmaker(platform_engine, class_=AsyncSession, expire_on_commit=False)
+    core_sm = async_sessionmaker(
+        core_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    platform_sm = async_sessionmaker(
+        platform_engine, class_=AsyncSession, expire_on_commit=False
+    )
     try:
         async with core_sm() as core_session, platform_sm() as platform_session:
             return await write_zortv(core_session, platform_session, draft)
@@ -185,9 +191,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--dry-run", action="store_true", help="Print draft only; no DB writes.")
-    parser.add_argument("--db-url", default=None, help="Platform DB URL (default: settings).")
-    parser.add_argument("--core-db-url", default=None, help="Core DB URL (default: settings).")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print draft only; no DB writes."
+    )
+    parser.add_argument(
+        "--db-url", default=None, help="Platform DB URL (default: settings)."
+    )
+    parser.add_argument(
+        "--core-db-url", default=None, help="Core DB URL (default: settings)."
+    )
     args = parser.parse_args(argv)
 
     draft = build_draft()
@@ -204,7 +216,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     core_url = args.core_db_url or settings.core_database_url
     platform_url = args.db_url or settings.database_url
     action = asyncio.run(_run_with_dbs(core_url, platform_url, draft))
-    print(f"ZO'R TV seed: {action} — {draft.custom_code} / numeric_id={draft.numeric_id}")
+    print(
+        f"ZO'R TV seed: {action} — {draft.custom_code} / numeric_id={draft.numeric_id}"
+    )
     print(f"  stream_url: {draft.stream_url}")
     print(f"  variants  : {', '.join(draft.stream_variants)}")
     return 0

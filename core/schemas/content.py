@@ -1,6 +1,6 @@
 """core content DTO'lari (find/watch). ORM-mode; transport (FastAPI) javob konvertlari YO'Q (ADR-003)."""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,6 +35,8 @@ class MediaContentRead(CoreBaseSchema):
     poster_url: Optional[str] = None
     language: str
     is_published: bool
+    # Rich crawl metadata (director/actors/screenshots/likes/…) — optional JSON bag.
+    properties: Optional[Dict[str, Any]] = None
 
 
 class EpisodeRead(CoreBaseSchema):
@@ -70,6 +72,7 @@ class MediaContentCreate(CoreBaseSchema):
     poster_url: Optional[str] = Field(default=None, max_length=1024)
     language: str = Field(default="english", max_length=50)
     is_published: bool = False
+    properties: Optional[Dict[str, Any]] = None
     # subclass-specific
     season_count: Optional[int] = Field(default=None, ge=0)
     episode_count: Optional[int] = Field(default=None, ge=0)
@@ -92,6 +95,7 @@ class MediaContentUpdate(CoreBaseSchema):
     poster_url: Optional[str] = Field(default=None, max_length=1024)
     language: Optional[str] = Field(default=None, max_length=50)
     is_published: Optional[bool] = None
+    properties: Optional[Dict[str, Any]] = None
     season_count: Optional[int] = Field(default=None, ge=0)
     episode_count: Optional[int] = Field(default=None, ge=0)
     is_animated_series: Optional[bool] = None

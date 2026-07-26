@@ -126,6 +126,35 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 )
             })}
 
+            <div className="sidebar__section">Maxsus</div>
+            {(
+                [
+                    { key: 'genre' as const, value: 'Treyler', label: 'Treylerlar' },
+                    { key: 'lang' as const, value: 'russian', label: 'Xorij kinolar' },
+                    { key: 'lang' as const, value: 'english', label: 'Inglizcha' },
+                ] as const
+            ).map((item) => {
+                const active =
+                    onHome &&
+                    (item.key === 'genre'
+                        ? filters.genre === item.value
+                        : filters.language === item.value)
+                return (
+                    <Link
+                        key={`${item.key}-${item.value}`}
+                        to={toggleHref(sp, item.key, item.value)}
+                        className={`navitem${active ? ' is-active' : ''}`}
+                        aria-current={active ? 'true' : undefined}
+                        onClick={onClose}
+                    >
+                        <span className="navitem__bullet" aria-hidden="true">
+                            <i />
+                        </span>
+                        {item.label}
+                    </Link>
+                )
+            })}
+
             <div className="sidebar__section">Janrlar</div>
             {GENRES.map((g) => {
                 const active = onHome && filters.genre === g.label
