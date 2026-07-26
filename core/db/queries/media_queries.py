@@ -6,6 +6,7 @@ Legacy `media_queries`'dan find/watch READ yo'llari — **audit-decoupled**: `ha
 delete) — OUT, bu yerda yo'q.
 """
 
+from datetime import date
 from typing import Any, List, Optional
 
 from sqlalchemy import case, func, select, text, update
@@ -53,6 +54,17 @@ def _apply_filters(
     return stmt
 
 
+def _implausible_year_flag():
+    """Imkonsiz kelajak yili bo'lgan yozuvlarni belgilaydi (0 = normal, 1 = shubhali).
+
+    Katalog yili crawler'da sarlavha/URL'dan regex bilan chiqariladi va ba'zan film nomidagi
+    yoki URL'dagi post ID'ni yil deb oladi (masalan "2067: Davr tuynugi" → 2067, `/2094-...` → 2094).
+    Bu yozuvlar `release_year DESC` tartibida hamma haqiqiy kontentdan yuqoriga chiqib, bosh
+    sahifadagi birinchi rail'ni egallab oladi. Bu yerda ular yashirilmaydi — faqat oxirga suriladi.
+    """
+    return case((MediaContent.release_year > date.today().year + 1, 1), else_=0)
+
+
 def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
     col: Any
     if sort_by == "rating":
@@ -68,6 +80,9 @@ def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
     ordering = col.desc() if sort_order == "desc" else col.asc()
     # Barqaror ikkilamchi tartib (id): teng qiymatlar (masalan views_count=0 yoki bir xil yil) sahifalar aro
     # deterministik bo'lsin — aks holda infinite-scroll dublikat/o'tkazib yuborishga olib keladi.
+    if sort_by == "release_year":
+        # Shubhali yillar birinchi navbatda pastga — qolgan tartib o'zgarmaydi.
+        return stmt.order_by(_implausible_year_flag().asc(), ordering.nulls_last(), MediaContent.id.desc())
     return stmt.order_by(ordering.nulls_last(), MediaContent.id.desc())
 
 
