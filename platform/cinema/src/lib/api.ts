@@ -357,17 +357,29 @@ function toTicketError(err: unknown): TicketError {
  * in a plain browser no header is sent (anonymous — FREE_PUBLIC titles still play).
  * Rejects with a {@link TicketError} so callers can distinguish 403 gates from 404.
  */
+/** How many times a ticket request is retried after a TRANSPORT failure (no HTTP response at all). */
+const TICKET_TRANSPORT_RETRIES = 2
+
 export function useCreateTicket() {
     return useMutation<TicketResponse, TicketError, { id: string; quality?: string }>({
         mutationFn: async ({ id, quality }) => {
             const headers: Record<string, string> = {}
             const initData = getTelegramInitData()
             if (initData) headers['X-Telegram-Init-Data'] = initData
-            try {
-                const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
-                return data
-            } catch (err) {
-                throw toTicketError(err)
+            // Retry ONLY when the request never got an answer. The Telegram in-app WebView reaches
+            // Cloudflare over HTTP/3 and older clients drop the connection mid-request
+            // (net::ERR_QUIC_PROTOCOL_ERROR); without a retry a single blip means the film simply
+            // never opens. A response — including a 403 gate deny — is a real answer and is returned
+            // as-is: re-sending a deny would be wrong and would hammer the entitlement check.
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
+                    return data
+                } catch (err) {
+                    const noResponse = err instanceof AxiosError && !err.response
+                    if (!noResponse || attempt >= TICKET_TRANSPORT_RETRIES) throw toTicketError(err)
+                    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+                }
             }
         },
     })
