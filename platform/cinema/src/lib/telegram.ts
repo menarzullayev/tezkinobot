@@ -13,6 +13,7 @@ interface TelegramWebApp {
     initData?: string
     version?: string
     colorScheme?: 'light' | 'dark'
+    isVersionAtLeast?: (version: string) => boolean
     ready?: () => void
     expand?: () => void
     setHeaderColor?: (color: string) => void
@@ -45,6 +46,48 @@ declare global {
 
 function webApp(): TelegramWebApp | null {
     return (typeof window !== 'undefined' && window.Telegram?.WebApp) || null
+}
+
+/**
+ * Minimum Mini App API version for each feature we call.
+ *
+ * Optional chaining is NOT enough here. telegram-web-app.js defines every method regardless of the
+ * client's version and warns internally when the version is too low
+ * ("[Telegram.WebApp] Header color is not supported in version 6.0"), so `app.setHeaderColor?.()`
+ * still fires the call and still logs. The version has to be checked BEFORE calling.
+ */
+const MIN_VERSION = {
+    headerColor: '6.1',
+    backgroundColor: '6.1',
+    haptic: '6.1',
+    backButton: '6.1',
+    closingConfirmation: '6.2',
+    fullscreen: '8.0',
+} as const
+
+/** Compare dotted version strings ("6.0" < "6.1" < "6.10" < "7.2"), padding missing parts with 0. */
+export function versionAtLeast(current: string | undefined, min: string): boolean {
+    if (!current) return false
+    const a = current.split('.').map((p) => Number.parseInt(p, 10))
+    const b = min.split('.').map((p) => Number.parseInt(p, 10))
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const x = Number.isFinite(a[i]) ? a[i] : 0
+        const y = Number.isFinite(b[i]) ? b[i] : 0
+        if (x !== y) return x > y
+    }
+    return true
+}
+
+/** True when the running Telegram client supports `min`. Prefers the SDK's own check. */
+function supports(min: string): boolean {
+    const app = webApp()
+    if (!app) return false
+    try {
+        if (typeof app.isVersionAtLeast === 'function') return app.isVersionAtLeast(min)
+    } catch {
+        /* fall through to the local comparison */
+    }
+    return versionAtLeast(app.version, min)
 }
 
 /** True when the SPA is running inside the Telegram Mini App container. */
@@ -105,8 +148,9 @@ export function syncTelegramChrome(): void {
         const css = getComputedStyle(document.documentElement)
         const bg = css.getPropertyValue('--h-bg').trim()
         const panel = css.getPropertyValue('--h-panel').trim() || bg
-        if (bg) app.setBackgroundColor?.(bg)
-        if (panel) app.setHeaderColor?.(panel)
+        // Pre-6.1 clients keep Telegram's own chrome. Slightly off-brand beats a warning per launch.
+        if (bg && supports(MIN_VERSION.backgroundColor)) app.setBackgroundColor?.(bg)
+        if (panel && supports(MIN_VERSION.headerColor)) app.setHeaderColor?.(panel)
     } catch {
         /* best-effort */
     }
@@ -114,6 +158,7 @@ export function syncTelegramChrome(): void {
 
 /** Light haptic feedback for a positive tap (play, favorite). No-op outside Telegram. */
 export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'light'): void {
+    if (!supports(MIN_VERSION.haptic)) return
     try {
         webApp()?.HapticFeedback?.impactOccurred?.(style)
     } catch {
@@ -123,6 +168,7 @@ export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'so
 
 /** Haptic for a success/error outcome (unlock, playback error). No-op outside Telegram. */
 export function hapticNotify(type: 'error' | 'success' | 'warning'): void {
+    if (!supports(MIN_VERSION.haptic)) return
     try {
         webApp()?.HapticFeedback?.notificationOccurred?.(type)
     } catch {
@@ -132,6 +178,7 @@ export function hapticNotify(type: 'error' | 'success' | 'warning'): void {
 
 /** Enter/exit Telegram fullscreen (Mini App 2.0) for an immersive player. No-op outside Telegram / older clients. */
 export function requestFullscreen(): void {
+    if (!supports(MIN_VERSION.fullscreen)) return
     try {
         webApp()?.requestFullscreen?.()
     } catch {
@@ -139,6 +186,7 @@ export function requestFullscreen(): void {
     }
 }
 export function exitFullscreen(): void {
+    if (!supports(MIN_VERSION.fullscreen)) return
     try {
         webApp()?.exitFullscreen?.()
     } catch {
@@ -175,7 +223,7 @@ export function openTelegramLink(url: string): void {
 /** Guard against an accidental swipe-down closing the app mid-playback / mid-checkout. No-op outside Telegram. */
 export function setClosingConfirmation(on: boolean): void {
     const app = webApp()
-    if (!app) return
+    if (!app || !supports(MIN_VERSION.closingConfirmation)) return
     try {
         if (on) app.enableClosingConfirmation?.()
         else app.disableClosingConfirmation?.()
@@ -191,7 +239,8 @@ export function setClosingConfirmation(on: boolean): void {
 export function showBackButton(onBack: () => void): () => void {
     const app = webApp()
     const bb = app?.BackButton
-    if (!bb) return () => {}
+    // Pre-6.1 has no native back button; the in-app "Orqaga" control stays the way back, so nothing is lost.
+    if (!bb || !supports(MIN_VERSION.backButton)) return () => {}
     try {
         bb.onClick?.(onBack)
         bb.show?.()
