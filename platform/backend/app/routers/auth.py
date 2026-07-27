@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import (
+    WEB_SESSION_COOKIE,
     create_access_token,
     create_refresh_token,
     create_web_session_token,
@@ -38,10 +39,6 @@ from ..telegram import tg_client
 from ..time_utils import utcnow
 
 settings = get_settings()
-
-# ADR-025: the browser session cookie. Read by `get_current_user` alongside the Authorization header,
-# so the widget path never has to hand a bearer token to JavaScript.
-WEB_SESSION_COOKIE = "tz_web"
 
 # Get limiter from main app
 limiter = Limiter(key_func=get_remote_address)
