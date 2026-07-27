@@ -112,12 +112,18 @@ export interface CatalogSearchParams {
 // base can be supplied via VITE_API_BASE_URL for split-origin deployments.
 const baseURL = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api`
 
-export const api = axios.create({ baseURL })
+// withCredentials: the browser Login Widget session is an httpOnly cookie (ADR-025), so it only
+// travels if the request opts in. Safe cross-origin because the backend pins explicit origins with
+// allow_credentials=True — a wildcard origin would make the browser refuse credentialed requests.
+export const api = axios.create({ baseURL, withCredentials: true })
 
 // The watch-boundary surface lives under /v1 (same origin; proxied to the backend by
 // nginx in prod and vite in dev). Kept on its own instance so the catalog GETs stay
 // header-free while ticket writes can attach the Telegram init-data header.
-const v1 = axios.create({ baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1` })
+const v1 = axios.create({
+    baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1`,
+    withCredentials: true,
+})
 
 /** Build query params, dropping undefined / empty values. */
 function toParams(input: Record<string, string | number | undefined>): Record<string, string | number> {
