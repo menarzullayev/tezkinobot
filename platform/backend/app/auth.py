@@ -19,6 +19,10 @@ from .time_utils import utcnow
 settings = get_settings()
 security = HTTPBearer(auto_error=False)
 
+# ADR-025 browser session cookie. Declared here, not in routers/auth.py, because `get_current_user`
+# below reads it and the router already imports this module — the reverse would be circular.
+WEB_SESSION_COOKIE = "tz_web"
+
 
 def create_access_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT access token."""
@@ -98,6 +102,11 @@ async def get_current_user(
     # If not in header, try query parameter (for streaming/images)
     if not token and request and "token" in request.query_params:
         token = request.query_params["token"]
+
+    # ADR-025: the browser Login Widget session. Checked LAST so an explicit Authorization header
+    # always wins — a stale cookie must never shadow the credential the caller actually sent.
+    if not token and request:
+        token = request.cookies.get(WEB_SESSION_COOKIE)
 
     if not token:
         raise HTTPException(
