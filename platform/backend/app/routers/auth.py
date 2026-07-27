@@ -4,7 +4,8 @@ Authentication API endpoints.
 
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import delete, select
@@ -14,11 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..auth import (
     create_access_token,
     create_refresh_token,
+    create_web_session_token,
     get_current_user,
     verify_token_payload,
 )
 from ..auth_session import bump_auth_version, get_auth_version
+from ..bot_common import get_or_create_user
+from ..config import get_settings
 from ..database import get_db
+from ..login_widget import verify_login_widget
 from ..models import LoginCode, User
 from ..schemas import (
     AuthResponse,
@@ -31,6 +36,12 @@ from ..schemas import (
 )
 from ..telegram import tg_client
 from ..time_utils import utcnow
+
+settings = get_settings()
+
+# ADR-025: the browser session cookie. Read by `get_current_user` alongside the Authorization header,
+# so the widget path never has to hand a bearer token to JavaScript.
+WEB_SESSION_COOKIE = "tz_web"
 
 # Get limiter from main app
 limiter = Limiter(key_func=get_remote_address)
@@ -256,3 +267,77 @@ async def verify_login_code(
         refresh_token=refresh_token,
         user=UserResponse.model_validate(user, from_attributes=True),
     )
+
+
+class TelegramWidgetRequest(BaseModel):
+    """Raw Telegram Login Widget payload. Extra fields are REJECTED, not ignored — the verifier
+    signs over an exact allowlist, so an unexpected field means tampering or an unreviewed Telegram
+    change, and silently dropping it would let a captured signature validate a different payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    auth_date: int
+    hash: str
+    first_name: str | None = None
+    last_name: str | None = None
+    username: str | None = None
+    photo_url: str | None = None
+
+
+@router.post("/telegram-widget", response_model=UserResponse)
+@limiter.limit("20/minute")  # unauthenticated endpoint — bound forge attempts and row-growth
+async def login_via_telegram_widget(
+    request: Request,  # required by the rate limiter
+    body: TelegramWidgetRequest,
+    db: AsyncSession = Depends(get_db),
+    response: Response = None,
+):
+    """Exchange a Telegram Login Widget payload for a browser session (ADR-025).
+
+    The session is returned ONLY as an httpOnly cookie — never in the body. A widget payload is a
+    static string the user can see and copy, so it is spent immediately for a server-side session and
+    is never handed to page JavaScript. There is deliberately no refresh token on this path.
+    """
+    telegram_id = verify_login_widget(
+        body.model_dump(exclude_none=True),
+        settings.telegram_bot_token,
+        settings.login_widget_max_age_seconds,
+    )
+    if telegram_id is None:
+        # One opaque error for every failure mode (bad signature, stale, replayed, unknown field) so
+        # the endpoint is not an oracle for which part of a forged payload was wrong.
+        raise HTTPException(status_code=401, detail="Invalid Telegram login")
+
+    user = await get_or_create_user(
+        telegram_id,
+        username=body.username,
+        first_name=body.first_name,
+        last_name=body.last_name,
+    )
+    version = await get_auth_version(db, telegram_id)
+    if response is not None:
+        response.set_cookie(
+            key=WEB_SESSION_COOKIE,
+            value=create_web_session_token(telegram_id, version=version),
+            max_age=settings.web_session_expiry_minutes * 60,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            domain=settings.web_session_cookie_domain or None,
+            path="/",
+        )
+    return UserResponse.model_validate(user, from_attributes=True)
+
+
+@router.post("/web-logout", status_code=204)
+async def web_logout(response: Response = None):
+    """Clear the browser session cookie. Does not bump auth_version — that is `logout-all`, which
+    would also sign the user out of the bot and every other device."""
+    if response is not None:
+        response.delete_cookie(
+            key=WEB_SESSION_COOKIE,
+            domain=settings.web_session_cookie_domain or None,
+            path="/",
+        )
+    return Response(status_code=204)

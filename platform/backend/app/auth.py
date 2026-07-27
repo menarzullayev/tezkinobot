@@ -32,6 +32,24 @@ def create_access_token(telegram_id: int, version: int = 0) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
+def create_web_session_token(telegram_id: int, version: int = 0) -> str:
+    """Short-lived access token for the browser Login Widget session (ADR-025).
+
+    Separate from `create_access_token` on purpose. The widget path deliberately gets NO refresh
+    token: a 90-day refresh with no rotation, no jti and no device list is exactly what makes account
+    sharing cheap and invisible, and the browser is the surface where a leaked session travels
+    easiest. When this expires the user re-taps the widget, which costs one click.
+    """
+    expire = utcnow() + timedelta(minutes=settings.web_session_expiry_minutes)
+    payload = {
+        "sub": str(telegram_id),
+        "exp": expire,
+        "type": "access",
+        "ver": version,
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
 def create_refresh_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT refresh token (longer expiry)."""
     expire = utcnow() + timedelta(days=90)
