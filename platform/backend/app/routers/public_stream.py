@@ -36,7 +36,7 @@ from ..entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
-from ..hmac_sign import sign_play, verify_play
+from ..hmac_sign import PLAY_PROOF_COOKIE, sign_play, sign_play_proof, verify_play, verify_play_proof
 from ..notification_jobs import enqueue_job
 from ..notifications import already_sent
 from ..public_titles import (
@@ -163,6 +163,9 @@ async def create_ticket(
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
     x_telegram_init_data: str | None = Header(None),
+    # Injected by FastAPI (it keys off the `Response` annotation, default or not). Declared LAST with a
+    # default so the positional call shape stays stable — the tests drive these route coroutines directly.
+    response: Response = None,
 ):
     secret = require_signing_secret()
     tezkino_id = body.id.strip()
@@ -301,6 +304,21 @@ async def create_ticket(
         tid = viewer.telegram_id
         sig = sign_play(secret, tezkino_id, str(exp), tid=tid)
         play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}&tid={tid}"
+        # ADR-025 play-proof: the URL alone only proves this viewer MINTED the ticket. Pair it with an
+        # httpOnly cookie carrying the same tid; /v1/play requires the two to match, so a copied URL — which
+        # travels without the cookie — is refused. Scoped to the parent domain when configured, because the
+        # SPA and the play endpoint sit on different subdomains of one registrable domain.
+        if response is not None:
+            response.set_cookie(
+                key=PLAY_PROOF_COOKIE,
+                value=sign_play_proof(secret, tid, exp),
+                max_age=ttl,
+                httponly=True,
+                secure=True,
+                samesite="lax",
+                domain=settings.play_proof_cookie_domain or None,
+                path="/v1/play",
+            )
     else:
         exp = int(time.time()) + settings.ticket_ttl_sec
         sig = sign_play(secret, tezkino_id, str(exp))
@@ -329,6 +347,10 @@ async def create_ticket(
     }
 
 
+# NB: deliberately NOT @limiter.limit'ed. /v1/play serves HTTP Range — one playback issues many requests and
+# a seek issues many more, so a per-minute request cap throttles normal viewing long before it touches abuse.
+# The anti-sharing control here is the play-proof cookie above (ADR-025); volumetric abuse belongs at the edge,
+# where the request never reaches this process.
 @router.get("/v1/play/{title_id}")
 async def play_title(
     title_id: str,
@@ -346,6 +368,14 @@ async def play_title(
     # here (fail-closed; a bound ticket cannot be downgraded to the transferable legacy form).
     if not verify_play(secret, title_id, exp, sig, tid=tid):
         raise HTTPException(status_code=403, detail={"error": "forbidden"})
+
+    # ADR-025 play-proof — the play-time half of the anti-sharing pair. A bound ticket (tid on the URL) is a
+    # per-viewer credential, so require the httpOnly cookie minted alongside it and demand cookie.tid == url.tid.
+    # A copied URL carries no cookie and stops here. Unbound (FREE_PUBLIC) URLs skip this entirely, so the
+    # anonymous path is byte-for-byte unchanged and the external stream-proxy signer keeps working.
+    if tid is not None and not verify_play_proof(secret, request.cookies.get(PLAY_PROOF_COOKIE), tid):
+        logger.info("Play deny: missing or mismatched play-proof for %s", title_id)
+        raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": "reopen"})
 
     # ADR-018 §a REMAINING GAP (play-time viewer-proof): the bound `tid` above proves the entitled viewer
     # MINTED the ticket, NOT that the current requester IS that viewer — the whole URL can still be shared. The
