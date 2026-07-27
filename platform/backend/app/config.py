@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     # bound-ticket TTL is min(ticket_ttl_sec, this). Default 3600 (1h ceiling from the ADR); at the default
     # ticket_ttl_sec=900 it is a no-op (900 < 3600) and only bites if TICKET_TTL_SEC is raised past 1h.
     bound_ticket_ttl_max_sec: int = Field(3600, alias="BOUND_TICKET_TTL_MAX_SEC")
+    # ADR-025 play-proof: parent domain for the httpOnly cookie issued with a viewer-bound ticket, so it
+    # reaches /v1/play across subdomains (api. vs tezkino.). Leading dot optional. Empty → host-only cookie,
+    # which is correct for a single-origin deploy and for tests. Never set this to a public suffix.
+    play_proof_cookie_domain: str = Field("", alias="PLAY_PROOF_COOKIE_DOMAIN")
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")

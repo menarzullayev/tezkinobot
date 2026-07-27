@@ -35,7 +35,7 @@ from app.entitlement import (
     EntitlementService,
     FreePublicGate,
 )
-from app.hmac_sign import sign_play, verify_play
+from app.hmac_sign import sign_play, sign_play_proof, verify_play
 from app.models import PublicTitle
 from app.public_titles import get_public_title, get_public_title_for_admin
 
@@ -50,6 +50,10 @@ UID = 555
 
 class _DummyRequest:
     headers: dict = {}  # noqa: RUF012
+
+    def __init__(self, cookies: dict | None = None):
+        # ADR-025: /v1/play reads the play-proof cookie off the request, so the dummy must carry one.
+        self.cookies = cookies or {}
 
     class url:
         scheme = "https"
@@ -218,21 +222,35 @@ async def _play_bound_flow():
 
         exp = str(int(time.time()) + 900)
         sig = sign_play(SECRET, "g-proxy", exp, tid=UID)
+        # ADR-025: a bound ticket only plays when the play-proof cookie accompanies it.
+        proof = {ps.PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID, exp)}
 
-        # correct viewer tid → passes the bound verify + VETO allows (free-tier) → 302.
-        resp = await ps.play_title("g-proxy", _DummyRequest(), exp=exp, sig=sig, tid=str(UID), db=db)
+        # correct viewer tid + matching proof → passes the bound verify + VETO allows (free-tier) → 302.
+        resp = await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=str(UID), db=db)
         assert isinstance(resp, RedirectResponse)
         assert resp.headers["location"] == url
 
         # wrong tid → 403 (bound HMAC mismatch).
         with pytest.raises(ps.HTTPException) as ei_wrong:
-            await ps.play_title("g-proxy", _DummyRequest(), exp=exp, sig=sig, tid=str(UID + 1), db=db)
+            await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=str(UID + 1), db=db)
         assert ei_wrong.value.status_code == 403
 
         # stripped tid (legacy verify) → 403, cannot downgrade a bound ticket.
         with pytest.raises(ps.HTTPException) as ei_strip:
-            await ps.play_title("g-proxy", _DummyRequest(), exp=exp, sig=sig, tid=None, db=db)
+            await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=None, db=db)
         assert ei_strip.value.status_code == 403
+
+        # ADR-025 — the copied-URL case: same signed URL, no cookie → 403. This is the whole point of the
+        # play-proof pair; without it the URL above works for anyone for its full TTL.
+        with pytest.raises(ps.HTTPException) as ei_nocookie:
+            await ps.play_title("g-proxy", _DummyRequest(), exp=exp, sig=sig, tid=str(UID), db=db)
+        assert ei_nocookie.value.status_code == 403
+
+        # A proof minted for a DIFFERENT viewer must not unlock this ticket either.
+        other = {ps.PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID + 7, exp)}
+        with pytest.raises(ps.HTTPException) as ei_other:
+            await ps.play_title("g-proxy", _DummyRequest(other), exp=exp, sig=sig, tid=str(UID), db=db)
+        assert ei_other.value.status_code == 403
     await engine.dispose()
 
 
