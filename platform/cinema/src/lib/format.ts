@@ -121,6 +121,38 @@ export function formatClock(seconds: number): string {
     return `${m}:${ss}`
 }
 
+/**
+ * Strip crawl bleed from duration_text ("87 min Aktyorlar Rejissyor …" → "87 min").
+ * AsilMedia meta blobs sometimes omit ":" after the next label, so the crawler over-captures.
+ */
+export function cleanDurationText(raw: string | null | undefined): string | null {
+    if (!raw?.trim()) return null
+    const head =
+        raw.split(
+            /\b(?:Aktyorlar|Акт[её]ры|Rejissyor|Режисс[её]р|Janr|Жанр|Yil|Год|Davlat|Страна|Holat|Tarjima)\b/i,
+        )[0] ?? raw
+    const hours = head.match(/(\d+)\s*(?:soat|час|h)\b/i)
+    const min = head.match(/(\d{1,3})\s*(?:min|мин|дақиқа|daq)\b/i)
+    if (hours && min) return `${hours[1]} soat ${min[1]} min`
+    if (hours) return `${hours[1]} soat`
+    if (min) return `${min[1]} min`
+    const bare = head.match(/\b(\d{2,3})\b/)
+    if (bare) return `${bare[1]} min`
+    const cleaned = head.replace(/\s+/g, ' ').trim()
+    return cleaned && /\d/.test(cleaned) ? cleaned.slice(0, 32) : null
+}
+
+/** Strip DLE/xfgiven junk from episode_badge before showing in Facts. */
+export function cleanEpisodeBadge(raw: string | null | undefined): string | null {
+    if (!raw?.trim()) return null
+    const cleaned = raw
+        .replace(/\[xfgiven[^\]]*\]/gi, '')
+        .replace(/\[\/?[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    return cleaned || null
+}
+
 /** Uzbek label for a language code / name, e.g. "uzbek"/"uz" → "O'zbekcha". */
 export function languageLabel(code: string): string {
     const key = code.trim().toLowerCase()

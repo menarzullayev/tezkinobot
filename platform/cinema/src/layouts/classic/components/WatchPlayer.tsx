@@ -1,4 +1,13 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
+import {
+    forwardRef,
+    useEffect,
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    useState,
+    type CSSProperties,
+    type SyntheticEvent,
+} from 'react'
 import type Hls from 'hls.js'
 import { useCreateTicket } from '../../../lib/api'
 import type { TicketError } from '../../../lib/api'
@@ -6,8 +15,19 @@ import { formatClock } from '../../../lib/format'
 import { EV, track } from '../../../lib/analytics'
 import { gateActions, gateMessage } from '../../../lib/gate'
 import TelegramLogin from '../../../components/TelegramLogin'
+import ProMediaChrome from './player/ProMediaChrome'
+import QualityMenu from './player/QualityMenu'
 import { attachMediaSource, destroyHls } from '../../../lib/hls'
-import { readQuality, withQuality, writeQuality, type Quality } from '../../../lib/quality'
+import {
+    fallbackQualityChain,
+    formatQualityLabel,
+    playableQualities,
+    readQuality,
+    resolveQuality,
+    withQuality,
+    writeQuality,
+    type Quality,
+} from '../../../lib/quality'
 import { getResume, resumeSeekTarget } from '../../../lib/resume'
 import {
     exitFullscreen,
@@ -20,6 +40,8 @@ import {
 
 /** ADR-016: after a rate-limited (429) verify, keep the button disabled for this cooldown. */
 const VERIFY_COOLDOWN_MS = 6000
+/** §18.5 (b): fallback if the preview ticket omits previewSeconds. */
+const DEFAULT_PREVIEW_SECONDS = 20
 
 interface WatchPlayerProps {
     /** Catalog item id (resume key). Used to restore the stored watch position on initial open. */
@@ -43,6 +65,12 @@ interface WatchPlayerProps {
     forceHls?: boolean
     /** Auto-start the gated ticket request once mounted (live TV surface). */
     autoPlay?: boolean
+    /** inline = detail embed; immersive = full-bleed `/watch/:id` stage. */
+    layout?: 'inline' | 'immersive'
+    /** Shown in the immersive top chrome while playing. */
+    title?: string | null
+    /** Immersive close / leave (navigate back to title). */
+    onClose?: () => void
 }
 
 /** Imperative handle so the hero CTA / episode rows can start the SAME gated request. */
@@ -51,19 +79,43 @@ export interface WatchPlayerHandle {
 }
 
 /**
- * Honest, gate-safe copy for an <video> playback error. Codec/format failures nudge the viewer
- * toward another quality (the only in-app remedy); transient failures offer a retry. NEVER an
- * external handoff (VLC / direct download) — that would bypass the ticket gate (Constitution Rule 5).
+ * Honest, gate-safe copy for an <video> playback error. Dead/unreachable CDNs often surface as
+ * NETWORK or SRC_NOT_SUPPORTED — say the *source* is down, not "wrong format". True decode failures
+ * may still nudge toward another quality. NEVER an external handoff (VLC / direct download) — that
+ * would bypass the ticket gate (Constitution Rule 5).
  */
 function mediaErrorMessage(code: number | undefined, hasQualities: boolean): { title: string; note: string; canRetry: boolean } {
-    const decodeLike =
-        code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-    if (decodeLike) {
-        return hasQualities
-            ? { title: 'Bu format brauzerda ochilmadi', note: 'Yuqoridagi menyudan boshqa sifatni tanlang.', canRetry: false }
-            : { title: 'Bu format brauzerda ochilmadi', note: "Birozdan so'ng qayta urinib ko'ring.", canRetry: true }
+    if (code === MediaError.MEDIA_ERR_NETWORK) {
+        return {
+            title: 'Video manbasi ishlamayapti',
+            note: hasQualities
+                ? 'Barcha serverlar sinab ko‘rildi. Boshqa sifatni tanlang yoki keyinroq qayting.'
+                : 'Filmning CDN manbasiga ulanib bo‘lmadi. Keyinroq qaytib ko‘ring.',
+            canRetry: true,
+        }
     }
-    return { title: 'Videoni yuklab bo‘lmadi', note: "Aloqani tekshiring va qayta urinib ko'ring.", canRetry: true }
+    if (code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+        // NXDOMAIN / empty body / trailer-only / mixed-content — not a codec choice problem.
+        return {
+            title: 'Video ochilmadi',
+            note: hasQualities
+                ? 'Mavjud manbalar ishlamadi. Menyudan boshqa sifatni tanlang.'
+                : 'Bu kontent uchun ishlaydigan video manba topilmadi.',
+            canRetry: false,
+        }
+    }
+    if (code === MediaError.MEDIA_ERR_DECODE) {
+        return hasQualities
+            ? { title: 'Bu format brauzerda ochilmadi', note: 'Menyudan boshqa server yoki sifatni tanlang.', canRetry: false }
+            : { title: 'Bu format brauzerda ochilmadi', note: 'Birozdan so‘ng qayta urinib ko‘ring.', canRetry: true }
+    }
+    return {
+        title: 'Video yuklanmadi',
+        note: hasQualities
+            ? 'Barcha manbalar sinab ko‘rildi. Aloqani tekshiring yoki boshqa sifatni tanlang.'
+            : 'Aloqani tekshiring va qayta urinib ko‘ring.',
+        canRetry: true,
+    }
 }
 
 /**
@@ -177,22 +229,33 @@ function WatchGate({
 /**
  * Dark 16:9 inline player for the immersive title screen.
  *
- * When the title is watchable, pressing play requests a signed ticket (POST /v1/ticket)
- * and, on success, plays the HMAC Range stream in a native <video>. A 403 renders the
- * entitlement gate (login / join_channel / premium_required / purchase_required); other
- * failures render an error. When the title is not watchable it stays a clear "Tez orada".
- *
- * The gate ALWAYS happens before playback (Constitution Rule 5): both the visible play
- * button and the imperative `play()` handle funnel through the same gated `requestTicket`.
- * Only the presentation is dark-restyled here — the entitlement/ticket logic is unchanged.
+ * §18.5 (b) preview → gate → full: try a full ticket; on 403 gate mint a short ungated
+ * preview, play ~N seconds, then show WatchGate; verify re-requests a full ticket.
+ * FREE_PUBLIC / already-entitled skip the preview. Full playback still requires entitlement
+ * (Rule 5); preview is a server-signed short peek (`preview=1` HMAC), not a bypass.
  */
 const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function WatchPlayer(
-    { titleId, watchId, isWatchable, tone, posterUrl, onProgress, availableQualities, forceHls = false, autoPlay = false },
+    {
+        titleId,
+        watchId,
+        isWatchable,
+        tone,
+        posterUrl,
+        onProgress,
+        availableQualities,
+        forceHls = false,
+        autoPlay = false,
+        layout = 'inline',
+        title = null,
+        onClose,
+    },
     ref,
 ) {
     const ticket = useCreateTicket()
     const [playing, setPlaying] = useState(false)
-    const [quality, setQuality] = useState<Quality>(readQuality)
+    const [quality, setQuality] = useState<Quality>(() =>
+        resolveQuality(readQuality(), availableQualities),
+    )
     const [resumedAt, setResumedAt] = useState<number | null>(null) // seconds → "Davom ettirdik" banner
     const [mediaErrCode, setMediaErrCode] = useState<number | null>(null) // <video> error → fallback panel
     const [blockedFootball, setBlockedFootball] = useState(false)
@@ -200,13 +263,32 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     // affordance (channel link + "Tekshirish") doesn't flicker away mid-loop (ADR-016).
     const [gate, setGate] = useState<TicketError | null>(null)
     const [cooling, setCooling] = useState(false) // post-429 verify cooldown (disables the button briefly)
+    /** §18.5: true while the current playUrl is an ungated preview ticket. */
+    const [previewMode, setPreviewMode] = useState(false)
+    const [buffering, setBuffering] = useState(false)
+    const previewLimit = useRef(DEFAULT_PREVIEW_SECONDS)
     const lastReport = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
     const hlsRef = useRef<Hls | null>(null)
     const resumeAt = useRef(0) // seconds to seek to after a quality switch reloads the <video>
     const didInitialSeek = useRef(false) // guard: restore the stored position once per play session
-    const hasQualities = Array.isArray(availableQualities) && availableQualities.length > 1
+    /** Labels already tried this session after a media error (avoids loops). */
+    const failedQualities = useRef<Set<string>>(new Set())
+    const [fallbackNote, setFallbackNote] = useState<string | null>(null)
+    const qualityOptions = useMemo(
+        () => playableQualities(availableQualities),
+        [availableQualities],
+    )
+    const hasQualities = qualityOptions.length > 1
     const autoPlayTried = useRef(false)
+    const immersive = layout === 'immersive'
+
+    // Drop sticky junk labels (e.g. src1 / src2) when this title has no playable qualities.
+    useEffect(() => {
+        failedQualities.current.clear()
+        setFallbackNote(null)
+        setQuality((q) => resolveQuality(q, qualityOptions))
+    }, [availableQualities, qualityOptions])
 
     // Auto-dismiss the "Davom ettirdik" banner after a few seconds (fade handled in CSS;
     // the global prefers-reduced-motion rule neutralizes the animation).
@@ -230,8 +312,27 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
             onProgress(v.currentTime, Number.isFinite(v.duration) ? v.duration : 0)
         }
     }
+    const endPreviewAndShowGate = () => {
+        track(EV.previewEnded, { seconds: previewLimit.current })
+        destroyHls(hlsRef.current)
+        hlsRef.current = null
+        if (videoRef.current) {
+            videoRef.current.pause()
+            videoRef.current.removeAttribute('src')
+            videoRef.current.load()
+        }
+        exitFullscreen()
+        setClosingConfirmation(false)
+        setPlaying(false)
+        setPreviewMode(false)
+        // `gate` was stashed when the full ticket 403'd — keep it visible.
+    }
     const onTime = (e: SyntheticEvent<HTMLVideoElement>) => {
         const v = e.currentTarget
+        if (previewMode && v.currentTime >= previewLimit.current) {
+            endPreviewAndShowGate()
+            return
+        }
         if (v.currentTime - lastReport.current >= 5) {
             lastReport.current = v.currentTime
             report(v)
@@ -239,8 +340,36 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
     }
     const onFlush = (e: SyntheticEvent<HTMLVideoElement>) => report(e.currentTarget)
 
-    // Request a signed ticket, then play on success. The entitlement gate lives entirely
-    // in the backend response (403 → required_action); we only branch on the outcome.
+    const beginFullPlayback = () => {
+        didInitialSeek.current = false
+        resumeAt.current = 0
+        setResumedAt(null)
+        setMediaErrCode(null)
+        setGate(null)
+        setCooling(false)
+        setBlockedFootball(false)
+        setPreviewMode(false)
+        setPlaying(true)
+        requestFullscreen()
+        setClosingConfirmation(true)
+    }
+
+    const beginPreviewPlayback = (seconds: number) => {
+        previewLimit.current = seconds > 0 ? seconds : DEFAULT_PREVIEW_SECONDS
+        didInitialSeek.current = true // never resume-seek into a gated film during the peek
+        resumeAt.current = 0
+        setResumedAt(null)
+        setMediaErrCode(null)
+        setCooling(false)
+        setBlockedFootball(false)
+        setPreviewMode(true)
+        setPlaying(true)
+        track(EV.previewStarted, { seconds: previewLimit.current })
+        requestFullscreen()
+        setClosingConfirmation(true)
+    }
+
+    // Request a signed ticket, then play on success. On a gate 403, mint a short preview first (§18.5 b).
     const requestTicket = () => {
         // Client-side debounce: never fire a second request while one is in flight or during
         // the post-429 cooldown (avoid spamming the shared circuit breaker, ADR-016).
@@ -250,18 +379,7 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
             { id: watchId, quality: quality === 'auto' ? undefined : quality },
             {
                 onSuccess: () => {
-                    // Fresh play session: let the next onLoadedMetadata restore the stored position (once).
-                    didInitialSeek.current = false
-                    resumeAt.current = 0
-                    setResumedAt(null)
-                    setMediaErrCode(null)
-                    setGate(null)
-                    setCooling(false)
-                    setBlockedFootball(false)
-                    setPlaying(true)
-                    // Immersive Telegram fullscreen + guard against an accidental swipe-down close mid-playback.
-                    requestFullscreen()
-                    setClosingConfirmation(true)
+                    beginFullPlayback()
                 },
                 onError: (err) => {
                     hapticNotify('error')
@@ -270,6 +388,34 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
                         // panel (e.g. the join gate) so the viewer doesn't lose their place.
                         setCooling(true)
                         setGate((prev) => prev ?? err)
+                        return
+                    }
+                    // §18.5 (b): entitlement deny → short preview, then show this same gate.
+                    const gated =
+                        err.status === 403 &&
+                        (err.requiredAction === 'login' ||
+                            err.requiredAction === 'join_channel' ||
+                            err.requiredAction === 'premium_required' ||
+                            err.requiredAction === 'purchase_required')
+                    if (gated && !previewMode) {
+                        setGate(err)
+                        ticket.mutate(
+                            {
+                                id: watchId,
+                                quality: quality === 'auto' ? undefined : quality,
+                                preview: true,
+                            },
+                            {
+                                onSuccess: (data) => {
+                                    beginPreviewPlayback(data.previewSeconds ?? DEFAULT_PREVIEW_SECONDS)
+                                },
+                                onError: () => {
+                                    // Preview mint failed — still show the original gate.
+                                    setPlaying(false)
+                                    setPreviewMode(false)
+                                },
+                            },
+                        )
                         return
                     }
                     setGate(err)
@@ -298,23 +444,35 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         setGate(null)
         setCooling(false)
         setBlockedFootball(false)
+        setPreviewMode(false)
+        setBuffering(false)
         ticket.reset()
+        if (immersive) onClose?.()
     }
 
     // Switch quality WITHOUT a new ticket: quality is an unsigned selector, so we rewrite the param on the
     // already-signed play URL and seek back to where the viewer was.
-    const changeQuality = (q: Quality) => {
+    // `persist: false` = silent auto-fallback (do not sticky-write a broken preference).
+    const changeQuality = (q: Quality, opts?: { persist?: boolean }) => {
         if (q === quality) return
+        const persist = opts?.persist !== false
         resumeAt.current = videoRef.current?.currentTime ?? 0
         setResumedAt(null) // don't let the resume banner linger across a quality switch
         setMediaErrCode(null) // the new source may decode where the old one failed
         setBlockedFootball(false)
         setQuality(q)
-        writeQuality(q)
+        if (persist) {
+            writeQuality(q)
+            failedQualities.current.clear()
+            setFallbackNote(null)
+        }
     }
     const onLoadedMetadata = (e: SyntheticEvent<HTMLVideoElement>) => {
         const v = e.currentTarget
         setMediaErrCode(null) // metadata loaded → the current source is playable
+        failedQualities.current.clear()
+        // Keep a short "switched server" toast, then clear.
+        window.setTimeout(() => setFallbackNote(null), 2200)
         // Live HLS: skip VOD resume seek (duration is often infinite / unstable).
         if (forceHls) {
             didInitialSeek.current = true
@@ -339,15 +497,33 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         }
     }
 
-    // <video> playback failed. Show an honest, gate-safe panel (no external handoff, Rule 5).
+    // <video> playback failed → try next live quality/server, then show gate-safe panel (Rule 5).
+    // Each label is tried at most once (failedQualities) — no infinite quality loop.
     const onVideoError = (e: SyntheticEvent<HTMLVideoElement>) => {
+        const code = e.currentTarget.error?.code ?? 0
+        failedQualities.current.add(quality)
+        // `auto` and a sole listed quality usually hit the same default CDN URL — skip the duplicate fetch.
+        if (quality === 'auto' && qualityOptions.length === 1) {
+            failedQualities.current.add(qualityOptions[0])
+        }
+        const chain = fallbackQualityChain(quality, qualityOptions)
+        const next = chain.find((q) => !failedQualities.current.has(q))
+        if (next) {
+            setFallbackNote(`Boshqa server: ${formatQualityLabel(next, qualityOptions)}`)
+            changeQuality(next, { persist: false })
+            return
+        }
         hapticNotify('error')
-        setMediaErrCode(e.currentTarget.error?.code ?? 0)
+        setFallbackNote(null)
+        setBuffering(false)
+        setMediaErrCode(code || MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)
     }
     // Retry a transient failure: clear the panel and re-attach the signed source.
     const retryVideo = () => {
+        failedQualities.current.clear()
         setMediaErrCode(null)
         setBlockedFootball(false)
+        setFallbackNote(null)
         // Re-run the attach effect by toggling a no-op via remount of source — quality state already drives it.
         if (videoRef.current && ticket.data) {
             destroyHls(hlsRef.current)
@@ -398,111 +574,158 @@ const WatchPlayer = forwardRef<WatchPlayerHandle, WatchPlayerProps>(function Wat
         },
     }))
 
-    const backdrop: React.CSSProperties = { background: tone ?? '#000' }
+    const backdrop: CSSProperties = { background: tone ?? '#000' }
+    const rootClass = `wplayer${immersive ? ' wplayer--immersive' : ''}`
 
     // Not yet watchable (or no watch id) → coming-soon. Also the default until the backend
     // ships `is_watchable` / `watch_id`, so plain-browser behavior is unchanged.
     if (!isWatchable || !watchId) {
         return (
-            <div className="wplayer">
+            <div className={rootClass}>
+                {immersive && onClose && (
+                    <header className="pro-chrome__stage-head">
+                        {title && <span className="pro-chrome__title">{title}</span>}
+                        <button type="button" className="pro-chrome__close" onClick={onClose}>
+                            Yopish
+                        </button>
+                    </header>
+                )}
                 <div className="wplayer__frame" style={backdrop}>
-                    {posterUrl && <img className="wplayer__poster" src={posterUrl} alt="" />}
+                    {posterUrl && (
+                        <>
+                            <img className="wplayer__poster wplayer__poster--bg" src={posterUrl} alt="" aria-hidden="true" />
+                            <img className="wplayer__poster wplayer__poster--fg" src={posterUrl} alt="" />
+                        </>
+                    )}
                     <div className="wplayer__shade" aria-hidden="true" />
                     <div className="wplayer__soon">
-                        <span className="wplayer__soon-badge">Tez orada</span>
-                        <p className="wplayer__soon-note">Tomosha tez orada shu yerda ochiladi.</p>
+                        <div className="wplayer__soon-panel">
+                            <span className="wplayer__soon-badge">Tez orada</span>
+                            <p className="wplayer__soon-note">Tomosha tez orada shu yerda ochiladi.</p>
+                        </div>
                     </div>
                 </div>
             </div>
         )
     }
 
-    // Ticket resolved → native HTML5 video. The /v1/play endpoint serves HTTP Range, so
-    // seeking works. autoPlay is allowed here because it follows a click / gated request.
+    // Ticket resolved → branded media-chrome (no native controls). Range seek via /v1/play.
     if (playing && ticket.data) {
-        return (
-            <div className="wplayer">
-                {hasQualities && (
-                    <div className="qtabs" role="group" aria-label="Sifat">
-                        <button
-                            type="button"
-                            className={`qtab${quality === 'auto' ? ' is-active' : ''}`}
-                            onClick={() => changeQuality('auto')}
-                        >
-                            Auto
-                        </button>
-                        {availableQualities!.map((q) => (
-                            <button
-                                key={q}
-                                type="button"
-                                className={`qtab${quality === q ? ' is-active' : ''}`}
-                                onClick={() => changeQuality(q)}
-                            >
-                                {q}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                <div className="wplayer__frame">
-                    <video
-                        ref={videoRef}
-                        className="wplayer__video"
-                        controls
-                        autoPlay
-                        playsInline
-                        onLoadedMetadata={onLoadedMetadata}
-                        onTimeUpdate={onTime}
-                        onPause={onFlush}
-                        onEnded={onFlush}
-                        onError={onVideoError}
-                    >
-                        Brauzeringiz videoni qo'llab-quvvatlamaydi.
-                    </video>
-                    {blockedFootball && (
-                        <div className="wplayer__blocked" role="status">
-                            <strong>Efir yopiq</strong>
-                            <span>
-                                CDN futbol huquqi sabab vaqtincha blocked-football slate ko‘rsatmoqda.
-                            </span>
-                        </div>
-                    )}
-                    {resumedAt != null && mediaErrCode == null && (
-                        <div className="resume-banner" role="status">
-                            Davom ettirdik — {formatClock(resumedAt)}
-                        </div>
-                    )}
-                    {mediaErrCode != null && (() => {
-                        const m = mediaErrorMessage(mediaErrCode, hasQualities)
-                        return (
-                            <div className="wplayer__fallback" role="alert">
-                                <p className="wplayer__fallback-title">{m.title}</p>
-                                <p className="wplayer__fallback-note">{m.note}</p>
-                                {m.canRetry && (
-                                    <button type="button" className="btn btn--ghost" onClick={retryVideo}>
-                                        Qayta urinish
-                                    </button>
-                                )}
-                            </div>
-                        )
-                    })()}
+        const errMsg = mediaErrCode != null ? mediaErrorMessage(mediaErrCode, hasQualities) : null
+        // Immersive title/close live in `pro-chrome__stage-head` (outside autohide).
+        const chromeTopBar = immersive ? null : (
+            <>
+                <div className="pro-chrome__top-left">
+                    {previewMode && <span className="pro-chrome__preview">Preview</span>}
+                    {title && <span className="pro-chrome__title">{title}</span>}
                 </div>
-                <div className="wplayer__foot">
-                    <button className="btn btn--ghost" onClick={stopPlaying}>
-                        Yopish
-                    </button>
+                <button type="button" className="pro-chrome__close" onClick={stopPlaying}>
+                    Yopish
+                </button>
+            </>
+        )
+        return (
+            <div className={rootClass}>
+                {immersive && (
+                    <header className="pro-chrome__stage-head">
+                        <div className="pro-chrome__top-left">
+                            {previewMode && <span className="pro-chrome__preview">Preview</span>}
+                            {title && <span className="pro-chrome__title">{title}</span>}
+                        </div>
+                        <button type="button" className="pro-chrome__close" onClick={stopPlaying}>
+                            Yopish
+                        </button>
+                    </header>
+                )}
+                <div className="wplayer__frame wplayer__frame--pro">
+                    <ProMediaChrome
+                        videoRef={videoRef}
+                        videoProps={{
+                            onLoadedMetadata: onLoadedMetadata,
+                            onTimeUpdate: onTime,
+                            onPause: onFlush,
+                            onEnded: onFlush,
+                            onError: onVideoError,
+                            onWaiting: () => setBuffering(true),
+                            onPlaying: () => setBuffering(false),
+                            onCanPlay: () => setBuffering(false),
+                        }}
+                        topBar={chromeTopBar}
+                        trailingControls={
+                            qualityOptions.length > 0 ? (
+                                <QualityMenu
+                                    quality={quality}
+                                    options={qualityOptions}
+                                    onChange={changeQuality}
+                                />
+                            ) : null
+                        }
+                        overlays={
+                            <>
+                                {buffering && mediaErrCode == null && (
+                                    <div className="pro-chrome__buffer" aria-live="polite">
+                                        {fallbackNote ?? 'Yuklanmoqda…'}
+                                    </div>
+                                )}
+                                {!buffering && fallbackNote && mediaErrCode == null && (
+                                    <div className="pro-chrome__buffer" aria-live="polite">
+                                        {fallbackNote}
+                                    </div>
+                                )}
+                                {blockedFootball && (
+                                    <div className="wplayer__blocked" role="status">
+                                        <strong>Efir yopiq</strong>
+                                        <span>
+                                            CDN futbol huquqi sabab vaqtincha blocked-football slate ko‘rsatmoqda.
+                                        </span>
+                                    </div>
+                                )}
+                                {resumedAt != null && mediaErrCode == null && (
+                                    <div className="resume-banner" role="status">
+                                        Davom ettirdik — {formatClock(resumedAt)}
+                                    </div>
+                                )}
+                                {errMsg && (
+                                    <div className="wplayer__fallback" role="alert">
+                                        <p className="wplayer__fallback-title">{errMsg.title}</p>
+                                        <p className="wplayer__fallback-note">{errMsg.note}</p>
+                                        {errMsg.canRetry && (
+                                            <button type="button" className="btn btn--ghost" onClick={retryVideo}>
+                                                Qayta urinish
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </>
+                        }
+                    />
                 </div>
             </div>
         )
     }
 
     return (
-        <div className="wplayer">
+        <div className={rootClass}>
+            {immersive && onClose && (
+                <header className="pro-chrome__stage-head">
+                    {title && <span className="pro-chrome__title">{title}</span>}
+                    <button type="button" className="pro-chrome__close" onClick={onClose}>
+                        Yopish
+                    </button>
+                </header>
+            )}
             <div className="wplayer__frame" style={backdrop}>
-                {posterUrl && <img className="wplayer__poster" src={posterUrl} alt="" />}
+                {posterUrl && (
+                    <>
+                        <img className="wplayer__poster wplayer__poster--bg" src={posterUrl} alt="" aria-hidden="true" />
+                        <img className="wplayer__poster wplayer__poster--fg" src={posterUrl} alt="" />
+                    </>
+                )}
                 <div className="wplayer__glow" aria-hidden="true" />
                 <div className="wplayer__shade" aria-hidden="true" />
                 <button
-                    className="wplayer__play"
+                    className="wplayer__play glass glass--bevel"
+                    data-glass
                     onClick={requestTicket}
                     disabled={ticket.isPending}
                     aria-label="Onlayn ko'rish"

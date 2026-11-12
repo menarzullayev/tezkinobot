@@ -92,7 +92,14 @@ export default function Hero() {
     }, [slides.length])
 
     return (
-        <section className={`hero${!data ? ' hero--loading' : ''}`} aria-label="Tavsiya etilgan filmlar" aria-roledescription="karusel">
+        // data-glass-context="media" switches every glass control inside the hero to the
+        // Clear variant, which dims instead of tinting so labels stay legible over poster art.
+        <section
+            className={`hero${!data ? ' hero--loading' : ''}`}
+            data-glass-context="media"
+            aria-label="Tavsiya etilgan filmlar"
+            aria-roledescription="karusel"
+        >
             {data?.poster_url && (
                 <img className="hero__backdrop" src={data.poster_url} alt="" aria-hidden="true" />
             )}

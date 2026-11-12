@@ -17,7 +17,10 @@ export default function YearChips() {
                         <Link
                             key={y}
                             to={toggleHref(sp, 'year', String(y))}
-                            className={`chip${active ? ' is-active' : ''}`}
+                            className={`chip glass glass--thin glass--interactive${
+                                active ? ' is-active glass--accent' : ''
+                            }`}
+                            data-glass
                             aria-current={active ? 'true' : undefined}
                         >
                             {y}
