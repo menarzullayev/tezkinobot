@@ -2,11 +2,16 @@
     "compilerOptions": {
         "composite": true,
         "skipLibCheck": true,
+        "target": "ES2020",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "allowSyntheticDefaultImports": true
+        "allowSyntheticDefaultImports": true,
+        "lib": ["ES2020"],
+        "types": []
     },
     "include": [
-        "vite.config.ts"
+        "vite.config.ts",
+        "vite.layout-scope.ts",
+        "vite.layout-scope.test.ts"
     ]
 }

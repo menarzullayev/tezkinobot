@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { layoutScope } from './vite.layout-scope'
 
 // Minimal Node global declaration (the cinema project has no @types/node); keeps the config type-clean.
 declare const process: { env: Record<string, string | undefined> }
@@ -13,6 +14,8 @@ const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8000'
 
 export default defineConfig({
     plugins: [react()],
+    // Scope each layout's CSS to <html data-layout="id"> (see vite.layout-scope.ts).
+    css: { postcss: { plugins: [layoutScope as never] } },
     server: {
         port: 3001,
         proxy: {
