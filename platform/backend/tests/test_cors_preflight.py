@@ -63,3 +63,30 @@ def test_preflight_rejects_an_unknown_origin():
         },
     )
     assert response.headers.get("access-control-allow-origin") != "https://evil.example"
+
+
+def test_preflight_allows_pages_dev_production_alias():
+    response = client.options(
+        "/api/catalog/10739",
+        headers={
+            "Origin": "https://tezkino.pages.dev",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "https://tezkino.pages.dev"
+
+
+def test_preflight_allows_pages_preview_hash_origin():
+    """Wrangler preview URLs are https://<hash>.tezkino.pages.dev — matched via allow_origin_regex."""
+    origin = "https://e1019206.tezkino.pages.dev"
+    response = client.options(
+        "/api/catalog/10739",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers.get("access-control-allow-origin") == origin

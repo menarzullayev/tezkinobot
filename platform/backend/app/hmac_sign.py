@@ -38,10 +38,23 @@ _PROOF_PREFIX = "pp"
 PLAY_PROOF_COOKIE = "tz_pp"
 
 
-def sign_play(secret: str, title_id: str, exp: str | int, tid: str | int | None = None) -> str:
-    """Sign a play payload. `tid=None` → legacy `id:exp` (external-signer compatible, DO NOT change);
-    `tid` given → viewer-bound `id:exp:tid` (ADR-018 §a)."""
-    if tid is None:
+def sign_play(
+    secret: str,
+    title_id: str,
+    exp: str | int,
+    tid: str | int | None = None,
+    *,
+    preview: bool = False,
+) -> str:
+    """Sign a play payload.
+
+    - ``preview=True`` → ``id:exp:preview`` (§18.5 short ungated peek; NOT external-signer compatible).
+    - ``tid=None`` → legacy ``id:exp`` (external-signer compatible, DO NOT change).
+    - ``tid`` given → viewer-bound ``id:exp:tid`` (ADR-018 §a).
+    """
+    if preview:
+        payload = f"{title_id}:{exp}:preview".encode()
+    elif tid is None:
         payload = f"{title_id}:{exp}".encode()
     else:
         payload = f"{title_id}:{exp}:{tid}".encode()
@@ -95,12 +108,13 @@ def verify_play(
     exp: str | None,
     sig: str | None,
     tid: str | int | None = None,
+    *,
+    preview: bool = False,
 ) -> bool:
     """Verify a play signature, fail-closed on every error path.
 
-    `tid` selects the variant: None → legacy `id:exp`; a value → viewer-bound `id:exp:tid`. The bound tid is
-    part of the signed payload, so a caller passing the URL's `tid` re-verifies the binding — a mismatched or
-    tampered tid produces a different expected HMAC and returns False (never falls back to the legacy variant).
+    Variant selection: ``preview`` → ``id:exp:preview``; else ``tid`` → bound; else legacy ``id:exp``.
+    Never falls back across variants (a preview sig cannot verify as legacy or bound).
     """
     if not title_id or not exp or not sig:
         return False
@@ -110,7 +124,9 @@ def verify_play(
         return False
     if exp_num * 1000 < int(time.time() * 1000):
         return False
-    if tid is not None:
+    if preview:
+        expected = sign_play(secret, title_id, str(exp_num), preview=True)
+    elif tid is not None:
         # A bound ticket with an empty/blank tid is malformed → deny (never re-verify as the legacy variant).
         tid_str = str(tid).strip()
         if not tid_str:

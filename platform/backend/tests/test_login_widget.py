@@ -116,3 +116,12 @@ def test_failed_verification_does_not_poison_the_replay_cache():
     forged = {**good, "hash": "0" * 64}
     assert verify_login_widget(forged, TOKEN, MAX_AGE) is None
     assert verify_login_widget(good, TOKEN, MAX_AGE) == UID
+
+
+def test_max_age_above_60_is_clamped():
+    """SEC15: misconfigured LOGIN_WIDGET_MAX_AGE must not honour windows above 60s."""
+    # Payload aged 90s — would pass if max_age=120 were accepted; clamp to 60 → reject.
+    stale = _fresh(auth_date=int(time.time()) - 90)
+    assert verify_login_widget(stale, TOKEN, 120) is None
+    fresh = _fresh()
+    assert verify_login_widget(fresh, TOKEN, 120) == UID

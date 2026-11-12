@@ -25,7 +25,12 @@ from .time_utils import utcnow
 
 
 class User(Base):
-    """Telegram user who uses the bot."""
+    """Platform account projection (H1 / ADR-004).
+
+    Surrogate ``id`` stays the FK target for folders/files/watch_progress (non-breaking).
+    Canonical identity lives in ``core.users`` (telegram_id PK); profile fields here are a mirror
+    kept in sync via ``core_identity`` / ``get_or_create_user``.
+    """
 
     __tablename__ = "users"
 
@@ -154,6 +159,10 @@ class LoginCode(Base):
     # and any caller that supplies no headers, simply show "unknown".
     request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)  # 45 = IPv6 max
     device_label: Mapped[str | None] = mapped_column(String(64), nullable=True)  # e.g. "Chrome · Windows"
+    # SEC3: per-code lockout after failed verify attempts (wrong IP / abuse). TV polling of an
+    # unclaimed code does NOT increment this.
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False, server_default=text("0"))
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class PublicTitle(Base):
@@ -185,6 +194,9 @@ class PublicTitle(Base):
     # `quality` param — quality only selects among a title's OWN authorized variants, so it is not a gate
     # boundary and needs no HMAC. Migration 0008 adds it nullable (no server_default trap).
     stream_variants: Mapped[str | None] = mapped_column(Text)
+    # ADR-027: per-quality storage-channel message ids for `source_type='telegram'`.
+    # JSON map {"480p": 3, "720p": 4, "1080p": 5}; `channel_message_id` stays the default (720p) quality.
+    telegram_variants: Mapped[str | None] = mapped_column(Text)
     # Serving suspension flag (ADR-013 Faza 2 takedown / BUSINESS.md §18.9). True = servable. A copyright `hide`
     # takedown sets this False so the film stops SERVING (`get_public_title` filters it → /v1/ticket + /v1/play
     # 404) in addition to leaving BROWSE (MediaContent.is_published=False) — hiding must never leave a title
@@ -274,7 +286,7 @@ class TitleFollow(Base):
 
 
 class NotificationLog(Base):
-    """Dedup + audit of sent notifications (EP-4). `dedup_key` (e.g. 'new_content:am-18390') is unique per user,
+    """Dedup + audit of sent notifications (EP-4). `dedup_key` (e.g. 'new_content:as-18390') is unique per user,
     so the same event never double-sends and delivery is idempotent."""
 
     __tablename__ = "notification_log"
@@ -495,3 +507,15 @@ class GateSlotJoin(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class LoginWidgetReplay(Base):
+    """ADR-025 / SEC14 — single-use Login Widget payload hashes (shared across workers).
+
+    Keyed on the Telegram signature hex. Rows expire after the widget freshness window (<= 60s).
+    """
+
+    __tablename__ = "login_widget_replays"
+
+    hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)

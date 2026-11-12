@@ -16,6 +16,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import PublicTitle
+from .telegram_variants import dump_telegram_variants, normalize_telegram_variants
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ def load_seed_entries(path: Path | None = None) -> dict[str, dict[str, Any]]:
 
 
 def entry_to_fields(tezkino_id: str, entry: dict[str, Any]) -> dict[str, Any]:
-    return {
+    fields = {
         "tezkino_id": tezkino_id,
         "chat_id": entry.get("chatId") or entry.get("chat_id"),
         "channel_message_id": entry.get("messageId") or entry.get("channel_message_id"),
@@ -71,6 +72,19 @@ def entry_to_fields(tezkino_id: str, entry: dict[str, Any]) -> dict[str, Any]:
         # default ('free_public') applies on insert and an existing row is NOT clobbered on update.
         "access_policy": entry.get("access_policy") or entry.get("accessPolicy"),
     }
+    if entry.get("source_type"):
+        fields["source_type"] = str(entry["source_type"])
+    if entry.get("clear_proxy"):
+        fields["clear_proxy"] = True
+    tv = entry.get("telegram_variants") or entry.get("telegramVariants")
+    if tv is not None:
+        if isinstance(tv, str):
+            fields["telegram_variants"] = tv
+        elif isinstance(tv, dict):
+            normalized = normalize_telegram_variants(tv)
+            if normalized:
+                fields["telegram_variants"] = dump_telegram_variants(normalized)
+    return fields
 
 
 async def upsert_public_title(db: AsyncSession, fields: dict[str, Any]) -> PublicTitle:
@@ -91,9 +105,15 @@ async def upsert_public_title(db: AsyncSession, fields: dict[str, Any]) -> Publi
         "title",
         "duration",
         "access_policy",
+        "source_type",
+        "telegram_variants",
     ):
         if key in fields and fields[key] is not None:
             setattr(row, key, fields[key])
+
+    if fields.get("clear_proxy"):
+        row.stream_url = None
+        row.stream_variants = None
 
     await db.commit()
     await db.refresh(row)
@@ -148,13 +168,15 @@ async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Publi
       - `source_type='telegram'` → streamable iff `channel_message_id IS NOT NULL` (storage-channel message,
         the proven MTProto Range path);
       - `source_type='proxy'`    → streamable iff `stream_url IS NOT NULL` (a crawled public source the play
-        endpoint 302-redirects to after the gate).
+        endpoint 302-redirects to after the gate) AND the URL is not on the known-dead proxy host denylist.
     `youtube_embed` is reserved (Phase 3) and matches neither branch, so it is not watchable yet.
 
     A catalog film is "watchable" when such a row exists whose `tezkino_id == content.custom_code`. A row whose
     source column is NULL (metadata-only telegram seed, or a proxy row missing its URL) is NOT streamable, so it
     does not make the film watchable.
     """
+    from .dead_proxy_hosts import proxy_urls_all_dead
+
     result = await db.execute(
         select(PublicTitle).where(
             PublicTitle.tezkino_id == tezkino_id,
@@ -173,7 +195,14 @@ async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Publi
             ),
         )
     )
-    return result.scalar_one_or_none()
+    row = result.scalar_one_or_none()
+    if row is None:
+        return None
+    if getattr(row, "source_type", None) == "proxy" and proxy_urls_all_dead(
+        getattr(row, "stream_url", None), getattr(row, "stream_variants", None)
+    ):
+        return None
+    return row
 
 
 async def list_public_title_ids(db: AsyncSession) -> list[str]:

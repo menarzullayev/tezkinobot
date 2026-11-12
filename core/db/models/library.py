@@ -16,15 +16,16 @@ from core.db.models.base import AuditMixin, Base
 
 if TYPE_CHECKING:
     from core.db.models.media import Episode, MediaContent
+    from core.db.models.profile import ViewerProfile
     from core.db.models.user import User
 
 
 class Favorite(Base, AuditMixin):
-    """Foydalanuvchining sevimli kontenti."""
+    """Foydalanuvchining sevimli kontenti (per viewer profile)."""
 
     __tablename__ = "favorites"
     __table_args__ = (
-        UniqueConstraint("user_telegram_id", "mediacontent_id", name="uq_favorite_user_content"),
+        UniqueConstraint("user_telegram_id", "profile_id", "mediacontent_id", name="uq_favorite_user_profile_content"),
         {"comment": "Foydalanuvchi sevimlilari"},
     )
 
@@ -32,29 +33,48 @@ class Favorite(Base, AuditMixin):
     user_telegram_id: Mapped[int] = mapped_column(
         ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True, comment="Sevimlini qo'shgan foydalanuvchi."
     )
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("viewer_profiles.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+        comment="Household profile that owns this favorite.",
+    )
     mediacontent_id: Mapped[int] = mapped_column(
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Sevimli kontent."
     )
 
     user: Mapped[User] = relationship("User", back_populates="favorites", foreign_keys=[user_telegram_id])
+    profile: Mapped[ViewerProfile] = relationship("ViewerProfile", foreign_keys=[profile_id])
     mediacontent: Mapped[MediaContent] = relationship("MediaContent")
 
     def __repr__(self) -> str:
-        return f"<Favorite(user={self.user_telegram_id}, content={self.mediacontent_id})>"
+        return f"<Favorite(user={self.user_telegram_id}, profile={self.profile_id}, content={self.mediacontent_id})>"
 
 
 class ResumePosition(Base, AuditMixin):
-    """Davom ettirish (resume) pozitsiyasi — kontent yoki epizod bo'yicha."""
+    """Davom ettirish (resume) pozitsiyasi — kontent yoki epizod bo'yicha (per viewer profile)."""
 
     __tablename__ = "resume"
     __table_args__ = (
-        UniqueConstraint("user_telegram_id", "mediacontent_id", "episode_id", name="uq_resume_user_content_episode"),
+        UniqueConstraint(
+            "user_telegram_id",
+            "profile_id",
+            "mediacontent_id",
+            "episode_id",
+            name="uq_resume_user_profile_content_episode",
+        ),
         {"comment": "Davom ettirish pozitsiyalari"},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_telegram_id: Mapped[int] = mapped_column(
         ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True, comment="Foydalanuvchi."
+    )
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("viewer_profiles.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+        comment="Household profile that owns this resume row.",
     )
     mediacontent_id: Mapped[int] = mapped_column(
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Kontent."
@@ -72,8 +92,12 @@ class ResumePosition(Base, AuditMixin):
     )
 
     user: Mapped[User] = relationship("User", back_populates="resume_positions", foreign_keys=[user_telegram_id])
+    profile: Mapped[ViewerProfile] = relationship("ViewerProfile", foreign_keys=[profile_id])
     mediacontent: Mapped[MediaContent] = relationship("MediaContent")
     episode: Mapped[Episode | None] = relationship("Episode")
 
     def __repr__(self) -> str:
-        return f"<ResumePosition(user={self.user_telegram_id}, content={self.mediacontent_id}, pos={self.position_seconds}s)>"
+        return (
+            f"<ResumePosition(user={self.user_telegram_id}, profile={self.profile_id}, "
+            f"content={self.mediacontent_id}, pos={self.position_seconds}s)>"
+        )

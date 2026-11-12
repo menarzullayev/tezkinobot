@@ -1,0 +1,91 @@
+"""film_delivery unit tests (mocked copy_message)."""
+
+import asyncio
+from unittest.mock import AsyncMock, MagicMock
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.database import Base
+from app.models import PublicTitle
+from app.tgbot import film_delivery as fd
+
+ADMIN_TOKEN = "unused"
+
+
+class _User:
+    id = 555
+    is_bot = False
+
+
+class _Chat:
+    id = 555
+    type = "private"
+
+
+class _Message:
+    def __init__(self, bot):
+        self.from_user = _User()
+        self.chat = _Chat()
+        self.bot = bot
+
+
+async def _new_db():
+    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+async def _delivery_flow():
+    engine, Session = await _new_db()
+    async with Session() as db:
+        db.add(
+            PublicTitle(
+                tezkino_id="as-18427",
+                source_type="telegram",
+                channel_message_id=4,
+                telegram_variants='{"480p":3,"720p":4,"1080p":5}',
+                access_policy="free_public",
+            )
+        )
+        await db.commit()
+
+    bot = MagicMock()
+    bot.copy_message = AsyncMock(return_value=MagicMock(message_id=100))
+    msg = _Message(bot)
+    msg.answer = AsyncMock()
+
+    # Patch DB session factory used inside film_delivery
+    import app.tgbot.film_delivery as mod
+
+    original = mod.async_session
+
+    class _SessionCtx:
+        def __init__(self, session_factory):
+            self.session_factory = session_factory
+
+        async def __aenter__(self):
+            self.session = self.session_factory()
+            return await self.session.__aenter__()
+
+        async def __aexit__(self, *args):
+            return await self.session.__aexit__(*args)
+
+    mod.async_session = lambda: _SessionCtx(Session)
+
+    try:
+        handled = await mod.deliver_film_copy(msg, "Test film", 18427, "direct")
+        assert handled is True
+        bot.copy_message.assert_awaited()
+        call_kw = bot.copy_message.await_args.kwargs
+        assert call_kw["message_id"] == 4
+    finally:
+        mod.async_session = original
+
+    await engine.dispose()
+
+
+def test_deliver_film_copy_telegram(monkeypatch):
+    monkeypatch.setattr(fd.settings, "telegram_storage_channel_id", -1003925522438)
+    asyncio.run(_delivery_flow())

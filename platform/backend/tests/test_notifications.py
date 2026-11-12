@@ -80,18 +80,18 @@ async def _flow():
 
         # notify new content: dry-run reports 2 recipients (1,3), sends 0
         dr = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie", dry_run=True
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie", dry_run=True
         )
         assert dr == {"recipients": 2, "sent": 0, "skipped": 0}
         # real run sends to 2
         r1 = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie"
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie"
         )
         assert r1["recipients"] == 2 and r1["sent"] == 2 and r1["skipped"] == 0
         assert {t for t, _ in _SENT} == {1, 3}
         # dedup: re-run sends nothing (all already logged)
         r2 = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie"
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie"
         )
         assert r2["sent"] == 0 and r2["skipped"] == 2
 
