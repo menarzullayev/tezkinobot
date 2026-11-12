@@ -1,1 +1,68 @@
-/* PLACEHOLDER — skin "swiss" (see docs/design/2026-11-13-appearance-system.md §1.1). */
+/* Skin: swiss. International typographic style: white page, black type, one red accent,
+   0 radius, hairline rules instead of shadows, uppercase tracked labels. Fonts: system
+   Helvetica/Arial stack (nothing to load).
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="swiss"][data-theme="light"] {
+    --sk-bg: #ffffff;
+    --sk-surface: #ffffff;
+    --sk-surface-2: #f0f0f0;
+    --sk-ink: #111111;
+    --sk-text-2: #3d3d3d;
+    --sk-text-3: #6b6b6b;
+    --sk-line: #c9c9c9;
+    --sk-line-strong: #111111;
+    --sk-accent: #e30613;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: #fde6e8;
+    --sk-live: #e30613;
+    --sk-scrim: rgba(17, 17, 17, 0.6);
+    --sk-radius-sm: 0px;
+    --sk-radius: 0px;
+    --sk-radius-lg: 0px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 0 0 0 0 transparent;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #ffffff;
+    --sk-backdrop: none;
+    --sk-font-display: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'Nimbus Sans', sans-serif;
+    --sk-font-body: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'Nimbus Sans', sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.03em;
+    --sk-label-case: uppercase;
+}
+
+[data-skin="swiss"][data-theme="dark"] {
+    --sk-bg: #0d0d0d;
+    --sk-surface: #0d0d0d;
+    --sk-surface-2: #1c1c1c;
+    --sk-ink: #ffffff;
+    --sk-text-2: #d0d0d0;
+    --sk-text-3: #9a9a9a;
+    --sk-line: #3a3a3a;
+    --sk-line-strong: #ffffff;
+    --sk-accent: #ff3b47;
+    --sk-accent-ink: #0d0d0d;
+    --sk-accent-wash: #2e1114;
+    --sk-live: #ff3b47;
+    --sk-scrim: rgba(0, 0, 0, 0.75);
+    --sk-radius-sm: 0px;
+    --sk-radius: 0px;
+    --sk-radius-lg: 0px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 0 0 0 0 transparent;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #0d0d0d;
+    --sk-backdrop: none;
+    --sk-font-display: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'Nimbus Sans', sans-serif;
+    --sk-font-body: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'Nimbus Sans', sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.03em;
+    --sk-label-case: uppercase;
+}

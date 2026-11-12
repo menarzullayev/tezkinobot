@@ -1,1 +1,112 @@
-/* PLACEHOLDER — skin "aurora" (see docs/design/2026-11-13-appearance-system.md §1.1). */
+/* Skin: aurora. Gradient-mesh backdrop (teal / violet / magenta blobs) that drifts
+   slowly (disabled under prefers-reduced-motion), glassy cards. Dark is the hero mode;
+   light is a pastel dawn. Blur is opt-in via @supports at the bottom, opaque fallback
+   above it. Fonts: system sans stack.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="aurora"][data-theme="light"] {
+    --sk-bg: #e9f0ff;
+    --sk-surface: #f6f9ff;
+    --sk-surface-2: #e0e9fb;
+    --sk-ink: #101a3a;
+    --sk-text-2: #2c3758;
+    --sk-text-3: #4a5678;
+    --sk-line: rgba(16, 26, 58, 0.14);
+    --sk-line-strong: rgba(16, 26, 58, 0.36);
+    --sk-accent: #0f766e;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: rgba(15, 118, 110, 0.14);
+    --sk-live: #c4122f;
+    --sk-scrim: rgba(16, 26, 58, 0.45);
+    --sk-radius-sm: 12px;
+    --sk-radius: 18px;
+    --sk-radius-lg: 26px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 8px 30px rgba(60, 70, 140, 0.14);
+    --sk-shadow-2: 0 16px 44px rgba(60, 70, 140, 0.24);
+    --sk-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --sk-blur: 0px;
+    --sk-card-bg: #f6f9ff;
+    --sk-backdrop: radial-gradient(55% 45% at calc(15% + var(--sk-drift, 0%)) 10%, rgba(94, 234, 212, 0.55) 0%, transparent 70%), radial-gradient(50% 45% at calc(85% - var(--sk-drift, 0%)) 18%, rgba(167, 139, 250, 0.5) 0%, transparent 70%), radial-gradient(60% 50% at calc(55% + var(--sk-drift, 0%)) 100%, rgba(244, 114, 182, 0.4) 0%, transparent 70%), linear-gradient(180deg, #e9f0ff, #eef3ff);
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: none;
+}
+
+[data-skin="aurora"][data-theme="dark"] {
+    --sk-bg: #0b1026;
+    --sk-surface: #141b3a;
+    --sk-surface-2: #1c2550;
+    --sk-ink: #eef2ff;
+    --sk-text-2: #c7d0f0;
+    --sk-text-3: #93a0cf;
+    --sk-line: rgba(255, 255, 255, 0.14);
+    --sk-line-strong: rgba(255, 255, 255, 0.32);
+    --sk-accent: #5eead4;
+    --sk-accent-ink: #06221e;
+    --sk-accent-wash: rgba(94, 234, 212, 0.16);
+    --sk-live: #ff6b8a;
+    --sk-scrim: rgba(2, 4, 16, 0.7);
+    --sk-radius-sm: 12px;
+    --sk-radius: 18px;
+    --sk-radius-lg: 26px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 8px 30px rgba(0, 0, 0, 0.4);
+    --sk-shadow-2: 0 16px 44px rgba(0, 0, 0, 0.55);
+    --sk-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --sk-blur: 0px;
+    --sk-card-bg: #141b3a;
+    --sk-backdrop: radial-gradient(55% 45% at calc(15% + var(--sk-drift, 0%)) 8%, rgba(45, 212, 191, 0.38) 0%, transparent 70%), radial-gradient(50% 45% at calc(85% - var(--sk-drift, 0%)) 16%, rgba(139, 92, 246, 0.45) 0%, transparent 70%), radial-gradient(60% 50% at calc(55% + var(--sk-drift, 0%)) 100%, rgba(236, 72, 153, 0.32) 0%, transparent 70%), linear-gradient(180deg, #0b1026, #0d1330);
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: none;
+}
+
+/* Slow gradient drift. --sk-drift is a registered <percentage> so the blobs in
+   --sk-backdrop can be animated; steps() keeps it to about one repaint per second. */
+@property --sk-drift {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+}
+
+@keyframes sk-aurora-drift {
+    from {
+        --sk-drift: -7%;
+    }
+
+    to {
+        --sk-drift: 7%;
+    }
+}
+
+html[data-skin="aurora"] {
+    animation: sk-aurora-drift 90s steps(90, end) infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-skin="aurora"] {
+        animation: none;
+    }
+}
+
+/* Glassy cards only where blur is supported and transparency is welcome. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    @media (prefers-reduced-transparency: no-preference) {
+        [data-skin="aurora"][data-theme="light"] {
+            --sk-blur: 16px;
+            --sk-card-bg: rgba(255, 255, 255, 0.55);
+        }
+
+        [data-skin="aurora"][data-theme="dark"] {
+            --sk-blur: 16px;
+            --sk-card-bg: rgba(255, 255, 255, 0.07);
+        }
+    }
+}
