@@ -42,10 +42,10 @@ class PanelContext:
     ``me`` · ``commands`` · ``menu`` · ``webhook`` · ``stars`` · ``db_ok`` (see ``_contract.md``).
     """
 
-    bot: "Bot"
+    bot: Bot
     admin_id: int
     locale: str
-    signals: "PanelData"
+    signals: PanelData
 
 
 # ``render`` returns the sub-panel BODY as markup-dialect text (``**bold**`` / `` `code` `` / ``>>> `` blockquote /
@@ -56,7 +56,7 @@ RenderFn = Callable[[PanelContext], Awaitable[str]]
 KeyboardFn = Callable[[PanelContext], "Awaitable[InlineKeyboardMarkup | None]"]
 
 
-async def _no_keyboard(_ctx: PanelContext) -> "InlineKeyboardMarkup | None":
+async def _no_keyboard(_ctx: PanelContext) -> InlineKeyboardMarkup | None:
     """Default ``keyboard`` for a read-only section — the shell still adds the ⬅️ back button."""
     return None
 
@@ -86,7 +86,7 @@ SECTIONS: dict[str, Section] = {}
 
 # Every section that owns callbacks appends its ``Router`` here at import; the dispatcher wiring
 # (:func:`app.tgbot.admin.build_admin_routers`) includes each one BEFORE the terminal fallback router.
-SECTION_ROUTERS: list["Router"] = []
+SECTION_ROUTERS: list[Router] = []
 
 
 def register(section: Section) -> Section:

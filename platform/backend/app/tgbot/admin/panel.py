@@ -121,7 +121,7 @@ async def _db_ok() -> bool:
         async with async_session() as db:
             await db.execute(sql_text("SELECT 1"))
         return True
-    except Exception:  # noqa: BLE001 — a health probe must degrade, never crash the panel render
+    except Exception:
         logger.warning("getme: DB health probe failed", exc_info=True)
         return False
 
@@ -262,7 +262,7 @@ def health_verdict(signals: PanelData) -> str:
 
         if telegram_status().get("status") == "degraded":
             return t("getme.dash.health_callplane")
-    except Exception:  # noqa: BLE001 — a status-probe hiccup must never break the dashboard header
+    except Exception:  # noqa: BLE001, S110
         pass
     warns = warnings_lines(signals)
     if warns:
@@ -492,7 +492,7 @@ async def _ack_reaction(message: Message, bot: Bot) -> None:
             message_id=message.message_id,
             reaction=[ReactionTypeEmoji(emoji=_ACK_REACTION_EMOJI)],
         )
-    except Exception:  # noqa: BLE001 — a cosmetic reaction must never break the command
+    except Exception:
         logger.debug("getme: set_message_reaction failed", exc_info=True)
 
 

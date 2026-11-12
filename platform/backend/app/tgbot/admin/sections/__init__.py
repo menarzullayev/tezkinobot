@@ -9,17 +9,18 @@ Order of the imports below is NOT load-bearing (nav order comes from ``Section.o
 does not matter because each section's callbacks are a disjoint ``getme:sec:<id>:*`` namespace). Keep it alphabetical.
 """
 
-from .base import SECTION_ROUTERS, SECTIONS, PanelContext, Section, ordered_sections, register
-
 # ── Section modules — importing each triggers its self-registration. Alphabetical. ────────────────────────────
-from . import config  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import diagnostics  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import fleet  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import ledger  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import metrics  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import overview  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import slots  # noqa: E402,F401 — imported for its import-time register() side effect
-from . import security  # noqa: E402,F401 — imported for its import-time register() side effect
+from . import (
+    config,  # noqa: F401 — imported for its import-time register() side effect
+    diagnostics,  # noqa: F401 — imported for its import-time register() side effect
+    fleet,  # noqa: F401 — imported for its import-time register() side effect
+    ledger,  # noqa: F401 — imported for its import-time register() side effect
+    metrics,  # noqa: F401 — imported for its import-time register() side effect
+    overview,  # noqa: F401 — imported for its import-time register() side effect
+    security,  # noqa: F401 — imported for its import-time register() side effect
+    slots,  # noqa: F401 — imported for its import-time register() side effect
+)
+from .base import SECTION_ROUTERS, SECTIONS, PanelContext, Section, ordered_sections, register
 
 __all__ = [
     "SECTIONS",

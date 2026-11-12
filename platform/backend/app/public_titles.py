@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,14 +35,14 @@ def _seed_candidates() -> list[Path]:
     return candidates
 
 
-def find_seed_path() -> Optional[Path]:
+def find_seed_path() -> Path | None:
     for path in _seed_candidates():
         if path.is_file():
             return path
     return None
 
 
-def load_seed_entries(path: Optional[Path] = None) -> dict[str, dict[str, Any]]:
+def load_seed_entries(path: Path | None = None) -> dict[str, dict[str, Any]]:
     seed = path or find_seed_path()
     if not seed:
         return {}
@@ -118,7 +118,7 @@ async def seed_public_titles(db: AsyncSession) -> int:
     return count
 
 
-async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+async def get_public_title(db: AsyncSession, tezkino_id: str) -> PublicTitle | None:
     """Serving-path lookup (used by /v1/ticket create_ticket AND /v1/play play_title). Filters
     `is_active` so a SUSPENDED title (copyright `hide` takedown, ADR-013 Faza 2) returns None → BOTH endpoints
     404, i.e. serving is stopped, not just BROWSE. Admin/takedown code must use `get_public_title_for_admin`
@@ -132,7 +132,7 @@ async def get_public_title(db: AsyncSession, tezkino_id: str) -> Optional[Public
     return result.scalar_one_or_none()
 
 
-async def get_public_title_for_admin(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+async def get_public_title_for_admin(db: AsyncSession, tezkino_id: str) -> PublicTitle | None:
     """Admin/takedown lookup — like `get_public_title` but WITHOUT the `is_active` serving filter, so an already
     SUSPENDED row is still found. Used by the complaint action path: `hide` suspends the row, and `delete` must
     still remove a row that a prior `hide` already suspended (otherwise an orphan streaming row would leak)."""
@@ -140,7 +140,7 @@ async def get_public_title_for_admin(db: AsyncSession, tezkino_id: str) -> Optio
     return result.scalar_one_or_none()
 
 
-async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Optional[PublicTitle]:
+async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> PublicTitle | None:
     """ADR-012 A1 bridge lookup: return the PublicTitle for `tezkino_id` ONLY when it has a valid streamable
     source — i.e. it is actually playable via `/v1/ticket`+`/v1/play`.
 

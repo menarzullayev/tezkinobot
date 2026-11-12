@@ -2,22 +2,21 @@
 Folder management API endpoints.
 """
 
-from typing import Optional, List
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, text, update, delete
 
-from ..database import get_db
-from ..models import Folder, File, User
-from ..schemas import FolderResponse, FolderCreate, FolderUpdate, FolderWithChildren
 from ..auth import get_current_user
+from ..database import get_db
+from ..models import File, Folder, User
+from ..schemas import FolderCreate, FolderResponse, FolderUpdate, FolderWithChildren
 from ..telegram import delete_from_storage_channel
-
 
 router = APIRouter(prefix="/folders", tags=["Folders"])
 
 
-async def _descendant_folder_ids(db: AsyncSession, root_id: int) -> List[int]:
+async def _descendant_folder_ids(db: AsyncSession, root_id: int) -> list[int]:
     """Root folder + barcha ost-papka IDlari (rekursiv CTE). DRY: move+delete ishlatadi.
 
     Postgres va SQLite'da test qilingan. Rekursiv CTE MySQL **8.0+** talab qiladi va MariaDB'da jim
@@ -36,9 +35,9 @@ async def _descendant_folder_ids(db: AsyncSession, root_id: int) -> List[int]:
     return list((await db.execute(query, {"root_id": root_id})).scalars().all())
 
 
-@router.get("", response_model=List[FolderResponse])
+@router.get("", response_model=list[FolderResponse])
 async def list_folders(
-    parent_id: Optional[int] = Query(None, description="Filter by parent folder ID"),
+    parent_id: int | None = Query(None, description="Filter by parent folder ID"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -74,7 +73,7 @@ async def list_folders(
     ]
 
 
-@router.get("/tree", response_model=List[FolderWithChildren])
+@router.get("/tree", response_model=list[FolderWithChildren])
 async def get_folder_tree(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -254,7 +253,7 @@ async def update_folder(
 @router.delete("/{folder_id}")
 async def delete_folder(
     folder_id: int,
-    move_files_to: Optional[int] = Query(None, description="Move files to this folder ID (null = root)"),
+    move_files_to: int | None = Query(None, description="Move files to this folder ID (null = root)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -301,8 +300,8 @@ async def delete_folder(
 
 @router.post("/batch-delete")
 async def batch_delete_folders(
-    folder_ids: List[int],
-    move_files_to: Optional[int] = Query(None, description="Move files to this folder ID (null = delete files)"),
+    folder_ids: list[int],
+    move_files_to: int | None = Query(None, description="Move files to this folder ID (null = delete files)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

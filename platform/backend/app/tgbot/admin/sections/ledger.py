@@ -51,7 +51,7 @@ def _register_i18n_keys() -> None:
     try:
         path = Path(__file__).parent / "_i18n" / "ledger.json"
         keys = frozenset(json.loads(path.read_text(encoding="utf-8")).keys())
-    except Exception:  # noqa: BLE001 — a bootstrap read must never block import of the section
+    except Exception:
         logger.debug("getme ledger: i18n key bootstrap skipped", exc_info=True)
         return
     i18n._REFERENCE_KEYS = i18n._REFERENCE_KEYS | keys
@@ -121,7 +121,7 @@ async def _fetch_txns(bot: Bot, limit: int = _TXN_LIMIT) -> list[_Txn] | None:
         result = await bot.get_star_transactions(limit=limit)
         raw = getattr(result, "transactions", None) or []
         return [_flatten(tx) for tx in raw]
-    except Exception:  # noqa: BLE001 — a ledger probe must degrade, never crash the panel
+    except Exception:
         logger.debug("getme: get_star_transactions unavailable", exc_info=True)
         return None
 
@@ -298,7 +298,7 @@ async def refund_arm(callback: CallbackQuery) -> None:
     # md_to_html + emoji branding for us, exactly as it does for a section render — never hand-convert here.
     try:
         await message.edit_text(body, reply_markup=kb.as_markup())
-    except Exception:  # noqa: BLE001 — an edit hiccup must not crash the handler; the confirm just fails to arm
+    except Exception:
         logger.debug("getme: refund confirm edit failed", exc_info=True)
         await callback.answer(t("getme.toast.ledger_txn_gone"), show_alert=True)
         return
@@ -326,7 +326,7 @@ async def refund_confirm(callback: CallbackQuery) -> None:
 
     try:
         ok = await bot.refund_star_payment(user_id=txn.user_id, telegram_payment_charge_id=txn.charge_id)
-    except Exception:  # noqa: BLE001 — a failed refund must surface a toast + audit, never crash
+    except Exception:
         logger.debug("getme: refund_star_payment failed", exc_info=True)
         audit(callback.from_user.id, "refund", charge=charge_id, result="error")
         await callback.answer(t("getme.toast.ledger_refund_failed"), show_alert=True)

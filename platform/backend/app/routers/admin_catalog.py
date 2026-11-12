@@ -6,17 +6,15 @@ Admin sees unpublished drafts (include_unpublished) — unlike the public /api/c
 """
 
 import logging
-from typing import List
-
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
-from sqlalchemy.exc import DataError, IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db.models.enums import MediaContentType
 from core.db.queries.admin_queries import create_content, delete_content, set_published, update_content
 from core.db.queries.media_queries import get_all_media_content
 from core.schemas.content import MediaContentCreate, MediaContentRead, MediaContentUpdate
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
@@ -38,7 +36,7 @@ def _parse_ct(value: str) -> MediaContentType:
     return ct
 
 
-@router.get("", response_model=List[MediaContentRead])
+@router.get("", response_model=list[MediaContentRead])
 async def admin_list(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=100_000),
@@ -146,7 +144,7 @@ class CodeRow(BaseModel):
     is_custom: bool
 
 
-@router.get("/{content_id}/codes", response_model=List[CodeRow])
+@router.get("/{content_id}/codes", response_model=list[CodeRow])
 async def admin_list_codes(content_id: int, core_db: AsyncSession = Depends(get_core_db)):
     """Every reel code for a film — the six auto codes plus any custom ones (ADR-024)."""
     from core.db.queries.code_queries import codes_for_content

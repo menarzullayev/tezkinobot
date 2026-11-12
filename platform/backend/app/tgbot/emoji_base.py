@@ -51,7 +51,7 @@ def _load() -> tuple[tuple[str, ...], dict[str, dict[str, str]]]:
         priority = tuple(data.get("priority", []))
         packs = data.get("packs", {})
         return priority, packs
-    except Exception:  # noqa: BLE001 — a malformed base must never break message rendering; fall back to plain
+    except Exception:
         logger.warning("emoji base failed to load (%s) — falling back to plain glyphs", _BASE_PATH, exc_info=True)
         return (), {}
 

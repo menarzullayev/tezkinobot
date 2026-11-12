@@ -98,7 +98,7 @@ class _FakeRefreshBot:
 
 # Reuse the shell's live-bot fake (get_me/webhook/stars/db) for the callback.bot the shared gather runs on, plus
 # the send-boundary markup-balance assertion (an unbalanced tag crashes the real edit).
-from test_admincmd import _FakeBot, _FakeCallback, _assert_balanced  # noqa: E402
+from test_admincmd import _assert_balanced, _FakeBot, _FakeCallback
 
 
 def _set_tokens(monkeypatch, tokens):

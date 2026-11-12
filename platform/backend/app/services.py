@@ -3,9 +3,9 @@ Shared business logic and database queries.
 """
 
 import re
-from typing import List
+
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
 from sqlalchemy.orm import selectinload
 
 from .models import File, WatchProgress
@@ -72,7 +72,7 @@ def add_urls_to_file(file: File) -> dict:
     return data
 
 
-async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> List[File]:
+async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> list[File]:
     """Get recently added files across all folders."""
     query = (
         select(File)
@@ -85,7 +85,7 @@ async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> List
     return result.scalars().all()
 
 
-async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: int) -> List[File]:
+async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: int) -> list[File]:
     """Get files with watch progress (not completed)."""
     query = (
         select(File)

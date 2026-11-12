@@ -57,7 +57,7 @@ async def _title_url(content_ref: str) -> tuple[str, str | None]:
             content = await get_media_content_by_custom_code(core_db, content_ref)
         if content is not None and content.numeric_id:
             return f"{base}/code/{content.numeric_id}", getattr(content, "title", None)
-    except Exception:  # noqa: BLE001 — a resolution miss must still deliver something
+    except Exception:
         logger.warning("gate_watch: could not resolve %r to a cinema link", content_ref, exc_info=True)
     return base, None
 
@@ -113,7 +113,7 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
                 return
 
             content_ref = await gate_intent.consume(db, user.id)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("gate_watch: join handling failed for %s", user.id, exc_info=True)
         return
 
@@ -132,5 +132,5 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     try:
         await bot.send_message(user.id, text, reply_markup=markup)
         logger.info("gate_watch: resumed %r for %s after channel join", content_ref, user.id)
-    except Exception:  # noqa: BLE001 — blocked bot / privacy settings / never started the bot
+    except Exception:
         logger.info("gate_watch: could not message %s after join", user.id, exc_info=True)

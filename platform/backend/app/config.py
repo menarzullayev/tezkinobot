@@ -2,9 +2,10 @@
 Configuration settings loaded from environment variables.
 """
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, model_validator
 from functools import lru_cache
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -172,6 +173,6 @@ class Settings(BaseSettings):
         return self
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     return Settings()
