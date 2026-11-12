@@ -6,13 +6,13 @@ the canonical core `Favorite`/`ResumePosition` (ADR-004 seam) over the SEPARATE 
 resume follow the user across web / bot / Mini-App instead of living per-device.
 """
 
-
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictStr, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..appearance import LAYOUTS, SKINS, get_appearance, set_appearance
 from ..config import get_settings
 from ..core_favorites import add_favorite, list_favorites, remove_favorite
 from ..core_identity import upsert_core_user
@@ -180,3 +180,39 @@ async def delete_follow(numeric_id: int, viewer: int = Depends(require_viewer), 
     await remove_follow(db, viewer, numeric_id)
     await db.commit()
     return {"status": "ok"}
+
+
+# --------------------------------------------------------------------------- appearance (layout + skin)
+
+
+class AppearanceBody(BaseModel):
+    layout: StrictStr
+    skin: StrictStr
+
+    @field_validator("layout")
+    @classmethod
+    def _layout_allowed(cls, v: str) -> str:
+        if v not in LAYOUTS:
+            raise ValueError(f"layout must be one of {', '.join(LAYOUTS)}")
+        return v
+
+    @field_validator("skin")
+    @classmethod
+    def _skin_allowed(cls, v: str) -> str:
+        if v not in SKINS:
+            raise ValueError(f"skin must be one of {', '.join(SKINS)}")
+        return v
+
+
+@router.get("/appearance")
+async def get_viewer_appearance(viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)):
+    return await get_appearance(db, viewer)
+
+
+@router.put("/appearance")
+async def put_viewer_appearance(
+    body: AppearanceBody, viewer: int = Depends(require_viewer), db: AsyncSession = Depends(get_db)
+):
+    result = await set_appearance(db, viewer, body.layout, body.skin)
+    await db.commit()
+    return result

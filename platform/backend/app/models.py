@@ -245,6 +245,19 @@ class NotificationPref(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
+class ViewerAppearance(Base):
+    """Per-viewer UI appearance (layout + skin), cross-device. Keyed by telegram_id like NotificationPref.
+    Allowed values live in app/appearance.py (validated at the API; the column is plain text so adding a skin
+    needs no migration)."""
+
+    __tablename__ = "viewer_appearance"
+
+    telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    layout: Mapped[str] = mapped_column(String(16), nullable=False)
+    skin: Mapped[str] = mapped_column(String(24), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class TitleFollow(Base):
     """A user following a specific title/series (EP-4) for targeted new-episode / availability alerts.
 
