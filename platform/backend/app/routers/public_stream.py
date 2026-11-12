@@ -13,18 +13,18 @@ import json
 import logging
 import re
 import time
-from typing import Optional
 from urllib.parse import quote
 
+from core.db.queries.media_queries import increment_views_by_custom_code
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import analytics, gate_intent, gate_slots
 from ..config import get_settings
 from ..core_store import get_core_db
 from ..database import get_db
-from core.db.queries.media_queries import increment_views_by_custom_code
 from ..entitlement import (
     AccessPolicy,
     EntitlementContext,
@@ -49,7 +49,6 @@ from ..public_titles import (
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
 from ..webapp_auth import verify_init_data
-from .. import analytics, gate_intent, gate_slots
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -64,14 +63,14 @@ class TicketRequest(BaseModel):
     id: str = Field(..., min_length=1)
     # Optional preferred quality label ("1080p"/"720p"/"480p"). UNSIGNED variant selector — it only picks among
     # the title's OWN authorized proxy variants (never a gate boundary), so it is not part of the HMAC payload.
-    quality: Optional[str] = None
+    quality: str | None = None
 
 
 # A safe quality token (e.g. "480p", "1080p") — anything else is ignored so it can't be injected into a URL.
 _QUALITY_RE = re.compile(r"^\d{3,4}p$")
 
 
-def _valid_quality(q: Optional[str]) -> Optional[str]:
+def _valid_quality(q: str | None) -> str | None:
     return q if q and _QUALITY_RE.match(q) else None
 
 
@@ -80,7 +79,7 @@ def _quality_num(label: str) -> int:
     return int(m.group(1)) if m else -1
 
 
-def resolve_proxy_url(entry: object, requested_quality: Optional[str]) -> Optional[str]:
+def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | None:
     """Pick the proxy stream URL for the requested quality from `stream_variants`, with graceful fallback:
     exact → nearest lower → highest available → the legacy single `stream_url`. Returns None if nothing usable.
 
@@ -118,17 +117,17 @@ def resolve_proxy_url(entry: object, requested_quality: Optional[str]) -> Option
 
 class AdminRegisterRequest(BaseModel):
     id: str = Field(..., min_length=1)
-    fileId: Optional[str] = None
-    chatId: Optional[int] = None
-    messageId: Optional[int] = None
-    fileUniqueId: Optional[str] = None
-    size: Optional[int] = None
-    mime: Optional[str] = "video/mp4"
-    title: Optional[str] = None
-    duration: Optional[int] = None
+    fileId: str | None = None
+    chatId: int | None = None
+    messageId: int | None = None
+    fileUniqueId: str | None = None
+    size: int | None = None
+    mime: str | None = "video/mp4"
+    title: str | None = None
+    duration: int | None = None
     # Per-title watch-access policy (ADR-011). Omitted → do NOT change the stored policy (new rows default to
     # free_public via the column default). Provided → validated against AccessPolicy or 400 invalid_access_policy.
-    access_policy: Optional[str] = None
+    access_policy: str | None = None
 
 
 def parse_range_header(range_header: str | None, file_size: int) -> tuple[int, int]:
@@ -163,7 +162,7 @@ async def create_ticket(
     request: Request,
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
-    x_telegram_init_data: Optional[str] = Header(None),
+    x_telegram_init_data: str | None = Header(None),
 ):
     secret = require_signing_secret()
     tezkino_id = body.id.strip()
@@ -177,7 +176,7 @@ async def create_ticket(
     # ADR-011 §4 viewer identity: the ONLY trusted id is a telegram_id extracted from a VERIFIED mini-app
     # `initData` (HMAC-signed by Telegram). No header / bad signature / empty bot token → viewer=None (anonymous).
     # We never trust a raw client-supplied id. FREE_PUBLIC ignores the viewer → zero behavior-change.
-    viewer: Optional[ViewerIdentity] = None
+    viewer: ViewerIdentity | None = None
     if x_telegram_init_data:
         tid = verify_init_data(
             x_telegram_init_data, settings.telegram_bot_token, settings.webapp_initdata_max_age_seconds
@@ -200,7 +199,7 @@ async def create_ticket(
     if policy == AccessPolicy.CHANNEL_GATED:
         try:
             gate_channels = await gate_slots.slots_for_viewer(db, viewer.telegram_id if viewer else None)
-        except Exception:  # noqa: BLE001 — no inventory table / probe failure → fall back to the own channel
+        except Exception:
             logger.warning("gate slot lookup failed; falling back to the configured channel", exc_info=True)
 
     ctx = EntitlementContext(
@@ -279,7 +278,7 @@ async def create_ticket(
                 # NB: enqueue_job commits `db`. Safe today because only read-only queries precede it on this
                 # session in create_ticket — if a write is ever added to `db` earlier, this hook would commit it.
                 await enqueue_job(db, "first_watch_upsell", {"telegram_id": viewer.telegram_id})
-        except Exception:  # noqa: BLE001 — an upsell enqueue must never block a watch
+        except Exception:
             logger.warning("first-watch upsell enqueue failed for %s", viewer.telegram_id, exc_info=True)
 
     # ADR-018 §a — ticket signing has TWO variants:
@@ -334,10 +333,10 @@ async def create_ticket(
 async def play_title(
     title_id: str,
     request: Request,
-    exp: Optional[str] = None,
-    sig: Optional[str] = None,
-    tid: Optional[str] = None,
-    quality: Optional[str] = None,
+    exp: str | None = None,
+    sig: str | None = None,
+    tid: str | None = None,
+    quality: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     secret = require_signing_secret()
@@ -452,7 +451,7 @@ async def play_title(
 async def admin_register(
     body: AdminRegisterRequest,
     db: AsyncSession = Depends(get_db),
-    authorization: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
 ):
     admin_token = settings.admin_token
     token = ""

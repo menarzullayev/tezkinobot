@@ -7,21 +7,19 @@ Phase 1 (this): platform's `WatchProgress` table stays UNTOUCHED; core becomes t
 (separate). Retiring `WatchProgress` (data migration + drop) is a later phase. Non-breaking + reversible.
 """
 
-from typing import Optional
 
+from core.db.models.library import ResumePosition
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from core.db.models.library import ResumePosition
 
 
 async def get_resume(
     core_db: AsyncSession,
     telegram_id: int,
     mediacontent_id: int,
-    episode_id: Optional[int] = None,
-) -> Optional[ResumePosition]:
+    episode_id: int | None = None,
+) -> ResumePosition | None:
     """Resume pozitsiyasi (telegram_id + kontent + epizod bo'yicha) yoki None."""
     stmt = select(ResumePosition).where(
         ResumePosition.user_telegram_id == telegram_id,
@@ -38,8 +36,8 @@ async def upsert_resume(
     telegram_id: int,
     mediacontent_id: int,
     position_seconds: int,
-    episode_id: Optional[int] = None,
-    duration_seconds: Optional[int] = None,
+    episode_id: int | None = None,
+    duration_seconds: int | None = None,
 ) -> ResumePosition:
     """Resume pozitsiyasini yaratadi/yangilaydi. Commit — chaqiruvchi zimmasida."""
     row = await get_resume(core_db, telegram_id, mediacontent_id, episode_id)

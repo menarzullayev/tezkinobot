@@ -5,16 +5,16 @@ an aware value would raise TypeError against them). JWT `exp` built from a naive
 encode/decode identically (python-jose treats naive as UTC) — the round-trip below proves it.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from app.time_utils import utcnow
 from app.auth import create_access_token, verify_token, verify_token_payload
+from app.time_utils import utcnow
 
 
 def test_utcnow_is_naive_and_current():
     t = utcnow()
     assert t.tzinfo is None, "utcnow() must be naive to match naive DateTime columns"
-    drift = abs((datetime.now(timezone.utc).replace(tzinfo=None) - t).total_seconds())
+    drift = abs((datetime.now(UTC).replace(tzinfo=None) - t).total_seconds())
     assert drift < 5, f"utcnow() drifted {drift}s from real UTC"
 
 

@@ -13,7 +13,6 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Optional
 from urllib.parse import quote
 
 from sqlalchemy import select
@@ -27,7 +26,8 @@ from .core_identity import upsert_core_user
 from .core_store import core_async_session
 from .database import async_session
 from .models import User
-from .promo import PromoStatus, redeem as promo_redeem
+from .promo import PromoStatus
+from .promo import redeem as promo_redeem
 from .time_utils import utcnow
 
 settings = get_settings()
@@ -85,9 +85,9 @@ def sanitize_filename(name: str) -> str:
 
 async def get_or_create_user(
     telegram_id: int,
-    username: Optional[str] = None,
-    first_name: Optional[str] = None,
-    last_name: Optional[str] = None,
+    username: str | None = None,
+    first_name: str | None = None,
+    last_name: str | None = None,
 ) -> User:
     """Get or create a platform User (see :func:`resolve_user` for the first-contact flag).
 
@@ -109,9 +109,9 @@ _ACTIVITY_TOUCH_AFTER = timedelta(minutes=5)
 
 async def resolve_user(
     telegram_id: int,
-    username: Optional[str] = None,
-    first_name: Optional[str] = None,
-    last_name: Optional[str] = None,
+    username: str | None = None,
+    first_name: str | None = None,
+    last_name: str | None = None,
 ) -> tuple[User, bool]:
     """Get or create the platform User, and report whether THIS call created it.
 
@@ -206,7 +206,7 @@ async def resolve_user_locale(telegram_id: int) -> str:
             language = (
                 await db.execute(select(User.language).where(User.telegram_id == telegram_id))
             ).scalar_one_or_none()
-    except Exception:  # noqa: BLE001 — runs in the locale middleware on EVERY update; a DB blip must not fail the
+    except Exception:
         # update before the handler (which does its own DB work + error handling). Fall back to the default locale.
         logger.warning("resolve_user_locale DB read failed for %s — using default locale", telegram_id, exc_info=True)
         return i18n.DEFAULT_LOCALE
@@ -266,11 +266,11 @@ class PromoOutcome:
 
     ok: bool
     message: str
-    content_id: Optional[int] = None
+    content_id: int | None = None
     # Why it failed. Callers that must tell "this string is not a code at all" (fall through to search —
     # ADR-023 #9/#15) from "this IS a code but it is spent" (say so; searching would hide a real answer)
     # need the distinction, and `ok=False` alone cannot carry it.
-    status: Optional[PromoStatus] = None
+    status: PromoStatus | None = None
 
 
 async def redeem_promo(code: str, user_ref: int) -> PromoOutcome:

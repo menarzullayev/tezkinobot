@@ -32,7 +32,6 @@ from app.entitlement_grants import (
 from app.models import EntitlementGrant, Transaction
 from app.time_utils import utcnow
 
-
 # ----------------------------------------------------------------------------- harness
 
 

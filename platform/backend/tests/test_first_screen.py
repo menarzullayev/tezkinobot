@@ -17,9 +17,8 @@ import asyncio
 
 import pytest
 
-from app.tgbot import i18n
+from app.tgbot import i18n, stats
 from app.tgbot import onboarding as onboarding_mod
-from app.tgbot import stats
 from app.tgbot.admin import panel as panel_mod
 
 PLAIN_ID = 555

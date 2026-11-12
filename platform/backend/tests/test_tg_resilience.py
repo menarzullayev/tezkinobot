@@ -29,7 +29,7 @@ def test_transient_error_retried_then_succeeds():
     async def fn():
         calls["n"] += 1
         if calls["n"] < 3:
-            raise asyncio.TimeoutError()  # transient — retryable
+            raise TimeoutError()  # transient — retryable
         return "ok"
 
     breaker = CircuitBreaker("t")

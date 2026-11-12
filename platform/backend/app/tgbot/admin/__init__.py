@@ -24,4 +24,4 @@ def build_admin_routers() -> list[Router]:
     return [router, *SECTION_ROUTERS]
 
 
-__all__ = ["router", "build_admin_routers"]
+__all__ = ["build_admin_routers", "router"]

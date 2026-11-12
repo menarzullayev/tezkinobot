@@ -9,10 +9,9 @@ supported**: no async driver is declared, no CI leg exists, and `nulls_last()` (
 has no MySQL equivalent. Do not read this module as MySQL-ready.
 """
 
+from core.db.models import Base as CoreBase
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from core.db.models import Base as CoreBase
 
 from .config import get_settings
 

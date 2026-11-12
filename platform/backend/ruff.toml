@@ -12,6 +12,10 @@ extend-exclude = ["app/patch.py"]
 # (compile to `IS NULL` / `= false`); rewriting to `is` would BREAK the query. Not Python bugs.
 ignore = ["E711", "E712"]
 
+[lint.flake8-bugbear]
+# FastAPI dependency markers in argument defaults are the framework idiom, not mutable defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", "fastapi.Body", "fastapi.File", "fastapi.Form", "fastapi.Cookie", "fastapi.Path", "fastapi.Security"]
+
 [lint.per-file-ignores]
 # Intentional import ordering: the pyrogram log level is set before importing the telegram/bot layer.
 "app/main.py" = ["E402"]

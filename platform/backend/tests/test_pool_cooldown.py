@@ -15,8 +15,7 @@ import types
 
 from pyrogram.errors import FloodWait
 
-import app.streaming as streaming
-import app.telegram as telegram
+from app import streaming, telegram
 from app.telegram import available_clients, client_cooldown_remaining, mark_flood_wait
 
 CHUNK = 4

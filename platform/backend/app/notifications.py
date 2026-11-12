@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -251,7 +251,7 @@ async def notify_new_content(
     *,
     title: str,
     numeric_id: int,
-    custom_code: Optional[str],
+    custom_code: str | None,
     content_type: str,
     dry_run: bool = False,
 ) -> dict[str, int]:
@@ -282,7 +282,7 @@ async def notify_first_watch_upsell(
 
 
 async def resume_reminder_candidates(
-    core_db: AsyncSession, db: AsyncSession, *, stale_days: int = 3, now: Optional[Any] = None
+    core_db: AsyncSession, db: AsyncSession, *, stale_days: int = 3, now: Any | None = None
 ) -> list[dict[str, Any]]:
     """Users with a stale, unfinished resume who are opted into reminders and not already reminded for it.
     Cross-store (resume in core, prefs/log in platform). Returns dicts ready for compose_reminder + send."""
@@ -323,7 +323,7 @@ async def resume_reminder_candidates(
 
 
 async def run_reminders(
-    core_db: AsyncSession, db: AsyncSession, *, stale_days: int = 3, now: Optional[Any] = None, dry_run: bool = False
+    core_db: AsyncSession, db: AsyncSession, *, stale_days: int = 3, now: Any | None = None, dry_run: bool = False
 ) -> dict[str, int]:
     """Send a 'finish what you started' nudge to each reminder candidate (per-title text + dedup key). Paced +
     batch-committed like the other triggers. Meant to run on a schedule (cron/worker) or via the admin trigger."""
