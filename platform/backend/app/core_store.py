@@ -50,7 +50,17 @@ def _alembic_upgrade_core() -> None:
 
     from alembic import command
 
-    repo_root = Path(__file__).resolve().parents[3]
+    # Repo checkout: <root>/platform/backend/app/core_store.py (root = parents[3]).
+    # Docker image: /app/app/core_store.py with core/ next to app/ (root = parents[1]).
+    here = Path(__file__).resolve()
+    repo_root = next(
+        (
+            r
+            for r in (here.parents[i] for i in (3, 1) if i < len(here.parents))
+            if (r / "core" / "alembic.ini").is_file()
+        ),
+        here.parents[1],
+    )
     cfg = Config(str(repo_root / "core" / "alembic.ini"))
     command.upgrade(cfg, "head")
 
