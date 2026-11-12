@@ -6,6 +6,10 @@
   command = "npm run build"
   publish = "dist"
 
+  # vite 8 needs Node >= 22.12 (^20.19); pin an LTS line instead of relying on the Netlify default.
+  [build.environment]
+    NODE_VERSION = "24"
+
 # Client-side routes (hash works without this; 200 rewrite keeps history-mode/deep links safe)
 [[redirects]]
   from = "/*"
