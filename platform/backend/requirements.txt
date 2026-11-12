@@ -19,36 +19,36 @@ TgCrypto==1.2.5
 aiogram==3.30.0
 
 # Web Framework
-fastapi==0.139.2
-uvicorn[standard]==0.51.0
+fastapi==0.162.2
+uvicorn[standard]==0.54.0
 
 # Database
-sqlalchemy==2.0.51
-asyncpg==0.31.0
+sqlalchemy==2.1.8
+asyncpg==0.32.0
 aiosqlite==0.22.1
-alembic==1.18.5
+alembic==1.20.1
 
 # Internationalization (bot UI, ADR-019) — .po parsing + .po→.mo compile at runtime
 Babel==2.18.0
 
 # Validation
-pydantic==2.13.4
-pydantic-settings==2.14.2
+pydantic==2.14.3
+pydantic-settings==2.16.2
 
 # Authentication
 python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.7.4
 
 # Utilities
-python-multipart==0.0.32
+python-multipart==0.0.33
 aiofiles==25.1.0
 
 # Rate Limiting
 slowapi==0.1.10
 
 # Observability
-prometheus_client==0.25.0
+prometheus_client==0.26.0
 
 # AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
 beautifulsoup4==4.15.0
-lxml==6.1.1
+lxml==6.1.3
