@@ -88,13 +88,13 @@ async def _probe_token(token: str) -> dict[str, Any]:
     bot = _probe_bot(token)
     try:
         me_r, webhook_r = await asyncio.gather(bot.get_me(), bot.get_webhook_info(), return_exceptions=True)
-    except Exception as exc:  # noqa: BLE001 — a probe must degrade, never crash the panel render
+    except Exception as exc:
         logger.debug("fleet: token probe failed", exc_info=True)
         return {"reachable": False, "username": None, "id": None, "webhook_set": None, "error": repr(exc)}
     finally:
         try:
             await bot.session.close()
-        except Exception:  # noqa: BLE001 — a session-close failure must not break the probe result
+        except Exception:
             logger.debug("fleet: probe session close failed", exc_info=True)
 
     if isinstance(me_r, BaseException):
@@ -164,7 +164,7 @@ async def _backlog_counts() -> dict[str, int] | None:
                 await db.execute(select(NotificationJob.status, func.count()).group_by(NotificationJob.status))
             ).all()
         return {status: count for status, count in rows}
-    except Exception:  # noqa: BLE001 — a health probe must degrade, never crash the panel render
+    except Exception:
         logger.warning("fleet: notification-job backlog probe failed", exc_info=True)
         return None
 
@@ -304,7 +304,7 @@ async def drain_confirm(callback: CallbackQuery) -> None:
 
     try:
         result = await drain_notification_jobs()
-    except Exception as exc:  # noqa: BLE001 — the drainer must never crash the panel; surface it as a toast
+    except Exception as exc:
         logger.warning("fleet: notification drain failed", exc_info=True)
         audit(callback.from_user.id, "fleet_drain", result="error", error=repr(exc))
         if await render_section_edit(callback, SECTIONS["fleet"]):
@@ -363,13 +363,13 @@ async def _refresh_one(token: str, admin_id: int) -> bool:
     except TelegramAPIError:
         logger.warning("fleet: refresh-all failed for a token", exc_info=True)
         return False
-    except Exception:  # noqa: BLE001 — one bad token must not abort the fleet-wide refresh
+    except Exception:
         logger.warning("fleet: refresh-all errored for a token", exc_info=True)
         return False
     finally:
         try:
             await bot.session.close()
-        except Exception:  # noqa: BLE001 — a session-close failure must not break the refresh result
+        except Exception:
             logger.debug("fleet: refresh session close failed", exc_info=True)
 
 

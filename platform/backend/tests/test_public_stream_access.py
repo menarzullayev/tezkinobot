@@ -42,9 +42,9 @@ CHANNEL_URL = "https://t.me/tezkino_test"
 class _DummyRequest:
     """Minimal Request stand-in; `public_base_url` returns early when `public_stream_base_url` is set."""
 
-    headers: dict = {}
+    headers: dict = {}  # noqa: RUF012
 
-    class url:  # noqa: N801 — mimic Starlette Request.url.scheme access
+    class url:
         scheme = "https"
 
 

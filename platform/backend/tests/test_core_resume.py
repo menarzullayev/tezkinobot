@@ -2,13 +2,13 @@
 
 import asyncio
 
+from core.db.models import Base as CoreBase
+from core.db.models.media import Movie
+from core.db.models.user import User as CoreUser
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app.core_resume import get_resume, upsert_resume
-from core.db.models import Base as CoreBase
-from core.db.models.media import Movie
-from core.db.models.user import User as CoreUser
 
 
 def _core_sessionmaker():

@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from .... import analytics
 from ....database import async_session
 from ....models import (
     Complaint,
@@ -35,7 +36,6 @@ from ....models import (
     Transaction,
     User,
 )
-from .... import analytics
 from ....promo import PromoRedemption
 from ....time_utils import utcnow
 from ...i18n import t
@@ -83,7 +83,7 @@ async def _funnel() -> str:
             promos=int(promos or 0),
             logins=int(logins or 0),
         )
-    except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
+    except Exception:
         logger.debug("getme metrics: funnel probe failed", exc_info=True)
         return _unavailable("getme.metrics.funnel_unavailable")
 
@@ -117,7 +117,7 @@ async def _watch_gate() -> tuple[str, str]:
         # Most common reason first — that is the one worth acting on.
         parts = ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]))
         return summary, t("getme.metrics.watchgate_detail", reasons=md_escape(parts))
-    except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
+    except Exception:
         logger.debug("getme metrics: watch-gate probe failed", exc_info=True)
         return _unavailable("getme.metrics.watchgate_unavailable"), ""
 
@@ -135,7 +135,7 @@ async def _attribution() -> str:
             return t("getme.metrics.attribution_empty")
         parts = ", ".join(f"{k} {v}" for k, v in sorted(by_platform.items(), key=lambda kv: -kv[1]))
         return t("getme.metrics.attribution", breakdown=md_escape(parts))
-    except Exception:  # noqa: BLE001 — a probe must degrade, never crash the panel
+    except Exception:
         logger.debug("getme metrics: attribution probe failed", exc_info=True)
         return _unavailable("getme.metrics.attribution_unavailable")
 
@@ -180,7 +180,7 @@ async def _revenue() -> tuple[str, str]:
             prem_cnt=prem_cnt,
         )
         return summary, detail
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("getme metrics: revenue probe failed", exc_info=True)
         return _unavailable("getme.metrics.revenue_unavailable"), ""
 
@@ -225,7 +225,7 @@ async def _queue() -> tuple[str, str, bool]:
             clipped = newest_error.strip().replace("\n", " ")[:160]
             detail = t("getme.metrics.queue_error", error=md_escape(clipped))
         return line, detail, failed == 0
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("getme metrics: queue probe failed", exc_info=True)
         return _unavailable("getme.metrics.queue_unavailable"), "", True
 
@@ -267,7 +267,7 @@ async def _catalog() -> tuple[str, str]:
             gated=gated,
         )
         return line, detail
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("getme metrics: catalog probe failed", exc_info=True)
         return _unavailable("getme.metrics.catalog_unavailable"), ""
 
@@ -292,7 +292,7 @@ async def _complaints() -> str:
         if oldest is not None:
             age_h = max(0, int((utcnow() - oldest).total_seconds() // 3600))
         return t("getme.metrics.complaints_open", count=count, age=age_h)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("getme metrics: complaints probe failed", exc_info=True)
         return _unavailable("getme.metrics.complaints_unavailable")
 

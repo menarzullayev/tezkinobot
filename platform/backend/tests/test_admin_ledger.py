@@ -19,6 +19,9 @@ import asyncio
 import re
 from types import SimpleNamespace
 
+# Reuse the shell test's fakes verbatim (a real Message subclass for the crash guard, the recording callback).
+from test_admincmd import _FakeBot, _FakeCallback
+
 from app.tgbot import i18n
 from app.tgbot.admin import panel
 from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
@@ -33,9 +36,6 @@ from app.tgbot.admin.sections.ledger import (
     refund_disabled,
 )
 from app.tgbot.markup import md_to_html
-
-# Reuse the shell test's fakes verbatim (a real Message subclass for the crash guard, the recording callback).
-from test_admincmd import _FakeBot, _FakeCallback
 
 
 def _frag(key: str) -> str:

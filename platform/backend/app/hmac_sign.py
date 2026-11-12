@@ -31,9 +31,9 @@ def sign_play(secret: str, title_id: str, exp: str | int, tid: str | int | None 
     """Sign a play payload. `tid=None` → legacy `id:exp` (external-signer compatible, DO NOT change);
     `tid` given → viewer-bound `id:exp:tid` (ADR-018 §a)."""
     if tid is None:
-        payload = f"{title_id}:{exp}".encode("utf-8")
+        payload = f"{title_id}:{exp}".encode()
     else:
-        payload = f"{title_id}:{exp}:{tid}".encode("utf-8")
+        payload = f"{title_id}:{exp}:{tid}".encode()
     return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
 

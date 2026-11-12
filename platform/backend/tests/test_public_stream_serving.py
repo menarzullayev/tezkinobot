@@ -31,7 +31,7 @@ SECRET = "test-secret"
 class _DummyRequest:
     """Minimal Request stand-in — `play_title` only reads `request.headers.get('range')`."""
 
-    headers: dict = {}
+    headers: dict = {}  # noqa: RUF012
 
 
 async def _new_db():

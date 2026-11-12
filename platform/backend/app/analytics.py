@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,7 +52,7 @@ def _encode_props(props: dict[str, Any]) -> str:
         return "{}"
     try:
         encoded = json.dumps(props, ensure_ascii=False, default=str, separators=(",", ":"))
-    except Exception:  # noqa: BLE001 — measurement must not raise into the caller
+    except Exception:
         logger.debug("analytics: props not serialisable", exc_info=True)
         return "{}"
     if len(encoded) > _MAX_PROPS_CHARS:
@@ -62,11 +62,11 @@ def _encode_props(props: dict[str, Any]) -> str:
 
 
 async def record(
-    db: Optional[AsyncSession],
+    db: AsyncSession | None,
     name: str,
     *,
-    user_ref: Optional[int] = None,
-    content_ref: Optional[str] = None,
+    user_ref: int | None = None,
+    content_ref: str | None = None,
     **props: Any,
 ) -> bool:
     """Record one funnel event. Returns True if it landed; NEVER raises.
@@ -95,12 +95,12 @@ async def record(
             await db.flush()
         await db.commit()
         return True
-    except Exception:  # noqa: BLE001 — a measurement failure is never a product failure (ADR-021)
+    except Exception:
         logger.warning("analytics: failed to record %r (ignored)", name, exc_info=True)
         return False
 
 
-async def purge_expired(db: AsyncSession, *, retention_days: Optional[int] = None) -> int:
+async def purge_expired(db: AsyncSession, *, retention_days: int | None = None) -> int:
     """Delete events older than the retention window. Returns the number removed.
 
     ADR-021 requires this: the current store is SQLite and an unbounded event table is the one way this

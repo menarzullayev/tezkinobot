@@ -19,8 +19,7 @@ import hashlib
 import hmac
 import json
 import logging
-from datetime import timezone
-from typing import Optional
+from datetime import UTC
 from urllib.parse import parse_qsl
 
 from .time_utils import utcnow
@@ -34,10 +33,10 @@ def _now_epoch() -> int:
     `auth_date` is seconds since the epoch (UTC). A naive-UTC datetime's `.timestamp()` would wrongly assume
     LOCAL time, so re-attach UTC before converting — keeps the freshness check correct in any server timezone.
     """
-    return int(utcnow().replace(tzinfo=timezone.utc).timestamp())
+    return int(utcnow().replace(tzinfo=UTC).timestamp())
 
 
-def verify_init_data(init_data: str, bot_token: str, max_age_seconds: int) -> Optional[int]:
+def verify_init_data(init_data: str, bot_token: str, max_age_seconds: int) -> int | None:
     """Verify Telegram Mini-App `initData` and return the verified `telegram_id`, or `None` on any failure.
 
     Returns `None` (never raises) when: `init_data`/`bot_token` empty, malformed query string, missing/invalid
@@ -52,7 +51,7 @@ def verify_init_data(init_data: str, bot_token: str, max_age_seconds: int) -> Op
         return None
 
 
-def _verify(init_data: str, bot_token: str, max_age_seconds: int) -> Optional[int]:
+def _verify(init_data: str, bot_token: str, max_age_seconds: int) -> int | None:
     # 1. Parse the query string; values are URL-decoded (the check string is built from decoded values).
     data = dict(parse_qsl(init_data, keep_blank_values=True))
 

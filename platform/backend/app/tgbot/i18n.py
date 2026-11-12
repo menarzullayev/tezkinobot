@@ -111,7 +111,7 @@ def _ensure_compiled(locale: str) -> Path | None:
     if not mo.is_file() or mo.stat().st_mtime < po.stat().st_mtime:
         try:
             _compile_po(po, mo)
-        except Exception:  # noqa: BLE001 — a bad/locked .po must not crash the bot; fall back to any prior .mo
+        except Exception:
             logger.warning("i18n: failed to compile %s", po, exc_info=True)
             return mo if mo.is_file() else None
     return mo

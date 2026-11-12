@@ -132,7 +132,7 @@ class _FakeCallback:
 
 # A real aiogram Message subclass so the shell's ``isinstance(callback.message, Message)`` crash-guard passes when we
 # navigate through ``getme_navigate`` (which re-renders via the shell's ``render_section_edit`` → ``_edit_in_place``).
-from aiogram.types import Message  # noqa: E402
+from aiogram.types import Message
 
 
 class _RealCallbackMessage(Message):

@@ -95,7 +95,7 @@ async def _run_periodic(name: str, job, interval_seconds: float, stop: asyncio.E
         try:
             # sleep for the (backed-off) interval, but wake immediately on shutdown
             await asyncio.wait_for(stop.wait(), timeout=_backoff_delay(interval_seconds, failures))
-        except asyncio.TimeoutError:
+        except TimeoutError:
             pass
 
 

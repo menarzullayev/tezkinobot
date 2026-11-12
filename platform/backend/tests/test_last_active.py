@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.bot_common as bot_common
+from app import bot_common
 from app.database import Base
 from app.models import User
 from app.time_utils import utcnow

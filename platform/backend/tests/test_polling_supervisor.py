@@ -40,7 +40,7 @@ class _FakeDispatcher:
         if step == "hang":
             await asyncio.Event().wait()
         if step == "clean":
-            return None
+            return
         raise step
 
 

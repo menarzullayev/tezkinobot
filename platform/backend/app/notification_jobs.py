@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,7 +73,7 @@ async def _reclaim_orphaned(db: AsyncSession) -> int:
     return len(rows)
 
 
-async def _claim_next(db: AsyncSession, exclude_ids: set[int]) -> Optional[tuple[int, str, str, int]]:
+async def _claim_next(db: AsyncSession, exclude_ids: set[int]) -> tuple[int, str, str, int] | None:
     """Claim the oldest pending job not already handled this drain → mark it `running` (attempt++). Returns
     (id, kind, params_json, attempts) or None when the queue is drained."""
     stmt = select(NotificationJob).where(NotificationJob.status == "pending")
@@ -143,8 +143,8 @@ async def drain_notification_jobs(
         job_id, kind, params_str, attempts = claimed
         seen.add(job_id)
 
-        result: Optional[dict[str, int]] = None
-        error: Optional[str] = None
+        result: dict[str, int] | None = None
+        error: str | None = None
         async with session_factory() as exec_db:
             try:
                 result = await _execute(kind, params_str, exec_db, core_session_factory)

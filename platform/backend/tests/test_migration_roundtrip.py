@@ -18,6 +18,7 @@ def _alembic(args, db_url):
     env = {**os.environ, "DATABASE_URL": db_url}
     return subprocess.run(
         [sys.executable, "-m", "alembic", "-c", str(ALEMBIC_INI), *args],
+        check=False,
         capture_output=True,
         text=True,
         env=env,
