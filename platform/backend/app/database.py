@@ -3,6 +3,11 @@ Database setup with SQLAlchemy async support.
 Supports both SQLite (for development) and PostgreSQL (for production).
 """
 
+import asyncio
+import logging
+import os
+from pathlib import Path
+
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
@@ -10,6 +15,7 @@ from sqlalchemy.orm import DeclarativeBase
 from .config import get_settings
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 # Convert database URL for async drivers and handle query params
 url = make_url(settings.database_url)
@@ -48,10 +54,31 @@ async def get_db():
             await session.close()
 
 
-async def init_db():
-    """Create all tables."""
-    # Ensure models are registered on Base.metadata
-    from . import models  # noqa: F401
+def _alembic_upgrade_platform() -> None:
+    """Apply platform alembic migrations to head (H4-f)."""
+    from alembic.config import Config
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    from alembic import command
+
+    backend = Path(__file__).resolve().parent.parent
+    cfg = Config(str(backend / "alembic.ini"))
+    command.upgrade(cfg, "head")
+
+
+async def init_db():
+    """Bring platform schema to alembic head (H4-f).
+
+    Escape hatch for emergency/local experiments: ``TEZKINO_SCHEMA_MODE=create_all``.
+    Unit tests that need tables use their own in-memory engines + create_all and do not call this.
+    """
+    mode = os.getenv("TEZKINO_SCHEMA_MODE", "alembic").lower()
+    if mode == "create_all":
+        from . import models  # noqa: F401
+
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.warning("init_db used create_all (TEZKINO_SCHEMA_MODE=create_all)")
+        return
+
+    await asyncio.to_thread(_alembic_upgrade_platform)
+    logger.info("platform schema at alembic head")

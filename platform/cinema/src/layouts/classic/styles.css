@@ -1,15 +1,12 @@
 /* =========================================================================
-   Tezkino Cinema — global styles (handoff redesign)
-   Warm parchment canvas + terracotta accent. Newsreader serif for display,
-   Manrope for body/UI. Light + dark themes. Mirrors the Claude Design handoff
-   (claudeDesign/.../Tezkino.dc.html + Poster.dc.html).
-   Fonts are self-hosted via @fontsource (imported in main.tsx) — no CDN.
-   ========================================================================= */
-
+ Tezkino Cinema — global styles (handoff redesign)
+ Warm parchment canvas + terracotta accent. Newsreader serif for display,
+ Manrope for body/UI. Light + dark themes. Mirrors the Claude Design handoff
+ (claudeDesign/.../Tezkino.dc.html + Poster.dc.html).
+ Fonts are self-hosted via @fontsource (imported in main.tsx) — no CDN.
+ ========================================================================= */
 :root {
-    /* Handoff palette — light ("Kunduzgi"). Every colour / shape / type token reads the viewer's skin
-       (--sk-*, see docs/design/2026-11-13-appearance-system.md §1.1) and falls back to the classic value,
-       so with the `native` skin the layout looks exactly as it always did. */
+    /* Handoff palette — light ("Kunduzgi") */
     --h-bg: var(--sk-bg, #f5f4ed);
     --h-panel: var(--sk-surface, #faf9f5);
     --h-ink: var(--sk-ink, #141413);
@@ -17,27 +14,21 @@
     --h-muted: var(--sk-text-3, #87867f);
     --h-border: var(--sk-line, #e6e4d9);
     --h-rule: var(--sk-line, #e3e1d6);
-
-    /* Accent — terracotta */
     --accent: var(--sk-accent, #c96442);
     --accent-soft: var(--sk-accent, #d97757);
     --accent-ink: var(--sk-accent-ink, #faf9f5);
     --accent-wash: var(--sk-accent-wash, rgba(201, 100, 66, 0.13));
-    --accent-warm: var(--sk-accent, #e0a07f); /* lighter terracotta for dark surfaces / ratings */
+    --accent-warm: var(--sk-accent, #e0a07f);
     --live: var(--sk-live, #e23d3d);
     --scrim: var(--sk-scrim, rgba(20, 20, 19, 0.42));
-
+    /* Accent — terracotta */
+    /* lighter terracotta for dark surfaces / ratings */
     --gold: #c9962b;
-
     /* Immersive watch screen — FIXED dark, theme-independent (always dark regardless
-       of the parchment light/dark toggle). Mirrors the handoff #showWatch surface. */
+     of the parchment light/dark toggle). Mirrors the handoff #showWatch surface. */
     --watch-bg: #141413;
     --watch-surf: #201e1b;
     --watch-line: rgba(255, 255, 255, 0.07);
-
-    /* Shape. --radius* are the skin tokens; --r-* are per-tier aliases that are deliberately UNSET without a
-       skin (a custom property built from an undefined var() is invalid), so each rule's own native pixel value
-       in `var(--r-md, 14px)` wins until a skin sets --sk-radius*. */
     --radius: var(--sk-radius, 12px);
     --radius-sm: var(--sk-radius-sm, 8px);
     --radius-lg: var(--sk-radius-lg, 16px);
@@ -48,7 +39,6 @@
     --r-pill: var(--sk-radius-lg);
     --r-round: var(--sk-radius-lg);
     --bw: var(--sk-border-w, 1px);
-
     --ring: var(--sk-shadow-1, 0 0 0 1px rgba(20, 20, 19, 0.10));
     --ring-strong: var(--sk-shadow-1, 0 0 0 1px rgba(20, 20, 19, 0.16));
     --shadow-lift: var(--sk-shadow-2, 0 10px 28px -14px rgba(20, 20, 19, 0.28));
@@ -58,14 +48,11 @@
     --shadow-inset: var(--sk-shadow-inset, none);
     --blur: var(--sk-blur, 0px);
     --card-bg: var(--sk-card-bg, var(--h-panel));
-
     --font-display: var(--sk-font-display, 'Newsreader', Georgia, 'Times New Roman', serif);
     --font-body: var(--sk-font-body, 'Manrope', system-ui, -apple-system, sans-serif);
     --font-mono: var(--sk-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
     --label-case: var(--sk-label-case, none);
-
     --maxw: 1240px;
-
     /* Legacy aliases so the existing detail / watch / report CSS keeps resolving. */
     --canvas: var(--h-bg);
     --surface: var(--h-panel);
@@ -86,7 +73,6 @@
     --h-muted: var(--sk-text-3, #8a897f);
     --h-border: var(--sk-line, #2c2b28);
     --h-rule: var(--sk-line, #2c2b28);
-
     --sand: var(--sk-surface-2, #26241f);
     --sand-strong: var(--sk-line-strong, #302d27);
     --border-soft: var(--sk-line, #26241f);
@@ -100,8 +86,7 @@
     box-sizing: border-box;
 }
 
-html,
-body {
+html, body {
     margin: 0;
     padding: 0;
 }
@@ -143,9 +128,7 @@ img {
     border-radius: var(--r-xs, 4px);
 }
 
-h1,
-h2,
-h3 {
+h1, h2, h3 {
     font-family: var(--font-display);
     letter-spacing: var(--sk-display-tracking, inherit);
     font-weight: var(--sk-display-weight, 500);
@@ -159,9 +142,8 @@ h3 {
 }
 
 /* =========================================================================
-   Shell — sidebar + main
-   ========================================================================= */
-
+ Shell — sidebar + main
+ ========================================================================= */
 .app-shell {
     display: flex;
     min-height: 100vh;
@@ -169,6 +151,8 @@ h3 {
     color: var(--h-text);
 }
 
+/* Liquid Glass, navigation layer. Flush to the viewport edge, so the rim is a
+ single hairline on the right rather than a ring. */
 .sidebar {
     flex: 0 0 248px;
     position: sticky;
@@ -176,12 +160,14 @@ h3 {
     align-self: flex-start;
     height: 100vh;
     overflow-y: auto;
-    background: var(--card-bg);
-    border-right: var(--bw, 1px) solid var(--h-border);
     padding: 22px 16px;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    --glass-r: 0px;
+    box-shadow:
+        inset -1px 0 0 rgb(var(--glass-edge) / var(--glass-edge-a)),
+        inset 0 1px 0 rgb(var(--glass-rim) / calc(var(--glass-rim-top-a) * 0.6));
 }
 
 .sidebar__logo {
@@ -194,9 +180,8 @@ h3 {
 .sidebar__dot {
     width: 11px;
     height: 11px;
-    border-radius: 50%;
+    border-radius: var(--r-round, 50%);
     background: var(--accent);
-    box-shadow: 0 0 0 4px rgba(201, 100, 66, 0.14);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
     flex: 0 0 auto;
 }
@@ -240,7 +225,9 @@ h3 {
     text-align: left;
     font-family: inherit;
     text-decoration: none;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
 }
 
 .navitem svg {
@@ -254,10 +241,14 @@ h3 {
     opacity: 1;
 }
 
+/* Selected lozenge. A fill with its own rim — never a second sheet of glass,
+ which is what Apple's no-glass-on-glass rule forbids. */
 .navitem.is-active {
-    background: rgba(201, 100, 66, 0.13);
     background: color-mix(in srgb, var(--accent) 13%, transparent);
     color: var(--accent);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent),
+        inset 0 1px 0 rgb(var(--glass-rim) / calc(var(--glass-rim-top-a) * 0.5));
 }
 
 .navitem.is-active svg {
@@ -274,7 +265,7 @@ h3 {
 .navitem__bullet i {
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: var(--r-round, 50%);
     background: currentColor;
     opacity: 0.5;
     display: block;
@@ -286,17 +277,36 @@ h3 {
 }
 
 /* =========================================================================
-   Top bar
-   ========================================================================= */
-
+ Top bar
+ ========================================================================= */
+/* Liquid Glass, navigation layer. The material lives in styles/glass.css; only the
+ geometry, the hairline separator and the scroll edge are specific to this bar. */
 .topbar {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--h-panel);
-    background: color-mix(in srgb, var(--h-bg) 88%, transparent);
-    backdrop-filter: blur(var(--sk-blur, 14px));
-    border-bottom: var(--bw, 1px) solid var(--h-border);
+    --glass-r: 0px;
+    box-shadow:
+        inset 0 1px 0 rgb(var(--glass-rim) / var(--glass-rim-top-a)),
+        inset 0 -1px 0 rgb(var(--glass-edge) / var(--glass-edge-a)),
+        var(--glass-lift-2);
+}
+
+/* Scroll edge effect — content dissolves into the bar as it passes underneath
+ instead of stopping at a hard line (Apple: "dissolves content into the background"). */
+.topbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 20px;
+    pointer-events: none;
+    background:
+        linear-gradient(
+            rgb(var(--glass-tint) / calc(var(--glass-tint-a) * 0.5)),
+            transparent
+        );
 }
 
 .topbar__inner {
@@ -323,7 +333,7 @@ h3 {
 .resume-bar {
     height: 4px;
     margin-top: 8px;
-    border-radius: 999px;
+    border-radius: var(--r-pill, 999px);
     background: var(--h-border);
     overflow: hidden;
 }
@@ -332,7 +342,7 @@ h3 {
     display: block;
     height: 100%;
     background: var(--accent);
-    border-radius: 999px;
+    border-radius: var(--r-pill, 999px);
 }
 
 /* Mobile menu button — hidden on desktop, revealed with the off-canvas drawer ≤900px. */
@@ -354,12 +364,15 @@ h3 {
     background: color-mix(in srgb, var(--h-text) 10%, transparent);
 }
 
-/* Dim overlay behind the open mobile drawer (rendered only while open). */
+/* Scrim behind the open mobile drawer (rendered only while open). Dim plus a light
+ defocus, so the glass drawer has something soft to refract instead of hard edges. */
 .sidebar-backdrop {
     position: fixed;
     inset: 0;
     z-index: 999;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgb(var(--glass-shade) / 0.44);
+    backdrop-filter: blur(2px) saturate(0.85);
+    -webkit-backdrop-filter: blur(2px) saturate(0.85);
 }
 
 .topsearch {
@@ -378,19 +391,29 @@ h3 {
     pointer-events: none;
 }
 
+/* Sits inside the glass top bar, so it is a fill — not a second sheet of glass.
+ Apple's no-glass-on-glass rule; a nested blur would only muddy the first one. */
 .topsearch input {
     width: 100%;
     height: 44px;
     padding: 0 16px 0 40px;
     border-radius: var(--r-pill, 999px);
     border: var(--bw, 1px) solid var(--h-border);
-    background: var(--h-panel);
+    border: 0;
+    background: rgb(var(--glass-rim) / 0.5);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.09);
     color: var(--h-ink);
     font-family: inherit;
     font-size: 14.5px;
     outline: none;
-    box-shadow: var(--shadow-inset);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        background 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+[data-theme='dark'] .topsearch input {
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 
 .topsearch input::placeholder {
@@ -398,9 +421,9 @@ h3 {
 }
 
 .topsearch input:focus-visible {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(201, 100, 66, 0.16);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow:
+        inset 0 0 0 1px var(--accent),
+        0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .topbar__right {
@@ -410,13 +433,22 @@ h3 {
     gap: 12px;
 }
 
+/* Segmented control on glass — a fill track with a tinted lozenge riding in it. */
 .lang-toggle {
     display: flex;
     align-items: center;
     gap: 2px;
+    border: 0;
     border: var(--bw, 1px) solid var(--h-border);
     border-radius: var(--r-pill, 999px);
     padding: 2px;
+    background: rgb(var(--glass-rim) / 0.42);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.09);
+}
+
+[data-theme='dark'] .lang-toggle {
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
 }
 
 .langbtn {
@@ -431,19 +463,24 @@ h3 {
     cursor: pointer;
     padding: 4px 9px;
     border-radius: var(--r-pill, 999px);
-    transition: background 0.15s ease, color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
     text-transform: var(--label-case);
 }
 
 .langbtn.is-active {
-    background: var(--accent);
-    color: #faf9f5;
+    background-color: var(--accent);
+    background-image: var(--glass-sheen-only);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32);
+    color: var(--accent-ink);
 }
 
 .icon-wrap {
     position: relative;
 }
 
+/* Circular control inside the glass top bar — a fill, same rule as the search field. */
 .icon-btn {
     position: relative;
     appearance: none;
@@ -451,17 +488,36 @@ h3 {
     height: 42px;
     border-radius: var(--r-round, 50%);
     border: var(--bw, 1px) solid var(--h-border);
-    background: var(--h-panel);
+    border: 0;
+    background: rgb(var(--glass-rim) / 0.46);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.09);
     color: var(--h-text);
     cursor: pointer;
     display: grid;
     place-items: center;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition:
+        color 0.15s ease,
+        background 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.18s var(--glass-ease);
+}
+
+[data-theme='dark'] .icon-btn {
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 
 .icon-btn:hover {
     color: var(--h-ink);
-    border-color: var(--sand-strong);
+    background: rgb(var(--glass-rim) / 0.68);
+}
+
+[data-theme='dark'] .icon-btn:hover {
+    background: rgb(255 255 255 / 0.12);
+}
+
+.icon-btn:active {
+    transform: scale(0.94);
 }
 
 .avatar {
@@ -479,19 +535,44 @@ h3 {
     box-shadow: 0 0 0 1px var(--h-border);
 }
 
+/* Popover menu — thick glass, the heaviest material in the parchment surfaces.
+ Geometry is concentric: outer 18 − 8 gap = 10 for the rows inside it. */
 .menu-pop {
     position: absolute;
     right: 0;
     top: 52px;
     width: 280px;
     max-width: 80vw;
-    background: var(--card-bg);
-    backdrop-filter: blur(var(--blur));
-    border: var(--bw, 1px) solid var(--h-border);
-    border-radius: var(--r-md, 14px);
-    box-shadow: var(--shadow-pop);
-    padding: 14px;
+    border: 0;
+    border-radius: var(--r-lg, 18px);
+    padding: 8px;
     z-index: 60;
+    --glass-r: var(--r-lg, 18px);
+    --glass-inset: 8px;
+    --glass-blur: 34px;
+    --glass-sat: 200%;
+    --glass-tint-a: 0.86;
+    --glass-sheen-a: 0.58;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift-3);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+[data-theme='dark'] .menu-pop {
+    --glass-tint-a: 0.14;
+    --glass-shade-a: 0.74;
+    --glass-sheen-a: 0.18;
+}
+
+/* The 8px gap the concentric radius is measured against sits on the text rows,
+ so the rounded rows can go flush to the popover's own padding box. */
+.menu-pop__title, .menu-pop__note {
+    padding-inline: 6px;
+}
+
+.menu-pop__title {
+    padding-top: 6px;
 }
 
 .menu-pop__title {
@@ -508,10 +589,82 @@ h3 {
     margin: 0;
 }
 
-/* =========================================================================
-   Content container
-   ========================================================================= */
+.menu-pop__actions {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+}
 
+/* A fill inside glass, not a second sheet of it. Radius is the concentric inner
+ value derived from the popover's own radius and padding. */
+.menu-pop__action {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: var(--glass-r-inner);
+    background: rgb(var(--glass-rim) / 0.46);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.08);
+    color: var(--h-ink);
+    padding: 0.55rem 0.75rem;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+[data-theme='dark'] .menu-pop__action {
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+}
+
+.menu-pop__action:hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.topbar__profile-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 9rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--r-pill, 999px);
+    border: var(--bw, 1px) solid var(--h-border);
+    background: var(--h-panel);
+    color: var(--h-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.topbar__profile-swatch {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: var(--r-pill, 999px);
+    flex-shrink: 0;
+}
+
+.topbar__profile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+    .topbar__profile-chip {
+        display: none;
+    }
+}
+
+/* =========================================================================
+ Content container
+ ========================================================================= */
 .content {
     max-width: var(--maxw);
     margin: 0 auto;
@@ -526,9 +679,8 @@ h3 {
 }
 
 /* =========================================================================
-   Hero
-   ========================================================================= */
-
+ Hero
+ ========================================================================= */
 .hero {
     margin: clamp(18px, 3vw, 28px) 0 8px;
     position: relative;
@@ -537,13 +689,22 @@ h3 {
     min-height: min(60vh, 460px);
     display: flex;
     align-items: flex-end;
-    background: radial-gradient(90% 130% at 78% 18%, rgba(217, 119, 87, 0.42), transparent 55%),
-        radial-gradient(70% 100% at 14% 92%, rgba(96, 76, 58, 0.5), transparent 60%),
+    background:
+        radial-gradient(
+            90% 130% at 78% 18%,
+            rgba(217, 119, 87, 0.42),
+            transparent 55%
+        ),
+        radial-gradient(
+            70% 100% at 14% 92%,
+            rgba(96, 76, 58, 0.5),
+            transparent 60%
+        ),
         linear-gradient(135deg, #2a1c14 0%, #181009 62%, #0d0907 100%);
 }
 
 /* Featured poster as an ambient backdrop; the scrim below keeps the left-side copy legible.
-   Portrait posters are cover-cropped and lightly blurred so any crop reads as atmosphere. */
+ Portrait posters are cover-cropped and lightly blurred so any crop reads as atmosphere. */
 .hero__backdrop {
     position: absolute;
     inset: 0;
@@ -558,7 +719,14 @@ h3 {
 .hero__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(11, 8, 6, 0.95) 0%, rgba(11, 8, 6, 0.7) 38%, rgba(11, 8, 6, 0.18) 72%, rgba(11, 8, 6, 0.04) 100%),
+    background:
+        linear-gradient(
+            90deg,
+            rgba(11, 8, 6, 0.95) 0%,
+            rgba(11, 8, 6, 0.7) 38%,
+            rgba(11, 8, 6, 0.18) 72%,
+            rgba(11, 8, 6, 0.04) 100%
+        ),
         linear-gradient(0deg, rgba(11, 8, 6, 0.55) 0%, transparent 45%);
 }
 
@@ -662,7 +830,7 @@ h3 {
     height: 50px;
     padding: 0 24px;
     border-radius: var(--r-sm, 11px);
-    background: var(--accent);
+    background-color: var(--accent);
     color: var(--accent-ink);
     font-family: inherit;
     font-size: 15px;
@@ -671,24 +839,40 @@ h3 {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    box-shadow: var(--sk-shadow-2, 0 10px 30px rgba(201, 100, 66, 0.36));
+    /* Tinted glass light over a solid fill — the emphasis case Apple reserves tint for. */
+    background-image: var(--glass-sheen-only);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.34),
+        0 10px 30px color-mix(in srgb, var(--accent) 36%, transparent);
     text-decoration: none;
+    transition:
+        background-color 0.16s var(--glass-ease),
+        transform 0.18s var(--glass-ease);
 }
 
 .hero__play:hover {
     opacity: 1;
-    background: var(--accent-soft);
+    background-color: var(--accent-soft);
+    --glass-lit: 0.12;
 }
 
+.hero__play:active {
+    transform: scale(var(--glass-press));
+}
+
+/* Clear glass — the hero carries data-glass-context="media", so the tokens this
+ adopts are already the dimming variant rather than the parchment one. */
 .hero__ghost {
     appearance: none;
     height: 50px;
     padding: 0 20px;
+    border: 0;
     border-radius: var(--r-sm, 11px);
-    background: rgba(250, 249, 245, 0.1);
     color: #faf9f5;
-    border: var(--bw, 1px) solid rgba(250, 249, 245, 0.26);
-    backdrop-filter: blur(8px);
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift-1);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -696,13 +880,27 @@ h3 {
     display: inline-flex;
     align-items: center;
     gap: 9px;
+    transition:
+        transform 0.18s var(--glass-ease),
+        box-shadow 0.18s var(--glass-ease);
+}
+
+.hero__ghost:hover {
+    --glass-lit: 0.09;
+    --glass-sheen-a: 0.24;
+}
+
+.hero__ghost:active {
+    transform: scale(var(--glass-press));
 }
 
 .hero__ghost.is-active {
     color: var(--accent-warm);
-    border-color: rgba(201, 100, 66, 0.55);
+    --glass-tint: 201 100 66;
+    --glass-tint-a: 0.2;
+    --glass-edge: 201 100 66;
+    --glass-edge-a: 0.55;
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-    background: rgba(201, 100, 66, 0.16);
     background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
@@ -715,9 +913,8 @@ h3 {
 }
 
 /* =========================================================================
-   Browse controls — year chips + genre grid
-   ========================================================================= */
-
+ Browse controls — year chips + genre grid
+ ========================================================================= */
 .browse-section {
     margin-top: clamp(22px, 3vw, 34px);
 }
@@ -736,29 +933,22 @@ h3 {
     flex-wrap: wrap;
 }
 
+/* Filter chips — thin glass. Material comes from .glass; only type and geometry
+ are chip-specific. Selected chips switch to the tinted variant (.glass--accent),
+ which is the one place Apple allows tint: emphasis. */
 .chip {
     appearance: none;
-    border: var(--bw, 1px) solid var(--h-border);
-    background: var(--h-panel);
     color: var(--h-text);
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     padding: 6px 14px;
-    border-radius: var(--r-pill, 999px);
-    cursor: pointer;
-    transition: background 0.16s, color 0.16s, border-color 0.16s;
+    --glass-r: var(--r-pill, 999px);
     text-transform: var(--label-case);
 }
 
-.chip:hover {
-    border-color: var(--accent);
-}
-
 .chip.is-active {
-    background: var(--accent);
-    color: #faf9f5;
-    border-color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .genre-grid {
@@ -780,7 +970,10 @@ h3 {
     flex-direction: column;
     align-items: center;
     gap: 9px;
-    transition: transform 0.16s, border-color 0.16s, color 0.16s;
+    transition:
+        transform 0.16s,
+        border-color 0.16s,
+        color 0.16s;
 }
 
 .genre:hover {
@@ -801,9 +994,8 @@ h3 {
 }
 
 /* =========================================================================
-   Section head + rails
-   ========================================================================= */
-
+ Section head + rails
+ ========================================================================= */
 .rail-block {
     margin-top: clamp(24px, 3vw, 36px);
 }
@@ -895,9 +1087,8 @@ h3 {
 }
 
 /* =========================================================================
-   Filtered result section
-   ========================================================================= */
-
+ Filtered result section
+ ========================================================================= */
 .filtered {
     margin-top: 34px;
 }
@@ -936,9 +1127,8 @@ h3 {
 }
 
 /* =========================================================================
-   Poster card (.pcard) — from Poster.dc.html
-   ========================================================================= */
-
+ Poster card (.pcard) — from Poster.dc.html
+ ========================================================================= */
 .poster-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -981,8 +1171,9 @@ h3 {
 
 .pcard__frame:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(201, 100, 66, 0.28);
-    box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow:
+        0 0 0 2px var(--accent),
+        0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .pcard__img {
@@ -1001,13 +1192,23 @@ h3 {
 .pcard__sheen {
     position: absolute;
     inset: 0;
-    background: radial-gradient(130% 60% at 50% -12%, rgba(255, 242, 228, 0.16), transparent 60%);
+    background:
+        radial-gradient(
+            130% 60% at 50% -12%,
+            rgba(255, 242, 228, 0.16),
+            transparent 60%
+        );
 }
 
 .pcard__shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(12, 9, 8, 0) 40%, rgba(9, 7, 6, 0.9) 100%);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(12, 9, 8, 0) 40%,
+            rgba(9, 7, 6, 0.9) 100%
+        );
 }
 
 .pcard__badge {
@@ -1018,11 +1219,15 @@ h3 {
     font-weight: 700;
     letter-spacing: 0.4px;
     color: #faf9f5;
-    background: rgba(10, 8, 7, 0.6);
-    backdrop-filter: blur(4px);
-    border: var(--bw, 1px) solid rgba(255, 255, 255, 0.14);
+    border: 0;
     padding: 2px 7px;
     border-radius: var(--r-xs, 5px);
+    --glass-shade-a: 0.52;
+    --glass-blur: 8px;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
 /* "Yangi" premiere pill — terracotta, sits just below the quality badge (top-left). */
@@ -1058,12 +1263,21 @@ h3 {
     width: 30px;
     height: 30px;
     border-radius: var(--r-round, 50%);
-    background: rgba(10, 8, 7, 0.5);
-    backdrop-filter: blur(4px);
+    /* Shade and rim only — deliberately NO backdrop-filter. A browse page paints
+     up to ~170 of these at once, and at 30px carrying a single icon the blur is
+     imperceptible while each instance costs its own rasterisation pass. The
+     text-bearing pills next to it keep theirs, where it buys real legibility. */
+    --glass-shade-a: 0.5;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow);
     cursor: pointer;
     display: grid;
     place-items: center;
-    transition: transform 0.18s ease;
+    transition: transform 0.18s var(--glass-ease);
+}
+
+.pcard__fav:active {
+    transform: scale(0.92);
 }
 
 .pcard__fav:hover {
@@ -1113,17 +1327,23 @@ h3 {
 }
 
 /* Serial rozetkasi — sarlavha ustida, caption oqimi ichida. Serial ko'radigan odam uchun
-   asosiy savol "qaysi qismgacha chiqqan" — javob poster'ni ochmasdan ko'rinadi.
-   Absolyut joylashuv sarlavhaning birinchi qatorini bosib qolgani uchun oqimga ko'chirildi. */
+ asosiy savol "qaysi qismgacha chiqqan" — javob poster'ni ochmasdan ko'rinadi.
+ Absolyut joylashuv sarlavhaning birinchi qatorini bosib qolgani uchun oqimga ko'chirildi. */
 .pcard__eppill {
     align-self: flex-start;
     display: inline-flex;
     margin-bottom: 5px;
     padding: 3px 9px;
     border-radius: var(--r-pill, 999px);
-    background: rgba(20, 20, 19, 0.82);
-    backdrop-filter: blur(6px);
-    border: var(--bw, 1px) solid var(--accent);
+    border: 0;
+    --glass-shade-a: 0.7;
+    --glass-blur: 10px;
+    --glass-edge: 201 100 66;
+    --glass-edge-a: 1;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
     color: var(--accent-warm, #e0a07f);
     font-size: 11px;
     font-weight: 700;
@@ -1182,9 +1402,8 @@ h3 {
 }
 
 /* =========================================================================
-   Pager / load-more
-   ========================================================================= */
-
+ Pager / load-more
+ ========================================================================= */
 .pager {
     display: flex;
     justify-content: center;
@@ -1207,7 +1426,10 @@ h3 {
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.16s, background 0.16s, color 0.16s;
+    transition:
+        border-color 0.16s,
+        background 0.16s,
+        color 0.16s;
     text-transform: var(--label-case);
 }
 
@@ -1227,9 +1449,8 @@ h3 {
 }
 
 /* =========================================================================
-   Editorial empty state
-   ========================================================================= */
-
+ Editorial empty state
+ ========================================================================= */
 .empty-editorial {
     text-align: center;
     padding: 64px 20px 80px;
@@ -1270,9 +1491,8 @@ h3 {
 }
 
 /* =========================================================================
-   Footer
-   ========================================================================= */
-
+ Footer
+ ========================================================================= */
 .footer {
     margin-top: 56px;
     padding: 34px 0 48px;
@@ -1353,9 +1573,8 @@ h3 {
 }
 
 /* =========================================================================
-   Buttons (shared, used by detail / state actions)
-   ========================================================================= */
-
+ Buttons (shared, used by detail / state actions)
+ ========================================================================= */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -1370,25 +1589,61 @@ h3 {
     text-transform: var(--label-case);
 }
 
+/* Filled tinted control. It takes the glass *light* — sheen plus rim — over a solid
+ accent fill, with no backdrop-filter: there is nothing worth showing through a
+ primary CTA, and skipping the blur keeps it free on the GPU. */
 .btn--primary {
-    background: var(--accent);
+    background-color: var(--accent);
+    background-image: var(--glass-sheen-only);
+    /* Rim is written out rather than taken from --glass-rim-shadow: the shared token
+     is keyed to the parchment surface, and its hairline would read as a stray cream
+     ring once the a11y gates rewrite it on top of terracotta. */
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.4),
+        inset 0 0 0 1px rgb(160 74 46 / 0.55),
+        var(--glass-lift-1);
     color: var(--accent-ink);
+    transition:
+        background-color 0.16s var(--glass-ease),
+        box-shadow 0.16s var(--glass-ease);
 }
 
 .btn--primary:hover {
-    background: var(--accent-soft);
+    background-color: var(--accent-soft);
+    --glass-lit: 0.12;
     opacity: 1;
 }
 
+/* Secondary control — thin glass, adopted through the composite tokens so the
+ ten existing call sites need no change and the a11y gates still reach it. */
 .btn--ghost {
-    background: var(--h-panel);
-    border-color: var(--h-border);
     color: var(--h-ink);
+    border-color: transparent;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift-1);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    --glass-blur: 12px;
+    --glass-tint-a: 0.44;
+    --glass-sheen-a: 0.38;
+}
+
+[data-theme='dark'] .btn--ghost {
+    --glass-tint-a: 0.06;
+    --glass-shade-a: 0.4;
+    --glass-sheen-a: 0.1;
 }
 
 .btn--ghost:hover {
-    border-color: var(--sand-strong);
+    border-color: transparent;
+    --glass-lit: 0.1;
+    --glass-sheen-a: 0.62;
     opacity: 1;
+}
+
+[data-theme='dark'] .btn--ghost:hover {
+    --glass-lit: 0.07;
+    --glass-sheen-a: 0.2;
 }
 
 .btn:disabled {
@@ -1397,9 +1652,8 @@ h3 {
 }
 
 /* =========================================================================
-   Detail page (kept — restyle is a follow-up; tokens are theme-aware)
-   ========================================================================= */
-
+ Detail page (kept — restyle is a follow-up; tokens are theme-aware)
+ ========================================================================= */
 .detail {
     padding: 36px 0 56px;
 }
@@ -1506,14 +1760,29 @@ h3 {
     position: absolute;
     top: 8px;
     left: 8px;
-    background: rgba(20, 20, 19, 0.62);
     color: #fff;
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     padding: 3px 8px;
     border-radius: var(--r-pill, 999px);
-    backdrop-filter: blur(2px);
+    /* On the placeholder tone rather than real art, so it dims on its own terms
+     instead of inheriting a media context that is not there. */
+    --glass-tint: 255 253 247;
+    --glass-tint-a: 0.06;
+    --glass-shade: 12 12 11;
+    --glass-shade-a: 0.56;
+    --glass-rim: 255 255 255;
+    --glass-rim-top-a: 0.18;
+    --glass-rim-bottom-a: 0.05;
+    --glass-edge: 255 255 255;
+    --glass-edge-a: 0.1;
+    --glass-sheen-a: 0.14;
+    --glass-blur: 8px;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
 .rating {
@@ -1534,7 +1803,6 @@ h3 {
 }
 
 /* ---- Watch player ------------------------------------------------------- */
-
 .player-region {
     margin-bottom: 8px;
 }
@@ -1624,7 +1892,6 @@ h3 {
 }
 
 /* ---- Episodes ----------------------------------------------------------- */
-
 .episodes {
     margin-top: 44px;
 }
@@ -1698,7 +1965,6 @@ h3 {
 }
 
 /* ---- State views (loading / empty / error) ------------------------------ */
-
 .state {
     text-align: center;
     padding: 72px 20px;
@@ -1722,7 +1988,13 @@ h3 {
 }
 
 .skeleton {
-    background: linear-gradient(100deg, var(--sand) 30%, var(--border-soft) 50%, var(--sand) 70%);
+    background:
+        linear-gradient(
+            100deg,
+            var(--sand) 30%,
+            var(--border-soft) 50%,
+            var(--sand) 70%
+        );
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
     border-radius: var(--radius-sm);
@@ -1735,7 +2007,7 @@ h3 {
 
 .skeleton--line {
     height: 12px;
-    border-radius: 6px;
+    border-radius: var(--r-md, 6px);
     margin-bottom: 8px;
 }
 
@@ -1747,15 +2019,15 @@ h3 {
     0% {
         background-position: 200% 0;
     }
+
     100% {
         background-position: -200% 0;
     }
 }
 
 /* =========================================================================
-   Report / complaint modal
-   ========================================================================= */
-
+ Report / complaint modal
+ ========================================================================= */
 .report-trigger {
     display: inline-block;
     margin-top: 10px;
@@ -1782,18 +2054,36 @@ h3 {
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: var(--scrim);
-    backdrop-filter: blur(2px);
+    /* Scrim — dim plus a light defocus, so the sheet above has something soft to
+     refract instead of hard content edges. */
+    background: rgb(var(--glass-shade) / 0.44);
+    backdrop-filter: blur(3px) saturate(0.85);
+    -webkit-backdrop-filter: blur(3px) saturate(0.85);
 }
 
+/* Modal sheet — thick glass. Not concentric with its own children: at a 22px gap
+ the inner radius would go negative, so the fields inside keep their own scale. */
 .modal {
     width: 100%;
     max-width: 440px;
-    background: var(--card-bg);
-    border: var(--sk-border-w, 0px) solid var(--sk-line-strong, var(--h-border));
-    border-radius: var(--radius);
-    box-shadow: var(--ring-strong), var(--shadow-lift);
+    border: 0;
+    border-radius: var(--r-lg, 20px);
     padding: 22px 22px 18px;
+    --glass-r: var(--r-lg, 20px);
+    --glass-blur: 34px;
+    --glass-sat: 200%;
+    --glass-tint-a: 0.88;
+    --glass-sheen-a: 0.58;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift-3);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+[data-theme='dark'] .modal {
+    --glass-tint-a: 0.14;
+    --glass-shade-a: 0.76;
+    --glass-sheen-a: 0.18;
 }
 
 .modal__title {
@@ -1818,20 +2108,28 @@ h3 {
     margin-top: 16px;
 }
 
+/* Field inside the glass sheet — a fill with a rim, never a nested blur. */
 .report-textarea {
     width: 100%;
     min-height: 96px;
     padding: 10px 12px;
-    border: var(--bw, 1px) solid var(--h-border);
+    border: 0;
     border-radius: var(--radius-sm);
-    background: var(--h-bg);
+    background: rgb(var(--glass-rim) / 0.44);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.1);
     color: var(--h-ink);
     font-family: inherit;
     font-size: 0.92rem;
     line-height: 1.5;
     resize: vertical;
-    box-shadow: var(--shadow-inset);
-    transition: border-color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+[data-theme='dark'] .report-textarea {
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 
 .report-textarea::placeholder {
@@ -1840,7 +2138,9 @@ h3 {
 
 .report-textarea:focus {
     outline: none;
-    border-color: var(--accent);
+    box-shadow:
+        inset 0 0 0 1px var(--accent),
+        0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .report-form__foot {
@@ -1861,9 +2161,8 @@ h3 {
 }
 
 /* =========================================================================
-   Motion + responsive
-   ========================================================================= */
-
+ Motion + responsive
+ ========================================================================= */
 @media (prefers-reduced-motion: reduce) {
     * {
         animation-duration: 0.001ms !important;
@@ -1876,7 +2175,8 @@ h3 {
 }
 
 @media (max-width: 900px) {
-    /* Sidebar collapses into an off-canvas drawer toggled from the top bar. */
+    /* Sidebar collapses into an off-canvas drawer toggled from the top bar. As a sheet
+     floating over content it becomes a thicker material than the flush desktop rail. */
     .sidebar {
         position: fixed;
         top: 0;
@@ -1886,11 +2186,24 @@ h3 {
         height: 100dvh;
         transform: translateX(-100%);
         transition: transform 0.24s ease;
+        --glass-blur: 34px;
+        --glass-sat: 200%;
+        --glass-tint-a: 0.86;
+        --glass-sheen-a: 0.58;
+    }
+
+    [data-theme='dark'] .sidebar {
+        --glass-tint-a: 0.12;
+        --glass-shade-a: 0.7;
+        --glass-sheen-a: 0.18;
     }
 
     .sidebar--open {
         transform: none;
-        box-shadow: 2px 0 44px rgba(0, 0, 0, 0.4);
+        box-shadow:
+            inset -1px 0 0 rgb(var(--glass-edge) / var(--glass-edge-a)),
+            inset 0 1px 0 rgb(var(--glass-rim) / var(--glass-rim-top-a)),
+            var(--glass-lift-3);
     }
 
     .topbar__brand {
@@ -1930,10 +2243,9 @@ h3 {
 }
 
 /* =========================================================================
-   Immersive title / watch screen (.tscreen) — ALWAYS dark, full-bleed.
-   Lifted from the handoff #showWatch surface. Theme-independent tokens.
-   ========================================================================= */
-
+ Immersive title / watch screen (.tscreen) — ALWAYS dark, full-bleed.
+ Lifted from the handoff #showWatch surface. Theme-independent tokens.
+ ========================================================================= */
 .tscreen {
     min-height: 100vh;
     background: var(--watch-bg);
@@ -1941,25 +2253,26 @@ h3 {
 }
 
 /* Dark skeleton override — the shared .skeleton uses parchment tokens, which would be
-   wrong on this always-dark surface, so we repaint it here. */
+ wrong on this always-dark surface, so we repaint it here. */
 .tscreen .skeleton {
-    background: linear-gradient(
-        100deg,
-        rgba(255, 255, 255, 0.05) 30%,
-        rgba(255, 255, 255, 0.10) 50%,
-        rgba(255, 255, 255, 0.05) 70%
-    );
+    background:
+        linear-gradient(
+            100deg,
+            rgba(255, 255, 255, 0.05) 30%,
+            rgba(255, 255, 255, 0.1) 50%,
+            rgba(255, 255, 255, 0.05) 70%
+        );
     background-size: 200% 100%;
 }
 
 /* ---- Sticky header ------------------------------------------------------- */
-
 .tscreen__head {
     position: sticky;
     top: 0;
     z-index: 30;
     background: linear-gradient(180deg, rgba(10, 9, 8, 0.92), rgba(10, 9, 8, 0));
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
 .tscreen__head-inner {
@@ -2002,7 +2315,7 @@ h3 {
 .tscreen__dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: var(--r-round, 50%);
     background: var(--accent);
 }
 
@@ -2026,7 +2339,6 @@ h3 {
 }
 
 /* ---- Hero --------------------------------------------------------------- */
-
 .thero {
     position: relative;
 }
@@ -2058,16 +2370,23 @@ h3 {
 .thero__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(10, 9, 8, 0.4) 0%,
-        rgba(10, 9, 8, 0.62) 45%,
-        var(--watch-bg) 100%
-    );
+    background:
+        linear-gradient(
+            180deg,
+            rgba(10, 9, 8, 0.4) 0%,
+            rgba(10, 9, 8, 0.62) 45%,
+            var(--watch-bg) 100%
+        );
 }
 
 .thero__scrim--side {
-    background: linear-gradient(90deg, rgba(10, 9, 8, 0.82) 0%, rgba(10, 9, 8, 0.3) 58%, transparent 100%);
+    background:
+        linear-gradient(
+            90deg,
+            rgba(10, 9, 8, 0.82) 0%,
+            rgba(10, 9, 8, 0.3) 58%,
+            transparent 100%
+        );
 }
 
 .thero__inner {
@@ -2151,7 +2470,6 @@ h3 {
 }
 
 /* ---- Tag chips ---------------------------------------------------------- */
-
 .tchips {
     display: flex;
     gap: 8px;
@@ -2163,15 +2481,28 @@ h3 {
     font-size: 12px;
     font-weight: 600;
     color: #d9d7cd;
-    background: rgba(255, 255, 255, 0.07);
+    border: 0;
     border: var(--bw, 1px) solid rgba(255, 255, 255, 0.12);
     border-radius: var(--r-pill, 999px);
     padding: 4px 12px;
     text-transform: var(--label-case);
+    --glass-shade-a: 0.24;
+    --glass-blur: 10px;
+    --glass-lift: none;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+.tchip--muted {
+    font-size: 11px;
+    font-weight: 500;
+    color: #a8a599;
+    --glass-shade-a: 0.14;
 }
 
 /* ---- Secondary actions (Saqlash / Ulashish) ----------------------------- */
-
 .tactions {
     display: flex;
     align-items: center;
@@ -2189,31 +2520,230 @@ h3 {
     padding: 0 14px;
     border-radius: var(--r-sm, 9px);
     border: var(--bw, 1px) solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.04);
+    border: 0;
     color: #c7c5bb;
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.16s, color 0.16s, background 0.16s;
+    --glass-r: var(--r-sm, 9px);
+    --glass-shade-a: 0.26;
+    --glass-blur: 12px;
+    --glass-lift: var(--glass-lift-1);
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    transition:
+        color 0.16s ease,
+        box-shadow 0.16s var(--glass-ease),
+        transform 0.18s var(--glass-ease);
     text-transform: var(--label-case);
 }
 
 .tact:hover {
-    border-color: rgba(255, 255, 255, 0.32);
     color: #faf9f5;
+    --glass-lit: 0.1;
+    --glass-sheen-a: 0.24;
     opacity: 1;
+}
+
+.tact:active {
+    transform: scale(var(--glass-press));
 }
 
 .tact--active {
     color: var(--accent-warm);
-    border-color: var(--accent);
-    background: rgba(201, 100, 66, 0.12);
+    --glass-tint: 201 100 66;
+    --glass-tint-a: 0.18;
+    --glass-edge: 201 100 66;
+    --glass-edge-a: 0.85;
     background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-/* ---- Primary CTAs ------------------------------------------------------- */
+/* ---- Login modal (vote / comment gate) ---------------------------------- */
+.login-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
 
+.login-modal__scrim {
+    position: absolute;
+    inset: 0;
+    border: none;
+    background: rgba(12, 10, 8, 0.68);
+    backdrop-filter: blur(3px) saturate(0.85);
+    -webkit-backdrop-filter: blur(3px) saturate(0.85);
+    cursor: pointer;
+}
+
+/* Watch-gate sheet. Carries .glass .glass--clear .glass--thick — the gate appears
+ on the always-dark watch surface, so it dims rather than tints, and the a11y
+ layer knows to fall back to --watch-surf rather than parchment. */
+.login-modal__card {
+    position: relative;
+    width: min(100%, 360px);
+    padding: 28px 24px 20px;
+    color: #f0e6d8;
+    text-align: center;
+    --glass-r: var(--r-lg, 22px);
+    --glass-shade-a: 0.62;
+    --glass-blur: 30px;
+}
+
+.login-modal__card h2 {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.login-modal__card p {
+    margin: 0 0 18px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: rgba(240, 230, 216, 0.72);
+}
+
+.login-modal__cancel {
+    appearance: none;
+    margin-top: 14px;
+    border: none;
+    background: transparent;
+    color: rgba(240, 230, 216, 0.55);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ---- Comments ----------------------------------------------------------- */
+.tcomments {
+    margin-top: 8px;
+}
+
+.tcomments__form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.tcomments__input {
+    width: 100%;
+    resize: vertical;
+    min-height: 84px;
+    padding: 12px 14px;
+    border-radius: var(--r-md, 12px);
+    border: var(--bw, 1px) solid rgba(40, 32, 24, 0.14);
+    background: rgba(255, 252, 247, 0.85);
+    color: #2a2218;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.tcomments__input:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    outline-offset: 1px;
+}
+
+.tcomments__form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tcomments__hint {
+    font-size: 12px;
+    color: rgba(42, 34, 24, 0.45);
+}
+
+.tcomments__send {
+    height: 40px;
+    padding: 0 18px;
+}
+
+.tcomments__error {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: #a33;
+}
+
+.tcomments__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tcomments__item {
+    padding-bottom: 14px;
+    border-bottom: var(--bw, 1px) solid rgba(40, 32, 24, 0.08);
+}
+
+.tcomments__meta {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.tcomments__meta strong {
+    font-weight: 700;
+    color: #2a2218;
+}
+
+.tcomments__meta span {
+    color: rgba(42, 34, 24, 0.45);
+}
+
+.tcomments__body {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #3a3026;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.tcomments__actions {
+    margin-top: 8px;
+}
+
+.tcomments__link {
+    appearance: none;
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(42, 34, 24, 0.5);
+    cursor: pointer;
+}
+
+.tcomments__link:hover {
+    color: var(--accent-warm, #c96442);
+}
+
+.tcomments__empty {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: rgba(42, 34, 24, 0.5);
+}
+
+.tcomments__more {
+    margin-top: 14px;
+}
+
+/* ---- Primary CTAs ------------------------------------------------------- */
 .tcta-row {
     display: flex;
     align-items: center;
@@ -2235,39 +2765,56 @@ h3 {
     align-items: center;
     gap: 10px;
     border: var(--bw, 1px) solid transparent;
-    transition: background 0.16s, border-color 0.16s, opacity 0.16s;
+    transition:
+        background 0.16s,
+        border-color 0.16s,
+        opacity 0.16s;
     text-transform: var(--label-case);
 }
 
 .tcta--primary {
     border: none;
-    background: var(--accent);
+    background-color: var(--accent);
+    background-image: var(--glass-sheen-only);
     color: var(--accent-ink);
     box-shadow: var(--sk-shadow-2, 0 10px 30px rgba(201, 100, 66, 0.36));
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.34),
+        0 10px 30px color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
 .tcta--primary:hover {
-    background: var(--accent-soft);
+    background-color: var(--accent-soft);
+    --glass-lit: 0.12;
     opacity: 1;
 }
 
 .tcta--ghost {
     height: 50px;
     padding: 0 20px;
-    background: rgba(255, 255, 255, 0.08);
     color: #faf9f5;
-    border: var(--bw, 1px) solid rgba(255, 255, 255, 0.2);
+    border: 0;
     font-size: 14px;
     font-weight: 600;
+    --glass-r: var(--r-sm, 11px);
+    --glass-blur: 18px;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
 .tcta--ghost:hover {
-    border-color: rgba(255, 255, 255, 0.34);
+    --glass-lit: 0.1;
+    --glass-sheen-a: 0.24;
     opacity: 1;
 }
 
-/* ---- Synopsis ----------------------------------------------------------- */
+.tcta:active {
+    transform: scale(var(--glass-press));
+}
 
+/* ---- Synopsis ----------------------------------------------------------- */
 .tsyn {
     margin-top: 24px;
     max-width: 640px;
@@ -2293,7 +2840,9 @@ h3 {
     padding: 5px 14px;
     border-radius: var(--r-pill, 999px);
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
     text-transform: var(--label-case);
 }
 
@@ -2310,7 +2859,6 @@ h3 {
 }
 
 /* ---- Sections ----------------------------------------------------------- */
-
 .tsection {
     margin-top: 36px;
     scroll-margin-top: 80px;
@@ -2346,8 +2894,41 @@ h3 {
     color: #faf9f5;
 }
 
-/* ---- Player + facts grid ------------------------------------------------ */
+.tsection__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(250, 249, 245, 0.72);
+    text-decoration: none;
+    padding: 7px 12px;
+    border-radius: var(--r-sm, 9px);
+    border: var(--bw, 1px) solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    transition:
+        color 0.15s,
+        border-color 0.15s,
+        background 0.15s;
+}
 
+.tsection__link:hover {
+    color: #faf9f5;
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- Wide player (full row; facts live in section below) ----------------- */
+.tplayer-wide {
+    width: 100%;
+    min-width: 0;
+}
+
+.tplayer-wide .wplayer, .tplayer-wide .wplayer__frame {
+    width: 100%;
+}
+
+/* Legacy grid kept for any remaining side layouts */
 .tgrid {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -2396,7 +2977,6 @@ h3 {
 }
 
 /* ---- Inline 16:9 player ------------------------------------------------- */
-
 .wplayer {
     min-width: 0;
 }
@@ -2425,7 +3005,9 @@ h3 {
     padding: 4px 12px;
     border-radius: var(--r-pill, 999px);
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
     text-transform: var(--label-case);
 }
 
@@ -2440,28 +3022,52 @@ h3 {
     aspect-ratio: 16 / 9;
     border-radius: var(--r-lg, 16px);
     overflow: hidden;
+    background: #0b0908;
     box-shadow: var(--sk-shadow-2, 0 34px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05));
 }
 
+/* Portrait posters used to `cover` the 16:9 frame and look like a broken zoom. */
 .wplayer__poster {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+}
+
+.wplayer__poster--bg {
     object-fit: cover;
-    opacity: 0.7;
+    filter: blur(28px);
+    transform: scale(1.14);
+    opacity: 0.45;
+}
+
+.wplayer__poster--fg {
+    object-fit: contain;
+    opacity: 0.92;
 }
 
 .wplayer__glow {
     position: absolute;
     inset: 0;
-    background: radial-gradient(120% 90% at 50% 30%, rgba(255, 240, 225, 0.1), transparent 55%);
+    background:
+        radial-gradient(
+            120% 90% at 50% 30%,
+            rgba(255, 240, 225, 0.1),
+            transparent 55%
+        );
 }
 
 .wplayer__shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(8, 6, 5, 0.3) 0%, transparent 26%, transparent 60%, rgba(8, 6, 5, 0.92) 100%);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(8, 6, 5, 0.3) 0%,
+            transparent 26%,
+            transparent 60%,
+            rgba(8, 6, 5, 0.92) 100%
+        );
 }
 
 .wplayer__video {
@@ -2474,28 +3080,540 @@ h3 {
     display: block;
 }
 
+/* ---- Pro media-chrome (replaces native controls) ------------------------- */
+.wplayer__frame--pro {
+    background: #050403;
+}
+
+.wplayer__frame--pro .pro-chrome {
+    display: block;
+    width: 100%;
+    height: 100%;
+    --media-primary-color: #f4ebe0;
+    --media-secondary-color: rgba(8, 6, 5, 0.35);
+    --media-control-background: transparent;
+    --media-control-hover-background: rgba(255, 255, 255, 0.12);
+    --media-range-bar-color: rgba(244, 235, 224, 0.92);
+    --media-range-track-background: rgba(255, 255, 255, 0.16);
+    --media-range-track-height: 3px;
+    --media-range-thumb-height: 11px;
+    --media-range-thumb-width: 11px;
+    --media-font-family: inherit;
+    --media-font-size: 13px;
+    --media-button-icon-width: 22px;
+    --media-button-icon-height: 22px;
+    --media-control-padding: 8px;
+    --media-control-height: 40px;
+    /* Soft chrome show/hide (media-container ::slotted transitions). */
+    --media-control-transition-in:
+        opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    --media-control-transition-out:
+        opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+    --media-preview-transition-duration-in: 0.28s;
+    --media-preview-transition-duration-out: 0.22s;
+    --media-loading-indicator-transition-delay: 280ms;
+    background: #050403;
+    color: #f4ebe0;
+}
+
+.pro-chrome__video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #050403;
+}
+
+.pro-chrome__bar {
+    /* Keep media-chrome's single-row inline-flex — wrap + full-width range hid the buttons. */
+    --media-control-bar-display: inline-flex;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    background:
+        linear-gradient(
+            180deg,
+            transparent 0%,
+            rgba(8, 6, 5, 0.28) 35%,
+            rgba(8, 6, 5, 0.55) 100%
+        );
+    /* The gradient above IS the Clear variant's required dimming layer; the blur
+     comes from the shared token so the bar matches the controls riding on it. */
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    padding: 14px 12px 12px;
+    gap: 2px;
+    transform: translateY(0);
+    will-change: opacity, transform;
+}
+
+.pro-chrome[userinactive]:not([mediapaused]) .pro-chrome__bar,
+.pro-chrome[userinactive]:not([mediapaused]) .pro-chrome__top {
+    transform: translateY(8px);
+}
+
+.pro-chrome[userinactive]:not([mediapaused]) .pro-chrome__top {
+    transform: translateY(-8px);
+}
+
+.pro-chrome__range {
+    flex-grow: 1;
+    min-width: 64px;
+    --media-range-track-transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pro-chrome__range:hover {
+    --media-range-track-height: 5px;
+    --media-range-thumb-height: 13px;
+    --media-range-thumb-width: 13px;
+}
+
+.pro-chrome__vol {
+    max-width: 88px;
+    min-width: 48px;
+}
+
+.pro-chrome__time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.82;
+    padding-inline: 6px;
+    flex: 0 0 auto;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.22s ease;
+}
+
+.pro-chrome__btn {
+    border-radius: var(--r-sm, 10px);
+    flex: 0 0 auto;
+    transition:
+        background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.22s ease,
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease;
+}
+
+.pro-chrome__btn:hover {
+    transform: scale(1.06);
+}
+
+.pro-chrome__btn:active {
+    transform: scale(0.96);
+    transition-duration: 0.1s;
+}
+
+/* Error overlay owns the frame — hide chrome so 0:00 / junk quality don't clutter. */
+.wplayer__frame--pro:has(.wplayer__fallback) .pro-chrome__bar,
+.wplayer__frame--pro:has(.wplayer__fallback) .pro-chrome__loading {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Persistent immersive header — not inside media-chrome autohide. */
+.pro-chrome__stage-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(8, 6, 5, 0.55) 0%,
+            rgba(8, 6, 5, 0.18) 55%,
+            transparent 100%
+        );
+    pointer-events: none;
+    transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pro-chrome__stage-head > * {
+    pointer-events: auto;
+}
+
+.pro-chrome__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(8, 6, 5, 0.5) 0%,
+            rgba(8, 6, 5, 0.12) 60%,
+            transparent 100%
+        );
+    pointer-events: none;
+    transform: translateY(0);
+    will-change: opacity, transform;
+}
+
+.pro-chrome__top > * {
+    pointer-events: auto;
+}
+
+.pro-chrome__top--idle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+}
+
+.pro-chrome__top-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.pro-chrome__title {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #f7f1e8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: min(56vw, 420px);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+
+.pro-chrome__preview {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: var(--sk-label-case, uppercase);
+    color: #1a1008;
+    background: rgba(240, 193, 74, 0.92);
+    padding: 3px 8px;
+    border-radius: var(--r-pill, 999px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+/* Clear glass — the player carries data-glass-context="media", so the tokens
+ below already resolve to the dimming variant that keeps a label legible on top
+ of an arbitrary video frame. */
+.pro-chrome__close {
+    appearance: none;
+    border: 0;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    color: #f0e6d8;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: var(--r-pill, 999px);
+    cursor: pointer;
+    margin-left: auto;
+    transition:
+        background 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.25s ease;
+}
+
+.pro-chrome__close:hover {
+    --glass-lit: 0.12;
+    --glass-sheen-a: 0.24;
+    transform: translateY(-1px);
+}
+
+.pro-chrome__close:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.pro-chrome__buffer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    padding: 8px 16px;
+    border-radius: var(--r-pill, 999px);
+    background: rgba(12, 10, 9, 0.42);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: var(--bw, 1px) solid rgba(255, 255, 255, 0.1);
+    color: #f0e6d8;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+    animation: pro-chrome-fade-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pro-chrome-fade-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -46%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+.pro-chrome__loading {
+    --media-loading-indicator-icon-width: 48px;
+    --media-loading-indicator-icon-height: 48px;
+}
+
+/* Isolate from media-chrome control-bar flex/icon vars. */
+.pro-chrome__bar .pro-q {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    height: auto;
+    flex: 0 0 auto;
+    margin-inline: 2px;
+}
+
+.pro-q__btn {
+    appearance: none;
+    box-sizing: border-box;
+    border: 0;
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    color: #f0e6d8;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: var(--r-sm, 10px);
+    cursor: pointer;
+    min-width: 56px;
+    max-width: min(42vw, 160px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+        background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.22s ease,
+        color 0.22s ease,
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.22s ease;
+}
+
+.pro-q__btn:hover, .pro-q.is-open .pro-q__btn {
+    --glass-lit: 0.14;
+    --glass-sheen-a: 0.26;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.pro-q__menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    min-width: 112px;
+    max-height: min(50vh, 320px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    /* Thick Clear glass — a menu over video needs a deeper dim than the pill that
+     opened it, or the option labels wash out on a bright frame. */
+    border: 0;
+    border-radius: var(--r-md, 14px);
+    --glass-r: var(--r-md, 14px);
+    --glass-inset: 6px;
+    --glass-shade-a: 0.58;
+    --glass-blur: 26px;
+    --glass-sheen-a: 0.2;
+    background-image: var(--glass-surface);
+    box-shadow:
+        var(--glass-rim-shadow),
+        0 18px 48px rgba(0, 0, 0, 0.45);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    z-index: 40;
+    animation: pro-q-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: bottom right;
+}
+
+@keyframes pro-q-rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pro-q__item {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pro-q__item + .pro-q__item {
+    margin-top: 2px;
+}
+
+.pro-q__group {
+    padding: 8px 10px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: var(--sk-label-case, uppercase);
+    color: rgba(240, 230, 216, 0.45);
+}
+
+.pro-q__opt {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #d8d0c4;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: var(--r-sm, 9px);
+    cursor: pointer;
+    transition:
+        background 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.2s ease,
+        transform 0.18s ease;
+}
+
+.pro-q__opt:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    transform: translateX(1px);
+}
+
+.pro-q__opt.is-active {
+    background: rgba(196, 92, 38, 0.38);
+    color: #fff;
+}
+
+.wplayer--immersive {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: #050403;
+    display: flex;
+    flex-direction: column;
+}
+
+.wplayer--immersive .wplayer__frame,
+.wplayer--immersive .wplayer__frame--pro {
+    flex: 1;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 100%;
+}
+
+.watch-stage {
+    min-height: 100dvh;
+    background: #050403;
+    color: #f0e6d8;
+}
+
+.watch-stage--boot {
+    display: grid;
+    place-content: center;
+    gap: 14px;
+    text-align: center;
+    padding: 24px;
+}
+
+.watch-stage__spinner {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto;
+    border-radius: var(--r-round, 50%);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-top-color: var(--accent, #c45c26);
+    animation: wplayer-spin 0.7s linear infinite;
+}
+
+.watch-stage__boot-note {
+    margin: 0;
+    opacity: 0.75;
+    font-size: 14px;
+}
+
+@media (max-width: 720px) {
+    .pro-chrome__btn--desktop {
+        display: none;
+    }
+
+    .pro-chrome__vol {
+        display: none;
+    }
+
+    .pro-chrome__title {
+        max-width: 42vw;
+        font-size: 13px;
+    }
+}
+
 .wplayer__play {
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
     appearance: none;
-    border: none;
     width: 76px;
     height: 76px;
-    border-radius: var(--r-round, 50%);
-    background: var(--accent);
     color: #faf9f5;
     cursor: pointer;
     display: grid;
     place-items: center;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
-    transition: transform 0.16s ease, background 0.16s ease;
+    /* Tinted glass with the ray-traced bevel: a fixed-size circle, so the map fits
+     exactly and the video genuinely bends around the rim. Geometry and tokens
+     only — backdrop-filter stays with .glass so .glass--bevel can extend it. */
+    --glass-r: var(--r-round, 50%);
+    --glass-tint: 201 100 66;
+    --glass-tint-a: 0.7;
+    --glass-shade-a: 0;
+    --glass-sheen-a: 0.44;
+    --glass-rim: 255 255 255;
+    --glass-rim-top-a: 0.4;
+    --glass-rim-bottom-a: 0.12;
+    --glass-edge: 255 255 255;
+    --glass-edge-a: 0.18;
+    --glass-blur: 14px;
+    --glass-lift: 0 16px 44px rgba(0, 0, 0, 0.42);
+    transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease;
 }
 
 .wplayer__play:hover:not(:disabled) {
-    transform: translate(-50%, -50%) scale(1.05);
-    background: var(--accent-soft);
+    transform: translate(-50%, -50%) scale(1.06);
+    --glass-tint-a: 0.78;
+    --glass-lit: 0.12;
+    --glass-lift: 0 20px 52px rgba(0, 0, 0, 0.48);
 }
 
 .wplayer__play:disabled {
@@ -2519,7 +3637,7 @@ h3 {
 .wplayer__spinner {
     width: 26px;
     height: 26px;
-    border-radius: 50%;
+    border-radius: var(--r-round, 50%);
     border: 3px solid rgba(255, 255, 255, 0.35);
     border-top-color: #faf9f5;
     animation: tzspin 0.8s linear infinite;
@@ -2534,33 +3652,76 @@ h3 {
 .wplayer__soon {
     position: absolute;
     inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(5, 4, 3, 0.55) 0%,
+            rgba(5, 4, 3, 0.72) 45%,
+            rgba(5, 4, 3, 0.88) 100%
+        );
+}
+
+.wplayer__soon-panel {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 12px;
-    text-align: center;
-    padding: 24px;
+    width: min(100%, 340px);
+    padding: 22px 22px 20px;
+    border: 0;
+    border-radius: var(--r-lg, 18px);
+    --glass-r: var(--r-lg, 18px);
+    --glass-shade-a: 0.58;
+    --glass-blur: 26px;
+    --glass-sheen-a: 0.2;
+    background-image: var(--glass-surface);
+    box-shadow:
+        var(--glass-rim-shadow),
+        0 18px 48px rgba(0, 0, 0, 0.4);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    animation: wplayer-panel-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes wplayer-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 .wplayer__soon-badge {
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.7px;
     text-transform: var(--sk-label-case, uppercase);
-    color: var(--accent-warm);
-    background: rgba(201, 100, 66, 0.14);
+    color: #faf9f5;
+    background: var(--accent, #c96442);
+    border: none;
     background: color-mix(in srgb, var(--accent) 14%, transparent);
     border: var(--bw, 1px) solid rgba(201, 100, 66, 0.3);
     border: var(--bw, 1px) solid color-mix(in srgb, var(--accent) 30%, transparent);
     border-radius: var(--r-pill, 999px);
-    padding: 6px 16px;
+    padding: 7px 16px;
 }
 
 .wplayer__soon-note {
     margin: 0;
-    font-size: 13.5px;
-    color: #c2c0b6;
+    font-size: 14.5px;
+    line-height: 1.45;
+    font-weight: 500;
+    color: #f0ebe3;
 }
 
 .wplayer__foot {
@@ -2595,6 +3756,7 @@ h3 {
         opacity: 0;
         transform: translateY(-6px);
     }
+
     to {
         opacity: 1;
         transform: none;
@@ -2602,45 +3764,55 @@ h3 {
 }
 
 /* Unsupported-codec / load-failure panel — centered over the (black) video frame. Gate-safe:
-   the only remedy offered is another in-app quality or a retry, never an external handoff. */
+ the only remedy offered is another in-app quality or a retry, never an external handoff. */
 .wplayer__fallback {
     position: absolute;
     inset: 0;
+    z-index: 6;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
     text-align: center;
-    padding: 24px;
-    background: rgba(11, 9, 8, 0.86);
-    backdrop-filter: blur(2px);
+    padding: clamp(20px, 4vw, 32px);
+    background: rgba(5, 4, 3, 0.72);
+    backdrop-filter: blur(12px) saturate(1.05);
+    -webkit-backdrop-filter: blur(12px) saturate(1.05);
+    animation: wplayer-panel-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wplayer__fallback-title {
     margin: 0;
     font-family: var(--font-display);
-    letter-spacing: var(--sk-display-tracking, inherit);
-    font-size: 17px;
+    font-size: clamp(18px, 2.4vw, 22px);
     font-weight: var(--sk-display-weight, 600);
     color: #faf9f5;
+    letter-spacing: -0.02em;
 }
 
 .wplayer__fallback-note {
-    margin: 0 0 4px;
-    font-size: 13.5px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
     color: #c2c0b6;
-    max-width: 34ch;
+    max-width: 36ch;
 }
 
 .wplayer__fallback .btn--ghost {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.18);
+    margin-top: 6px;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: var(--r-sm, 10px);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
     color: #faf9f5;
+    font-weight: 600;
 }
 
 .wplayer__fallback .btn--ghost:hover {
-    border-color: rgba(255, 255, 255, 0.34);
+    border-color: rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.12);
 }
 
 .wplayer__blocked {
@@ -2698,7 +3870,6 @@ h3 {
 }
 
 /* ---- Episodes ----------------------------------------------------------- */
-
 .eps__seasons {
     display: flex;
     gap: 8px;
@@ -2717,7 +3888,10 @@ h3 {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.16s, color 0.16s, border-color 0.16s;
+    transition:
+        background 0.16s,
+        color 0.16s,
+        border-color 0.16s;
     text-transform: var(--label-case);
 }
 
@@ -2752,7 +3926,9 @@ h3 {
     cursor: pointer;
     font-family: inherit;
     color: inherit;
-    transition: border-color 0.16s, background 0.16s;
+    transition:
+        border-color 0.16s,
+        background 0.16s;
 }
 
 .ep-row:hover {
@@ -2801,7 +3977,6 @@ h3 {
 }
 
 /* ---- Downloads ---------------------------------------------------------- */
-
 .dls__card {
     background: var(--watch-surf);
     border: var(--bw, 1px) solid var(--watch-line);
@@ -2818,7 +3993,9 @@ h3 {
     border-bottom: var(--bw, 1px) solid rgba(255, 255, 255, 0.06);
     cursor: pointer;
     color: inherit;
-    transition: background 0.16s, border-color 0.16s;
+    transition:
+        background 0.16s,
+        border-color 0.16s;
 }
 
 .dl-row:last-child {
@@ -2892,7 +4069,6 @@ h3 {
 }
 
 /* ---- Report + states (dark) --------------------------------------------- */
-
 .tscreen__report {
     margin-top: 30px;
     padding-bottom: 56px;
@@ -2935,7 +4111,6 @@ h3 {
 }
 
 /* ---- Responsive collapse ------------------------------------------------ */
-
 @media (max-width: 860px) {
     .tgrid {
         grid-template-columns: 1fr;
@@ -2952,7 +4127,6 @@ h3 {
 }
 
 /* ---- Browse LIVE CTA ---------------------------------------------------- */
-
 .live-cta {
     display: flex;
     align-items: center;
@@ -2962,10 +4136,17 @@ h3 {
     padding: 14px 16px;
     text-decoration: none;
     color: inherit;
-    background: linear-gradient(105deg, rgba(20, 18, 16, 0.92), rgba(42, 32, 18, 0.85));
+    background:
+        linear-gradient(
+            105deg,
+            rgba(20, 18, 16, 0.92),
+            rgba(42, 32, 18, 0.85)
+        );
     border: var(--bw, 1px) solid rgba(201, 162, 39, 0.28);
     border-radius: var(--r-md, 12px);
-    transition: border-color 0.2s, transform 0.15s;
+    transition:
+        border-color 0.2s,
+        transform 0.15s;
 }
 
 .live-cta:hover {
@@ -2997,7 +4178,6 @@ h3 {
 }
 
 /* ---- Live TV immersive page --------------------------------------------- */
-
 .live {
     position: relative;
     min-height: 100dvh;
@@ -3079,17 +4259,17 @@ h3 {
 .live__dot {
     width: 7px;
     height: 7px;
-    border-radius: 50%;
+    border-radius: var(--r-round, 50%);
     background: #e23d3d;
     box-shadow: 0 0 8px #e23d3d;
     animation: live-pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes live-pulse {
-    0%,
-    100% {
+    0%, 100% {
         opacity: 1;
     }
+
     50% {
         opacity: 0.35;
     }
@@ -3152,11 +4332,10 @@ h3 {
 }
 
 /* =========================================================================
-   Qo'shimcha yuza elementlari — AsilMedia bosh sahifasi bilan solishtiruvdan.
-   ========================================================================= */
-
+ Qo'shimcha yuza elementlari — AsilMedia bosh sahifasi bilan solishtiruvdan.
+ ========================================================================= */
 /* Mobil kenglikda qidiruv siqilib, placeholder kesilib qolardi. Qidiruv — birinchi
-   JTBD ("filmni tez topish"), shuning uchun u tor ekranda ham to'liq qatorni oladi. */
+ JTBD ("filmni tez topish"), shuning uchun u tor ekranda ham to'liq qatorni oladi. */
 @media (max-width: 720px) {
     /* Flex konteyner — `.topbar` emas, `.topbar__inner`. */
     .topbar__inner {
@@ -3173,7 +4352,10 @@ h3 {
 }
 
 /* Uzun katalog sahifasi uchun yuqoriga qaytish. Faqat sezilarli darajada pastga
-   tushilganda paydo bo'ladi. */
+ tushilganda paydo bo'ladi. */
+/* Floating action button. The one control small and fixed enough to carry the
+ ray-traced bevel (#tlg-bevel), so in Chromium the page genuinely bends around
+ its rim instead of merely blurring behind it. */
 .to-top {
     position: fixed;
     right: 20px;
@@ -3183,17 +4365,23 @@ h3 {
     height: 44px;
     display: grid;
     place-items: center;
-    border: var(--bw, 1px) solid var(--h-border);
-    border-radius: var(--r-pill, 999px);
-    background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: var(--shadow-lift);
-    cursor: pointer;
-    transition: transform 0.18s ease, opacity 0.18s ease;
+    --glass-r: var(--r-pill, 999px);
+    /* Thinner and less blurred than .glass--thick would give it: the bevel is the
+     point here, and a 34px blur would flatten the very refraction it creates. */
+    --glass-tint-a: 0.72;
+    --glass-blur: 16px;
+    transition:
+        transform 0.18s var(--glass-ease),
+        box-shadow 0.18s var(--glass-ease);
 }
 
 .to-top:hover {
     transform: translateY(-2px);
+}
+
+.to-top:active {
+    transform: translateY(-1px) scale(0.94);
 }
 
 .to-top:focus-visible {
@@ -3218,10 +4406,12 @@ h3 {
     height: 6px;
     padding: 0;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--r-pill, 999px);
     background: rgba(250, 249, 245, 0.38);
     cursor: pointer;
-    transition: width 0.2s ease, background 0.2s ease;
+    transition:
+        width 0.2s ease,
+        background 0.2s ease;
 }
 
 .hero__dot.is-active {
@@ -3236,16 +4426,29 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
     .to-top,
-    .hero__dot {
+    .hero__dot,
+    .pro-chrome__btn,
+    .pro-chrome__close,
+    .pro-q__btn,
+    .pro-q__opt,
+    .wplayer__play {
         transition: none;
+    }
+
+    .wplayer__frame--pro .pro-chrome {
+        --media-control-transition-in: opacity 0.01s linear;
+        --media-control-transition-out: opacity 0.01s linear;
+    }
+
+    .pro-q__menu,
+    .pro-chrome__buffer,
+    .wplayer__soon-panel,
+    .wplayer__fallback {
+        animation: none;
     }
 }
 
-
-/* =========================================================================
-   Appearance button (shared <AppearanceButton/>) — top bar pill + footer link
-   ========================================================================= */
-
+/* Appearance picker trigger (shared AppearanceButton) */
 .appearance-btn {
     appearance: none;
     display: inline-flex;

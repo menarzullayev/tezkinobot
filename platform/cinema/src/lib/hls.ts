@@ -72,10 +72,28 @@ export function attachMediaSource(
                 ''
             markBlocked(u)
         })
+        // Cap fatal recoveries — unbounded startLoad() looked like an infinite spinner loop.
+        let fatalNetworkTries = 0
+        let fatalMediaTries = 0
+        const MAX_FATAL = 2
         hls.on(Hls.Events.ERROR, (_e, data) => {
             if (!data.fatal) return
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad()
-            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && fatalNetworkTries < MAX_FATAL) {
+                fatalNetworkTries += 1
+                hls.startLoad()
+                return
+            }
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && fatalMediaTries < MAX_FATAL) {
+                fatalMediaTries += 1
+                hls.recoverMediaError()
+                return
+            }
+            hls.destroy()
+            try {
+                video.dispatchEvent(new Event('error'))
+            } catch {
+                /* ignore */
+            }
         })
         return { hls, native: false }
     }

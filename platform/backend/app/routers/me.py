@@ -1,14 +1,14 @@
-"""EP-2 — /api/me: authenticated user state (favorites + resume), cross-device.
+"""EP-2 — /api/me: authenticated user state (favorites + resume + profiles), cross-device.
 
-Identity is the VERIFIED Telegram Mini-App initData `telegram_id` (never a client-supplied id; ADR-011 §4).
-A plain browser (no/invalid initData) gets 401 → the SPA keeps its client-side (localStorage) lists. Backed by
-the canonical core `Favorite`/`ResumePosition` (ADR-004 seam) over the SEPARATE core store, so favorites and
-resume follow the user across web / bot / Mini-App instead of living per-device.
+Identity is a VERIFIED Telegram id from Mini-App initData OR the browser Login Widget session cookie
+(ADR-011 §4 + ADR-025). A plain anonymous browser gets 401 → the SPA keeps client-side lists.
+Favorites/resume are scoped to the active ViewerProfile.
 """
+
 
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field, StrictStr, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,14 @@ from ..appearance import LAYOUTS, SKINS, get_appearance, set_appearance
 from ..config import get_settings
 from ..core_favorites import add_favorite, list_favorites, remove_favorite
 from ..core_identity import upsert_core_user
+from ..core_profiles import (
+    activate_profile,
+    create_profile,
+    delete_profile,
+    profiles_payload,
+    resolve_active_profile_id,
+    update_profile,
+)
 from ..core_resume import list_resume, upsert_resume
 from ..core_store import get_core_db
 from ..database import get_db
@@ -26,20 +34,19 @@ from ..notifications import (
     remove_follow,
     set_prefs,
 )
-from ..webapp_auth import verify_init_data
+from ..viewer_resolve import resolve_verified_telegram_id
 
 router = APIRouter(prefix="/api/me", tags=["Me"])
 settings = get_settings()
 
 
-async def require_viewer(x_telegram_init_data: str | None = Header(None)) -> int:
-    """Verified `telegram_id` from the Mini-App initData, else 401. The ONLY trusted identity source (ADR-011 §4):
-    the id is extracted from Telegram's HMAC-signed initData; a raw client-supplied id is never trusted."""
-    tid = (
-        verify_init_data(x_telegram_init_data, settings.telegram_bot_token, settings.webapp_initdata_max_age_seconds)
-        if x_telegram_init_data
-        else None
-    )
+async def require_viewer(
+    request: Request,
+    x_telegram_init_data: str | None = Header(None),
+    db: AsyncSession = Depends(get_db),
+) -> int:
+    """Verified telegram_id from Mini-App initData or web session cookie, else 401."""
+    tid = await resolve_verified_telegram_id(request, x_telegram_init_data, db)
     if tid is None:
         raise HTTPException(status_code=401, detail={"error": "auth_required"})
     return tid
@@ -54,6 +61,18 @@ class ResumeBody(BaseModel):
     duration_seconds: int | None = Field(default=None, ge=0)
 
 
+class ProfileCreateBody(BaseModel):
+    name: str = Field(..., min_length=1, max_length=64)
+    color: str | None = Field(default=None, max_length=16)
+    is_kids: bool = False
+
+
+class ProfilePatchBody(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    color: str | None = Field(default=None, max_length=16)
+    is_kids: bool | None = None
+
+
 def _item(mc: MediaContent) -> dict:
     """Serialize a core MediaContent into the same shape the SPA's catalog item uses (poster/genre/etc)."""
     return MediaContentRead.model_validate(mc).model_dump()
@@ -66,13 +85,106 @@ async def _require_content(core_db: AsyncSession, content_id: int) -> MediaConte
     return mc
 
 
+async def _active_profile(core_db: AsyncSession, viewer: int) -> int:
+    await upsert_core_user(core_db, viewer)
+    return await resolve_active_profile_id(core_db, viewer)
+
+
+def _profile_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, LookupError):
+        return HTTPException(status_code=404, detail={"error": "profile_not_found"})
+    code = str(exc) if str(exc) else "profile_error"
+    status = 409 if code in {"name_taken", "last_profile", "profile_limit"} else 400
+    return HTTPException(status_code=status, detail={"error": code})
+
+
+# --------------------------------------------------------------------------- profiles
+
+
+@router.get("/profiles")
+async def get_profiles(viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)):
+    await upsert_core_user(core_db, viewer)
+    payload = await profiles_payload(core_db, viewer)
+    await core_db.commit()
+    return payload
+
+
+@router.post("/profiles", status_code=201)
+async def post_profile(
+    body: ProfileCreateBody,
+    viewer: int = Depends(require_viewer),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    await upsert_core_user(core_db, viewer)
+    try:
+        profile = await create_profile(core_db, viewer, name=body.name, color=body.color, is_kids=body.is_kids)
+    except (ValueError, LookupError) as exc:
+        raise _profile_error(exc) from exc
+    await core_db.commit()
+    payload = await profiles_payload(core_db, viewer)
+    await core_db.commit()
+    return {"profile": next(i for i in payload["items"] if i["id"] == profile.id), **payload}
+
+
+@router.patch("/profiles/{profile_id}")
+async def patch_profile(
+    profile_id: int,
+    body: ProfilePatchBody,
+    viewer: int = Depends(require_viewer),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    try:
+        await update_profile(
+            core_db,
+            viewer,
+            profile_id,
+            name=body.name,
+            color=body.color,
+            is_kids=body.is_kids,
+        )
+    except (ValueError, LookupError) as exc:
+        raise _profile_error(exc) from exc
+    await core_db.commit()
+    return await profiles_payload(core_db, viewer)
+
+
+@router.delete("/profiles/{profile_id}")
+async def remove_profile(
+    profile_id: int,
+    viewer: int = Depends(require_viewer),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    try:
+        await delete_profile(core_db, viewer, profile_id)
+    except (ValueError, LookupError) as exc:
+        raise _profile_error(exc) from exc
+    await core_db.commit()
+    return await profiles_payload(core_db, viewer)
+
+
+@router.post("/profiles/{profile_id}/activate")
+async def post_activate_profile(
+    profile_id: int,
+    viewer: int = Depends(require_viewer),
+    core_db: AsyncSession = Depends(get_core_db),
+):
+    try:
+        await activate_profile(core_db, viewer, profile_id)
+    except (ValueError, LookupError) as exc:
+        raise _profile_error(exc) from exc
+    await core_db.commit()
+    return await profiles_payload(core_db, viewer)
+
+
 # --------------------------------------------------------------------------- favorites
 
 
 @router.get("/favorites")
 async def get_favorites(viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)):
-    rows = await list_favorites(core_db, viewer)
-    return {"items": [_item(f.mediacontent) for f in rows if f.mediacontent is not None]}
+    profile_id = await _active_profile(core_db, viewer)
+    await core_db.commit()
+    rows = await list_favorites(core_db, viewer, profile_id)
+    return {"items": [_item(f.mediacontent) for f in rows if f.mediacontent is not None], "profile_id": profile_id}
 
 
 @router.post("/favorites")
@@ -80,19 +192,20 @@ async def post_favorite(
     body: FavoriteBody, viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)
 ):
     await _require_content(core_db, body.content_id)
-    await upsert_core_user(core_db, viewer)  # FK: favorites.user_telegram_id → users.telegram_id
-    await add_favorite(core_db, viewer, body.content_id)
+    profile_id = await _active_profile(core_db, viewer)
+    await add_favorite(core_db, viewer, profile_id, body.content_id)
     await core_db.commit()
-    return {"status": "ok"}
+    return {"status": "ok", "profile_id": profile_id}
 
 
 @router.delete("/favorites/{content_id}")
 async def delete_favorite(
     content_id: int, viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)
 ):
-    removed = await remove_favorite(core_db, viewer, content_id)
+    profile_id = await _active_profile(core_db, viewer)
+    removed = await remove_favorite(core_db, viewer, profile_id, content_id)
     await core_db.commit()
-    return {"status": "ok", "removed": removed}
+    return {"status": "ok", "removed": removed, "profile_id": profile_id}
 
 
 # --------------------------------------------------------------------------- resume
@@ -100,7 +213,9 @@ async def delete_favorite(
 
 @router.get("/resume")
 async def get_resume_list(viewer: int = Depends(require_viewer), core_db: AsyncSession = Depends(get_core_db)):
-    rows = await list_resume(core_db, viewer)
+    profile_id = await _active_profile(core_db, viewer)
+    await core_db.commit()
+    rows = await list_resume(core_db, viewer, profile_id)
     return {
         "items": [
             {
@@ -110,7 +225,8 @@ async def get_resume_list(viewer: int = Depends(require_viewer), core_db: AsyncS
             }
             for r in rows
             if r.mediacontent is not None
-        ]
+        ],
+        "profile_id": profile_id,
     }
 
 
@@ -122,16 +238,17 @@ async def put_resume(
     core_db: AsyncSession = Depends(get_core_db),
 ):
     await _require_content(core_db, content_id)
-    await upsert_core_user(core_db, viewer)  # FK: resume.user_telegram_id → users.telegram_id
+    profile_id = await _active_profile(core_db, viewer)
     await upsert_resume(
         core_db,
         viewer,
+        profile_id,
         content_id,
         body.position_seconds,
         duration_seconds=body.duration_seconds,
     )
     await core_db.commit()
-    return {"status": "ok"}
+    return {"status": "ok", "profile_id": profile_id}
 
 
 # --------------------------------------------------------------------------- notifications (EP-4, platform store)

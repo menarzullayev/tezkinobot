@@ -19,6 +19,7 @@ from core.db.queries.media_queries import increment_views_by_custom_code
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
+from pydantic.config import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import analytics, gate_intent, gate_slots
@@ -48,7 +49,8 @@ from ..public_titles import (
 )
 from ..streaming import stream_file as stream_file_generator
 from ..telegram import get_message_from_channel, tg_client
-from ..webapp_auth import verify_init_data
+from ..telegram_variants import normalize_telegram_variants, parse_telegram_variants
+from ..viewer_resolve import resolve_verified_telegram_id
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -64,10 +66,13 @@ class TicketRequest(BaseModel):
     # Optional preferred quality label ("1080p"/"720p"/"480p"). UNSIGNED variant selector — it only picks among
     # the title's OWN authorized proxy variants (never a gate boundary), so it is not part of the HMAC payload.
     quality: str | None = None
+    # §18.5 (b): short ungated preview before the channel/login gate. Paid policies refuse this flag.
+    preview: bool = False
 
 
-# A safe quality token (e.g. "480p", "1080p") — anything else is ignored so it can't be injected into a URL.
-_QUALITY_RE = re.compile(r"^\d{3,4}p$")
+# Safe quality tokens: "480p", "1080p", plus AsilMedia server suffixes "480p-2", "1080p-3", "480p-2-2".
+# Anything else is ignored so it can't be injected into a URL.
+_QUALITY_RE = re.compile(r"^\d{3,4}p(?:-\d+)*$")
 
 
 def _valid_quality(q: str | None) -> str | None:
@@ -79,13 +84,22 @@ def _quality_num(label: str) -> int:
     return int(m.group(1)) if m else -1
 
 
+def _pick_highest_label(labels: list[str]) -> str:
+    """Highest resolution first; for ties (1080p vs 1080p-2) prefer the lexicographically last server tag."""
+    return max(labels, key=lambda lab: (_quality_num(lab), lab))
+
+
 def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | None:
     """Pick the proxy stream URL for the requested quality from `stream_variants`, with graceful fallback:
     exact → nearest lower → highest available → the legacy single `stream_url`. Returns None if nothing usable.
 
     `requested_quality` is an UNSIGNED selector among this title's OWN variants (all already authorized by the
     verified ticket), so tampering only reselects a valid variant — not a security boundary.
+
+    Known-dead proxy hosts (`dead_proxy_hosts`) are skipped so /v1/play never 302s to dead CDNs.
     """
+    from ..dead_proxy_hosts import filter_live_stream_map, is_dead_proxy_url
+
     variants: dict[str, str] = {}
     raw = getattr(entry, "stream_variants", None)
     if raw:
@@ -95,6 +109,7 @@ def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | Non
                 variants = {str(k): v for k, v in parsed.items() if isinstance(v, str) and v}
         except (ValueError, TypeError):
             variants = {}
+    variants = filter_live_stream_map(variants)
 
     q = _valid_quality(requested_quality)
     if q and variants:
@@ -103,19 +118,21 @@ def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | Non
         target = _quality_num(q)
         lower = [v for v in variants if _quality_num(v) <= target]
         if lower:
-            return variants[max(lower, key=_quality_num)]  # highest that is ≤ requested
-        return variants[min(variants, key=_quality_num)]  # all higher than requested → lowest (closest, data-saver)
+            return variants[_pick_highest_label(lower)]
+        return variants[min(variants, key=lambda lab: (_quality_num(lab), lab))]
 
-    # No (valid) quality requested → legacy default single URL, else the highest variant.
+    # No (valid) quality requested → live legacy URL, else highest live variant.
     default = getattr(entry, "stream_url", None)
-    if default:
+    if default and not is_dead_proxy_url(default):
         return default
     if variants:
-        return variants[max(variants, key=_quality_num)]
+        return variants[_pick_highest_label(list(variants.keys()))]
     return None
 
 
 class AdminRegisterRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     id: str = Field(..., min_length=1)
     fileId: str | None = None
     chatId: int | None = None
@@ -125,6 +142,7 @@ class AdminRegisterRequest(BaseModel):
     mime: str | None = "video/mp4"
     title: str | None = None
     duration: int | None = None
+    telegram_variants: dict[str, int] | None = Field(None, alias="telegramVariants")
     # Per-title watch-access policy (ADR-011). Omitted → do NOT change the stored policy (new rows default to
     # free_public via the column default). Provided → validated against AccessPolicy or 400 invalid_access_policy.
     access_policy: str | None = None
@@ -176,16 +194,19 @@ async def create_ticket(
     if not entry:
         raise HTTPException(status_code=404, detail={"error": "not_found"})
 
-    # ADR-011 §4 viewer identity: the ONLY trusted id is a telegram_id extracted from a VERIFIED mini-app
-    # `initData` (HMAC-signed by Telegram). No header / bad signature / empty bot token → viewer=None (anonymous).
-    # We never trust a raw client-supplied id. FREE_PUBLIC ignores the viewer → zero behavior-change.
+    # Known-dead proxy CDNs: do not mint a ticket that can only 302 to NXDOMAIN.
+    if getattr(entry, "source_type", None) == "proxy":
+        from ..dead_proxy_hosts import proxy_urls_all_dead
+
+        if proxy_urls_all_dead(getattr(entry, "stream_url", None), getattr(entry, "stream_variants", None)):
+            raise HTTPException(status_code=404, detail={"error": "not_found"})
+
+    # ADR-011 §4 + ADR-025 SEC12: trusted viewer = Mini App initData OR browser tz_web/Bearer JWT
+    # (auth_version-aware). Never a raw client-supplied id. FREE_PUBLIC ignores the viewer.
     viewer: ViewerIdentity | None = None
-    if x_telegram_init_data:
-        tid = verify_init_data(
-            x_telegram_init_data, settings.telegram_bot_token, settings.webapp_initdata_max_age_seconds
-        )
-        if tid is not None:
-            viewer = ViewerIdentity(telegram_id=tid)
+    tid = await resolve_verified_telegram_id(request, x_telegram_init_data, db)
+    if tid is not None:
+        viewer = ViewerIdentity(telegram_id=tid)
 
     # ADR-011 watch-boundary gate. FREE_PUBLIC (all existing titles) → allow → zero behavior-change; gated
     # policies consult the viewer above and 403 (with a required_action) until their deps land.
@@ -195,6 +216,34 @@ async def create_ticket(
             "Ticket deny: unknown access_policy %r for %s", getattr(entry, "access_policy", None), tezkino_id
         )
         raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": None})
+
+    # §18.5 (b): preview mint — skips entitlement for CHANNEL_GATED / FREE_PUBLIC only. Short TTL +
+    # `id:exp:preview` HMAC; client pauses at preview_max_seconds then shows the real gate.
+    if body.preview:
+        if is_paid(policy):
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "forbidden", "required_action": "purchase_required"},
+            )
+        if getattr(entry, "source_type", "telegram") == "proxy" and is_viewer_bound(policy):
+            # Preview of gated proxy titles is allowed (same stream URL, short TTL). Paid already denied.
+            pass
+        ttl = int(settings.preview_ticket_ttl_sec)
+        exp = int(time.time()) + ttl
+        sig = sign_play(secret, tezkino_id, str(exp), preview=True)
+        play_url = f"{public_base_url(request)}/v1/play/{quote(tezkino_id, safe='')}?exp={exp}&sig={sig}&preview=1"
+        q = _valid_quality(body.quality)
+        if q:
+            play_url += f"&quality={q}"
+        return {
+            "playUrl": play_url,
+            "expiresAt": exp,
+            "id": tezkino_id,
+            "title": entry.title or tezkino_id,
+            "preview": True,
+            "previewSeconds": int(settings.preview_max_seconds),
+        }
+
     # ADR-023 #5/#10: resolve THIS viewer's slice of the sold gate inventory (max 3, deterministic per
     # viewer). Done here, not in the gate, because the gate is deliberately DB-free — and because the same
     # list must be rendered on the deny below, so deriving it twice from one place keeps them identical.
@@ -240,10 +289,8 @@ async def create_ticket(
             # the Mini App, so the context they would come back to is already gone by then; the bot restores
             # it from here the moment Telegram reports the join. Best-effort — never blocks this 403.
             await gate_intent.remember(db, viewer.telegram_id if viewer else None, tezkino_id)
-        # A LOGIN deny in a browser is a DEAD END: `initData` only exists inside the Mini App, so a
-        # viewer-bound title can never play there no matter how many times the visitor retries. Carry the bot
-        # deep-link so the SPA can send them somewhere instead of showing a broken player. Same shape and same
-        # rules as channel_url above — additive, empty when unset, UX hint only.
+        # LOGIN deny: browser can recover via Login Widget (ADR-025 / SEC12). Still surface bot_url as a
+        # Mini App deep-link fallback when the widget is unavailable — additive UX hint only.
         elif decision.required_action == RequiredAction.LOGIN:
             detail["bot_url"] = settings.bot_url
         # ADR-021: the deny REASON is the funnel's most valuable signal — it separates "never signed in"
@@ -359,34 +406,32 @@ async def play_title(
     sig: str | None = None,
     tid: str | None = None,
     quality: str | None = None,
+    preview: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     secret = require_signing_secret()
+    is_preview = preview in ("1", "true", "yes")
     # ADR-018 §a: a ticket carrying `tid` is VIEWER-BOUND → re-verify the bound variant (HMAC over id:exp:tid);
-    # no `tid` → LEGACY free_public variant (HMAC over id:exp), byte-identical to the external signer. The
-    # presence of `tid` selects the variant — a stripped or tampered tid recomputes a different HMAC and fails
-    # here (fail-closed; a bound ticket cannot be downgraded to the transferable legacy form).
-    if not verify_play(secret, title_id, exp, sig, tid=tid):
+    # preview=1 → §18.5 `id:exp:preview`; else LEGACY free_public `id:exp`. Variants never cross-verify.
+    if not verify_play(secret, title_id, exp, sig, tid=None if is_preview else tid, preview=is_preview):
         raise HTTPException(status_code=403, detail={"error": "forbidden"})
 
     # ADR-025 play-proof — the play-time half of the anti-sharing pair. A bound ticket (tid on the URL) is a
     # per-viewer credential, so require the httpOnly cookie minted alongside it and demand cookie.tid == url.tid.
     # A copied URL carries no cookie and stops here. Unbound (FREE_PUBLIC) URLs skip this entirely, so the
     # anonymous path is byte-for-byte unchanged and the external stream-proxy signer keeps working.
-    if tid is not None and not verify_play_proof(secret, request.cookies.get(PLAY_PROOF_COOKIE), tid):
+    # Preview tickets are deliberately unbound (short TTL) — no play-proof cookie.
+    if (
+        not is_preview
+        and tid is not None
+        and not verify_play_proof(secret, request.cookies.get(PLAY_PROOF_COOKIE), tid)
+    ):
         logger.info("Play deny: missing or mismatched play-proof for %s", title_id)
         raise HTTPException(status_code=403, detail={"error": "forbidden", "required_action": "reopen"})
 
-    # ADR-018 §a REMAINING GAP (play-time viewer-proof): the bound `tid` above proves the entitled viewer
-    # MINTED the ticket, NOT that the current requester IS that viewer — the whole URL can still be shared. The
-    # anti-sharing lever is a short-lived per-viewer signed cookie (httpOnly, bound to the verified telegram_id,
-    # issued at ticket time) that this endpoint would re-check as `cookie.tid == tid`. It is NOT wired yet: the
-    # default deploy is SPLIT-ORIGIN (PUBLIC_STREAM_BASE_URL=stream.bugvector.uz vs the tezkino.bugvector.uz
-    # SPA) and the native <video> carries no `crossorigin` attribute, so reliable cookie delivery needs a
-    # parent-domain (.bugvector.uz) SameSite cookie + `<video crossorigin>` + a credentialed-CORS media
-    # response + Telegram-WebView validation — out of scope for this credential-free foundation. Until then the
-    # V1 lever is mint-binding + the capped bound-ticket TTL. `verify_play` already accepts a bound `tid`, so
-    # the cookie check plugs in here (compare the verified cookie tid to `tid`) before paid go-live.
+    # Play-proof is the anti-sharing half of ADR-018 §a / ADR-025: cookie.tid must equal URL tid.
+    # Split-origin deploys need PLAY_PROOF_COOKIE_DOMAIN (parent domain); host-only cookies will not
+    # reach stream.* and fail closed here — see SEC13.
 
     entry = await get_public_title(db, title_id)
     if not entry:
@@ -510,6 +555,13 @@ async def admin_register(
         "title": body.title or tezkino_id,
         "duration": body.duration,
     }
+    if body.messageId is not None:
+        raw["source_type"] = "telegram"
+        raw["clear_proxy"] = True
+        variants = normalize_telegram_variants(body.telegram_variants)
+        if variants:
+            raw["telegram_variants"] = variants
+            raw["messageId"] = variants.get("720p") or body.messageId
     # access_policy (ADR-011): validate + normalize to the enum value only when the caller sends it. Omitted →
     # left out of `raw` so upsert keeps the stored value (new rows fall back to the column default free_public).
     if body.access_policy is not None:
@@ -535,8 +587,10 @@ async def admin_register(
         "ok": True,
         "entry": {
             "id": row.tezkino_id,
+            "sourceType": row.source_type,
             "chatId": row.chat_id,
             "messageId": row.channel_message_id,
+            "telegramVariants": parse_telegram_variants(row.telegram_variants) or None,
             "fileId": "[set]" if row.file_id else None,
             "fileUniqueId": row.file_unique_id,
             "size": row.file_size,

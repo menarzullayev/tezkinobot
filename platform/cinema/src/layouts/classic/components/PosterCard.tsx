@@ -113,7 +113,15 @@ export default function PosterCard({ item, ep, progress }: PosterCardProps) {
 
     return (
         <div className="pcard">
-            <Link to={`/title/${item.id}`} className="pcard__frame" aria-label={title}>
+            {/* The frame is poster art, so the badges and the favourite toggle floating on
+                it are Clear glass — they dim the artwork under themselves to stay readable
+                rather than tinting it. The card itself stays solid: it is content. */}
+            <Link
+                to={`/title/${item.id}`}
+                className="pcard__frame"
+                data-glass-context="media"
+                aria-label={title}
+            >
                 <div className="pcard__tone" style={{ background: tone }} aria-hidden="true" />
                 {posterUrl && <img className="pcard__img" src={posterUrl} alt="" loading="lazy" decoding="async" />}
                 <div className="pcard__sheen" aria-hidden="true" />

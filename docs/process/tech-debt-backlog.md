@@ -1,7 +1,8 @@
 # Technical Debt Backlog
 
-**Sana:** 2026-07-16 · Yangilandi: 2026-07-17 · Manba: `docs/architecture/audit-sprint-1.md` + ADR-002/003/004/005.
+**Sana:** 2026-07-16 · Yangilandi: 2026-08-02 · Manba: `docs/architecture/audit-sprint-1.md` + ADR-002/003/004/005 + **to‘liq audit-2026-08-02**.
 Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
+**Master inventar:** [`docs/architecture/full-audit-2026-08-02.md`](../architecture/full-audit-2026-08-02.md).
 
 ## Resolved (Sprint 1.9)
 | # | Debt | Qanday hal bo'ldi |
@@ -23,11 +24,11 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 
 | # | Debt | Impact | Effort | Risk | Sprint |
 |---|---|---|---|---|---|
-| H1 | **Duplicated identity** — `core.User`(telegram_id PK) vs `platform.User`(id PK) + FK'lar `users.id`ga | CONSTITUTION §2 buzilishi; ikki manba drift; PK konflikti | L (non-breaking adapter, ADR-004) | Yuqori — noto'g'ri migratsiya jonli FK'larni buzadi | **1.9** |
+| H1 | ✅ **Duplicated identity** — `core.User`(telegram_id PK) vs `platform.User`(id PK) | CONSTITUTION §2; ikki manba drift | L (non-breaking adapter, ADR-004) | ✅ **RESOLVED 2026-08-02 (fazа a)**: core SoT + platform AccountProjection; dual-write (`resolve_user`), overlay (`get_current_user`), boot backfill; test `test_core_identity_h1.py`. **H1-b** (FK → telegram_id / bitta jadval) — alohida breaking ADR. |
 | H2 | ✅ **WatchProgress ↔ ResumePosition** — dublikat DEB o'ylangan | Resume state ikki joyda; drift; §2 | M (adapter + data migratsiya + retire) | O'rta | ✅ **RESOLVED 1.9** — ADR-005: dublikat emas (turli domen) |
 | H3 | **Modul biznes-mantiqi core'da bo'lsin** (ADR-006) — platforma modullari (Catalog…) core'ni chaqirsin; File Manager qayta-ishlatiladigan qismi core'ga | Mantiq takrori/drift; delivery vs domen aralashuvi | L (extract-not-migrate, inkremental) | O'rta — kontrakt saqlansa past | **ADR-006 modullari** (PO tasdig'i bilan) |
 | H4 | ✅ **Migration governance** — 2 alohida `Base`, platform'da alembic yo'q | Schema egaligi noaniq; core `users`ni kim yaratadi/migratsiya — hal qilinmagan | M (platform alembic + core externally-managed) | O'rta | ✅ **RESOLVED** — platform alembic baseline + round-trip + `check` (core externally-managed) |
-| H4-f | **create_all → alembic startup** — `init_db()` hali `create_all` ishlatadi | Ikki sxema-manba (alembic + create_all) drift qilishi mumkin | S (start'da `alembic upgrade head`) | O'rta — deploy koordinatsiya | Backlog (devops) |
+| H4-f | ✅ **create_all → alembic startup** | Ikki sxema-manba drift | S | ✅ **RESOLVED 2026-08-02** — boot `alembic upgrade head`; escape `TEZKINO_SCHEMA_MODE=create_all` |
 
 ## 🟡 Medium
 
@@ -35,7 +36,7 @@ Effort: S (<0.5 kun) · M (0.5–2 kun) · L (2–5 kun) · XL (>5 kun).
 |---|---|---|---|---|---|
 | M1 | ✅ **`auth_version` `users`da** (auth/session domeni yo'q) | Transport auth konserni identity modelida; core'ga sizish xavfi | S (yangi `auth_session` jadval) | Past | ✅ **RESOLVED 1.9** — `auth_session.py` |
 | M2 | **Vendored `patch.py`** — Pyrogram monkeypatch (pyromod/pyropatch copy) | Upstream'dan uzilgan; xavfsizlik/bug fix'lar qo'lda; maintenance | M (upstream lib yoki izolyatsiya) | Past | **2.0** |
-| M3 | **Uch Telegram transport** — aiogram (legacy) · Pyrogram (platform) · MTProto (stream-proxy) | Kognitiv yuk; uch xil client; konsolidatsiya foydali | L (baholash + reja) | O'rta | Backlog / RFC |
+| M3 | **Hybrid Telegram transport** — aiogram (updates) · pyrotgfork (MTProto call-only). ~~Uchinchi Node stream-proxy~~ **src DONE 2026-07-20**; `stream-proxy/` dir remnants (`.env`/data) tozalash qoladi | Kognitiv yuk; hybrid by design; remnants = secret hygiene | M (docs + purge remnants) | Past | Backlog / RFC rewrite |
 | M4 | ✅ **Alembic round-trip testi yo'q** — Postgres CI kerak (lokal Postgres yo'q) | up→down→up reversibility (§4) mashina-tekshirilmagan | M (Postgres CI job) | O'rta — reversibility regressiyasi sezilmay qoladi | ✅ **RESOLVED 1.9** — SQLite round-trip test |
 
 ## 🟢 Low
@@ -57,8 +58,8 @@ Ochiq:
 | AUD-F | ✅ FTS (PG stemmed) vs ILIKE (SQLite substring) — divergent | Med | ✅ **RESOLVED** — ADR-007: substring ILIKE barcha dialektda (FTS olib tashlandi), PG'da parity tekshirildi |
 | PERF-search | Katta katalogda `ILIKE '%q%'` seq-scan | Low | Opt-in `pg_trgm` trigram GIN indeks (katalog to'lganda; `CREATE EXTENSION` DBA'da) — ADR-007 |
 | AUD-C/D | ✅ folder reparent + file_count | Med/Low | ✅ **RESOLVED** — rekursiv reparent + direct count (commit dcb1e4f) |
-| AUD-H | `tv.py` breadcrumb N+1 | Low | Ixtiyoriy perf (yuqoriga rekursiv CTE) |
-| AUD-J | `core_resume.py` o'lik seam (= ADR-005/drift F1) | Med | Catalog moduli qurilganda ulanadi/retire |
+| AUD-H | ✅ `tv.py` breadcrumb N+1 | Low | ✅ **RESOLVED 2026-08-02 audit** — one-shot folder fetch + in-memory walk |
+| AUD-J | ✅ `core_resume.py` o'lik seam (= ADR-005/drift F1) | Med | ✅ **RESOLVED 2026-08-02 audit** — `routers/me.py` list/upsert resume (live seam) |
 
 ## Umumiy yo'nalish
-**Critical (C1, C2) — ✅ hal qilindi** (1.9). Ochiq High: **H1** (identity — ADR-004 fazali unifikatsiya, mirror tayyor), **H3** (dublikat biznes-mantiq — Sprint 2.0/2.1, bot re-scope'ga bog'liq), **H4** (migration governance — platform alembic yo'q, unblocked). Medium/Low ochiq: M2 (vendored patch.py), M3 (uch transport — RFC), L1 (loguru), L2 (resume partial-unique — DB-flexible'da ehtiyot), L3 (legacy superseded). Barchasi ADR-004 + audit'ga bog'langan.
+**Critical (C1, C2) — ✅.** **H4-f ✅ · H1 fazа (a) ✅ 2026-08-02.** Ochiq High: **H3** (File Manager extract — PO); **H1-b** (storage collapse) keyingi ADR. Medium/Low: M2, M3, L2. Security: SEC3+SEC6+SEC12–15,18,4 — **TAYYOR**. Batafsil: `full-audit-2026-08-02.md`.

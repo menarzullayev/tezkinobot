@@ -39,18 +39,18 @@ async def _record_flow():
     engine, Session = await _db()
     async with Session() as db:
         ok = await analytics.record(
-            db, analytics.EVT_TICKET_ISSUED, user_ref=7, content_ref="am-1", policy="channel_gated"
+            db, analytics.EVT_TICKET_ISSUED, user_ref=7, content_ref="as-1", policy="channel_gated"
         )
         assert ok is True
         row = (await db.execute(select(AnalyticsEvent))).scalars().one()
         assert row.name == "ticket.issued"
         assert row.user_ref == 7
-        assert row.content_ref == "am-1"
+        assert row.content_ref == "as-1"
         assert '"policy":"channel_gated"' in row.props
 
         # Anonymous traffic (browser, no verified initData) records with a NULL user_ref — that NULL is the
         # signal that separates browser from Mini App now that everything is CHANNEL_GATED.
-        await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-2", required_action="login")
+        await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="as-2", required_action="login")
         anon = (
             (await db.execute(select(AnalyticsEvent).where(AnalyticsEvent.name == analytics.EVT_GATE_DENIED)))
             .scalars()
@@ -122,7 +122,7 @@ async def _session_not_poisoned_flow():
         await db.execute(text("DROP TABLE analytics_events"))
         await db.commit()
 
-        ok = await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-1")
+        ok = await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="as-1")
         assert ok is False  # it failed…
 
         # …and the session is still alive: this would raise PendingRollbackError without the SAVEPOINT.
@@ -170,8 +170,8 @@ async def _funnel_flow():
     engine, Session = await _db()
     async with Session() as db:
         for _ in range(3):
-            await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-1")
-        await analytics.record(db, analytics.EVT_TICKET_ISSUED, content_ref="am-1")
+            await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="as-1")
+        await analytics.record(db, analytics.EVT_TICKET_ISSUED, content_ref="as-1")
         counts = await analytics.funnel_counts(db, hours=24)
         assert counts == {"gate.denied": 3, "ticket.issued": 1}
     await engine.dispose()

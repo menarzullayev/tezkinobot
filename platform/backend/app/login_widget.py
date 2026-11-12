@@ -15,13 +15,10 @@ Three properties this adds over the Mini App path, because a widget payload is a
 weaker artifact — it is a static string the user can see and copy, whereas `initData` is regenerated
 by Telegram on every launch:
 
-  1. A SHORT freshness window (ADR-025 requires <= 60s). Reusing the Mini App's 24h window would turn
-     the payload into a copyable day-long account credential.
-  2. A single-use replay cache keyed on the signature, so even inside the window a payload cannot be
-     presented twice.
-  3. A strict field allowlist. Telegram signs whatever it sends; accepting unknown fields into the
-     data-check string lets an attacker append or drop fields and still produce a string that
-     validates against a signature they captured.
+  1. A SHORT freshness window (ADR-025 requires <= 60s; SEC15 hard-caps config).
+  2. A single-use replay claim keyed on the signature (SEC14: DB-backed across workers; in-memory
+     fallback for unit tests that call the sync helper without a session).
+  3. A strict field allowlist.
 """
 
 from __future__ import annotations
@@ -33,55 +30,67 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = logging.getLogger(__name__)
 
-# Telegram signs exactly these for the login widget. Anything else in the payload is not ours to
-# trust — an unexpected field means either a Telegram change we have not reviewed or tampering.
 _SIGNED_FIELDS = frozenset({"auth_date", "first_name", "id", "last_name", "photo_url", "username"})
 
-# ADR-025 condition 3: single-use. Keyed on the hash (unique per payload). Bounded because entries
-# live at most `max_age_seconds` (<= 60s by policy) and are swept on every insert.
+# In-process fallback (unit tests / single-worker). Production path uses DB via claim_replay_async.
 _seen: dict[str, float] = {}
 _SEEN_MAX = 4096
+
+
+def _clamp_max_age(max_age_seconds: int) -> int:
+    """SEC15: never honour a misconfigured window above ADR-025's 60s ceiling."""
+    try:
+        n = int(max_age_seconds)
+    except (TypeError, ValueError):
+        return 60
+    return max(1, min(n, 60))
 
 
 def _sweep(now: float) -> None:
     if len(_seen) < _SEEN_MAX:
         expired = [h for h, exp in _seen.items() if exp <= now]
     else:
-        # Pathological growth (burst or a misconfigured huge max_age): drop everything rather than
-        # let the map grow without bound. Worst case a payload becomes replayable within its window,
-        # which is the pre-ADR-025 behaviour — never worse.
         expired = list(_seen)
-        logger.warning("play-widget replay cache hit %d entries; clearing", len(_seen))
+        logger.warning("login-widget replay cache hit %d entries; clearing", len(_seen))
     for h in expired:
         _seen.pop(h, None)
 
 
-def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:
-    """Verify a Telegram Login Widget payload and return the verified `telegram_id`, or `None`.
+def _claim_memory(received_hash: str, max_age_seconds: int) -> bool:
+    now_f = time.time()
+    _sweep(now_f)
+    if received_hash in _seen:
+        return False
+    _seen[received_hash] = now_f + max_age_seconds
+    return True
 
-    Returns `None` (never raises) when: payload/token empty, unknown or missing fields, missing or
-    malformed `hash`, HMAC mismatch, `auth_date` missing/old/in the future, or the payload was
-    already used. Fail-closed on every path — the caller treats `None` as anonymous.
-    """
+
+def verify_login_widget_crypto(
+    payload: Mapping[str, Any], bot_token: str, max_age_seconds: int
+) -> tuple[int, str] | None:
+    """HMAC + freshness only. Returns ``(telegram_id, hash)`` or None. Does NOT claim replay."""
+    max_age_seconds = _clamp_max_age(max_age_seconds)
     if not payload or not bot_token:
         return None
     try:
-        return _verify(payload, bot_token, max_age_seconds)
+        return _verify_crypto(payload, bot_token, max_age_seconds)
     except Exception:
-        logger.warning("login widget verification raised; treating as anonymous", exc_info=True)
+        logger.warning("login widget crypto raised; treating as anonymous", exc_info=True)
         return None
 
 
-def _verify(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:
+def _verify_crypto(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> tuple[int, str] | None:
     received_hash = str(payload.get("hash") or "").strip().lower()
     if not received_hash:
         return None
 
     fields = {k: v for k, v in payload.items() if k != "hash"}
-    # Strict allowlist — reject rather than silently drop, so a field-injection attempt fails loudly
-    # instead of validating against a captured signature.
     if not fields or not set(fields).issubset(_SIGNED_FIELDS):
         logger.warning("login widget payload has unexpected fields: %s", sorted(set(fields) - _SIGNED_FIELDS))
         return None
@@ -95,7 +104,6 @@ def _verify(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) ->
         return None
 
     now = int(time.time())
-    # Reject future-dated payloads too: a clock-skewed or forged auth_date must not buy extra life.
     if auth_date > now + 5 or now - auth_date > max_age_seconds:
         return None
 
@@ -111,13 +119,69 @@ def _verify(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) ->
     if len(a) != len(b) or not hmac.compare_digest(a, b):
         return None
 
-    # Signature is good — now make it single-use. Checked AFTER the HMAC so an unauthenticated caller
-    # cannot poison the cache with guessed hashes.
-    now_f = time.time()
-    _sweep(now_f)
-    if received_hash in _seen:
+    return telegram_id, received_hash
+
+
+def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:
+    """Sync verifier with in-memory single-use claim (unit tests / single process)."""
+    max_age_seconds = _clamp_max_age(max_age_seconds)
+    verified = verify_login_widget_crypto(payload, bot_token, max_age_seconds)
+    if verified is None:
+        return None
+    telegram_id, received_hash = verified
+    if not _claim_memory(received_hash, max_age_seconds):
         logger.warning("login widget payload replayed for telegram_id=%s", telegram_id)
         return None
-    _seen[received_hash] = now_f + max_age_seconds
+    return telegram_id
 
+
+async def claim_replay_async(db: AsyncSession, received_hash: str, max_age_seconds: int) -> bool:
+    """SEC14: durable single-use claim shared across workers (platform DB).
+
+    Returns True if this hash was newly claimed; False if already seen / race lost.
+    """
+    from datetime import timedelta
+
+    from .models import LoginWidgetReplay
+    from .time_utils import utcnow
+
+    max_age_seconds = _clamp_max_age(max_age_seconds)
+    now = utcnow()
+    # Best-effort sweep of expired rows (bounded).
+    try:
+        await db.execute(delete(LoginWidgetReplay).where(LoginWidgetReplay.expires_at <= now))
+    except Exception:
+        logger.warning("login widget replay sweep failed", exc_info=True)
+
+    expires_at = now + timedelta(seconds=max_age_seconds)
+    # Dialect-portable unique insert: try insert; IntegrityError / rowcount → replay.
+    existing = await db.execute(select(LoginWidgetReplay.hash).where(LoginWidgetReplay.hash == received_hash))
+    if existing.scalar_one_or_none() is not None:
+        return False
+
+    db.add(LoginWidgetReplay(hash=received_hash, expires_at=expires_at))
+    try:
+        await db.flush()
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return False
+    return True
+
+
+async def verify_login_widget_async(
+    payload: Mapping[str, Any],
+    bot_token: str,
+    max_age_seconds: int,
+    db: AsyncSession,
+) -> int | None:
+    """Production verifier: crypto + DB replay claim (SEC14)."""
+    max_age_seconds = _clamp_max_age(max_age_seconds)
+    verified = verify_login_widget_crypto(payload, bot_token, max_age_seconds)
+    if verified is None:
+        return None
+    telegram_id, received_hash = verified
+    if not await claim_replay_async(db, received_hash, max_age_seconds):
+        logger.warning("login widget payload replayed (db) for telegram_id=%s", telegram_id)
+        return None
     return telegram_id

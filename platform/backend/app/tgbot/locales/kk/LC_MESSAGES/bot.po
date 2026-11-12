@@ -1376,3 +1376,39 @@ msgstr "Reel кодтары (24с): әзірге жоқ"
 
 msgid "getme.metrics.attribution_unavailable"
 msgstr "Reel кодтары — қолжетімсіз"
+
+msgid "btn.join_channel"
+msgstr "Арнаға қосылу"
+
+msgid "btn.quality_480p"
+msgstr "480p"
+
+msgid "btn.quality_720p"
+msgstr "720p"
+
+msgid "btn.quality_1080p"
+msgstr "1080p"
+
+msgid "film.copy_failed"
+msgstr "Бейне жіберілмеді — кейінірек қайталап көріңіз"
+
+msgid "film.delivered"
+msgstr "🎬 «{title}» — {quality} жіберілді. Басқа сапа керек болса, төменнен таңдаңыз."
+
+msgid "film.gate_join"
+msgstr "🎬 «{title}»\n\nКөру үшін алдымен арнаға қосылыңыз 👇"
+
+msgid "film.gate_required"
+msgstr "Алдымен арнаға қосылыңыз"
+
+msgid "film.login_required"
+msgstr "Алдымен бот арқылы кіруіңіз керек."
+
+msgid "film.not_available"
+msgstr "Бұл фильм қазір қолжетімсіз"
+
+msgid "film.quality_invalid"
+msgstr "Қате сапа"
+
+msgid "film.quality_switched"
+msgstr "{quality} жіберілді"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock } from './format'
+import { cleanDurationText, cleanEpisodeBadge, formatClock } from './format'
 
 /**
  * Guards for the resume-banner clock. Seconds are always two digits; minutes stay
@@ -32,5 +32,28 @@ describe('formatClock — MM:SS / H:MM:SS', () => {
         expect(formatClock(-5)).toBe('0:00')
         expect(formatClock(NaN)).toBe('0:00')
         expect(formatClock(Infinity)).toBe('0:00')
+    })
+})
+
+describe('cleanDurationText', () => {
+    it('strips meta bleed after minutes', () => {
+        expect(
+            cleanDurationText('87 min Aktyorlar Rejissyor Рада Митчелл'),
+        ).toBe('87 min')
+    })
+
+    it('keeps hour + minute forms', () => {
+        expect(cleanDurationText('1 soat 45 min')).toBe('1 soat 45 min')
+    })
+
+    it('returns null for empty / non-numeric junk', () => {
+        expect(cleanDurationText('')).toBeNull()
+        expect(cleanDurationText('Aktyorlar')).toBeNull()
+    })
+})
+
+describe('cleanEpisodeBadge', () => {
+    it('strips xfgiven tags', () => {
+        expect(cleanEpisodeBadge('[xfgiven_foo]Premyera[/xfgiven_foo]')).toBe('Premyera')
     })
 })

@@ -11,6 +11,10 @@ IN_TABLES = {
     "favorites",
     "resume",
     "content_codes",  # ADR-024: reel-funnel per-platform film codes
+    "viewer_profiles",  # household named profiles (favorites/resume scoped)
+    "content_votes",
+    "content_comments",
+    "comment_reports",
 }
 
 

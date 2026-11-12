@@ -1,11 +1,13 @@
 """Sprint 1.9 #2 (ADR-004 phased, NON-BREAKING): core resume seam (ResumePosition).
 
 Platform's `WatchProgress` duplicates the resume JTBD (CONSTITUTION §2 — bitta manba). This adapter routes
-resume through the canonical `core.db.models.ResumePosition`, keyed by telegram_id + mediacontent (+ episode).
+resume through the canonical `core.db.models.ResumePosition`, keyed by telegram_id + profile_id +
+mediacontent (+ episode).
 
 Phase 1 (this): platform's `WatchProgress` table stays UNTOUCHED; core becomes the canonical resume store
 (separate). Retiring `WatchProgress` (data migration + drop) is a later phase. Non-breaking + reversible.
 """
+
 
 
 from core.db.models.library import ResumePosition
@@ -17,12 +19,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def get_resume(
     core_db: AsyncSession,
     telegram_id: int,
+    profile_id: int,
     mediacontent_id: int,
     episode_id: int | None = None,
 ) -> ResumePosition | None:
-    """Resume pozitsiyasi (telegram_id + kontent + epizod bo'yicha) yoki None."""
+    """Resume pozitsiyasi (telegram_id + profile + kontent + epizod bo'yicha) yoki None."""
     stmt = select(ResumePosition).where(
         ResumePosition.user_telegram_id == telegram_id,
+        ResumePosition.profile_id == profile_id,
         ResumePosition.mediacontent_id == mediacontent_id,
     )
     stmt = stmt.where(
@@ -34,20 +38,20 @@ async def get_resume(
 async def upsert_resume(
     core_db: AsyncSession,
     telegram_id: int,
+    profile_id: int,
     mediacontent_id: int,
     position_seconds: int,
     episode_id: int | None = None,
     duration_seconds: int | None = None,
 ) -> ResumePosition:
     """Resume pozitsiyasini yaratadi/yangilaydi. Commit — chaqiruvchi zimmasida."""
-    row = await get_resume(core_db, telegram_id, mediacontent_id, episode_id)
+    row = await get_resume(core_db, telegram_id, profile_id, mediacontent_id, episode_id)
     if row is None:
         try:
-            # Check-then-act poyga: bir vaqtdagi ikkinchi INSERT unique constraint'ga urilsa SAVEPOINT ichida
-            # qaytariladi va yutgan qatorga o'tamiz (idempotent, 500 emas — files.py naqshi).
             async with core_db.begin_nested():
                 row = ResumePosition(
                     user_telegram_id=telegram_id,
+                    profile_id=profile_id,
                     mediacontent_id=mediacontent_id,
                     episode_id=episode_id,
                     position_seconds=position_seconds,
@@ -57,7 +61,7 @@ async def upsert_resume(
                 await core_db.flush()
             return row
         except IntegrityError:
-            row = await get_resume(core_db, telegram_id, mediacontent_id, episode_id)
+            row = await get_resume(core_db, telegram_id, profile_id, mediacontent_id, episode_id)
             if row is None:
                 raise
     row.position_seconds = position_seconds
@@ -66,13 +70,16 @@ async def upsert_resume(
     return row
 
 
-async def list_resume(core_db: AsyncSession, telegram_id: int) -> list[ResumePosition]:
-    """Foydalanuvchining barcha resume pozitsiyalari (eng yangi avval), kontent bilan."""
+async def list_resume(core_db: AsyncSession, telegram_id: int, profile_id: int) -> list[ResumePosition]:
+    """Berilgan profilning resume pozitsiyalari (eng yangi avval), kontent bilan."""
     from sqlalchemy.orm import selectinload
 
     stmt = (
         select(ResumePosition)
-        .where(ResumePosition.user_telegram_id == telegram_id)
+        .where(
+            ResumePosition.user_telegram_id == telegram_id,
+            ResumePosition.profile_id == profile_id,
+        )
         .options(selectinload(ResumePosition.mediacontent))
         .order_by(ResumePosition.updated_at.desc())
     )

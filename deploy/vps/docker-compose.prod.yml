@@ -1,0 +1,91 @@
+# Tezkino production — faqat API + DB (cinema = Cloudflare Pages)
+#
+# Usage on VPS:
+#   cp env.prod.example .env.prod   # fill secrets
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+# Health: curl -fsS http://127.0.0.1:8000/livez && curl -fsS http://127.0.0.1:8000/readyz
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tezkino}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-tezkino}
+    volumes:
+      - tezkino_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - tezkino_internal
+    # DB faqat ichki tarmoq — hostga port ochilmaydi
+    expose:
+      - "5432"
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-menarzullayev}/tezkino-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tezkino}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tezkino}
+      # Dual store: bitta Postgres, alohida DB nomi yoki bir xil URL (stamp/migrate runbook)
+      CORE_DATABASE_URL: postgresql://${POSTGRES_USER:-tezkino}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB_CORE:-tezkino_core}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      STREAM_SIGNING_SECRET: ${STREAM_SIGNING_SECRET:?set STREAM_SIGNING_SECRET}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:?}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:?}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+      TELEGRAM_STORAGE_CHANNEL_ID: ${TELEGRAM_STORAGE_CHANNEL_ID:-}
+      TELEGRAM_HELPER_BOT_TOKENS: ${TELEGRAM_HELPER_BOT_TOKENS:-}
+      AUTH_USERS: ${AUTH_USERS:-}
+      BOT_ADMIN_IDS: ${BOT_ADMIN_IDS:-}
+      PUBLIC_STREAM_BASE_URL: ${PUBLIC_STREAM_BASE_URL:-https://api.bugvector.uz}
+      PLAY_PROOF_COOKIE_DOMAIN: ${PLAY_PROOF_COOKIE_DOMAIN:-.bugvector.uz}
+      WEB_SESSION_COOKIE_DOMAIN: ${WEB_SESSION_COOKIE_DOMAIN:-.bugvector.uz}
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://tezkino.bugvector.uz,https://library.bugvector.uz}
+      WEB_BASE_URL: ${WEB_BASE_URL:-https://library.bugvector.uz}
+      CINEMA_BASE_URL: ${CINEMA_BASE_URL:-https://tezkino.bugvector.uz}
+      API_BASE_URL: ${API_BASE_URL:-https://api.bugvector.uz}
+      ENTITLEMENT_CHANNEL_ID: ${ENTITLEMENT_CHANNEL_ID:-0}
+      ENTITLEMENT_CHANNEL_URL: ${ENTITLEMENT_CHANNEL_URL:-}
+      BOT_URL: ${BOT_URL:-}
+      TICKET_TTL_SEC: ${TICKET_TTL_SEC:-900}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      # Faqat localhost — tashqariga Cloudflare Tunnel yoki host firewall
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - tezkino_telegram_session:/app/data/sessions
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/livez"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - tezkino_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  tezkino_postgres_data:
+  tezkino_telegram_session:
+
+networks:
+  tezkino_internal:
+    driver: bridge

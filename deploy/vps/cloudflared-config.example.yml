@@ -1,0 +1,18 @@
+# Cloudflare Tunnel — VPS ustida (cloudflared service)
+# O'rnating: https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/
+#
+# Muhim: eski PC tunnel'idan API ingress'ni OLIB TASHLANG, aks holda ikki origin chalkashadi.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  - hostname: api.bugvector.uz
+    service: http://127.0.0.1:8000
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 10s
+  # Ixtiyoriy: library ham VPS ga ko'chganda
+  # - hostname: library.bugvector.uz
+  #   service: http://127.0.0.1:8790
+  - service: http_status:404

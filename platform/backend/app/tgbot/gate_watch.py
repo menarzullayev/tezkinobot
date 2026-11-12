@@ -120,6 +120,15 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     if not content_ref:
         return  # joined without a pending intent — nothing to resume, stay quiet
 
+    from .film_delivery import resume_film_after_gate
+
+    try:
+        if await resume_film_after_gate(bot, user.id, content_ref):
+            logger.info("gate_watch: copy resumed %r for %s after channel join", content_ref, user.id)
+            return
+    except Exception:
+        logger.warning("gate_watch: copy resume failed for %r", content_ref, exc_info=True)
+
     url, title = await _title_url(content_ref)
 
     token = set_locale(await resolve_user_locale(user.id))

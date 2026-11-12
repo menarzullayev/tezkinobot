@@ -9,7 +9,7 @@ shape this table:
   (film, platform). So `code` is unique across the WHOLE table, not merely per film or per platform — that
   single global UNIQUE is the whole correctness guarantee.
 
-This is deliberately SEPARATE from `MediaContent.custom_code` ("am-18390"), which is the streaming bridge id
+This is deliberately SEPARATE from `MediaContent.custom_code` ("as-18390"), which is the streaming bridge id
 (tezkino_id, ADR-012) and is NOT a marketing code. These reel codes are minted by `core.services.code_mint`;
 the bridge id is left untouched.
 
