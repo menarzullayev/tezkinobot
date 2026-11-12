@@ -220,7 +220,7 @@ async def _default_rights(bot: Any) -> tuple[str, list[str]] | None:
     """
     try:
         rights = await bot.get_my_default_administrator_rights()
-    except Exception:  # noqa: BLE001 — a diagnostic probe must degrade, never crash the panel render
+    except Exception:
         logger.debug("getme: get_my_default_administrator_rights failed", exc_info=True)
         return None
     if rights is None:

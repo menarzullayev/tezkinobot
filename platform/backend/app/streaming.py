@@ -5,15 +5,15 @@ Multi-client parallel streaming for maximum download speed.
 
 import asyncio
 import logging
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 logger = logging.getLogger(__name__)
 
 from pyrogram import Client
 
+from .config import get_settings
 from .telegram import available_clients, client_cooldown_remaining, clients, mark_flood_wait
 from .tg_resilience import flood_wait_seconds
-from .config import get_settings
 
 settings = get_settings()
 
@@ -41,7 +41,7 @@ async def parallel_stream_generator(
     offset: int,
     length: int,
     chunk_size: int = 1024 * 1024,
-    concurrency: int = None,
+    concurrency: int | None = None,
 ):
     """
     Fetch file chunks in parallel using the client pool.
@@ -74,7 +74,7 @@ async def parallel_stream_generator(
             else:
                 logger.warning("Bot %d: message %d has no media", idx, message_id)
                 return (idx, None)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error("Bot %d: failed to fetch message: %s", idx, e)
             return (idx, None)
 
@@ -141,7 +141,7 @@ async def parallel_stream_generator(
                 if not results[chunk_idx].done():
                     results[chunk_idx].set_result(data)
                 return
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 secs = flood_wait_seconds(e)
                 if secs is not None and attempt < _STREAM_MAX_FLOOD_RETRIES:
                     # Cool this client so the next _pick_client migrates to a healthy peer, then retry.

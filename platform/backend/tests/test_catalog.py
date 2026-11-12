@@ -8,6 +8,9 @@ ADR-012 A1 streaming bridge (`is_watchable`/`watch_id` resolved via a platform-s
 import asyncio
 
 import pytest
+from core.db.models import Base as CoreBase
+from core.db.models.enums import MovieFileType
+from core.db.models.media import Episode, MediaFile, Movie, Series
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -21,9 +24,6 @@ from app.routers.catalog import (
     random_content,
     search_catalog,
 )
-from core.db.models import Base as CoreBase
-from core.db.models.enums import MovieFileType
-from core.db.models.media import Episode, MediaFile, Movie, Series
 
 
 async def _seed(db: AsyncSession):
@@ -71,38 +71,38 @@ async def _new_platform_db():
 
 
 async def _browse(db, **kw):
-    defaults = dict(
-        content_type=None,
-        genre=None,
-        release_year=None,
-        country=None,
-        language=None,
-        min_rating=None,
-        sort_by=None,
-        sort_order="desc",
-        limit=20,
-        offset=0,
-        core_db=db,
-    )
+    defaults = {
+        "content_type": None,
+        "genre": None,
+        "release_year": None,
+        "country": None,
+        "language": None,
+        "min_rating": None,
+        "sort_by": None,
+        "sort_order": "desc",
+        "limit": 20,
+        "offset": 0,
+        "core_db": db,
+    }
     defaults.update(kw)
     return await browse_catalog(**defaults)
 
 
 async def _search(db, **kw):
-    defaults = dict(
-        q="",
-        content_type=None,
-        genre=None,
-        release_year=None,
-        country=None,
-        language=None,
-        min_rating=None,
-        sort_by=None,
-        sort_order="desc",
-        limit=20,
-        offset=0,
-        core_db=db,
-    )
+    defaults = {
+        "q": "",
+        "content_type": None,
+        "genre": None,
+        "release_year": None,
+        "country": None,
+        "language": None,
+        "min_rating": None,
+        "sort_by": None,
+        "sort_order": "desc",
+        "limit": 20,
+        "offset": 0,
+        "core_db": db,
+    }
     defaults.update(kw)
     return await search_catalog(**defaults)
 
@@ -111,7 +111,7 @@ async def _flow():
     engine, Session = await _new_db()
     pengine, PSession = await _new_platform_db()
     async with Session() as db, PSession() as pdb:
-        movie, series, draft = await _seed(db)
+        _movie, series, _draft = await _seed(db)
 
         # browse: only PUBLISHED items (draft 999 hidden), honest has_more
         page = await _browse(db)

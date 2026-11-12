@@ -17,7 +17,6 @@ threshold bounds.
 from __future__ import annotations
 
 import random
-from typing import Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -96,7 +95,7 @@ async def mint_auto_code(db: AsyncSession, content_id: int, platform: CodePlatfo
     low, high = _band_bounds(digits)
 
     for _ in range(_MAX_DRAWS):
-        candidate = str(random.randint(low, high))  # noqa: S311 — codes are public routing keys, not secrets
+        candidate = str(random.randint(low, high))
         try:
             # The row is created and flushed INSIDE the SAVEPOINT: on a UNIQUE clash the savepoint rollback
             # discards the pending insert cleanly, so there is nothing to expunge and the caller's session
@@ -145,7 +144,7 @@ def is_valid_custom_code(code: str) -> bool:
 
 async def add_custom_code(
     db: AsyncSession, content_id: int, code: str, platform: CodePlatform = CodePlatform.DIRECT
-) -> Optional[ContentCode]:
+) -> ContentCode | None:
     """Attach an admin-chosen vanity code (TITANIK, TIK-TITANIK). Returns the row, or None if invalid/taken.
 
     Rejected when the code has no non-digit (would invade the auto namespace) or is already used anywhere —

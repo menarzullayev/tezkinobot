@@ -3,18 +3,17 @@ Pydantic schemas for API request/response validation.
 """
 
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, ConfigDict, Field
 
+from pydantic import BaseModel, ConfigDict, Field
 
 # ============== User Schemas ==============
 
 
 class UserBase(BaseModel):
     telegram_id: int
-    username: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
+    username: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
 
 
 class UserCreate(UserBase):
@@ -34,7 +33,7 @@ class UserResponse(UserBase):
 
 class FolderBase(BaseModel):
     name: str
-    parent_id: Optional[int] = None
+    parent_id: int | None = None
 
 
 class FolderCreate(FolderBase):
@@ -42,8 +41,8 @@ class FolderCreate(FolderBase):
 
 
 class FolderUpdate(BaseModel):
-    name: Optional[str] = None
-    parent_id: Optional[int] = None
+    name: str | None = None
+    parent_id: int | None = None
 
 
 class FolderResponse(FolderBase):
@@ -57,7 +56,7 @@ class FolderResponse(FolderBase):
 
 
 class FolderWithChildren(FolderResponse):
-    children: List["FolderWithChildren"] = []
+    children: list["FolderWithChildren"] = []
 
 
 # ============== File Schemas ==============
@@ -66,46 +65,46 @@ class FolderWithChildren(FolderResponse):
 class FileBase(BaseModel):
     file_name: str
     file_size: int
-    mime_type: Optional[str] = None
+    mime_type: str | None = None
     file_type: str  # video, audio, document, image
-    duration: Optional[float] = None
-    width: Optional[int] = None
-    height: Optional[int] = None
+    duration: float | None = None
+    width: int | None = None
+    height: int | None = None
 
 
 class FileCreate(FileBase):
     file_id: str
     file_unique_id: str
     channel_message_id: int
-    thumbnail_file_id: Optional[str] = None
-    folder_id: Optional[int] = None
+    thumbnail_file_id: str | None = None
+    folder_id: int | None = None
 
 
 class FileUpdate(BaseModel):
-    file_name: Optional[str] = None
-    folder_id: Optional[int] = None
+    file_name: str | None = None
+    folder_id: int | None = None
 
 
 class FileResponse(FileBase):
     id: int
     user_id: int
-    folder_id: Optional[int] = None
+    folder_id: int | None = None
     file_id: str
     file_unique_id: str
     created_at: datetime
     updated_at: datetime
-    thumbnail_url: Optional[str] = None
-    stream_url: Optional[str] = None
-    download_url: Optional[str] = None
-    public_hash: Optional[str] = None
-    public_stream_url: Optional[str] = None
+    thumbnail_url: str | None = None
+    stream_url: str | None = None
+    download_url: str | None = None
+    public_hash: str | None = None
+    public_stream_url: str | None = None
     last_pos: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class FileListResponse(BaseModel):
-    files: List[FileResponse]
+    files: list[FileResponse]
     total: int
     page: int
     per_page: int
@@ -116,13 +115,13 @@ class FileListResponse(BaseModel):
 
 class WatchProgressBase(BaseModel):
     position: int
-    duration: Optional[float] = None
+    duration: float | None = None
     completed: bool = False
 
 
 class WatchProgressUpdate(BaseModel):
     position: int
-    duration: Optional[float] = None
+    duration: float | None = None
 
 
 class WatchProgressResponse(WatchProgressBase):
@@ -170,7 +169,7 @@ class AuthResponse(Token):
 
 class BotInfoResponse(BaseModel):
     username: str
-    name: Optional[str] = None
+    name: str | None = None
     server_version: str = "1.0.0"
 
 

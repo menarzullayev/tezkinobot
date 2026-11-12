@@ -13,10 +13,6 @@ The script lives at repo-root `scripts/`; the platform conftest puts the repo ro
 
 import asyncio
 
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
-
 from scripts.ingest_asilmedia import (
     ContentDraft,
     Skip,
@@ -31,6 +27,9 @@ from scripts.ingest_asilmedia import (
     run_ingest,
     transform_record,
 )
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
 
 # ----------------------------------------------------------------------------- crafted records
 
@@ -266,11 +265,12 @@ async def _new_engine(base):
 
 
 async def _integration_flow():
+    from core.db.models import Base as CoreBase
+    from core.db.models.media import MediaContent
+
     from app.database import Base as PlatformBase
     from app.models import PublicTitle
     from app.public_titles import get_watchable_public_title
-    from core.db.models import Base as CoreBase
-    from core.db.models.media import MediaContent
 
     core_engine, core_sm = await _new_engine(CoreBase)
     plat_engine, plat_sm = await _new_engine(PlatformBase)

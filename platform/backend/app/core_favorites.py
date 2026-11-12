@@ -5,14 +5,12 @@ The web/bot/Mini-App favorites list becomes one durable, cross-device store inst
 Idempotent add (UniqueConstraint on user+content); remove is a no-op when absent. Caller commits.
 """
 
-from typing import Optional
 
+from core.db.models.library import Favorite
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-
-from core.db.models.library import Favorite
 
 
 async def list_favorites(core_db: AsyncSession, telegram_id: int) -> list[Favorite]:
@@ -26,7 +24,7 @@ async def list_favorites(core_db: AsyncSession, telegram_id: int) -> list[Favori
     return list((await core_db.execute(stmt)).scalars().all())
 
 
-async def get_favorite(core_db: AsyncSession, telegram_id: int, mediacontent_id: int) -> Optional[Favorite]:
+async def get_favorite(core_db: AsyncSession, telegram_id: int, mediacontent_id: int) -> Favorite | None:
     stmt = select(Favorite).where(
         Favorite.user_telegram_id == telegram_id,
         Favorite.mediacontent_id == mediacontent_id,

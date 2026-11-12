@@ -15,6 +15,9 @@ import asyncio
 
 import httpx
 import pytest
+from core.db.models import Base as CoreBase
+from core.db.models.media import Movie
+from core.db.queries.media_queries import get_media_content_by_numeric_id
 from fastapi import FastAPI
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -23,16 +26,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import admin_auth
+from app.core_store import get_core_db
 from app.database import Base as PlatformBase
 from app.database import get_db
 from app.models import Complaint, PublicTitle
-from app.core_store import get_core_db
 from app.public_titles import get_public_title
 from app.routers import complaints as complaints_module
 from app.routers.complaints import admin_router, limiter, router, submit_complaint
-from core.db.models import Base as CoreBase
-from core.db.models.media import Movie
-from core.db.queries.media_queries import get_media_content_by_numeric_id
 
 ADMIN_TOKEN = "test-admin-token"
 AUTH = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
@@ -387,11 +387,11 @@ def test_submit_rate_limit_present_and_enforced():
 def test_dtos_forbid_extra_and_bound_reason():
     from app.routers.complaints import ComplaintActionRequest, ComplaintCreate
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         ComplaintCreate(numeric_id=1, reason="x", surprise=1)  # extra="forbid"
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         ComplaintCreate(numeric_id=1, reason="x" * 501)  # over the column bound
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         ComplaintActionRequest(action="nope")  # Literal
     ok = ComplaintCreate(numeric_id=1, reason="ok")
     assert ok.reporter_ref is None  # anonymous default

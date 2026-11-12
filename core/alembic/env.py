@@ -3,13 +3,12 @@
 import asyncio
 from logging.config import fileConfig
 
+from core.db.models import Base
+from core.db.session import get_db_url
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-
-from core.db.models import Base  # noqa: F401  — barcha IN modellarni core.metadata'ga yuklaydi
-from core.db.session import get_db_url
 
 config = context.config
 if config.config_file_name is not None:

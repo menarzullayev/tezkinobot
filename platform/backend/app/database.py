@@ -3,9 +3,10 @@ Database setup with SQLAlchemy async support.
 Supports both SQLite (for development) and PostgreSQL (for production).
 """
 
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
 from .config import get_settings
 
 settings = get_settings()

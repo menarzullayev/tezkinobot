@@ -7,7 +7,7 @@ FK'lar core-owned `users.telegram_id` va `mediacontent.id`'ga. `user` relationsh
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -36,8 +36,8 @@ class Favorite(Base, AuditMixin):
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Sevimli kontent."
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="favorites", foreign_keys=[user_telegram_id])
-    mediacontent: Mapped["MediaContent"] = relationship("MediaContent")
+    user: Mapped[User] = relationship("User", back_populates="favorites", foreign_keys=[user_telegram_id])
+    mediacontent: Mapped[MediaContent] = relationship("MediaContent")
 
     def __repr__(self) -> str:
         return f"<Favorite(user={self.user_telegram_id}, content={self.mediacontent_id})>"
@@ -59,7 +59,7 @@ class ResumePosition(Base, AuditMixin):
     mediacontent_id: Mapped[int] = mapped_column(
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Kontent."
     )
-    episode_id: Mapped[Optional[int]] = mapped_column(
+    episode_id: Mapped[int | None] = mapped_column(
         ForeignKey("episodes.id", ondelete="CASCADE"), nullable=True, comment="Epizod (serial bo'lsa)."
     )
     position_seconds: Mapped[int] = mapped_column(
@@ -67,13 +67,13 @@ class ResumePosition(Base, AuditMixin):
     )
     # Umumiy davomiylik (soniya) — cross-device "davom ettirish" progress bar uchun. Nullable: brauzer
     # metadatani bermasa NULL (ADR-004 core resume seam). Migration 0003.
-    duration_seconds: Mapped[Optional[int]] = mapped_column(
+    duration_seconds: Mapped[int | None] = mapped_column(
         Integer, nullable=True, comment="Umumiy davomiylik (soniya) — progress bar uchun."
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="resume_positions", foreign_keys=[user_telegram_id])
-    mediacontent: Mapped["MediaContent"] = relationship("MediaContent")
-    episode: Mapped[Optional["Episode"]] = relationship("Episode")
+    user: Mapped[User] = relationship("User", back_populates="resume_positions", foreign_keys=[user_telegram_id])
+    mediacontent: Mapped[MediaContent] = relationship("MediaContent")
+    episode: Mapped[Episode | None] = relationship("Episode")
 
     def __repr__(self) -> str:
         return f"<ResumePosition(user={self.user_telegram_id}, content={self.mediacontent_id}, pos={self.position_seconds}s)>"

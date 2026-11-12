@@ -22,7 +22,6 @@ swallow).
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Optional
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -40,7 +39,7 @@ SCOPE_PREMIUM = "premium"  # subscription / broad access — content-agnostic gr
 # ----------------------------------------------------------------------------- helpers
 
 
-async def _find_grant_by_tx(db: AsyncSession, source_transaction_id: int) -> Optional[EntitlementGrant]:
+async def _find_grant_by_tx(db: AsyncSession, source_transaction_id: int) -> EntitlementGrant | None:
     """The grant provenance-keyed on its source transaction (the idempotency read)."""
     return (
         await db.execute(
@@ -50,8 +49,8 @@ async def _find_grant_by_tx(db: AsyncSession, source_transaction_id: int) -> Opt
 
 
 def _resolve_expiry(
-    scope: str, *, expires_at: Optional[datetime] = None, duration: Optional[timedelta] = None
-) -> Optional[datetime]:
+    scope: str, *, expires_at: datetime | None = None, duration: timedelta | None = None
+) -> datetime | None:
     """The grant's `expires_at`. Film (PPV) → NULL (perpetual, ADR-018); a future rental model would relax this.
     Premium/subscription → a dated window from an explicit `expires_at` or a `timedelta` (now + duration).
 
@@ -73,8 +72,8 @@ async def apply_paid_transaction(
     db: AsyncSession,
     tx: Transaction,
     *,
-    expires_at: Optional[datetime] = None,
-    duration: Optional[timedelta] = None,
+    expires_at: datetime | None = None,
+    duration: timedelta | None = None,
 ) -> EntitlementGrant:
     """Materialize the `EntitlementGrant` for a paid `Transaction`. IDEMPOTENT + grant-only-via-webhook (see the
     module banner) — call ONLY from the server payment webhook.
@@ -122,7 +121,7 @@ async def apply_paid_transaction(
 # ----------------------------------------------------------------------------- read (gate)
 
 
-async def has_active_grant(db: AsyncSession, telegram_id: int, scope: str, content_id: Optional[int] = None) -> bool:
+async def has_active_grant(db: AsyncSession, telegram_id: int, scope: str, content_id: int | None = None) -> bool:
     """The gate read: does `telegram_id` hold a non-expired grant for `scope` (+ `content_id` for the film scope)?
 
     Live read (not a cached flag) so an expired/clawed-back grant denies immediately. `expires_at IS NULL` =

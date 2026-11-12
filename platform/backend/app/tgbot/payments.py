@@ -34,7 +34,6 @@ import logging
 import secrets
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Optional
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -81,7 +80,7 @@ def encode_payload(order_id: str) -> str:
     return f"{_PAYLOAD_PREFIX}{order_id}"
 
 
-def decode_payload(payload: Optional[str]) -> Optional[str]:
+def decode_payload(payload: str | None) -> str | None:
     """Extract the order id from an invoice_payload, or None if it isn't one of ours (foreign/malformed)."""
     if not payload or not payload.startswith(_PAYLOAD_PREFIX):
         return None
@@ -117,8 +116,8 @@ class StarPaymentResult:
     """Outcome of `finalize_stars_payment`. `granted` iff a live grant now exists for the payer."""
 
     status: str  # granted | replay | unknown_order | wrong_user
-    transaction: Optional[Transaction] = None
-    grant: Optional[EntitlementGrant] = None
+    transaction: Transaction | None = None
+    grant: EntitlementGrant | None = None
     detail: str = ""
 
     @property
@@ -132,13 +131,13 @@ class PreCheckoutResult:
 
     ok: bool
     error: str = ""
-    order: Optional[Transaction] = field(default=None, repr=False)
+    order: Transaction | None = field(default=None, repr=False)
 
 
 # ── DB reads ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _tx_by_ref(db: AsyncSession, provider_ref: str) -> Optional[Transaction]:
+async def _tx_by_ref(db: AsyncSession, provider_ref: str) -> Transaction | None:
     """The ledger row keyed on (provider='stars', provider_ref) — the idempotency read."""
     return (
         await db.execute(
@@ -147,7 +146,7 @@ async def _tx_by_ref(db: AsyncSession, provider_ref: str) -> Optional[Transactio
     ).scalar_one_or_none()
 
 
-async def _pending_order(db: AsyncSession, order_id: str) -> Optional[Transaction]:
+async def _pending_order(db: AsyncSession, order_id: str) -> Transaction | None:
     """The PENDING order the payload names — the server-side known-order the pre_checkout / finalize validate
     against. Only a `status='pending'` Stars row keyed on this order id qualifies (a finalized order has been
     re-keyed to its charge id, so it no longer matches — that is what makes replay converge, not re-fire)."""
@@ -165,10 +164,10 @@ async def start_star_purchase(
     *,
     telegram_id: int,
     scope: str,
-    content_id: Optional[int] = None,
-    price: Optional[int] = None,
-    title: Optional[str] = None,
-    description: Optional[str] = None,
+    content_id: int | None = None,
+    price: int | None = None,
+    title: str | None = None,
+    description: str | None = None,
 ) -> StarInvoice:
     """Open a Stars purchase: persist a PENDING `Transaction` and build the invoice (ADR-018 §4, SP2 REQUIRE #1).
 
@@ -239,7 +238,7 @@ async def send_star_invoice(message: Message, invoice: StarInvoice) -> None:
 
 
 async def handle_pre_checkout(
-    db: AsyncSession, *, telegram_id: int, payload: Optional[str], total_amount: int, currency: str
+    db: AsyncSession, *, telegram_id: int, payload: str | None, total_amount: int, currency: str
 ) -> PreCheckoutResult:
     """Validate a pre_checkout SERVER-SIDE (ADR-018 §c, SP2 REQUIRE #2). NEVER grants.
 
@@ -274,7 +273,7 @@ async def finalize_stars_payment(
     db: AsyncSession,
     *,
     telegram_id: int,
-    payload: Optional[str],
+    payload: str | None,
     charge_id: str,
     total_amount: int,
     currency: str,
