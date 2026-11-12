@@ -1066,6 +1066,25 @@ h3 {
     margin-bottom: 4px;
 }
 
+/* Serial rozetkasi — sarlavha ustida, caption oqimi ichida. Serial ko'radigan odam uchun
+   asosiy savol "qaysi qismgacha chiqqan" — javob poster'ni ochmasdan ko'rinadi.
+   Absolyut joylashuv sarlavhaning birinchi qatorini bosib qolgani uchun oqimga ko'chirildi. */
+.pcard__eppill {
+    align-self: flex-start;
+    display: inline-flex;
+    margin-bottom: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(20, 20, 19, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--accent);
+    color: var(--accent-warm, #e0a07f);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
 .pcard__title {
     font-family: var(--font-display);
     font-weight: 500;
@@ -3055,4 +3074,94 @@ h3 {
 
 .live__hint a {
     color: #e8b84a;
+}
+
+/* =========================================================================
+   Qo'shimcha yuza elementlari — AsilMedia bosh sahifasi bilan solishtiruvdan.
+   ========================================================================= */
+
+/* Mobil kenglikda qidiruv siqilib, placeholder kesilib qolardi. Qidiruv — birinchi
+   JTBD ("filmni tez topish"), shuning uchun u tor ekranda ham to'liq qatorni oladi. */
+@media (max-width: 720px) {
+    /* Flex konteyner — `.topbar` emas, `.topbar__inner`. */
+    .topbar__inner {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .topsearch {
+        order: 10;
+        flex: 1 0 100%;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* Uzun katalog sahifasi uchun yuqoriga qaytish. Faqat sezilarli darajada pastga
+   tushilganda paydo bo'ladi. */
+.to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--h-border);
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: var(--shadow-lift);
+    cursor: pointer;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.to-top:hover {
+    transform: translateY(-2px);
+}
+
+.to-top:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* Hero karusel — yon slaydlar qisman ko'rinadi (surish mumkinligini so'zsiz bildiradi). */
+.hero__dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.hero__dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(250, 249, 245, 0.38);
+    cursor: pointer;
+    transition: width 0.2s ease, background 0.2s ease;
+}
+
+.hero__dot.is-active {
+    width: 18px;
+    background: var(--accent);
+}
+
+.hero__dot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .to-top,
+    .hero__dot {
+        transition: none;
+    }
 }

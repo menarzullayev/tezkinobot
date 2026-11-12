@@ -91,11 +91,32 @@ function TitleSkeleton() {
 
 /** Facts card — only rows backed by real data (no runtime / subtitle fabrication). */
 function FactsCard({ data }: { data: CatalogDetail }) {
+    const props = (data.properties ?? {}) as Record<string, unknown>
     const rows: Array<[string, string]> = []
     if (data.genre) rows.push(['Janr', data.genre])
+    const genresRu = Array.isArray(props.genres_ru)
+        ? (props.genres_ru as string[]).filter(Boolean).join(', ')
+        : ''
+    if (genresRu) rows.push(['Janr (asl)', genresRu])
+    if (typeof props.director === 'string' && props.director) rows.push(['Rejissyor', props.director])
+    const actors = Array.isArray(props.actors)
+        ? (props.actors as string[]).filter(Boolean).slice(0, 12).join(', ')
+        : ''
+    if (actors) rows.push(['Aktyorlar', actors])
+    if (typeof props.duration_text === 'string' && props.duration_text) {
+        rows.push(['Davomiyligi', props.duration_text])
+    }
+    if (typeof props.episode_badge === 'string' && props.episode_badge) {
+        rows.push(['Holat', props.episode_badge])
+    }
     if (data.country) rows.push(['Mamlakat', data.country])
     if (data.release_year != null) rows.push(['Yil', String(data.release_year)])
     rows.push(['Ovoz', languageLabel(data.language)])
+    const likes = typeof props.likes === 'number' ? props.likes : null
+    const dislikes = typeof props.dislikes === 'number' ? props.dislikes : null
+    if (likes != null || dislikes != null) {
+        rows.push(['Baholar', `+${likes ?? 0} / −${dislikes ?? 0}`])
+    }
     rows.push(['Kod', String(data.direct_code ?? data.custom_code ?? data.numeric_id)])
     rows.push(['Ko‘rishlar', `${formatViews(data.views_count)} marta`])
     if (data.rating !== null && !Number.isNaN(data.rating)) rows.push(['Reyting', `★ ${formatRating(data.rating)}`])
@@ -193,6 +214,32 @@ export default function DetailView({ data, isPending, isError, error }: DetailVi
                 </section>
 
                 {isEpisodic && seasons.length > 0 && <EpisodeList seasons={seasons} onPlay={handleWatch} />}
+
+                {Array.isArray(data.properties?.screenshots) &&
+                    (data.properties.screenshots as string[]).length > 0 && (
+                        <section className="tsection">
+                            <div className="tsection__head">
+                                <h2 className="tsection__title">Kadrlar</h2>
+                            </div>
+                            <div className="rail">
+                                {(data.properties.screenshots as string[]).slice(0, 8).map((src) => (
+                                    <div key={src} className="rail__item">
+                                        <img
+                                            src={src}
+                                            alt=""
+                                            loading="lazy"
+                                            style={{
+                                                width: '100%',
+                                                aspectRatio: '16 / 9',
+                                                objectFit: 'cover',
+                                                borderRadius: 8,
+                                            }}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
 
                 <div ref={downloadsRef} style={{ scrollMarginTop: 80 }}>
                     <DownloadList files={data.media_files} startCode={data.direct_code ?? data.custom_code ?? data.numeric_id} />

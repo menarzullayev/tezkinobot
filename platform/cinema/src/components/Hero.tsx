@@ -1,8 +1,14 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useRandomCatalog } from '../lib/api'
+import { useCatalogBrowseInfinite } from '../lib/api'
 import { contentTypeLabel, formatRating } from '../lib/format'
 import { toggleFavorite, useIsFavorite } from '../lib/favorites'
 import type { CatalogItem } from '../lib/api'
+
+/** Karuseldagi slaydlar soni — 9 775 filmli katalog uchun "chuqurlik bor" signali. */
+const SLIDE_COUNT = 8
+/** Avtomatik almashish oraligi. `prefers-reduced-motion` da umuman ishlamaydi. */
+const ROTATE_MS = 7000
 
 function HeroInner({ item }: { item: CatalogItem }) {
     const fav = useIsFavorite(item.id)
@@ -62,19 +68,54 @@ function HeroInner({ item }: { item: CatalogItem }) {
     )
 }
 
-/** Terracotta featured hero — the random catalog pick, stable for the session. */
+/**
+ * Tavsiya etilgan filmlar karuseli.
+ *
+ * Ilgari bu bitta tasodifiy tanlov edi — bitta statik hero katalog yupqa degan signal beradi.
+ * Endi bir nechta slayd nuqtalar bilan almashadi: katalogda 9 775 film borligi ko'rinadi.
+ * Ma'lumotni komponentning o'zi oladi, shuning uchun chaqiruvchi sahifa o'zgarmaydi.
+ */
 export default function Hero() {
-    const { data, isPending } = useRandomCatalog()
+    const { data: pages, isPending } = useCatalogBrowseInfinite({ sort_by: 'views_count', sort_order: 'desc' })
+    const slides = (pages?.pages[0]?.items ?? []).filter((it) => it.poster_url).slice(0, SLIDE_COUNT)
+    const [index, setIndex] = useState(0)
+
+    // Slaydlar soni o'zgarsa (yuklanib bo'lganda) indeks chegaradan chiqib ketmasin.
+    const active = slides.length ? index % slides.length : 0
+    const data = slides[active] ?? null
+
+    useEffect(() => {
+        if (slides.length < 2) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const timer = window.setInterval(() => setIndex((i) => i + 1), ROTATE_MS)
+        return () => window.clearInterval(timer)
+    }, [slides.length])
 
     return (
-        <section className={`hero${!data ? ' hero--loading' : ''}`} aria-label="Tavsiya etilgan film">
+        <section className={`hero${!data ? ' hero--loading' : ''}`} aria-label="Tavsiya etilgan filmlar" aria-roledescription="karusel">
             {data?.poster_url && (
                 <img className="hero__backdrop" src={data.poster_url} alt="" aria-hidden="true" />
             )}
             <div className="hero__scrim" aria-hidden="true" />
             <div className="hero__vignette" aria-hidden="true" />
             {data ? (
-                <HeroInner item={data} />
+                <>
+                    <HeroInner item={data} />
+                    {slides.length > 1 && (
+                        <div className="hero__dots">
+                            {slides.map((slide, i) => (
+                                <button
+                                    key={slide.id}
+                                    type="button"
+                                    className={`hero__dot${i === active ? ' is-active' : ''}`}
+                                    aria-label={`${i + 1}-tavsiya`}
+                                    aria-current={i === active}
+                                    onClick={() => setIndex(i)}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </>
             ) : (
                 <div className="hero__body">
                     <div className="hero__eyebrow-row">

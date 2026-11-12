@@ -48,3 +48,7 @@ slowapi==0.1.10
 
 # Observability
 prometheus_client==0.25.0
+
+# AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
+beautifulsoup4==4.15.0
+lxml==6.1.1

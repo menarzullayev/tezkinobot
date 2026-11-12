@@ -58,6 +58,7 @@ function FilteredResults() {
         content_type: filters.contentType ?? undefined,
         genre: filters.genre ?? undefined,
         release_year: filters.year ?? undefined,
+        language: filters.language ?? undefined,
         sort_by: filters.sort ?? 'created_at',
         sort_order: 'desc',
     })
@@ -67,8 +68,22 @@ function FilteredResults() {
         [query.data],
     )
 
+    const langLabel =
+        filters.language === 'russian'
+            ? 'Xorij / Ruscha'
+            : filters.language === 'english'
+              ? 'Inglizcha'
+              : filters.language === 'uzbek'
+                ? "O'zbekcha"
+                : null
+
     const label =
-        [filters.genre, filters.year ? String(filters.year) : null, filters.contentType ? contentTypeLabel(filters.contentType) : null]
+        [
+            filters.genre,
+            langLabel,
+            filters.year ? String(filters.year) : null,
+            filters.contentType ? contentTypeLabel(filters.contentType) : null,
+        ]
             .filter(Boolean)
             .join(' · ') || 'Filmlar'
 
@@ -169,6 +184,9 @@ export default function BrowsePage() {
                     <ContentRail contentType="movie" title="Kinolar" marker="04" />
                     <ContentRail contentType="series" title="Seriallar" marker="05" />
                     <ContentRail contentType="cartoon" title="Multfilmlar" marker="06" />
+                    <ContentRail title="Treylerlar" marker="07" genre="Treyler" allHref="/?genre=Treyler" />
+                    <ContentRail title="Xorij kinolar" marker="08" language="russian" allHref="/?lang=russian" />
+                    <ContentRail title="Inglizcha" marker="09" language="english" allHref="/?lang=english" />
                 </>
             )}
         </div>
