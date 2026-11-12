@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Web Interface
 
-FROM node:20-slim as builder
+FROM node:26-slim AS builder
 
 WORKDIR /app
 
