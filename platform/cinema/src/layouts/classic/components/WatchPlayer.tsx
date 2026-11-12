@@ -1,13 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type SyntheticEvent } from 'react'
 import type Hls from 'hls.js'
-import { useCreateTicket } from '../lib/api'
-import type { TicketError } from '../lib/api'
-import { formatClock } from '../lib/format'
-import { EV, track } from '../lib/analytics'
-import { gateActions, gateMessage } from '../lib/gate'
-import { attachMediaSource, destroyHls } from '../lib/hls'
-import { readQuality, withQuality, writeQuality, type Quality } from '../lib/quality'
-import { getResume, resumeSeekTarget } from '../lib/resume'
+import { useCreateTicket } from '../../../lib/api'
+import type { TicketError } from '../../../lib/api'
+import { formatClock } from '../../../lib/format'
+import { EV, track } from '../../../lib/analytics'
+import { gateActions, gateMessage } from '../../../lib/gate'
+import { attachMediaSource, destroyHls } from '../../../lib/hls'
+import { readQuality, withQuality, writeQuality, type Quality } from '../../../lib/quality'
+import { getResume, resumeSeekTarget } from '../../../lib/resume'
 import {
     exitFullscreen,
     hapticImpact,
@@ -15,7 +15,7 @@ import {
     openTelegramLink,
     requestFullscreen,
     setClosingConfirmation,
-} from '../lib/telegram'
+} from '../../../lib/telegram'
 
 /** ADR-016: after a rate-limited (429) verify, keep the button disabled for this cooldown. */
 const VERIFY_COOLDOWN_MS = 6000

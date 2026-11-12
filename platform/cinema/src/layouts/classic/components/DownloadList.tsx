@@ -1,6 +1,6 @@
-import type { CatalogMediaFile } from '../lib/api'
-import { formatFileSize } from '../lib/format'
-import { qualityBadge } from '../lib/tone'
+import type { CatalogMediaFile } from '../../../lib/api'
+import { formatFileSize } from '../../../lib/format'
+import { qualityBadge } from '../../../lib/tone'
 
 interface DownloadListProps {
     files: CatalogMediaFile[]

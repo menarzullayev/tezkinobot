@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-import { useCatalogByCode } from '../lib/api'
+import { useCatalogByCode } from '../../../lib/api'
 import DetailView from '../components/DetailView'
 
 /** /code/:numericId — resolve a catalog title by its public numeric code. */

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import type { CatalogItem } from '../lib/api'
-import { contentTypeLabel, formatRating } from '../lib/format'
-import { qualityLabel, toneForSeed } from '../lib/tone'
-import { toggleFavorite, useIsFavorite } from '../lib/favorites'
-import { GENRES } from '../lib/taxonomy'
+import type { CatalogItem } from '../../../lib/api'
+import { contentTypeLabel, formatRating } from '../../../lib/format'
+import { qualityLabel, toneForSeed } from '../../../lib/tone'
+import { toggleFavorite, useIsFavorite } from '../../../lib/favorites'
+import { GENRES } from '../../../lib/taxonomy'
 
 interface PosterCardProps {
     item: CatalogItem

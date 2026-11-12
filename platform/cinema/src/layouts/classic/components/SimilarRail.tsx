@@ -1,5 +1,5 @@
-import type { CatalogDetail } from '../lib/api'
-import { useCatalogBrowseInfinite } from '../lib/api'
+import type { CatalogDetail } from '../../../lib/api'
+import { useCatalogBrowseInfinite } from '../../../lib/api'
 import PosterCard from './PosterCard'
 
 interface SimilarRailProps {

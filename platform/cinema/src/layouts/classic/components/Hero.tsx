@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCatalogBrowseInfinite } from '../lib/api'
-import { contentTypeLabel, formatRating } from '../lib/format'
-import { toggleFavorite, useIsFavorite } from '../lib/favorites'
-import type { CatalogItem } from '../lib/api'
+import { useCatalogBrowseInfinite } from '../../../lib/api'
+import { contentTypeLabel, formatRating } from '../../../lib/format'
+import { toggleFavorite, useIsFavorite } from '../../../lib/favorites'
+import type { CatalogItem } from '../../../lib/api'
 
 /** Karuseldagi slaydlar soni — 9 775 filmli katalog uchun "chuqurlik bor" signali. */
 const SLIDE_COUNT = 8

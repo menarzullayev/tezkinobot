@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSubmitComplaint } from '../lib/api'
-import { getTelegramUserId } from '../lib/telegram'
+import { useSubmitComplaint } from '../../../lib/api'
+import { getTelegramUserId } from '../../../lib/telegram'
 
 interface ReportButtonProps {
     /** Public film code sent as `numeric_id` on the complaint. */
