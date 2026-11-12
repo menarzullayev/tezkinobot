@@ -5,7 +5,7 @@ u `platform/backend` chetida qoladi. core faqat DB ulanishi, pagination va i18n'
 """
 
 import json
-from typing import Any, List, Optional, Union
+from typing import Any
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,18 +24,18 @@ class Settings(BaseSettings):
 
     # --- Database ---
     DB_URL: str = Field(..., description="Ma'lumotlar bazasi ulanish URL (majburiy).")
-    DB_HOST: Optional[str] = None
-    DB_PORT: Optional[int] = None
-    DB_USER: Optional[str] = None
-    DB_PASSWORD: Optional[SecretStr] = None
-    DB_NAME: Optional[str] = None
-    DB_SCHEMA_NAME: Optional[str] = Field(None, description="Postgres schema nomi.")
+    DB_HOST: str | None = None
+    DB_PORT: int | None = None
+    DB_USER: str | None = None
+    DB_PASSWORD: SecretStr | None = None
+    DB_NAME: str | None = None
+    DB_SCHEMA_NAME: str | None = Field(None, description="Postgres schema nomi.")
     DB_POOL_SIZE: int = Field(10, ge=1)
     DB_MAX_OVERFLOW: int = Field(5, ge=0)
     DB_ECHO: bool = Field(False)
     DB_POOL_PRE_PING: bool = Field(True)
     DB_POOL_RECYCLE: int = Field(3600, ge=0)
-    DB_ISOLATION_LEVEL: Optional[str] = Field(None)
+    DB_ISOLATION_LEVEL: str | None = Field(None)
 
     # --- Pagination ---
     MAX_PAGE_LIMIT: int = Field(50, ge=1, description="Bir sahifadagi maksimal elementlar.")
@@ -43,7 +43,7 @@ class Settings(BaseSettings):
 
     # --- i18n ---
     DEFAULT_LANGUAGE: str = Field("uz", description="Standart til.")
-    SUPPORTED_LANGUAGES: List[str] = Field(default_factory=lambda: ["uz", "ru", "en"])
+    SUPPORTED_LANGUAGES: list[str] = Field(default_factory=lambda: ["uz", "ru", "en"])
 
     # --- Operational ---
     APP_ENV: str = Field("development")
@@ -51,12 +51,12 @@ class Settings(BaseSettings):
 
     @field_validator("SUPPORTED_LANGUAGES", mode="before")
     @classmethod
-    def _parse_list_from_json_string(cls, v: Union[str, List[Any]]) -> List[Any]:
+    def _parse_list_from_json_string(cls, v: str | list[Any]) -> list[Any]:
         """`SUPPORTED_LANGUAGES` env'da JSON string bo'lsa (masalan '[\"uz\",\"ru\"]') list'ga aylantiradi."""
         if isinstance(v, str):
             parsed = json.loads(v)
             if not isinstance(parsed, list):
-                raise ValueError("SUPPORTED_LANGUAGES JSON list bo'lishi kerak.")
+                raise ValueError("SUPPORTED_LANGUAGES JSON list bo'lishi kerak.")  # noqa: TRY004 - pydantic only maps ValueError to a validation error
             return parsed
         return v
 
