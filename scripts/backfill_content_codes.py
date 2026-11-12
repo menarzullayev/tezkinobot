@@ -32,6 +32,37 @@ from core.db.models import CodePlatform, ContentCode, MediaContent  # noqa: E402
 from core.services import code_mint  # noqa: E402
 
 
+async def _verify_coverage(db_url: str) -> tuple[bool, int]:
+    """Return (all_films_have_all_platform_slots, missing_slot_count)."""
+    engine = create_async_engine(db_url)
+    Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    target_per_film = len(CodePlatform)
+
+    async with Session() as db:
+        film_ids = [
+            row
+            for row in (
+                await db.execute(select(MediaContent.id).order_by(MediaContent.id))
+            ).scalars()
+        ]
+        missing = 0
+        for fid in film_ids:
+            have = int(
+                (
+                    await db.execute(
+                        select(func.count(ContentCode.id)).where(
+                            ContentCode.content_id == fid,
+                            ContentCode.is_custom.is_(False),
+                        )
+                    )
+                ).scalar_one()
+            )
+            if have < target_per_film:
+                missing += target_per_film - have
+    await engine.dispose()
+    return missing == 0, missing
+
+
 async def _run(db_url: str, dry_run: bool, batch: int) -> int:
     engine = create_async_engine(db_url)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -95,9 +126,18 @@ def main() -> None:
     parser.add_argument(
         "--batch", type=int, default=500, help="films per commit (resume granularity)"
     )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="exit 0 only when every film has all platform codes (no mint)",
+    )
     args = parser.parse_args()
     if not args.db:
         parser.error("no DB URL — pass --db or set DB_URL")
+    if args.verify:
+        ok, missing = asyncio.run(_verify_coverage(args.db))
+        print(f"verify: {'OK' if ok else 'INCOMPLETE'} · missing slots: {missing}")
+        raise SystemExit(0 if ok else 1)
     asyncio.run(_run(args.db, args.dry_run, args.batch))
 
 

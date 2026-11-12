@@ -1372,3 +1372,39 @@ msgstr "Reel codes (24h): none yet"
 
 msgid "getme.metrics.attribution_unavailable"
 msgstr "Reel codes — unavailable"
+
+msgid "btn.join_channel"
+msgstr "Join the channel"
+
+msgid "btn.quality_480p"
+msgstr "480p"
+
+msgid "btn.quality_720p"
+msgstr "720p"
+
+msgid "btn.quality_1080p"
+msgstr "1080p"
+
+msgid "film.copy_failed"
+msgstr "Couldn't send the video — please try again later"
+
+msgid "film.delivered"
+msgstr "🎬 «{title}» — {quality} sent. Need another quality? Pick one below."
+
+msgid "film.gate_join"
+msgstr "🎬 «{title}»\n\nJoin the channel first to watch 👇"
+
+msgid "film.gate_required"
+msgstr "Join the channel first"
+
+msgid "film.login_required"
+msgstr "You need to sign in through the bot first."
+
+msgid "film.not_available"
+msgstr "This film isn't available right now"
+
+msgid "film.quality_invalid"
+msgstr "Invalid quality"
+
+msgid "film.quality_switched"
+msgstr "{quality} sent"

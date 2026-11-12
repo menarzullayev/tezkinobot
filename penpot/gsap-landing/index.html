@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harakat — GSAP landing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070807;
+      --ink: #e8eee4;
+      --muted: #8a9284;
+      --line: #1c2018;
+      --green: #0ae448;
+      --green-dim: #087a2c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: Syne, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .mono { font-family: "IBM Plex Mono", monospace; }
+    a { color: inherit; text-decoration: none; }
+
+    .bar {
+      position: fixed; inset: 0 0 auto; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 36px;
+      pointer-events: none;
+    }
+    .bar span { pointer-events: auto; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      align-items: flex-start;
+      padding: 120px 36px 64px;
+      position: relative;
+    }
+    .kicker {
+      font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--green); margin-bottom: 28px;
+    }
+    .display {
+      font-weight: 800;
+      font-size: clamp(64px, 16vw, 196px);
+      line-height: 0.84;
+      letter-spacing: -0.05em;
+      text-transform: uppercase;
+    }
+    .display .ch {
+      display: inline-block;
+      will-change: transform;
+    }
+    .lede {
+      max-width: 420px;
+      margin-top: 28px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .cta {
+      margin-top: 36px;
+      display: inline-flex; align-items: center; gap: 12px;
+      height: 48px; padding: 0 22px;
+      background: var(--green); color: #061108;
+      font-weight: 700; font-size: 14px;
+      border: 0; cursor: pointer;
+    }
+    .rule { height: 1px; background: var(--line); margin: 0 36px; }
+
+    .pin-wrap { height: 220vh; }
+    .pin {
+      height: 100vh;
+      display: flex; align-items: center;
+      overflow: hidden;
+      padding-left: 36px;
+    }
+    .track {
+      display: flex; gap: 28px;
+      will-change: transform;
+    }
+    .panel {
+      flex: 0 0 min(72vw, 640px);
+      height: min(64vh, 480px);
+      border: 1px solid var(--line);
+      padding: 32px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: #0c0e0b;
+    }
+    .panel h2 { font-size: clamp(32px, 5vw, 56px); line-height: 0.95; }
+    .panel p { color: var(--muted); max-width: 36ch; }
+    .idx { color: var(--green); font-size: 12px; letter-spacing: 0.16em; }
+
+    .grid-sec { padding: 120px 36px 80px; }
+    .grid-sec h3 { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 40px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      border: 1px solid var(--line);
+      padding: 28px 24px 32px;
+      min-height: 220px;
+    }
+    .card strong { display: block; font-size: 28px; margin: 16px 0 10px; }
+    .card span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    footer {
+      padding: 48px 36px 64px;
+      display: flex; justify-content: space-between; align-items: end;
+      border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 12px;
+    }
+
+    .loader {
+      position: fixed; inset: 0; z-index: 50;
+      background: var(--bg);
+      display: flex; align-items: flex-end;
+      padding: 36px;
+    }
+    .loader-bar {
+      height: 3px; width: 0; background: var(--green);
+    }
+
+    @media (max-width: 800px) {
+      .cards { grid-template-columns: 1fr; }
+      .bar, .hero, .grid-sec, footer, .rule { padding-left: 20px; padding-right: 20px; }
+      .pin { padding-left: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .display .ch, .card, .panel, .track { transform: none !important; opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loader" aria-hidden="true"><div class="loader-bar"></div></div>
+
+  <header class="bar">
+    <span class="mono">gsap.landing / 01</span>
+    <span class="dot" aria-hidden="true"></span>
+    <span class="mono">scroll</span>
+  </header>
+
+  <section class="hero">
+    <p class="kicker mono">GreenSock · motion engine</p>
+    <h1 class="display" data-split>Harakat</h1>
+    <p class="lede">Scroll, pin va stagger — bitta sahifada. Penpot emas: jonli GSAP prototip.</p>
+    <button class="cta" type="button" id="cta">Pastga tushish</button>
+  </section>
+
+  <div class="rule"></div>
+
+  <div class="pin-wrap">
+    <div class="pin">
+      <div class="track">
+        <article class="panel">
+          <p class="idx mono">01 — STAGGER</p>
+          <h2>Harf ketma-ket ochiladi</h2>
+          <p>Split text qo‘lda: har bir glyph `inline-block`, timeline delay bilan.</p>
+        </article>
+        <article class="panel">
+          <p class="idx mono">02 — PIN</p>
+          <h2>Ekran qotiriladi, lenta yuradi</h2>
+          <p>ScrollTrigger pin + scrub. Vertikal scroll — gorizontal kadrlar.</p>
+        </article>
+        <article class="panel">
+          <p class="idx mono">03 — SCRUB</p>
+          <h2>Scroll = playhead</h2>
+          <p>Animatsiya vaqt chizig‘i scrollga bog‘langan. Orqaga qaytsa, orqaga o‘ynaydi.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid-sec">
+    <h3 class="mono">Nima ko‘rsatiladi</h3>
+    <div class="cards">
+      <article class="card">
+        <p class="idx mono">A</p>
+        <strong>Timeline</strong>
+        <span>Yuklash chizig‘i, hero, keyin kontent. Bitta master emas — ketma-ket sahnalar.</span>
+      </article>
+      <article class="card">
+        <p class="idx mono">B</p>
+        <strong>Magnetic CTA</strong>
+        <span>Kursorga yengil tortilish. `quickTo` — 60fps, layout thrash yo‘q.</span>
+      </article>
+      <article class="card">
+        <p class="idx mono">C</p>
+        <strong>Reduced motion</strong>
+        <span>`prefers-reduced-motion` da transform o‘chadi. Kirish bar ham qisqaradi.</span>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <p class="mono">tezkinobot/penpot/gsap-landing</p>
+    <p class="mono">GSAP 3 · ScrollTrigger</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script>
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const split = (el) => {
+      const text = el.textContent;
+      el.textContent = "";
+      [...text].forEach((ch) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = ch === " " ? "\u00a0" : ch;
+        el.appendChild(s);
+      });
+      return el.querySelectorAll(".ch");
+    };
+
+    const chars = split(document.querySelector("[data-split]"));
+    const loader = document.querySelector(".loader");
+    const bar = document.querySelector(".loader-bar");
+    const cta = document.querySelector("#cta");
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const boot = () => {
+      const tl = gsap.timeline();
+      if (!reduce) {
+        tl.to(bar, { width: "100%", duration: 0.7, ease: "power2.inOut" })
+          .to(loader, { yPercent: -100, duration: 0.7, ease: "power3.inOut" }, "+=0.05")
+          .from(chars, { yPercent: 110, rotate: 8, opacity: 0, stagger: 0.045, duration: 0.85, ease: "power3.out" }, "-=0.25")
+          .from(".lede, .cta, .kicker", { y: 18, opacity: 0, stagger: 0.08, duration: 0.55 }, "-=0.4");
+      } else {
+        gsap.set(loader, { display: "none" });
+      }
+
+      gsap.to(".track", {
+        x: () => -(document.querySelector(".track").scrollWidth - window.innerWidth + 72),
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".pin-wrap",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.6,
+          pin: ".pin",
+          invalidateOnRefresh: true,
+        },
+      });
+
+      gsap.from(".card", {
+        y: 40,
+        opacity: 0,
+        stagger: 0.12,
+        duration: 0.7,
+        ease: "power2.out",
+        scrollTrigger: { trigger: ".cards", start: "top 80%" },
+      });
+    };
+
+    if (reduce) boot();
+    else window.addEventListener("load", boot);
+
+    const xTo = gsap.quickTo(cta, "x", { duration: 0.35, ease: "power3" });
+    const yTo = gsap.quickTo(cta, "y", { duration: 0.35, ease: "power3" });
+    cta.addEventListener("pointermove", (e) => {
+      if (reduce) return;
+      const r = cta.getBoundingClientRect();
+      xTo((e.clientX - r.left - r.width / 2) * 0.35);
+      yTo((e.clientY - r.top - r.height / 2) * 0.35);
+    });
+    cta.addEventListener("pointerleave", () => { xTo(0); yTo(0); });
+    cta.addEventListener("click", () => {
+      document.querySelector(".pin-wrap").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    });
+  </script>
+</body>
+</html>

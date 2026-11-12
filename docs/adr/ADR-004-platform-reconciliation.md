@@ -1,6 +1,6 @@
-# ADR-004: Platform reconciliation strategy (Sprint 1.9) — DRAFT
+# ADR-004: Platform reconciliation strategy (Sprint 1.9) — ACCEPTED (faza a)
 
-**Sana:** 2026-07-16 · **Holat:** Draft (owner sign-off kerak: DB-dialect + identity strategiyasi)
+**Sana:** 2026-07-16 · **Yangilandi:** 2026-08-02 · **Holat:** Accepted — identity faza (a) kodda; faza (b) collapse alohida ADR
 
 > Sprint 1.9 maqsadi: yangi transport-mustaqil `core/` ni `platform/backend`ga **tashqi xatti-harakatni
 > o'zgartirmasdan** integratsiya qilish. Investigatsiya 4 ta arxitektura nomuvofiqligini aniqladi (dalillar bilan) —
@@ -40,4 +40,11 @@ Har qadam alohida reversible commit + regression test (Sprint 1.9 talabi):
 5. WatchProgress → ResumePosition adapter + data migratsiya; resume regressionlari; WatchProgress retire.
 
 ## Status
-**Draft.** Owner qarori kerak: (P2) platform Postgres'ga o'tadimi; (P3) identity surrogat-saqlash strategiyasi va migration governance. Sign-off'dan keyin yuqoridagi plan bosqichma-bosqich, har qadamda regression bilan bajariladi. **Kod hozircha o'zgartirilmadi** (F1 dirty-tree + F4 dialect xavfsiz implementatsiyani to'sadi).
+**Accepted (faza a — 2026-08-02).** P1/P2/P3 asosan yechilgan (dialect-aware core, platform alembic, `auth_session`, identity adapter).
+
+**Identity faza (a) — TAYYOR:**
+- `core_identity.py`: upsert/mirror, overlay (`get_current_user`), boot `backfill_platform_users_to_core`
+- Platform `User` = AccountProjection (surrogate `id` FK'lar uchun); SoT = `core.users` (telegram_id PK)
+- Test: `platform/backend/tests/test_core_identity_h1.py`
+
+**Identity faza (b) — OCHIQ (breaking):** Folder/File/WatchProgress FK'larini `users.telegram_id`ga ko'chirish yoki bitta `users` jadvali — alohida ADR + migratsiya.

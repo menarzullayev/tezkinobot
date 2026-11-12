@@ -1,17 +1,36 @@
 import { useEffect } from 'react'
+import { currentWebUser } from './webSession'
 import { hasIdentity } from './identity'
-import { pullFavorites } from './favorites'
-import { pullResume } from './resume'
+import { pullFavorites, reloadFavoritesFromStorage } from './favorites'
+import { pullResume, reloadResumeFromStorage } from './resume'
+import { pullProfiles } from './profiles'
 
 /**
- * EP-2: on mount, reconcile the local favorites/resume lists with the server ONCE — but only when the viewer
- * is authed (Telegram Mini-App initData). Anonymous browsers keep their purely-local lists (this is a no-op).
- * Best-effort: any failure leaves the local UX untouched.
+ * On mount: probe web session, load profiles, then reconcile favorites/resume with the server.
+ * Anonymous browsers keep purely-local lists.
  */
 export function useServerSync(): void {
     useEffect(() => {
-        if (!hasIdentity()) return
-        void pullFavorites()
-        void pullResume(Date.now())
+        let cancelled = false
+        ;(async () => {
+            await currentWebUser()
+            if (cancelled || !hasIdentity()) return
+            await pullProfiles()
+            if (cancelled) return
+            reloadFavoritesFromStorage()
+            reloadResumeFromStorage()
+            void pullFavorites()
+            void pullResume(Date.now())
+        })()
+        return () => {
+            cancelled = true
+        }
     }, [])
+}
+
+/** After profile switch / login — reload local caches and pull server lists for the active profile. */
+export async function syncLibraryForActiveProfile(): Promise<void> {
+    reloadFavoritesFromStorage()
+    reloadResumeFromStorage()
+    await Promise.all([pullFavorites(), pullResume(Date.now())])
 }

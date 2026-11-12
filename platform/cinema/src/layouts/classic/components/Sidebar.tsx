@@ -69,7 +69,11 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     return (
         <>
             {open && <div className="sidebar-backdrop" onClick={onClose} aria-hidden="true" />}
-            <aside className={`sidebar${open ? ' sidebar--open' : ''}`} aria-label="Asosiy menyu">
+            <aside
+                className={`sidebar glass glass--regular glass--lens${open ? ' sidebar--open' : ''}`}
+                data-glass
+                aria-label="Asosiy menyu"
+            >
             <Link to="/" className="sidebar__logo" aria-label="Tezkino bosh sahifa" onClick={onClose}>
                 <span className="sidebar__dot" aria-hidden="true" />
                 <span className="sidebar__word">Tezkino</span>

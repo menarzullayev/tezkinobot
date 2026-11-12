@@ -117,12 +117,12 @@ async def resolve_film_code(code: str) -> tuple[str, int, str] | None:
 
 
 async def deliver_film(message: Message, title: str, numeric_id: int, platform: str) -> None:
-    """Route a resolved reel code to the film, and record which platform drove the viewer (the attribution).
+    """Route a resolved reel code — Telegram copy when registered, else cinema WebApp."""
+    from .film_delivery import deliver_film_copy
 
-    The film is gated at PLAY (ADR-011), so this just opens the cinema at the title — the gate applies there.
-    The analytics event is the whole point of per-platform codes: it separates an Instagram arrival from a
-    TikTok one. Recording is best-effort and must never block delivery.
-    """
+    if await deliver_film_copy(message, title, numeric_id, platform):
+        return
+
     try:
         async with async_session() as db:
             await analytics.record(

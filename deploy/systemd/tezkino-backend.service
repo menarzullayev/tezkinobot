@@ -16,12 +16,12 @@ Type=simple
 
 # Run from the backend dir: DATABASE_URL/CORE_DATABASE_URL are RELATIVE sqlite paths
 # (sqlite:///./data/*.db) and the pyrogram session dir is resolved from here too.
-WorkingDirectory=/home/nsn/Telegram/tezkinobot/platform/backend
+WorkingDirectory=/media/nsn/Shared/Linux/Telegram/tezkinobot/platform/backend
 
 # Secrets stay in the .env file (mode 600, gitignored) — never inlined into the unit.
-EnvironmentFile=/home/nsn/Telegram/tezkinobot/platform/backend/.env
+EnvironmentFile=/media/nsn/Shared/Linux/Telegram/tezkinobot/platform/backend/.env
 # `core` lives at the repo root, outside the backend package.
-Environment=PYTHONPATH=/home/nsn/Telegram/tezkinobot
+Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot
 
 # Dedicated venv OUTSIDE the repo, built from requirements.txt — a repo-local or /tmp venv would
 # vanish on a clean/prune and take the service with it.

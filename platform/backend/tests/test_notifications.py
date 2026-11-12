@@ -10,6 +10,7 @@ from datetime import timedelta
 from core.db.models import Base as CoreBase
 from core.db.models.library import ResumePosition
 from core.db.models.media import Movie
+from core.db.models.profile import ViewerProfile
 from core.db.models.user import User as CoreUser
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -80,18 +81,18 @@ async def _flow():
 
         # notify new content: dry-run reports 2 recipients (1,3), sends 0
         dr = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie", dry_run=True
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie", dry_run=True
         )
         assert dr == {"recipients": 2, "sent": 0, "skipped": 0}
         # real run sends to 2
         r1 = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie"
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie"
         )
         assert r1["recipients"] == 2 and r1["sent"] == 2 and r1["skipped"] == 0
         assert {t for t, _ in _SENT} == {1, 3}
         # dedup: re-run sends nothing (all already logged)
         r2 = await notify_new_content(
-            db, title="Superqiz", numeric_id=18390, custom_code="am-18390", content_type="movie"
+            db, title="Superqiz", numeric_id=18390, custom_code="as-18390", content_type="movie"
         )
         assert r2["sent"] == 0 and r2["skipped"] == 2
 
@@ -122,16 +123,31 @@ async def _flow_reminders():
         opted_out = Movie(numeric_id=502, title="Opted Out Film", is_published=True)
         cdb.add_all([stale, done, opted_out])
         await cdb.flush()
+        # resume/favorites are scoped by profile_id (FK to viewer_profiles): one default profile per user
+        cdb.add_all(ViewerProfile(id=t, owner_telegram_id=t, name=f"P{t}", name_key=f"p{t}") for t in (1, 2, 3))
+        await cdb.flush()
         cdb.add_all(
             [
                 ResumePosition(
-                    user_telegram_id=1, mediacontent_id=stale.id, position_seconds=300, duration_seconds=6000
+                    user_telegram_id=1,
+                    profile_id=1,
+                    mediacontent_id=stale.id,
+                    position_seconds=300,
+                    duration_seconds=6000,
                 ),
                 ResumePosition(
-                    user_telegram_id=2, mediacontent_id=done.id, position_seconds=5900, duration_seconds=6000
+                    user_telegram_id=2,
+                    profile_id=2,
+                    mediacontent_id=done.id,
+                    position_seconds=5900,
+                    duration_seconds=6000,
                 ),
                 ResumePosition(
-                    user_telegram_id=3, mediacontent_id=opted_out.id, position_seconds=300, duration_seconds=6000
+                    user_telegram_id=3,
+                    profile_id=3,
+                    mediacontent_id=opted_out.id,
+                    position_seconds=300,
+                    duration_seconds=6000,
                 ),
             ]
         )

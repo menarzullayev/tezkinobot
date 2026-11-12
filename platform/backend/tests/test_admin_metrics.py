@@ -365,10 +365,10 @@ def test_metrics_watch_gate_reports_conversion_and_deny_reasons(monkeypatch):
         async with Session() as db:
             # 3 attempts got through, 3 were denied (2 browser dead ends, 1 real channel gate) → 50%.
             for _ in range(3):
-                await analytics.record(db, analytics.EVT_TICKET_ISSUED, content_ref="am-1")
+                await analytics.record(db, analytics.EVT_TICKET_ISSUED, content_ref="as-1")
             for _ in range(2):
-                await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-1", required_action="login")
-            await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="am-2", required_action="join_channel")
+                await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="as-1", required_action="login")
+            await analytics.record(db, analytics.EVT_GATE_DENIED, content_ref="as-2", required_action="join_channel")
         body = await _render_en()
         await engine.dispose()
         return body

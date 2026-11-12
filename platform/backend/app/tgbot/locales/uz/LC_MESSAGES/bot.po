@@ -1375,3 +1375,39 @@ msgstr "Reel kodlari (24s): hali yo'q"
 
 msgid "getme.metrics.attribution_unavailable"
 msgstr "Reel kodlari — mavjud emas"
+
+msgid "btn.join_channel"
+msgstr "Kanalga qo'shilish"
+
+msgid "btn.quality_480p"
+msgstr "480p"
+
+msgid "btn.quality_720p"
+msgstr "720p"
+
+msgid "btn.quality_1080p"
+msgstr "1080p"
+
+msgid "film.delivered"
+msgstr "🎬 «{title}» — {quality} yuborildi. Boshqa sifat kerak bo'lsa, pastdan tanlang."
+
+msgid "film.gate_join"
+msgstr "🎬 «{title}»\n\nTomosha qilish uchun avval kanalga a'zo bo'ling 👇"
+
+msgid "film.login_required"
+msgstr "Avval bot orqali kirishingiz kerak."
+
+msgid "film.quality_invalid"
+msgstr "Noto'g'ri sifat"
+
+msgid "film.not_available"
+msgstr "Bu kino hozir mavjud emas"
+
+msgid "film.gate_required"
+msgstr "Avval kanalga a'zo bo'ling"
+
+msgid "film.copy_failed"
+msgstr "Video yuborilmadi — keyinroq urinib ko'ring"
+
+msgid "film.quality_switched"
+msgstr "{quality} yuborildi"

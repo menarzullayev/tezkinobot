@@ -1,0 +1,25 @@
+# systemd user unit — copy to ~/.config/systemd/user/telegram-migration.service
+# systemctl --user daemon-reload && systemctl --user enable --now telegram-migration.service
+#
+# Requires: platform/backend/.env (ADMIN_TOKEN), kurigram session, aria2, ffmpeg, API on 8100
+
+[Unit]
+Description=Tezkino Telegram storage batch migration (resume-safe)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Telegram/tezkinobot
+Environment=MIGRATE_LIMIT=10571
+Environment=MIGRATE_ALLOW_TRANSCODE=1
+Environment=MIGRATE_SLEEP_SEC=3
+Environment=API_BASE=http://127.0.0.1:8100
+ExecStart=%h/Telegram/tezkinobot/scripts/run_telegram_migration.sh
+Restart=on-failure
+RestartSec=120
+# Typical film: 20–90 min; allow long runs without watchdog kill
+TimeoutStartSec=0
+
+[Install]
+WantedBy=default.target

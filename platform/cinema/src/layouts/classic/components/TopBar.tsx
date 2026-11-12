@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { currentWebUser, knownWebUser, logoutWeb, type WebUser } from '../../../lib/webSession'
+import { getTelegramInitData } from '../../../lib/telegram'
+import { useActiveProfile } from '../../../lib/profiles'
 import AppearanceButton from '../../../components/AppearanceButton'
 
 type OpenMenu = 'notif' | 'avatar' | null
@@ -22,12 +25,33 @@ const MenuIcon = () => (
     </svg>
 )
 
-/** Sticky top bar: mobile menu button, search pill, UZ/RU toggle (UI-only), notification + account stubs. */
+function resolveDisplayUser(): WebUser | null {
+    const web = knownWebUser()
+    if (web) return web
+    const initData = getTelegramInitData()
+    if (!initData) return null
+    try {
+        const raw = new URLSearchParams(initData).get('user')
+        if (!raw) return null
+        const parsed = JSON.parse(raw) as { id?: number; username?: string; first_name?: string }
+        if (parsed.id == null) return null
+        return {
+            telegram_id: parsed.id,
+            username: parsed.username ?? null,
+            first_name: parsed.first_name ?? null,
+        }
+    } catch {
+        return null
+    }
+}
+
+/** Sticky top bar: mobile menu, search, lang, notifications, account menu (Profil / Chiqish). */
 export default function TopBar({ onMenu }: { onMenu: () => void }) {
     const navigate = useNavigate()
     const location = useLocation()
     const [sp] = useSearchParams()
     const urlQuery = location.pathname === '/search' ? sp.get('q') ?? '' : ''
+    const activeProfile = useActiveProfile()
 
     const [value, setValue] = useState(urlQuery)
     const [lang, setLang] = useState<'uz' | 'ru'>(() => {
@@ -38,14 +62,23 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
         }
     })
     const [open, setOpen] = useState<OpenMenu>(null)
+    const [user, setUser] = useState<WebUser | null>(() => resolveDisplayUser())
     const rightRef = useRef<HTMLDivElement>(null)
 
-    // Keep the search field in sync with the URL when on the search route.
     useEffect(() => {
         setValue(urlQuery)
     }, [urlQuery])
 
-    // Close the notif / account popovers on an outside click.
+    useEffect(() => {
+        let cancelled = false
+        void currentWebUser().then((u) => {
+            if (!cancelled) setUser(u ?? resolveDisplayUser())
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
     useEffect(() => {
         if (!open) return
         const onDown = (e: MouseEvent) => {
@@ -70,8 +103,21 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
         }
     }
 
+    const onLogout = async () => {
+        setOpen(null)
+        await logoutWeb()
+        setUser(null)
+        navigate('/')
+        window.location.reload()
+    }
+
+    const initial = (user?.first_name || user?.username || activeProfile?.name || 'M').slice(0, 1).toUpperCase()
+    const avatarBg = activeProfile?.color
+        ? activeProfile.color
+        : 'radial-gradient(120% 85% at 30% 18%,#d97757,transparent 60%),linear-gradient(200deg,#c96442,#8a3f28)'
+
     return (
-        <div className="topbar">
+        <div className="topbar glass glass--regular glass--lens" data-glass>
             <div className="topbar__inner">
                 <button type="button" className="topbar__menu" aria-label="Menyu" onClick={onMenu}>
                     <MenuIcon />
@@ -96,6 +142,13 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
 
                 <div className="topbar__right" ref={rightRef}>
                     <AppearanceButton />
+                    {activeProfile && (
+                        <Link to="/profile?tab=members" className="topbar__profile-chip" title="Faol profil">
+                            <span className="topbar__profile-swatch" style={{ background: activeProfile.color }} />
+                            <span className="topbar__profile-name">{activeProfile.name}</span>
+                        </Link>
+                    )}
+
                     <div className="lang-toggle" role="group" aria-label="Til">
                         <button
                             type="button"
@@ -139,17 +192,46 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
                             className="avatar"
                             aria-label="Hisob"
                             aria-expanded={open === 'avatar'}
-                            style={{ background: 'radial-gradient(120% 85% at 30% 18%,#d97757,transparent 60%),linear-gradient(200deg,#c96442,#8a3f28)' }}
+                            style={{ background: avatarBg }}
                             onClick={() => setOpen(open === 'avatar' ? null : 'avatar')}
                         >
-                            M
+                            {initial}
                         </button>
                         {open === 'avatar' && (
                             <div className="menu-pop" role="menu">
-                                <div className="menu-pop__title">Mehmon</div>
-                                <p className="menu-pop__note">
-                                    Hisob, obuna va profillar tez orada. Hozircha katalogni bemalol ko‘ring.
-                                </p>
+                                <div className="menu-pop__title">
+                                    {user
+                                        ? user.first_name || (user.username ? `@${user.username}` : 'Hisob')
+                                        : 'Mehmon'}
+                                </div>
+                                {activeProfile && (
+                                    <p className="menu-pop__note" style={{ marginBottom: '0.5rem' }}>
+                                        Hozir: {activeProfile.name}
+                                    </p>
+                                )}
+                                <div className="menu-pop__actions">
+                                    <Link
+                                        to="/profile"
+                                        className="menu-pop__action"
+                                        role="menuitem"
+                                        onClick={() => setOpen(null)}
+                                    >
+                                        Profil
+                                    </Link>
+                                    {user && (
+                                        <button
+                                            type="button"
+                                            className="menu-pop__action"
+                                            role="menuitem"
+                                            onClick={() => void onLogout()}
+                                        >
+                                            Chiqish
+                                        </button>
+                                    )}
+                                </div>
+                                {!user && (
+                                    <p className="menu-pop__note">Kirish uchun Profilni oching.</p>
+                                )}
                             </div>
                         )}
                     </div>

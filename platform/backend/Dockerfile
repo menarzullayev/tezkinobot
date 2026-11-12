@@ -16,6 +16,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Application + the transport-independent core domain package
 COPY platform/backend/app/ ./app/
+# init_db() runs Alembic from /app/alembic.ini (H4-f), so the migrations ship in the image too.
+COPY platform/backend/alembic.ini ./alembic.ini
+COPY platform/backend/alembic/ ./alembic/
 COPY core/ ./core/
 COPY platform/backend/data/ ./data/
 

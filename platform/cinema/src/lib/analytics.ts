@@ -91,4 +91,7 @@ export const EV = {
     playClicked: 'play.clicked',
     gateShown: 'gate.shown',
     gateCtaClicked: 'gate.cta_clicked',
+    /** §18.5 (b): ungated preview peek started / ended before the entitlement gate. */
+    previewStarted: 'preview.started',
+    previewEnded: 'preview.ended',
 } as const

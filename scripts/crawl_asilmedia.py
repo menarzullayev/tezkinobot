@@ -470,8 +470,9 @@ def _parse_meta_block(soup: BeautifulSoup) -> dict[str, Any]:
         blob = soup.get_text(" ", strip=True)[:4000]
 
     def _slice(label: str, stop_labels: tuple[str, ...]) -> str:
+        # Stop at the next label even when the page omits ":" after it (common on AsilMedia).
         m = re.search(
-            rf"{label}\s*:\s*(.+?)(?=(?:{'|'.join(stop_labels)})\s*:|$)", blob, re.I
+            rf"{label}\s*:\s*(.+?)(?=(?:{'|'.join(stop_labels)})\b|$)", blob, re.I
         )
         return m.group(1).strip(" ,;") if m else ""
 
@@ -504,7 +505,6 @@ def _parse_meta_block(soup: BeautifulSoup) -> dict[str, Any]:
         out["country"] = country[:100]
     dur = _slice("Davomiyligi", stops)
     if dur:
-        out["duration_text"] = dur[:80]
         dm = re.search(r"(\d+)\s*(?:soat|час|h)", dur, re.I)
         mm = re.search(r"(\d+)\s*(?:min|мин|дақиқа|daq)", dur, re.I)
         seconds = 0
@@ -517,6 +517,16 @@ def _parse_meta_block(soup: BeautifulSoup) -> dict[str, Any]:
             if only_m:
                 seconds = int(only_m.group(1)) * 60
         out["duration_seconds"] = seconds or None
+        if dm and mm:
+            out["duration_text"] = f"{dm.group(1)} soat {mm.group(1)} min"
+        elif mm:
+            out["duration_text"] = f"{mm.group(1)} min"
+        elif dm:
+            out["duration_text"] = f"{dm.group(1)} soat"
+        elif seconds:
+            out["duration_text"] = f"{seconds // 60} min"
+        else:
+            out["duration_text"] = dur[:40]
     return out
 
 

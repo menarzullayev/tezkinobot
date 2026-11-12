@@ -1,0 +1,521 @@
+/* =========================================================================
+   Tezkino Liquid Glass (TLG) — material layer
+   -------------------------------------------------------------------------
+   iOS 26 "Liquid Glass" ported to the web, layered ON TOP of the existing
+   parchment/terracotta palette and Newsreader/Manrope type. This file adds a
+   MATERIAL, not a new look: every colour here is derived from the tokens that
+   already ship in styles.css. No hex outside the --h-* / --accent family is
+   introduced, and no font is touched.
+
+   Apple's structural rules this file encodes (WWDC25 "Meet Liquid Glass"):
+     · Glass belongs to the NAVIGATION layer — bars, sidebars, menus, floating
+       controls, player chrome. Content (poster cards, lists, prose) stays solid.
+     · Never stack glass on glass. Nested elements use fills + vibrancy instead.
+     · Regular adapts to whatever is behind it; Clear is permanently transparent
+       and REQUIRES a dimming layer. The two are never mixed on one surface.
+     · Bigger surface ⇒ thicker material: more blur, deeper shadow, stronger lens.
+     · Concentric radii — an inner control's radius = outer radius − padding.
+     · Tint is for emphasis only. Tinting everything destroys the hierarchy.
+
+   HOW TO ADOPT IT
+   ---------------
+   Either add the classes — `class="glass glass--regular"` — or, for a utility
+   class already used in a dozen call sites, adopt the composite tokens and skip
+   the JSX churn entirely:
+
+       .btn--ghost {
+           background-image: var(--glass-surface);
+           box-shadow: var(--glass-rim-shadow), var(--glass-lift-1);
+           backdrop-filter: var(--glass-backdrop);
+           -webkit-backdrop-filter: var(--glass-backdrop);
+       }
+
+   Both routes read the same tokens, so the accessibility gates in the tlg.a11y
+   layer reach every surface in the app without enumerating a single selector.
+
+   The material is four background layers over a filtered backdrop:
+
+       4. lit      — "illuminates from within" on interaction
+       3. sheen    — specular sweep, follows the light source
+       2. tint     — body of the glass
+       1. shade    — dimming scrim (what makes Clear legible)
+       0. backdrop — blur + saturate + optional SVG lens
+
+   Refraction is progressive: Chromium gets real displacement through
+   backdrop-filter: url(#…); every other engine gets the frost + rim + sheen,
+   which is what carries the look. See GlassDefs.tsx.
+
+   WHY THE COMPOSITES ARE DECLARED ON `*`
+   --------------------------------------
+   A custom property whose value contains var() is substituted at the element
+   that DECLARES it, and the resolved string is what inherits. Declaring
+   --glass-surface once on :root would therefore bake in :root's alphas, and
+   .glass--clear or [data-glass-context] further down the tree would set tokens
+   that nothing ever reads again. Declaring the composites on every element
+   makes each one re-resolve against its own values, which is what per-element
+   variants require. Three properties on `*` is the same trick Tailwind uses at
+   a much larger scale; if it ever shows up in a profile, narrowing the selector
+   is a one-line change.
+
+   WHY CASCADE LAYERS
+   ------------------
+   The a11y gates have to beat .glass--thick and friends without an arms race of
+   specificity or !important. Layer order settles it: tlg.a11y always wins.
+   ========================================================================= */
+
+/* Registering these lets the browser interpolate them, so the material fades
+   between states instead of snapping. Unsupported engines simply skip it. */
+@property --glass-lit {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --glass-tint-a {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.62;
+}
+
+@property --glass-sheen-a {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.5;
+}
+
+@layer tlg.material, tlg.variant, tlg.a11y, tlg.skin;
+
+/* =========================================================================
+   tlg.material — tokens, composites and the base surface
+   ========================================================================= */
+
+@layer tlg.material {
+    :root {
+        /* ---- Material channels (space-separated so alpha can be composed) --- */
+        /* Tint = --h-panel (ivory). Shade = --h-ink. Rim = specular white.      */
+        --glass-tint: 250 249 245;
+        --glass-shade: 20 20 19;
+        --glass-rim: 255 255 255;
+        --glass-edge: 20 20 19;
+
+        /* ---- Regular variant, light theme -------------------------------- */
+        --glass-tint-a: 0.62;
+        --glass-shade-a: 0;
+        --glass-sheen-a: 0.5;
+        --glass-lit: 0;
+
+        --glass-rim-top-a: 0.85;
+        --glass-rim-bottom-a: 0.3;
+        --glass-edge-a: 0.1;
+
+        /* ---- Backdrop ----------------------------------------------------- */
+        --glass-blur: 20px;
+        --glass-sat: 180%;
+        --glass-bright: 1.02;
+
+        /* ---- Light source (overridden per-pointer by lib/glass.ts) -------- */
+        --glass-lx: 22%;
+        --glass-ly: -16%;
+        --glass-sheen-size: 130% 130%;
+
+        /* ---- Lift (content-aware depth) ----------------------------------- */
+        --glass-lift-1: 0 1px 2px rgb(20 20 19 / 0.05);
+        --glass-lift-2: 0 8px 24px -12px rgb(20 20 19 / 0.24);
+        --glass-lift-3: 0 28px 64px -28px rgb(20 20 19 / 0.36), 0 6px 18px -10px rgb(20 20 19 / 0.16);
+        --glass-lift: var(--glass-lift-2);
+
+        /* ---- Geometry ------------------------------------------------------ */
+        --glass-r: var(--radius);
+        /* Concentric radii — Apple's rule: inner = outer − gap. */
+        --glass-inset: 6px;
+        --glass-r-inner: calc(var(--glass-r) - var(--glass-inset));
+
+        /* ---- Motion -------------------------------------------------------- */
+        --glass-press: 0.972;
+        --glass-ease: cubic-bezier(0.32, 0.72, 0, 1);
+        --glass-dur: 0.32s;
+    }
+
+    /* ---------------------------------------------------------------------
+       Dark theme — the glass flips: a dark scrim carries legibility and the
+       tint becomes a thin warm highlight, so it still reads as *lifted*.
+       --------------------------------------------------------------------- */
+    [data-theme='dark'] {
+        --glass-tint: 255 253 247;
+        --glass-tint-a: 0.08;
+        --glass-shade-a: 0.55;
+        --glass-sheen-a: 0.14;
+
+        --glass-rim-top-a: 0.16;
+        --glass-rim-bottom-a: 0.05;
+        --glass-edge: 255 255 255;
+        --glass-edge-a: 0.09;
+
+        --glass-bright: 1.06;
+
+        --glass-lift-1: 0 1px 2px rgb(0 0 0 / 0.4);
+        --glass-lift-2: 0 10px 28px -12px rgb(0 0 0 / 0.6);
+        --glass-lift-3: 0 30px 70px -28px rgb(0 0 0 / 0.72), 0 8px 20px -10px rgb(0 0 0 / 0.45);
+    }
+
+    /* ---- Composites — see the header note on why these live on `*` ------- */
+    *,
+    ::before,
+    ::after {
+        --glass-surface:
+            /* 4 — interaction glow */
+            linear-gradient(rgb(var(--glass-rim) / var(--glass-lit)), rgb(var(--glass-rim) / var(--glass-lit))),
+            /* 3 — specular sheen */
+            radial-gradient(
+                var(--glass-sheen-size) at var(--glass-lx) var(--glass-ly),
+                rgb(var(--glass-rim) / var(--glass-sheen-a)) 0%,
+                rgb(var(--glass-rim) / calc(var(--glass-sheen-a) * 0.22)) 34%,
+                transparent 64%
+            ),
+            /* 2 — body tint */
+            linear-gradient(rgb(var(--glass-tint) / var(--glass-tint-a)), rgb(var(--glass-tint) / var(--glass-tint-a))),
+            /* 1 — dimming scrim */
+            linear-gradient(rgb(var(--glass-shade) / var(--glass-shade-a)), rgb(var(--glass-shade) / var(--glass-shade-a)));
+
+        /* Light without transparency. For a filled control — a primary CTA, a
+           selected segment — that should catch the same highlight as the glass
+           around it but has nothing worth showing through. Layers over the
+           element's own background-color and needs no backdrop-filter, so it
+           costs nothing on the GPU. */
+        --glass-sheen-only:
+            linear-gradient(rgb(var(--glass-rim) / var(--glass-lit)), rgb(var(--glass-rim) / var(--glass-lit))),
+            radial-gradient(
+                var(--glass-sheen-size) at var(--glass-lx) var(--glass-ly),
+                rgb(var(--glass-rim) / calc(var(--glass-sheen-a) * 0.7)) 0%,
+                rgb(var(--glass-rim) / calc(var(--glass-sheen-a) * 0.14)) 34%,
+                transparent 64%
+            );
+
+        --glass-rim-shadow:
+            inset 0 1px 0 rgb(var(--glass-rim) / var(--glass-rim-top-a)),
+            inset 0 -1px 0 rgb(var(--glass-rim) / var(--glass-rim-bottom-a)),
+            inset 0 0 0 1px rgb(var(--glass-edge) / var(--glass-edge-a));
+
+        --glass-backdrop: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+    }
+
+    /* The filter defs carry no pixels of their own — keep them out of the layout. */
+    .glass-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    /* ---- Base surface ---------------------------------------------------- */
+    .glass {
+        position: relative;
+        isolation: isolate;
+        border: 0;
+        border-radius: var(--glass-r);
+        background-color: transparent;
+        background-image: var(--glass-surface);
+        box-shadow: var(--glass-rim-shadow), var(--glass-lift);
+        backdrop-filter: var(--glass-backdrop);
+        -webkit-backdrop-filter: var(--glass-backdrop);
+    }
+
+    /* ---- Vibrancy — content ON glass, without a second glass layer -------- */
+    .glass-vibrant {
+        color: var(--h-ink);
+        text-shadow: 0 1px 0 rgb(var(--glass-rim) / 0.35);
+    }
+
+    [data-theme='dark'] .glass-vibrant,
+    .glass--clear .glass-vibrant {
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+    }
+
+    /* Nested control inside glass — a fill, never another blur. */
+    .glass-fill {
+        border: 0;
+        border-radius: var(--glass-r-inner);
+        background: rgb(var(--glass-rim) / 0.5);
+        box-shadow: inset 0 0 0 1px rgb(var(--glass-edge) / 0.09);
+    }
+
+    [data-theme='dark'] .glass-fill,
+    .glass--clear .glass-fill {
+        background: rgb(255 255 255 / 0.07);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+}
+
+/* =========================================================================
+   tlg.variant — thickness, context, tint, interaction, refraction
+   ========================================================================= */
+
+@layer tlg.variant {
+    /* ---- Thickness: the larger the surface, the thicker the material ----- */
+    .glass--thin {
+        --glass-blur: 12px;
+        --glass-tint-a: 0.44;
+        --glass-sheen-a: 0.38;
+        --glass-lift: var(--glass-lift-1);
+    }
+
+    [data-theme='dark'] .glass--thin {
+        --glass-tint-a: 0.06;
+        --glass-shade-a: 0.4;
+        --glass-sheen-a: 0.1;
+    }
+
+    .glass--regular {
+        --glass-blur: 20px;
+        --glass-lift: var(--glass-lift-2);
+    }
+
+    .glass--thick {
+        --glass-blur: 34px;
+        --glass-sat: 200%;
+        --glass-tint-a: 0.76;
+        --glass-sheen-a: 0.58;
+        --glass-lift: var(--glass-lift-3);
+    }
+
+    [data-theme='dark'] .glass--thick {
+        --glass-tint-a: 0.11;
+        --glass-shade-a: 0.68;
+        --glass-sheen-a: 0.18;
+    }
+
+    /* ---- Clear — over media only, and it MUST dim to stay legible --------
+       Applied as a class on one control, or as [data-glass-context='media'] on
+       a container so every glass control inside it switches at once. */
+    .glass--clear,
+    [data-glass-context='media'] {
+        --glass-tint: 255 253 247;
+        --glass-tint-a: 0.06;
+        --glass-shade: 12 12 11;
+        --glass-shade-a: 0.32;
+        --glass-sheen-a: 0.16;
+        --glass-rim: 255 255 255;
+        --glass-rim-top-a: 0.2;
+        --glass-rim-bottom-a: 0.06;
+        --glass-edge: 255 255 255;
+        --glass-edge-a: 0.11;
+        --glass-blur: 16px;
+        --glass-sat: 150%;
+        --glass-bright: 1;
+        --glass-lift: 0 12px 34px -14px rgb(0 0 0 / 0.62);
+    }
+
+    /* Deeper dim where controls sit on top of bright frames (player chrome). */
+    .glass--clear.glass--thick {
+        --glass-shade-a: 0.52;
+        --glass-blur: 26px;
+    }
+
+    /* ---- Tint — emphasis only. Never apply to a whole bar. --------------- */
+    .glass--accent {
+        --glass-tint: 201 100 66; /* --accent #c96442 */
+        --glass-tint-a: 0.82;
+        --glass-shade-a: 0;
+        --glass-sheen-a: 0.42;
+        --glass-rim-top-a: 0.5;
+        --glass-rim-bottom-a: 0.14;
+        --glass-edge: 201 100 66;
+        --glass-edge-a: 0.5;
+        color: var(--accent-ink);
+    }
+
+    [data-theme='dark'] .glass--accent {
+        --glass-tint-a: 0.78;
+        --glass-sheen-a: 0.24;
+    }
+
+    /* ---- Interaction physics — illuminate on hover, flex on press -------- */
+    .glass--interactive {
+        cursor: pointer;
+        transition:
+            transform var(--glass-dur) var(--glass-ease),
+            box-shadow var(--glass-dur) var(--glass-ease),
+            --glass-lit var(--glass-dur) var(--glass-ease),
+            --glass-sheen-a var(--glass-dur) var(--glass-ease);
+    }
+
+    @media (hover: hover) {
+        .glass--interactive:hover {
+            --glass-lit: 0.1;
+            --glass-sheen-a: 0.62;
+            --glass-lift: var(--glass-lift-3);
+        }
+
+        [data-theme='dark'] .glass--interactive:hover,
+        .glass--clear.glass--interactive:hover,
+        [data-glass-context='media'] .glass--interactive:hover {
+            --glass-lit: 0.07;
+            --glass-sheen-a: 0.2;
+        }
+    }
+
+    .glass--interactive:active {
+        transform: scale(var(--glass-press));
+        --glass-lit: 0.16;
+        --glass-lift: var(--glass-lift-1);
+    }
+
+    .glass--interactive:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* The glow spreads to neighbouring glass in the same group (Apple: "glow
+       spreads throughout the element and to nearby glass elements"). */
+    .glass-group:hover > .glass {
+        --glass-sheen-a: 0.56;
+    }
+
+    [data-theme='dark'] .glass-group:hover > .glass {
+        --glass-sheen-a: 0.18;
+    }
+
+    /* ---- Refraction — Chromium-only progressive enhancement -------------
+       Two lenses, because one map cannot fit every shape:
+         #tlg-lens   organic low-frequency waver for wide bars and sheets
+         #tlg-bevel  a real Snell's-law edge bevel for fixed-size round controls
+       Everywhere else the frost + rim + sheen already carry the look. */
+    @supports (backdrop-filter: url(#tlg-lens)) {
+        .glass--lens {
+            backdrop-filter: var(--glass-backdrop) url(#tlg-lens);
+        }
+
+        /* Blur first, then displace. The other order smears the lens away: the
+           displacement would be applied to sharp pixels and then blurred flat. */
+        .glass--bevel {
+            backdrop-filter: var(--glass-backdrop) url(#tlg-bevel);
+        }
+    }
+}
+
+/* =========================================================================
+   tlg.a11y — every gate here outranks every variant above, by layer order.
+
+   Each rewrites the composite tokens, so it reaches classed surfaces and
+   utility-class adopters alike without enumerating either.
+   ========================================================================= */
+
+@layer tlg.a11y {
+    /* 1. No backdrop-filter at all (old WebView, Firefox with the flag off):
+          fall back to a solid panel so nothing becomes unreadable. */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        *,
+        ::before,
+        ::after {
+            --glass-surface: linear-gradient(var(--h-panel), var(--h-panel));
+            --glass-backdrop: none;
+        }
+
+        .glass--clear,
+        [data-glass-context='media'] {
+            --glass-surface: linear-gradient(var(--watch-surf), var(--watch-surf));
+        }
+
+        .glass--accent {
+            --glass-surface: linear-gradient(var(--accent), var(--accent));
+        }
+    }
+
+    /* 2. Reduce Transparency — Apple frosts the glass over; on the web the
+          honest equivalent is to drop translucency entirely. */
+    @media (prefers-reduced-transparency: reduce) {
+        *,
+        ::before,
+        ::after {
+            --glass-surface: linear-gradient(var(--h-panel), var(--h-panel));
+            --glass-backdrop: none;
+            --glass-rim-shadow: inset 0 0 0 1px var(--h-border);
+            --glass-lift: var(--glass-lift-1);
+        }
+
+        .glass--clear,
+        [data-glass-context='media'] {
+            --glass-surface: linear-gradient(var(--watch-surf), var(--watch-surf));
+            --glass-rim-shadow: inset 0 0 0 1px var(--watch-line);
+        }
+
+        .glass--accent {
+            --glass-surface: linear-gradient(var(--accent), var(--accent));
+            --glass-rim-shadow: inset 0 0 0 1px var(--accent);
+        }
+    }
+
+    /* 3. Increase Contrast — predominantly solid, with a hard contrasting
+          border. The sheen goes too: on a filled control it is one more thing
+          between the label and its background. */
+    @media (prefers-contrast: more) {
+        *,
+        ::before,
+        ::after {
+            --glass-surface: linear-gradient(var(--h-panel), var(--h-panel));
+            --glass-sheen-only: none;
+            --glass-backdrop: none;
+            --glass-rim-shadow: inset 0 0 0 2px var(--h-ink);
+            --glass-lift: none;
+        }
+
+        .glass--clear,
+        [data-glass-context='media'] {
+            --glass-surface: linear-gradient(#000, #000);
+            --glass-rim-shadow: inset 0 0 0 2px #fff;
+        }
+
+        .glass--accent {
+            --glass-surface: linear-gradient(var(--accent), var(--accent));
+            --glass-rim-shadow: inset 0 0 0 2px var(--accent-ink);
+        }
+    }
+
+    /* 4. Reduce Motion — the material stays, the elastic behaviour goes. */
+    @media (prefers-reduced-motion: reduce) {
+        .glass,
+        .glass--interactive {
+            transition: none;
+        }
+
+        .glass--interactive:active {
+            transform: none;
+        }
+    }
+}
+
+/* =========================================================================
+   tlg.skin — a viewer-selected skin (docs/design/2026-11-13-appearance-system.md) replaces the material.
+
+   Liquid Glass is the classic layout's NATIVE paint. When another skin is active the surface paint, depth and
+   corner shape come from that skin's --sk-* tokens instead (via the layout adapter in styles.css), so the glass
+   surfaces fall back to the skin's solid card paint, frost amount and shadows. Media chrome (clear glass over
+   video) and the account shell (its own permanently dark palette) keep the material: both are tuned for their
+   backdrop, not for the page.
+   ========================================================================= */
+
+@layer tlg.skin {
+    :root[data-skin]:not([data-skin='native']) *:not(.glass--clear, [data-glass-context='media'] *, .profile-root, .profile-root *),
+    :root[data-skin]:not([data-skin='native']) ::before,
+    :root[data-skin]:not([data-skin='native']) ::after {
+        --glass-surface: none;
+        --glass-sheen-only: none;
+        --glass-backdrop: blur(var(--blur));
+        --glass-rim-shadow: inset 0 0 0 var(--bw, 1px) var(--h-border);
+        --glass-lift: var(--shadow-card);
+    }
+
+    :root[data-skin]:not([data-skin='native']) .glass:not(.glass--clear, [data-glass-context='media'] *, .profile-root *) {
+        background: var(--card-bg);
+    }
+
+    :root[data-skin]:not([data-skin='native']) .glass--accent:not(.glass--clear) {
+        background: var(--accent);
+    }
+
+    :root[data-skin]:not([data-skin='native']) .glass--lens,
+    :root[data-skin]:not([data-skin='native']) .glass--bevel {
+        backdrop-filter: var(--glass-backdrop);
+    }
+}

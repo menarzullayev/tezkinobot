@@ -11,7 +11,8 @@ Usage:
   python3 scripts/sync_asilmedia.py --ingest-only
   python3 scripts/sync_asilmedia.py --full-listing-new-cats   # one-shot: zarfilm + movies-in-english
 
-Intended for systemd timer (every 2h). Logs to data/asilmedia/sync.log when stdout is redirected.
+Intended for systemd user timer (every 24h — see deploy/systemd/tezkino-asilmedia-sync.timer).
+Logs to data/asilmedia/sync.log when stdout is redirected; writes data/asilmedia/last_sync.json.
 """
 
 from __future__ import annotations
@@ -63,7 +64,22 @@ def main() -> int:
 
     _DATA.mkdir(parents=True, exist_ok=True)
     started = utc_now()
-    print(f"Tezkino AsilMedia SYNC start {started}", flush=True)
+    mode = "full_listing_new_cats" if args.full_listing_new_cats else "incremental"
+    print(f"Tezkino AsilMedia SYNC start {started} mode={mode}", flush=True)
+
+    def write_report(*, crawl_rc: int, ingest_rc: int | None) -> None:
+        report = {
+            "started_at": started,
+            "finished_at": utc_now(),
+            "crawl_rc": crawl_rc,
+            "ingest_rc": ingest_rc,
+            "mode": mode,
+            "pages": args.pages if not args.full_listing_new_cats else None,
+        }
+        (_DATA / "last_sync.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
 
     crawl_rc = 0
     if not args.ingest_only:
@@ -80,6 +96,7 @@ def main() -> int:
             )
             if crawl_rc != 0:
                 print(f"listing new cats failed rc={crawl_rc}", flush=True)
+                write_report(crawl_rc=crawl_rc, ingest_rc=None)
                 return crawl_rc
             # enrich anything not yet enriched (includes new cats + any stale flags)
             enrich_cmd = [
@@ -104,10 +121,12 @@ def main() -> int:
 
         if crawl_rc != 0:
             print(f"crawl failed rc={crawl_rc}", flush=True)
+            write_report(crawl_rc=crawl_rc, ingest_rc=None)
             return crawl_rc
 
     if args.crawl_only:
         print("crawl-only: skipping ingest", flush=True)
+        write_report(crawl_rc=crawl_rc, ingest_rc=None)
         return 0
 
     # Ingest against platform/backend working dir so relative sqlite paths resolve
@@ -122,19 +141,7 @@ def main() -> int:
     ingest_cmd += ["--db-url", db_url, "--core-db-url", core_db_url]
 
     ingest_rc = run(ingest_cmd, cwd=backend)
-    report = {
-        "started_at": started,
-        "finished_at": utc_now(),
-        "crawl_rc": crawl_rc,
-        "ingest_rc": ingest_rc,
-        "mode": "full_listing_new_cats"
-        if args.full_listing_new_cats
-        else "incremental",
-    }
-    (_DATA / "last_sync.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+    write_report(crawl_rc=crawl_rc, ingest_rc=ingest_rc)
     return 0 if ingest_rc == 0 else ingest_rc
 
 

@@ -12,7 +12,6 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 
 def configure_logging() -> None:
@@ -47,6 +46,7 @@ import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .client_ip import client_ip_key
 from .config import get_settings
 from .core_store import init_core_schema
 from .database import async_session, get_db, init_db
@@ -66,6 +66,7 @@ from .routers import (
     tv_router,
 )
 from .routers.admin_notify import router as admin_notify_router
+from .routers.engagement import catalog_engagement_router, me_engagement_router
 from .routers.me import router as me_router
 from .routers.public_stream import public_health_payload
 from .telegram import probe_storage_channel, start_telegram_client, stop_telegram_client, telegram_status
@@ -74,8 +75,8 @@ from .workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()
 
-# Rate limiter - uses IP address by default
-limiter = Limiter(key_func=get_remote_address)
+# Rate limiter — SEC4 trusted-proxy / CF-Connecting-IP aware (see client_ip.py)
+limiter = Limiter(key_func=client_ip_key)
 
 logger = logging.getLogger(__name__)
 
@@ -168,8 +169,18 @@ async def lifespan(app: FastAPI):
     """Application lifespan - init DBs, start background workers + Telegram client."""
     logger.info("Starting Tezkino Backend...")
     await init_db()
-    await init_core_schema()  # Catalog module reads the separate core store (dev create_all; prod: core alembic)
+    await init_core_schema()  # H4-f: alembic head (TEZKINO_SCHEMA_MODE=create_all escape)
     logger.info("Databases initialized (platform + core store)")
+
+    # H1: ensure platform AccountProjection rows are mirrored into core.users (idempotent).
+    try:
+        from .core_identity import backfill_platform_users_to_core
+
+        mirrored = await backfill_platform_users_to_core()
+        if mirrored:
+            logger.info("H1 identity backfill: mirrored %s platform users → core", mirrored)
+    except Exception:
+        logger.exception("H1 identity backfill skipped due to error")
 
     async with async_session() as db:
         await seed_public_titles(db)
@@ -252,17 +263,25 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# CORS — cinema + library + local Vite defaults
+# CORS — cinema + library; localhost only outside production (SEC18).
+# Cloudflare Pages project `tezkino` also serves production at tezkino.pages.dev and
+# per-deploy previews at https://<hash>.tezkino.pages.dev — those must reach the API too.
 allowed_origins = {
     settings.web_base_url,
     "https://tezkino.bugvector.uz",
+    "https://tezkino.pages.dev",
     "https://library.bugvector.uz",
     "https://library.tezkino.bugvector.uz",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
 }
+if settings.environment != "production":
+    allowed_origins.update(
+        {
+            "http://localhost:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:5173",
+        }
+    )
 if settings.cors_origins_str:
     for origin in settings.cors_origins_str.split(","):
         origin = origin.strip()
@@ -270,9 +289,13 @@ if settings.cors_origins_str:
             allowed_origins.add(origin)
 allowed_origins.discard("")
 
+# Preview deploys: https://e1019206.tezkino.pages.dev (lowercase hex + project name).
+_PAGES_PREVIEW_ORIGIN_RE = r"https://[a-z0-9]+\.tezkino\.pages\.dev"
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(allowed_origins),
+    allow_origin_regex=_PAGES_PREVIEW_ORIGIN_RE,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     # X-Telegram-Init-Data carries the Mini-App viewer identity (ADR-011 §4) and MUST be listed: the browser
@@ -302,6 +325,7 @@ app.middleware("http")(request_context_middleware)
 # Include routers — /v1/* before SPA catch-all
 app.include_router(public_stream_router)
 app.include_router(me_router)  # /api/me — authed (initData) favorites + resume + notif prefs/follows (EP-2/EP-4)
+app.include_router(me_engagement_router)  # /api/me/votes + comments delete/report
 app.include_router(admin_notify_router, prefix="/api")  # /api/admin/notify — EP-4 admin triggers (ADMIN_TOKEN)
 app.include_router(auth_router, prefix="/api")
 app.include_router(files_router, prefix="/api")
@@ -309,6 +333,7 @@ app.include_router(folders_router, prefix="/api")
 app.include_router(streaming_router, prefix="/api")
 app.include_router(tv_router, prefix="/api")
 app.include_router(catalog_router, prefix="/api")
+app.include_router(catalog_engagement_router, prefix="/api")  # /api/catalog/{id}/engagement|comments
 app.include_router(admin_catalog_router, prefix="/api")
 app.include_router(promo_admin_router, prefix="/api")
 app.include_router(complaints_router, prefix="/api")

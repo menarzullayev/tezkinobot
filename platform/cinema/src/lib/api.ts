@@ -76,6 +76,34 @@ export interface CatalogDetail extends CatalogItem {
     // ADR-024 #8: the canonical DIRECT reel code — shown as "Kod:" and used for the bot deep link. The
     // per-platform codes are for reels; this is the one the app surfaces. Null until backfilled.
     direct_code?: string | null
+    /** Tezkino-native like count (separate from crawl properties.likes). */
+    tezkino_likes?: number
+    tezkino_dislikes?: number
+    comments_count?: number
+}
+
+export type VoteValue = 'like' | 'dislike'
+
+export interface Engagement {
+    likes: number
+    dislikes: number
+    comments_count: number
+    my_vote: VoteValue | null
+}
+
+export interface TitleComment {
+    id: number
+    body: string
+    author_name: string
+    created_at: string
+    is_mine: boolean
+}
+
+export interface CommentPage {
+    items: TitleComment[]
+    limit: number
+    offset: number
+    has_more: boolean
 }
 
 export interface CatalogPage {
@@ -123,6 +151,30 @@ export const api = axios.create({ baseURL, withCredentials: true })
 const v1 = axios.create({
     baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1`,
     withCredentials: true,
+})
+
+/** Reject SPA HTML / non-JSON bodies that slip through a misconfigured API base (Pages catch-all). */
+api.interceptors.response.use((response) => {
+    const data = response.data
+    if (typeof data === 'string' && /^\s*<(!doctype|html)\b/i.test(data)) {
+        return Promise.reject(
+            new Error(
+                `API returned HTML instead of JSON (${response.config.url ?? 'unknown'}) — check VITE_API_BASE_URL`,
+            ),
+        )
+    }
+    return response
+})
+v1.interceptors.response.use((response) => {
+    const data = response.data
+    if (typeof data === 'string' && /^\s*<(!doctype|html)\b/i.test(data)) {
+        return Promise.reject(
+            new Error(
+                `API returned HTML instead of JSON (${response.config.url ?? 'unknown'}) — check VITE_API_BASE_URL`,
+            ),
+        )
+    }
+    return response
 })
 
 /** Build query params, dropping undefined / empty values. */
@@ -267,6 +319,10 @@ export interface TicketResponse {
     expiresAt: number
     id: string
     title: string
+    /** §18.5 (b): true when this is an ungated preview peek before the entitlement gate. */
+    preview?: boolean
+    /** Client should pause and show the gate after this many seconds of preview playback. */
+    previewSeconds?: number
 }
 
 /**
@@ -361,8 +417,8 @@ function toTicketError(err: unknown): TicketError {
 const TICKET_TRANSPORT_RETRIES = 2
 
 export function useCreateTicket() {
-    return useMutation<TicketResponse, TicketError, { id: string; quality?: string }>({
-        mutationFn: async ({ id, quality }) => {
+    return useMutation<TicketResponse, TicketError, { id: string; quality?: string; preview?: boolean }>({
+        mutationFn: async ({ id, quality, preview }) => {
             const headers: Record<string, string> = {}
             const initData = getTelegramInitData()
             if (initData) headers['X-Telegram-Init-Data'] = initData
@@ -373,7 +429,11 @@ export function useCreateTicket() {
             // as-is: re-sending a deny would be wrong and would hammer the entitlement check.
             for (let attempt = 0; ; attempt++) {
                 try {
-                    const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
+                    const { data } = await v1.post<TicketResponse>(
+                        '/ticket',
+                        { id, quality, preview: preview || undefined },
+                        { headers },
+                    )
                     return data
                 } catch (err) {
                     const noResponse = err instanceof AxiosError && !err.response

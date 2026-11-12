@@ -1380,3 +1380,39 @@ msgstr "Reel-коды (24ч): пока нет"
 
 msgid "getme.metrics.attribution_unavailable"
 msgstr "Reel-коды — недоступно"
+
+msgid "btn.join_channel"
+msgstr "Вступить в канал"
+
+msgid "btn.quality_480p"
+msgstr "480p"
+
+msgid "btn.quality_720p"
+msgstr "720p"
+
+msgid "btn.quality_1080p"
+msgstr "1080p"
+
+msgid "film.copy_failed"
+msgstr "Не удалось отправить видео — попробуйте позже"
+
+msgid "film.delivered"
+msgstr "🎬 «{title}» — {quality} отправлено. Нужно другое качество — выберите ниже."
+
+msgid "film.gate_join"
+msgstr "🎬 «{title}»\n\nЧтобы смотреть, сначала вступите в канал 👇"
+
+msgid "film.gate_required"
+msgstr "Сначала вступите в канал"
+
+msgid "film.login_required"
+msgstr "Сначала войдите через бота."
+
+msgid "film.not_available"
+msgstr "Этот фильм сейчас недоступен"
+
+msgid "film.quality_invalid"
+msgstr "Неверное качество"
+
+msgid "film.quality_switched"
+msgstr "Отправлено: {quality}"

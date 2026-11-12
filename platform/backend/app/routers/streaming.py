@@ -8,11 +8,11 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user
+from ..client_ip import client_ip_key
 from ..database import get_db
 from ..models import File, User
 from ..streaming import stream_file as stream_file_generator
@@ -21,8 +21,8 @@ from ..telegram import get_message_from_channel, tg_client
 # Logger for internal debugging (not exposed to users)
 logger = logging.getLogger(__name__)
 
-# Rate limiter for public endpoints
-limiter = Limiter(key_func=get_remote_address)
+# Rate limiter for public endpoints (SEC4)
+limiter = Limiter(key_func=client_ip_key)
 
 router = APIRouter(prefix="/stream", tags=["Streaming"])
 

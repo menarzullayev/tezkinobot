@@ -7,7 +7,7 @@ PROXY. Writes into BOTH stores per the ADR-012 A1 bridge convention:
   * core store    — a `MediaContent` (movie/series/cartoon) per title, via the core admin write layer
                     (`core.db.queries.admin_queries.create_content` / `update_content`).
   * platform store — a `PublicTitle` with `source_type='proxy'`, `stream_url=<best quality>` and
-                    `tezkino_id == MediaContent.custom_code` (`am-<id>`). A film becomes watchable when
+                    `tezkino_id == MediaContent.custom_code` (`as-<id>`). A film becomes watchable when
                     such a proxy row with a non-NULL `stream_url` exists (ADR-013 Faza 1a serving path).
 
 The parse+transform layer is PURE (no DB) so it is unit-testable without a database; the DB write layer
@@ -36,7 +36,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional, Union
 
-# --- import bootstrap: make `core` (repo root) and `app` (platform/backend) importable when this file is
 #     run directly as a script. Under pytest the platform conftest already puts both on sys.path, so these
 #     inserts are harmless no-ops there.
 _ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +43,8 @@ _BACKEND = _ROOT / "platform" / "backend"
 for _p in (str(_ROOT), str(_BACKEND)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+from core.constants.bridge_id import format_bridge_id  # noqa: E402
 
 DEFAULT_CATALOG = _ROOT / "data" / "asilmedia" / "catalog.json"
 
@@ -191,11 +192,24 @@ def _is_http(url: Any) -> bool:
     )
 
 
+def _is_usable_stream(url: Any) -> bool:
+    """http(s) and not on the known-dead proxy host denylist (`app.dead_proxy_hosts`)."""
+    if not _is_http(url):
+        return False
+    try:
+        from app.dead_proxy_hosts import is_dead_proxy_url
+    except ImportError:  # pragma: no cover — bootstrap always adds platform/backend
+        return True
+    return not is_dead_proxy_url(url)
+
+
 def pick_stream(streams: Any) -> tuple[Optional[str], Optional[str]]:
     """Pick the best-quality http(s) stream. Returns (url, quality_label) or (None, None) if none usable."""
     if not isinstance(streams, dict):
         return None, None
-    valid = {str(q): url.strip() for q, url in streams.items() if _is_http(url)}
+    valid = {
+        str(q): url.strip() for q, url in streams.items() if _is_usable_stream(url)
+    }
     if not valid:
         return None, None
     for quality in QUALITY_ORDER:
@@ -214,7 +228,7 @@ def all_streams(streams: Any) -> dict[str, str]:
     """All usable http(s) qualities as {quality_label: url} (ADR-013 Faza 1b quality selector). Empty if none."""
     if not isinstance(streams, dict):
         return {}
-    return {str(q): url.strip() for q, url in streams.items() if _is_http(url)}
+    return {str(q): url.strip() for q, url in streams.items() if _is_usable_stream(url)}
 
 
 def clean_poster(poster: Any) -> Optional[str]:
@@ -334,6 +348,32 @@ def _as_list(value: Any) -> list[str]:
     return []
 
 
+_DURATION_STOP = re.compile(
+    r"\b(?:Aktyorlar|Акт[её]ры|Rejissyor|Режисс[её]р|Janr|Жанр|Yil|Год|Davlat|Страна|Holat|Tarjima)\b",
+    re.I,
+)
+
+
+def _clean_duration_text(raw: str) -> Optional[str]:
+    """Normalize crawl bleed: '87 min Aktyorlar …' → '87 min'."""
+    head = _DURATION_STOP.split(raw, maxsplit=1)[0]
+    mm = re.search(r"(\d{1,3})\s*(?:min|мин|дақиқа|daq)\b", head, re.I)
+    dm = re.search(r"(\d+)\s*(?:soat|час|h)\b", head, re.I)
+    if dm and mm:
+        return f"{dm.group(1)} soat {mm.group(1)} min"
+    if mm:
+        return f"{mm.group(1)} min"
+    if dm:
+        return f"{dm.group(1)} soat"
+    bare = re.search(r"\b(\d{2,3})\b", head)
+    if bare:
+        return f"{bare.group(1)} min"
+    cleaned = re.sub(r"\s+", " ", head).strip()
+    if cleaned and re.search(r"\d", cleaned):
+        return cleaned[:40]
+    return None
+
+
 @dataclass(frozen=True)
 class Skip:
     """A record that is intentionally not ingested."""
@@ -391,7 +431,9 @@ def build_properties(record: dict[str, Any]) -> Optional[dict[str, Any]]:
         except (TypeError, ValueError):
             pass
     if record.get("duration_text"):
-        props["duration_text"] = str(record["duration_text"])[:80]
+        cleaned = _clean_duration_text(str(record["duration_text"]))
+        if cleaned:
+            props["duration_text"] = cleaned
     if record.get("episode_badge"):
         props["episode_badge"] = str(record["episode_badge"])[:80]
     if record.get("published_at"):
@@ -444,7 +486,7 @@ def transform_record(record: dict[str, Any]) -> Union[ContentDraft, Skip]:
     return ContentDraft(
         content_type=content_type_for(categories),
         numeric_id=numeric_id,
-        custom_code=f"am-{numeric_id}",
+        custom_code=format_bridge_id(numeric_id),
         title=title[:_TITLE_MAX],
         raw_title=raw_title,
         stream_url=(stream_url[:_STREAM_URL_MAX] if stream_url else None),

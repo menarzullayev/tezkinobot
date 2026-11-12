@@ -11,6 +11,7 @@ import re
 
 from core.db.models.enums import MediaContentType
 from core.db.queries.code_queries import direct_code as _direct_code
+from core.db.queries.engagement_queries import comments_count, vote_counts
 from core.db.queries.media_file_queries import get_media_files_for_content
 from core.db.queries.media_queries import (
     get_all_media_content,
@@ -64,10 +65,22 @@ class CatalogDetail(MediaContentDetail):
     # highest first) so the player can render a selector. Display metadata only — the variant URLs stay
     # server-side (resolved after the ticket gate). None for telegram-sourced or un-backfilled titles.
     available_qualities: list[str] | None = None
+    # Tezkino-native engagement (separate from crawl properties.likes/dislikes).
+    tezkino_likes: int = 0
+    tezkino_dislikes: int = 0
+    comments_count: int = 0
+
+
+# Same token rule as `/v1/play` — crawl junk (`src1`) must not appear in the cinema quality menu.
+_QUALITY_LABEL_RE = re.compile(r"^\d{3,4}p(?:-\d+)*$")
 
 
 def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
-    """Parse a PublicTitle.stream_variants JSON map into quality labels, highest-first. None if empty/invalid."""
+    """Parse a PublicTitle.stream_variants JSON map into quality labels, highest-first. None if empty/invalid.
+
+    Labels whose URLs are on the known-dead proxy host denylist are omitted so the player does not
+    offer qualities that cannot resolve. Non-quality keys (`src1`, …) are dropped too.
+    """
     if not stream_variants_json:
         return None
     try:
@@ -77,11 +90,18 @@ def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
     if not isinstance(parsed, dict) or not parsed:
         return None
 
+    from ..dead_proxy_hosts import filter_live_stream_map
+
+    live = filter_live_stream_map({str(k): v for k, v in parsed.items() if isinstance(v, str) and v})
+    live = {k: v for k, v in live.items() if _QUALITY_LABEL_RE.match(k)}
+    if not live:
+        return None
+
     def _num(label: str) -> int:
         m = re.match(r"(\d+)", str(label))
         return int(m.group(1)) if m else -1
 
-    return sorted((str(k) for k in parsed), key=_num, reverse=True)
+    return sorted(live.keys(), key=_num, reverse=True)
 
 
 def _parse_content_type(value: str | None) -> MediaContentType | None:
@@ -112,6 +132,9 @@ def _detail(
     source_type: str | None = None,
     available_qualities: list[str] | None = None,
     direct_code: str | None = None,
+    tezkino_likes: int = 0,
+    tezkino_dislikes: int = 0,
+    comments_count: int = 0,
 ) -> CatalogDetail:
     base = MediaContentRead.model_validate(content).model_dump()
     return CatalogDetail(
@@ -123,7 +146,16 @@ def _detail(
         source_type=source_type,
         available_qualities=available_qualities,
         direct_code=direct_code,
+        tezkino_likes=tezkino_likes,
+        tezkino_dislikes=tezkino_dislikes,
+        comments_count=comments_count,
     )
+
+
+async def _engagement_counts(core_db: AsyncSession, content_id: int) -> tuple[int, int, int]:
+    likes, dislikes = await vote_counts(core_db, content_id)
+    n = await comments_count(core_db, content_id)
+    return likes, dislikes, n
 
 
 async def _resolve_watch(
@@ -236,6 +268,7 @@ async def get_by_code(
     full = await get_media_content_by_id(core_db, content.id)  # polymorphic + episodes loaded
     files = await get_media_files_for_content(core_db, content.id)
     is_watchable, watch_id, source_type, qualities = await _resolve_watch(db, full.custom_code)
+    likes, dislikes, ccount = await _engagement_counts(core_db, full.id)
     return _detail(
         full,
         files,
@@ -244,6 +277,9 @@ async def get_by_code(
         source_type=source_type,
         available_qualities=qualities,
         direct_code=await _direct_code(core_db, full.id),
+        tezkino_likes=likes,
+        tezkino_dislikes=dislikes,
+        comments_count=ccount,
     )
 
 
@@ -259,6 +295,7 @@ async def get_content_detail(
         raise HTTPException(status_code=404, detail="Content not found")
     files = await get_media_files_for_content(core_db, content_id)
     is_watchable, watch_id, source_type, qualities = await _resolve_watch(db, content.custom_code)
+    likes, dislikes, ccount = await _engagement_counts(core_db, content.id)
     return _detail(
         content,
         files,
@@ -267,4 +304,7 @@ async def get_content_detail(
         watch_id=watch_id,
         source_type=source_type,
         available_qualities=qualities,
+        tezkino_likes=likes,
+        tezkino_dislikes=dislikes,
+        comments_count=ccount,
     )

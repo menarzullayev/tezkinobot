@@ -51,19 +51,112 @@ body {
 }
 
 /* ============================================
-   SURFACE / PANEL COMPONENTS (cinema, not glass)
+   LIQUID GLASS MATERIAL
+   --------------------------------------------
+   The same iOS 26 material the cinema SPA uses (platform/cinema/src/styles/glass.css),
+   keyed to this app's own dark/gold palette rather than the parchment one. Kept
+   local on purpose: the two apps share no token layer, and importing across Vite
+   roots would couple their builds for three custom properties.
+
+   Apple's structural rule decides which class gets what:
+     · .glass / .glass-panel are the navigation and overlay layer -> real glass.
+     · .glass-card is content. A file browser paints dozens of cards at once, and
+       a backdrop-filter on each is both against the rule and a rasterisation
+       cost for nothing. It takes the rim and sheen only, so it still belongs to
+       the same material family.
    ============================================ */
 
+:root {
+  --glass-tint: 245 240 232; /* dark-50 */
+  --glass-tint-a: 0.07;
+  --glass-shade: 10 10 11; /* dark-950 */
+  --glass-shade-a: 0.62;
+  --glass-rim: 255 255 255;
+  --glass-rim-top-a: 0.14;
+  --glass-rim-bottom-a: 0.04;
+  --glass-edge: 255 255 255;
+  --glass-edge-a: 0.08;
+  --glass-sheen-a: 0.14;
+  --glass-lit: 0;
+  --glass-lx: 22%;
+  --glass-ly: -16%;
+  --glass-blur: 20px;
+  --glass-sat: 170%;
+  --glass-bright: 1.05;
+}
+
+/* Declared per element, not once at :root: a custom property containing var() is
+   substituted where it is DECLARED, so a single :root copy would bake in :root's
+   alphas and every per-surface override below would resolve to nothing. */
+*,
+::before,
+::after {
+  --glass-surface:
+    linear-gradient(rgb(var(--glass-rim) / var(--glass-lit)), rgb(var(--glass-rim) / var(--glass-lit))),
+    radial-gradient(
+      130% 130% at var(--glass-lx) var(--glass-ly),
+      rgb(var(--glass-rim) / var(--glass-sheen-a)) 0%,
+      rgb(var(--glass-rim) / calc(var(--glass-sheen-a) * 0.22)) 34%,
+      transparent 64%
+    ),
+    linear-gradient(rgb(var(--glass-tint) / var(--glass-tint-a)), rgb(var(--glass-tint) / var(--glass-tint-a))),
+    linear-gradient(rgb(var(--glass-shade) / var(--glass-shade-a)), rgb(var(--glass-shade) / var(--glass-shade-a)));
+
+  --glass-rim-shadow:
+    inset 0 1px 0 rgb(var(--glass-rim) / var(--glass-rim-top-a)),
+    inset 0 -1px 0 rgb(var(--glass-rim) / var(--glass-rim-bottom-a)),
+    inset 0 0 0 1px rgb(var(--glass-edge) / var(--glass-edge-a));
+
+  --glass-backdrop: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+}
+
 .glass {
-  @apply bg-dark-900/95 border border-white/[0.06];
+  border: 0;
+  background-image: var(--glass-surface);
+  box-shadow: var(--glass-rim-shadow);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
+/* Content card — rim and sheen, no backdrop-filter. See the note above. */
 .glass-card {
-  @apply bg-dark-900 border border-white/[0.06] rounded-xl;
+  @apply rounded-xl;
+  border: 0;
+  background-color: theme('colors.dark.900');
+  background-image: var(--glass-surface);
+  box-shadow: var(--glass-rim-shadow);
+  --glass-shade-a: 0;
+  --glass-sheen-a: 0.08;
 }
 
+/* Overlay layer — thickest material in the app. */
 .glass-panel {
-  @apply bg-dark-900 border border-white/[0.07] rounded-2xl shadow-2xl shadow-black/40;
+  @apply rounded-2xl;
+  border: 0;
+  --glass-blur: 32px;
+  --glass-sat: 190%;
+  --glass-shade-a: 0.74;
+  --glass-tint-a: 0.09;
+  --glass-sheen-a: 0.18;
+  background-image: var(--glass-surface);
+  box-shadow:
+    var(--glass-rim-shadow),
+    0 28px 64px -28px rgb(0 0 0 / 0.72),
+    0 8px 20px -10px rgb(0 0 0 / 0.45);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+/* Accessibility — one gate, applied to the composites, so it reaches every
+   surface above without naming a single one of them. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  *,
+  ::before,
+  ::after {
+    --glass-surface: linear-gradient(theme('colors.dark.900'), theme('colors.dark.900'));
+    --glass-backdrop: none;
+    --glass-rim-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  }
 }
 
 /* ============================================
