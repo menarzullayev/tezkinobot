@@ -11,6 +11,7 @@ import json
 from core.db.models import Base as CoreBase
 from core.db.models.library import ResumePosition
 from core.db.models.media import Movie
+from core.db.models.profile import ViewerProfile
 from core.db.models.user import User as CoreUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -93,8 +94,13 @@ async def _reminders_flow():
         film = Movie(numeric_id=500, title="Stale Film", is_published=True)
         cdb.add(film)
         await cdb.flush()
+        # resume/favorites are scoped by profile_id (FK to viewer_profiles): one default profile per user
+        cdb.add_all(ViewerProfile(id=t, owner_telegram_id=t, name=f"P{t}", name_key=f"p{t}") for t in (1,))
+        await cdb.flush()
         cdb.add(
-            ResumePosition(user_telegram_id=1, mediacontent_id=film.id, position_seconds=300, duration_seconds=6000)
+            ResumePosition(
+                user_telegram_id=1, profile_id=1, mediacontent_id=film.id, position_seconds=300, duration_seconds=6000
+            )
         )
         await cdb.commit()
         # backdate the resume so it's stale (bypass onupdate=now via a fresh fetch + explicit set)

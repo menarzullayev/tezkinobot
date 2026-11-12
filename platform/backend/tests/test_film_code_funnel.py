@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tgbot import discovery
+from app.tgbot import discovery, film_delivery
 
 
 class _FakeMessage:
@@ -33,12 +33,21 @@ class _FakeMessage:
 
 @pytest.fixture
 def wired(monkeypatch):
-    """Stub the two edges: user upsert and the recorded analytics events."""
+    """Stub the edges: user upsert, the recorded analytics events and the Telegram-storage copy path.
+
+    `deliver_film` first tries `film_delivery.deliver_film_copy` (ADR-027), which reads the public-titles and core
+    stores; a proxy-sourced film returns False there and falls back to the watch link these tests pin.
+    """
 
     async def _noop_user(*a, **k):
         return SimpleNamespace(telegram_id=555)
 
     monkeypatch.setattr(discovery, "get_or_create_user", _noop_user)
+
+    async def _not_telegram_sourced(*a, **k):
+        return False
+
+    monkeypatch.setattr(film_delivery, "deliver_film_copy", _not_telegram_sourced)
 
     recorded: list[dict] = []
 

@@ -1,6 +1,8 @@
 """SEC12 — browser Login Widget session (tz_web) is a trusted ticket viewer source."""
 
-import pytest
+import asyncio
+import functools
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -54,7 +56,17 @@ def _configure(monkeypatch, member: bool = True):
     )
 
 
-@pytest.mark.asyncio
+def _sync(fn):
+    """Run an async test body to completion: this suite has no pytest-asyncio (CI installs requirements + pytest only)."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        return asyncio.run(fn(*args, **kwargs))
+
+    return wrapper
+
+
+@_sync
 async def test_resolve_viewer_from_tz_web_cookie(monkeypatch):
     monkeypatch.setattr("app.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
     monkeypatch.setattr("app.auth.settings.jwt_secret", "test-jwt-secret-for-sec12")
@@ -70,7 +82,7 @@ async def test_resolve_viewer_from_tz_web_cookie(monkeypatch):
     await engine.dispose()
 
 
-@pytest.mark.asyncio
+@_sync
 async def test_ticket_accepts_tz_web_for_channel_gated(monkeypatch):
     _configure(monkeypatch, member=True)
     monkeypatch.setattr("app.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
@@ -98,7 +110,7 @@ async def test_ticket_accepts_tz_web_for_channel_gated(monkeypatch):
     await engine.dispose()
 
 
-@pytest.mark.asyncio
+@_sync
 async def test_revoked_tz_web_is_anonymous(monkeypatch):
     monkeypatch.setattr("app.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
     monkeypatch.setattr("app.auth.settings.jwt_secret", "test-jwt-secret-for-sec12")
