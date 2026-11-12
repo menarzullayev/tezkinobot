@@ -30,7 +30,8 @@ import hashlib
 import hmac
 import logging
 import time
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ def _sweep(now: float) -> None:
         _seen.pop(h, None)
 
 
-def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> Optional[int]:
+def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:
     """Verify a Telegram Login Widget payload and return the verified `telegram_id`, or `None`.
 
     Returns `None` (never raises) when: payload/token empty, unknown or missing fields, missing or
@@ -68,12 +69,12 @@ def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seco
         return None
     try:
         return _verify(payload, bot_token, max_age_seconds)
-    except Exception:  # noqa: BLE001 — fail-closed; a verification bug must never authenticate
+    except Exception:
         logger.warning("login widget verification raised; treating as anonymous", exc_info=True)
         return None
 
 
-def _verify(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> Optional[int]:
+def _verify(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:
     received_hash = str(payload.get("hash") or "").strip().lower()
     if not received_hash:
         return None
