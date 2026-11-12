@@ -1,1 +1,69 @@
-/* PLACEHOLDER — skin "dashboard" (see docs/design/2026-11-13-appearance-system.md §1.1). */
+/* Skin: dashboard. Today's soft parchment cards (the classic look): warm paper canvas,
+   hairline borders, 12px radii, terracotta accent. Fonts: Newsreader (display) +
+   Manrope (body), both already installed via @fontsource. Accent is a touch deeper than
+   the legacy terracotta so light text on it passes 4.5:1.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="dashboard"][data-theme="light"] {
+    --sk-bg: #f5f4ed;
+    --sk-surface: #faf9f5;
+    --sk-surface-2: #e8e6dc;
+    --sk-ink: #141413;
+    --sk-text-2: #4d4c48;
+    --sk-text-3: #7a796f;
+    --sk-line: #e6e4d9;
+    --sk-line-strong: #d3d0c1;
+    --sk-accent: #b5502d;
+    --sk-accent-ink: #faf9f5;
+    --sk-accent-wash: #f3e1d8;
+    --sk-live: #b3261e;
+    --sk-scrim: rgba(20, 20, 19, 0.55);
+    --sk-radius-sm: 8px;
+    --sk-radius: 12px;
+    --sk-radius-lg: 18px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 1px 2px rgba(20, 20, 19, 0.05);
+    --sk-shadow-2: 0 10px 28px -14px rgba(20, 20, 19, 0.28);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #faf9f5;
+    --sk-backdrop: none;
+    --sk-font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --sk-font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 500;
+    --sk-display-tracking: -0.01em;
+    --sk-label-case: none;
+}
+
+[data-skin="dashboard"][data-theme="dark"] {
+    --sk-bg: #141413;
+    --sk-surface: #1c1b19;
+    --sk-surface-2: #26241f;
+    --sk-ink: #faf9f5;
+    --sk-text-2: #b0aea5;
+    --sk-text-3: #8a897f;
+    --sk-line: #2c2b28;
+    --sk-line-strong: #3d3b36;
+    --sk-accent: #d97757;
+    --sk-accent-ink: #141413;
+    --sk-accent-wash: #3a2a22;
+    --sk-live: #f08a7e;
+    --sk-scrim: rgba(0, 0, 0, 0.65);
+    --sk-radius-sm: 8px;
+    --sk-radius: 12px;
+    --sk-radius-lg: 18px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --sk-shadow-2: 0 12px 30px -14px rgba(0, 0, 0, 0.6);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #1c1b19;
+    --sk-backdrop: none;
+    --sk-font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --sk-font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 500;
+    --sk-display-tracking: -0.01em;
+    --sk-label-case: none;
+}
