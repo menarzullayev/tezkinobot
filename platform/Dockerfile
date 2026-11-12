@@ -4,7 +4,7 @@
 # ----------------------------
 # Stage 1: Build Frontend
 # ----------------------------
-FROM node:20-alpine as frontend-builder
+FROM node:26-alpine AS frontend-builder
 WORKDIR /web-build
 
 # Copy frontend dependency files
@@ -19,7 +19,7 @@ RUN npm run build
 # ----------------------------
 # Stage 2: Build Backend & Serve
 # ----------------------------
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 

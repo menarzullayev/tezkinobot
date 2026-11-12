@@ -7,17 +7,17 @@ on:
 
 # Quality gates for the transport-independent core/ and the platform backend.
 # Commands mirror the local DoD gates (CLAUDE.md) and were verified locally, incl. the
-# Postgres migration paths (enum TYPE) against a real postgres:16. No FTS GIN — ADR-007 replaced it with
+# Postgres migration paths (enum TYPE) against real postgres (15 + 18, see the matrix below). No FTS GIN — ADR-007 replaced it with
 # substring ILIKE, and core/tests/test_db_agnostic.py asserts the index is absent.
 jobs:
   core:
     name: core · ruff · mypy · pytest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python -m pip install --upgrade pip
       - run: pip install "SQLAlchemy[asyncio]>=2.0" pydantic pydantic-settings "alembic>=1.16" "aiosqlite>=0.19" "pytest>=8" ruff mypy
       - name: ruff (lint)
@@ -31,10 +31,10 @@ jobs:
     name: platform · ruff · pytest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python -m pip install --upgrade pip
       # Install from requirements.txt (single source of truth) — a hand-maintained list here silently
       # drifts behind the app's real imports (it did: aiogram/slowapi/Babel/pyrogram all went missing).
@@ -46,11 +46,16 @@ jobs:
         run: python -m pytest platform/backend/tests -q
 
   migrations-postgres:
-    name: migrations on postgres · enum TYPE · ORM smoke
+    # 15 = the major the shipped compose files still run; 18 = newest, so the upgrade path stays proven.
+    name: migrations on postgres ${{ matrix.postgres }} · enum TYPE · ORM smoke
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["15", "18"]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -60,10 +65,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python -m pip install --upgrade pip
       # platform/backend/alembic/env.py imports app.database, and app/__init__.py pulls in the whole
       # FastAPI app — so this job needs the full runtime, not just the DB stack (tracked: H4-f).
@@ -106,7 +111,7 @@ jobs:
     name: backend image · build + boot smoke
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Builds from the repo root so the image includes the local `core` package (regression guard for the
       # "container can't import core / doesn't boot" class of bugs). Then boots it and hits /livez + /readyz.
       - name: Build backend image
@@ -132,10 +137,10 @@ jobs:
       run:
         working-directory: platform/cinema
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "26"
       - run: npm install --no-audit --no-fund
       # build script is "tsc && vite build" — TypeScript errors fail the job
       - run: npm run build
@@ -149,10 +154,10 @@ jobs:
       run:
         working-directory: platform/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "26"
       - run: npm install --no-audit --no-fund
       # build script is "tsc --noEmit && vite build" — TypeScript errors fail the job
       - run: npm run build
