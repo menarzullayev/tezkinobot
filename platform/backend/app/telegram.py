@@ -7,15 +7,16 @@ consumer for the bot token). It remains a called MTProto library: 2GB file forwa
 channel, streaming/download, and entitlement ``get_chat_member``.
 """
 
-from .patch import Client
-from pyrogram.types import Message
-from .config import get_settings
-from .tg_resilience import forward_breaker, messages_breaker, resilient_call
-from pathlib import Path
 import asyncio
 import logging
 import time
+from pathlib import Path
 
+from pyrogram.types import Message
+
+from .config import get_settings
+from .patch import Client
+from .tg_resilience import forward_breaker, messages_breaker, resilient_call
 
 settings = get_settings()
 
@@ -142,7 +143,7 @@ async def start_one_client(i, c):
         me = await c.get_me()
         label = "Main" if i == 0 else "Helper"
         logger.info("Client %d (%s) started → @%s", i, label, me.username)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error("Client %d failed to start: %s", i, e)
 
 
@@ -157,7 +158,7 @@ async def stop_one_client(c):
     try:
         if c.is_connected:
             await c.stop()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
 
 
@@ -293,5 +294,5 @@ async def delete_from_storage_channel(message_ids: int | list[int]) -> bool:
             message_ids,
         )
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False

@@ -8,6 +8,10 @@ job that keeps erroring. Delivery (`send_to`) is patched to a capturing fake, so
 import asyncio
 import json
 
+from core.db.models import Base as CoreBase
+from core.db.models.library import ResumePosition
+from core.db.models.media import Movie
+from core.db.models.user import User as CoreUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -17,10 +21,6 @@ from app.database import Base as PlatformBase
 from app.models import NotificationJob, User
 from app.notification_jobs import MAX_ATTEMPTS, drain_notification_jobs, enqueue_job
 from app.time_utils import utcnow
-from core.db.models import Base as CoreBase
-from core.db.models.library import ResumePosition
-from core.db.models.media import Movie
-from core.db.models.user import User as CoreUser
 
 _SENT: list = []
 
@@ -98,8 +98,9 @@ async def _reminders_flow():
         )
         await cdb.commit()
         # backdate the resume so it's stale (bypass onupdate=now via a fresh fetch + explicit set)
-        from sqlalchemy import update as sa_update
         from datetime import timedelta
+
+        from sqlalchemy import update as sa_update
 
         await cdb.execute(sa_update(ResumePosition).values(updated_at=utcnow() - timedelta(days=10)))
         await cdb.commit()

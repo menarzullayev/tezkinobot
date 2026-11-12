@@ -5,7 +5,7 @@ Proves relevance dominates created_at DESC, filters narrow the set, published-on
 """
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -30,7 +30,7 @@ async def _flow():
             description="a calm epilogue",
             genre="thriller",
             is_published=True,
-            created_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
         desc_hit = Series(
             numeric_id=2,
@@ -38,7 +38,7 @@ async def _flow():
             description="one big action scene",
             genre="drama",
             is_published=True,
-            created_at=datetime(2020, 6, 1, tzinfo=timezone.utc),
+            created_at=datetime(2020, 6, 1, tzinfo=UTC),
         )
         draft = Movie(
             numeric_id=3, title="Action Reserve", description="unreleased", is_published=False

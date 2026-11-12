@@ -13,7 +13,7 @@ from app.auth import get_current_user, settings
 from app.auth_session import AuthSession, bump_auth_version  # noqa: F401 (registers table)
 from app.config import Settings
 from app.database import Base
-from app.models import User  # noqa: F401 (registers table)
+from app.models import User
 
 
 # ---- SEC1: a production deploy must not boot with an empty/placeholder JWT secret ----

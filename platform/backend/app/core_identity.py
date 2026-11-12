@@ -12,15 +12,13 @@ Core is addressed via its OWN session (`core.db.session`), i.e. a separate store
 `users` table-name collision between core and platform in one database.
 """
 
-from typing import Optional
 
+from core.db.models.user import User as CoreUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.db.models.user import User as CoreUser
 
-
-async def get_core_user(core_db: AsyncSession, telegram_id: int) -> Optional[CoreUser]:
+async def get_core_user(core_db: AsyncSession, telegram_id: int) -> CoreUser | None:
     """Canonical identity from core.users by telegram_id (or None)."""
     result = await core_db.execute(select(CoreUser).where(CoreUser.telegram_id == telegram_id))
     return result.scalar_one_or_none()
@@ -30,9 +28,9 @@ async def upsert_core_user(
     core_db: AsyncSession,
     telegram_id: int,
     *,
-    first_name: Optional[str] = None,
-    last_name: Optional[str] = None,
-    username: Optional[str] = None,
+    first_name: str | None = None,
+    last_name: str | None = None,
+    username: str | None = None,
 ) -> CoreUser:
     """core.users'ni telegram_id bo'yicha yaratadi yoki yangilaydi (identity mirror). Commit — chaqiruvchi zimmasida."""
     user = await get_core_user(core_db, telegram_id)

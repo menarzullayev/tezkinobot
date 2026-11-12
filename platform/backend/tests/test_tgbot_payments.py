@@ -37,7 +37,6 @@ from app.tgbot.payments import (
     start_star_purchase,
 )
 
-
 # ----------------------------------------------------------------------------- harness
 
 

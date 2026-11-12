@@ -11,19 +11,19 @@ from core.db.models.media import Cartoon, Episode, MediaContent, MediaFile, Movi
 from core.db.models.user import User
 
 __all__ = [
-    "Base",
     "AuditMixin",
-    "MediaContentType",
-    "MovieFileType",
+    "Base",
+    "Cartoon",
     "CodePlatform",
     "ContentCode",
-    "User",
-    "MediaContent",
-    "Movie",
-    "Series",
-    "Cartoon",
-    "MediaFile",
     "Episode",
     "Favorite",
+    "MediaContent",
+    "MediaContentType",
+    "MediaFile",
+    "Movie",
+    "MovieFileType",
     "ResumePosition",
+    "Series",
+    "User",
 ]

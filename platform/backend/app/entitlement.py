@@ -26,8 +26,8 @@ import enum
 import logging
 import math
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Optional
 
 from .config import get_settings
 
@@ -85,9 +85,7 @@ def policy_allows_source(policy: AccessPolicy, source_type: str) -> bool:
     Callers MUST fail-closed when this returns False (reject at the register/policy-set boundary and deny at
     play time). Any future ingest path that sets `source_type='proxy'` MUST call this before attaching a policy.
     """
-    if is_paid(policy) and source_type == "proxy":
-        return False
-    return True
+    return not (is_paid(policy) and source_type == "proxy")
 
 
 # ----------------------------------------------------------------------------- context / result
@@ -111,7 +109,7 @@ class EntitlementContext:
 
     content_id: str
     access_policy: AccessPolicy
-    viewer: Optional[ViewerIdentity] = None
+    viewer: ViewerIdentity | None = None
     # ADR-023 #5/#10: sotilgan gate slotlari (chat_id ro'yxati) — CHAQIRUVCHI hal qiladi.
     # Gate DB'siz qoladi (shu sabab bu yerda ro'yxat, so'rov emas): slot inventari va rotatsiya
     # `app.gate_slots` da, chaqiruvchi esa sessiyaga ega. Bo'sh → eski xatti-harakat
@@ -129,23 +127,23 @@ class Decision:
 
     allow: bool
     reason: str = ""
-    required_action: Optional[RequiredAction] = None
-    retry_after: Optional[int] = None
+    required_action: RequiredAction | None = None
+    retry_after: int | None = None
     # ADR-023 #5/#10: WHICH channel stopped them. With sold slots the gate no longer checks the channel the
     # deny used to advertise, so without this the client shows a join button for a chat that is not verified —
     # the viewer joins it, retries, and is refused forever. The caller maps this back to that slot's invite.
-    blocking_channel: Optional[int] = None
+    blocking_channel: int | None = None
 
     @classmethod
-    def allowed(cls) -> "Decision":
+    def allowed(cls) -> Decision:
         return cls(allow=True)
 
     @classmethod
-    def denied(cls, reason: str, action: Optional[RequiredAction] = None) -> "Decision":
+    def denied(cls, reason: str, action: RequiredAction | None = None) -> Decision:
         return cls(allow=False, reason=reason, required_action=action)
 
     @classmethod
-    def throttled(cls, retry_after: int, reason: str = "rate_limited") -> "Decision":
+    def throttled(cls, retry_after: int, reason: str = "rate_limited") -> Decision:
         """Rate-limited pre-check (ADR-016): Telegram'ga TEGMASDAN deny — client `retry_after` soniyadan keyin
         qayta urinsin. Baribir deny (fail-closed) — hech qanday ticket berilmaydi."""
         return cls(allow=False, reason=reason, retry_after=retry_after)
@@ -240,7 +238,7 @@ class MembershipRateLimiter:
         self._clock = clock  # inject qilinadi → real sleep'siz deterministik test
         self._last: dict[int, float] = {}
 
-    def check(self, telegram_id: int) -> Optional[int]:
+    def check(self, telegram_id: int) -> int | None:
         """`None` → bu viewer `get_chat_member`ga davom etsin (urinish qayd etiladi); aks holda qayta urinishdan
         oldin kutiladigan butun soniya. Monotonic soat — devor-soati sakrashlaridan himoyalangan.
 
@@ -302,9 +300,9 @@ class ChannelMembershipGate(Gate):
     def __init__(
         self,
         *,
-        channel_id: Optional[int] = None,
-        is_member: Optional[MembershipChecker] = None,
-        rate_limiter: Optional["MembershipRateLimiter"] = None,
+        channel_id: int | None = None,
+        is_member: MembershipChecker | None = None,
+        rate_limiter: MembershipRateLimiter | None = None,
     ) -> None:
         # channel_id None → evaluate paytida settings'dan o'qiladi (deploy config, ADR-011 §18.3).
         self._channel_id = channel_id
@@ -367,7 +365,7 @@ class ChannelMembershipGate(Gate):
 GrantReader = Callable[[int, str, str], Awaitable[bool]]
 
 
-def _numeric_content_ref(content_id: str) -> Optional[int]:
+def _numeric_content_ref(content_id: str) -> int | None:
     """Ticket kontekstining public content id'sini (tezkino_id) ledger'ning numeric katalog id'siga best-effort
     o'giradi. SP3: faqat decimal tezkino_id o'giriladi; to'liq custom_code→numeric_id katalog resolve'i Stars
     webhook (SP4) bilan keladi — u grant'ni to'lagan aniq numeric_id'ga bog'laydi. Numeric bo'lmagan id → None →
@@ -404,7 +402,7 @@ class _GrantGate(Gate):
     _deny_reason: str
     _deny_action: RequiredAction
 
-    def __init__(self, *, grant_reader: Optional[GrantReader] = None) -> None:
+    def __init__(self, *, grant_reader: GrantReader | None = None) -> None:
         # None → grant-read o'chirilgan (yalang'och gate = deny-stub; SP1 rate_limiter default None naqshi).
         self._grant_reader = grant_reader
 
@@ -473,7 +471,7 @@ class EntitlementService:
     policy → fail-closed deny. Gate'lar konstruktordan inject qilinishi mumkin (test/config uchun).
     """
 
-    def __init__(self, gates: Optional[dict[AccessPolicy, Gate]] = None) -> None:
+    def __init__(self, gates: dict[AccessPolicy, Gate] | None = None) -> None:
         self._gates = gates if gates is not None else default_gates()
 
     async def evaluate(self, ctx: EntitlementContext) -> Decision:
@@ -484,7 +482,7 @@ class EntitlementService:
         return await gate.evaluate(ctx)
 
 
-def parse_access_policy(value: Optional[str]) -> Optional[AccessPolicy]:
+def parse_access_policy(value: str | None) -> AccessPolicy | None:
     """Saqlangan string'ni `AccessPolicy`'ga o'giradi.
 
     None/bo'sh → FREE_PUBLIC (kolonka default'i bilan izchil, nol behavior-change). Noma'lum string →

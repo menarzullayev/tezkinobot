@@ -8,4 +8,4 @@ keeps resolving. New code should import from :mod:`app.tgbot.admin`.
 
 from .admin import build_admin_routers, router
 
-__all__ = ["router", "build_admin_routers"]
+__all__ = ["build_admin_routers", "router"]

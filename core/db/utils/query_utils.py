@@ -5,7 +5,7 @@ audit error-path'siz sodda versiyada. Xatolar bare `raise` bilan yuqoriga chiqad
 """
 
 import re
-from typing import Any, Optional, Type
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,6 @@ def normalize_search_query(query: str) -> str:
     return re.sub(r"\s+", " ", normalized)
 
 
-async def get_object_or_none(session: AsyncSession, model: Type[Any], pk_value: Any) -> Optional[Any]:
+async def get_object_or_none(session: AsyncSession, model: type[Any], pk_value: Any) -> Any | None:
     """PK bo'yicha obyekt yoki None (legacy'dagi audit error-path'siz)."""
     return await session.get(model, pk_value)

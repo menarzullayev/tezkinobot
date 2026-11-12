@@ -150,10 +150,11 @@ def test_http_cinema_url_falls_back_to_a_plain_url_button(monkeypatch):
 
 def test_resolve_user_reports_first_contact_only_once():
     """The segment signal itself: the INSERT is the only trustworthy 'new' marker."""
-    import app.bot_common as bot_common
-    from app.database import Base
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
     from sqlalchemy.pool import StaticPool
+
+    from app import bot_common
+    from app.database import Base
 
     async def _run():
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)

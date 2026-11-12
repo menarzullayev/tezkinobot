@@ -17,6 +17,8 @@ Delivery is best-effort via the bot; with the bot offline the engine still compu
 skips sending (safe without live credentials).
 """
 
+from core.db.models.media import MediaContent
+from core.schemas.content import MediaContentRead
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +28,6 @@ from ..core_store import get_core_db
 from ..database import get_db
 from ..notification_jobs import enqueue_job
 from ..notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
-from core.db.models.media import MediaContent
-from core.schemas.content import MediaContentRead
 
 router = APIRouter(prefix="/admin/notify", tags=["Admin"], dependencies=[Depends(require_admin)])
 

@@ -21,10 +21,12 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text as sa_text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from app import analytics
 from sqlalchemy.pool import StaticPool
 
+# Reuse the console's fakes (real Message subclass callback, recording bot) so the nav path matches production.
+from test_admincmd import _FakeBot, _FakeCallback
+
+from app import analytics
 from app.database import Base
 from app.models import (
     Complaint,
@@ -36,15 +38,12 @@ from app.models import (
     User,
 )
 from app.promo import PromoCode, PromoRedemption
+from app.tgbot import i18n
 from app.tgbot.admin import panel
 from app.tgbot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
 from app.tgbot.admin.sections import metrics as metrics_section
 from app.tgbot.markup import md_to_html
 from app.time_utils import utcnow
-
-# Reuse the console's fakes (real Message subclass callback, recording bot) so the nav path matches production.
-from test_admincmd import _FakeBot, _FakeCallback  # noqa: E402
-from app.tgbot import i18n
 
 # The section's i18n keys live in its ``_i18n/metrics.json`` (uz/ru/en/kk) until the integrate phase merges them
 # into the `.po`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
