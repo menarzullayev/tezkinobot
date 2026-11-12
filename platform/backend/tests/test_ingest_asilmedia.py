@@ -13,6 +13,7 @@ The script lives at repo-root `scripts/`; the platform conftest puts the repo ro
 
 import asyncio
 
+from core.constants.bridge_id import BRIDGE_ID_PREFIX
 from scripts.ingest_asilmedia import (
     ContentDraft,
     Skip,
@@ -174,7 +175,7 @@ def test_transform_record_movie_full():
     assert isinstance(draft, ContentDraft)
     assert draft.content_type == "movie"
     assert draft.numeric_id == 9001
-    assert draft.custom_code == "am-9001"  # A1 bridge id convention
+    assert draft.custom_code == "as-9001"  # A1 bridge id convention
     assert draft.title == "Superqiz"
     assert draft.quality == "1080p"
     assert draft.stream_url == "https://cdn.example/superqiz-1080.mp4"
@@ -289,15 +290,15 @@ async def _integration_flow():
             assert total == 3
             rows = (await core_db.execute(select(MediaContent).order_by(MediaContent.numeric_id))).scalars().all()
             by_code = {r.custom_code: r for r in rows}
-            assert set(by_code) == {"am-9001", "am-9002", "am-9003"}
+            assert set(by_code) == {"as-9001", "as-9002", "as-9003"}
             assert all(r.is_published for r in rows)
-            assert by_code["am-9001"].content_type.value == "movie"
-            assert by_code["am-9002"].content_type.value == "series"
-            assert by_code["am-9003"].content_type.value == "cartoon"
-            assert by_code["am-9001"].title == "Superqiz"
+            assert by_code["as-9001"].content_type.value == "movie"
+            assert by_code["as-9002"].content_type.value == "series"
+            assert by_code["as-9003"].content_type.value == "cartoon"
+            assert by_code["as-9001"].title == "Superqiz"
             # poster_url written from the record's `poster` (http) — empty poster stays None
-            assert by_code["am-9001"].poster_url == "https://asilmedia.org/uploads/mini/shortstory/31/superqiz.webp"
-            assert by_code["am-9002"].poster_url is None
+            assert by_code["as-9001"].poster_url == "https://asilmedia.org/uploads/mini/shortstory/31/superqiz.webp"
+            assert by_code["as-9002"].poster_url is None
 
         # --- platform: 3 proxy PublicTitles, tezkino_id == custom_code, stream_url set
         async with plat_sm() as plat_db:
@@ -306,14 +307,14 @@ async def _integration_flow():
             for t in titles:
                 assert t.source_type == "proxy"
                 assert t.stream_url and t.stream_url.startswith("https://")
-                assert t.tezkino_id.startswith("am-")
+                assert t.tezkino_id.startswith(BRIDGE_ID_PREFIX)
             # A1 bridge: each film resolves as watchable via its custom_code
-            for code in ("am-9001", "am-9002", "am-9003"):
+            for code in ("as-9001", "as-9002", "as-9003"):
                 watchable = await get_watchable_public_title(plat_db, code)
                 assert watchable is not None, code
                 assert watchable.source_type == "proxy"
             # movie picked the 1080p source
-            movie_title = next(t for t in titles if t.tezkino_id == "am-9001")
+            movie_title = next(t for t in titles if t.tezkino_id == "as-9001")
             assert movie_title.stream_url == "https://cdn.example/superqiz-1080.mp4"
 
         # --- idempotent re-run: no new rows, all counted as updates

@@ -75,6 +75,13 @@ class Settings(BaseSettings):
     # JWT
     jwt_secret: str = "change-me-in-production"
     jwt_expiry_minutes: int = 10080  # 7 days for persistent sessions
+    # SEC6: refresh JWT lifetime (ledger row expires with the same window).
+    refresh_token_days: int = Field(90, alias="REFRESH_TOKEN_DAYS", ge=1, le=365)
+    # SEC3: after this many failed verifies on a claimed code (e.g. wrong client IP), lock the code.
+    login_code_max_failures: int = Field(5, alias="LOGIN_CODE_MAX_FAILURES", ge=1, le=50)
+    login_code_lockout_minutes: int = Field(15, alias="LOGIN_CODE_LOCKOUT_MINUTES", ge=1, le=1440)
+    # SEC3: when the code was minted with a request_ip, only that client IP may consume it after claim.
+    login_code_bind_ip: bool = Field(True, alias="LOGIN_CODE_BIND_IP")
 
     # Public cinema HMAC (stream-proxy compatible)
     stream_signing_secret: str = Field("", alias="STREAM_SIGNING_SECRET")
@@ -85,19 +92,26 @@ class Settings(BaseSettings):
     # bound-ticket TTL is min(ticket_ttl_sec, this). Default 3600 (1h ceiling from the ADR); at the default
     # ticket_ttl_sec=900 it is a no-op (900 < 3600) and only bites if TICKET_TTL_SEC is raised past 1h.
     bound_ticket_ttl_max_sec: int = Field(3600, alias="BOUND_TICKET_TTL_MAX_SEC")
+    # §18.5 (b): ungated preview peek before the entitlement gate. Wall-clock TTL on the signed URL;
+    # the cinema client also pauses at preview_max_seconds. Paid titles never mint preview tickets.
+    preview_ticket_ttl_sec: int = Field(60, alias="PREVIEW_TICKET_TTL_SEC", ge=15, le=300)
+    preview_max_seconds: int = Field(20, alias="PREVIEW_MAX_SECONDS", ge=5, le=120)
     # ADR-025 play-proof: parent domain for the httpOnly cookie issued with a viewer-bound ticket, so it
     # reaches /v1/play across subdomains (api. vs tezkino.). Leading dot optional. Empty → host-only cookie,
     # which is correct for a single-origin deploy and for tests. Never set this to a public suffix.
     play_proof_cookie_domain: str = Field("", alias="PLAY_PROOF_COOKIE_DOMAIN")
     # ADR-025 condition 2: the Login Widget freshness window, deliberately SEPARATE from
     # WEBAPP_INITDATA_MAX_AGE (86400). A widget payload is a static string the user can see and copy,
-    # so it must be usable for seconds, not a day. The ADR caps this at 60 and the endpoint enforces it.
-    login_widget_max_age_seconds: int = Field(60, alias="LOGIN_WIDGET_MAX_AGE_SECONDS")
+    # so it must be usable for seconds, not a day. ADR-025 hard-caps this at 60 (SEC15).
+    login_widget_max_age_seconds: int = Field(60, alias="LOGIN_WIDGET_MAX_AGE_SECONDS", le=60, ge=1)
     # Browser Login Widget session lifetime. Short by design and with NO refresh token — re-auth is one
     # widget tap, whereas a long-lived browser session is the cheapest thing to share.
     web_session_expiry_minutes: int = Field(720, alias="WEB_SESSION_EXPIRY_MINUTES")
     # Parent domain for the web session cookie (same reasoning as PLAY_PROOF_COOKIE_DOMAIN).
     web_session_cookie_domain: str = Field("", alias="WEB_SESSION_COOKIE_DOMAIN")
+    # SEC4: number of trusted reverse-proxy hops in front of the app. 0 = use peer address only.
+    # 1 = typical single nginx/Caddy/CF tunnel; client IP = rightmost X-Forwarded-For entry.
+    trusted_proxy_count: int = Field(0, alias="TRUSTED_PROXY_COUNT", ge=0)
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")
@@ -183,6 +197,26 @@ class Settings(BaseSettings):
         """
         if self.environment == "production" and (not self.jwt_secret or self.jwt_secret == "change-me-in-production"):
             raise ValueError("JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production")
+        return self
+
+    @model_validator(mode="after")
+    def _require_play_proof_domain_on_split_origin(self) -> "Settings":
+        """SEC13: split-origin play (PUBLIC_STREAM_BASE_URL on another host) needs a parent-domain cookie.
+
+        Without PLAY_PROOF_COOKIE_DOMAIN, host-only `tz_pp` never reaches stream.* → bound play 403
+        (fail-closed) or operators disable proof. Fail fast in production when the public stream base
+        URL is set (implies a dedicated stream host in our deploys).
+        """
+        if self.environment != "production":
+            return self
+        base = (self.public_stream_base_url or "").strip()
+        if not base:
+            return self
+        if not (self.play_proof_cookie_domain or "").strip():
+            raise ValueError(
+                "PLAY_PROOF_COOKIE_DOMAIN must be set (e.g. .bugvector.uz) when "
+                "ENVIRONMENT=production and PUBLIC_STREAM_BASE_URL is configured (SEC13)"
+            )
         return self
 
 

@@ -11,6 +11,7 @@ import pytest
 from core.db.models import Base as CoreBase
 from core.db.models.enums import MovieFileType
 from core.db.models.media import Episode, MediaFile, Movie, Series
+from core.services import code_mint
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -285,3 +286,26 @@ def test_catalog_random_empty_404():
 
 def test_catalog_streaming_bridge_watchability():
     asyncio.run(_flow_bridge())
+
+
+async def _flow_direct_code():
+    engine, Session = await _new_db()
+    pengine, PSession = await _new_platform_db()
+    async with Session() as db, PSession() as pdb:
+        film = Movie(numeric_id=18427, title="POC", custom_code="as-18427", is_published=True)
+        db.add(film)
+        await db.commit()
+        await code_mint.mint_all_platforms(db, film.id)
+        await db.commit()
+        pdb.add(PublicTitle(tezkino_id="as-18427", source_type="proxy", stream_url="https://cdn/x.mp4"))
+        await pdb.commit()
+        detail = await get_by_code(18427, core_db=db, db=pdb)
+        assert detail.direct_code is not None
+        assert detail.direct_code.isdigit()
+        assert detail.custom_code == "as-18427"
+    await engine.dispose()
+    await pengine.dispose()
+
+
+def test_catalog_detail_surfaces_direct_code_after_mint():
+    asyncio.run(_flow_direct_code())

@@ -7,7 +7,6 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,17 +14,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..auth import (
     WEB_SESSION_COOKIE,
     create_access_token,
-    create_refresh_token,
     create_web_session_token,
     get_current_user,
     verify_token_payload,
 )
 from ..auth_session import bump_auth_version, get_auth_version
 from ..bot_common import get_or_create_user
+from ..client_ip import client_ip_key
 from ..config import get_settings
 from ..database import get_db
-from ..login_widget import verify_login_widget
+from ..login_widget import verify_login_widget_async
 from ..models import LoginCode, User
+from ..refresh_session import (
+    RefreshRejected,
+    RefreshReuseDetected,
+    issue_refresh_token,
+    revoke_all_refresh_for_user,
+    rotate_refresh_token,
+)
 from ..schemas import (
     AuthResponse,
     BotInfoResponse,
@@ -40,8 +46,9 @@ from ..time_utils import utcnow
 
 settings = get_settings()
 
-# Get limiter from main app
-limiter = Limiter(key_func=get_remote_address)
+# Shared key_func with main.app.state.limiter (SEC4). Decorators still need a Limiter instance;
+# FastAPI SlowAPI middleware uses app.state.limiter for the actual counters when configured.
+limiter = Limiter(key_func=client_ip_key)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -65,10 +72,12 @@ async def refresh_token(
     request: RefreshTokenRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Refresh access token using refresh token."""
+    """Refresh access token using refresh token (SEC6: rotate + reuse detection)."""
     payload = verify_token_payload(request.refresh_token, token_type="refresh")
     telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
     token_version = payload.get("ver") if payload else None
+    jti = payload.get("jti") if payload else None
+    family_id = payload.get("fid") if payload else None
 
     if not telegram_id:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
@@ -81,13 +90,22 @@ async def refresh_token(
         raise HTTPException(status_code=401, detail="User not found")
 
     current_version = await get_auth_version(db, telegram_id)
-    # SEC2: missing `ver` -> treated as version 0 (fail-safe), so old tokens can't skip global logout.
-    if (token_version or 0) < current_version:
-        raise HTTPException(status_code=401, detail="Refresh token has been invalidated")
-
-    # Generate new tokens
-    new_access_token = create_access_token(telegram_id, version=current_version)
-    new_refresh_token = create_refresh_token(telegram_id, version=current_version)
+    try:
+        new_access_token, new_refresh_token = await rotate_refresh_token(
+            db,
+            telegram_id=telegram_id,
+            token_version=token_version if token_version is not None else 0,
+            jti=jti,
+            family_id=family_id,
+            current_auth_version=current_version,
+        )
+        await db.commit()
+    except RefreshReuseDetected:
+        await db.commit()
+        raise HTTPException(status_code=401, detail="Refresh token reuse detected")
+    except RefreshRejected:
+        await db.rollback()
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
 
     return Token(
         access_token=new_access_token,
@@ -102,6 +120,7 @@ async def logout_all(
 ):
     """Invalidate all active sessions for the current user."""
     await bump_auth_version(db, current_user.telegram_id)
+    await revoke_all_refresh_for_user(db, current_user.telegram_id)
     await db.commit()
     return {"message": "All sessions have been invalidated"}
 
@@ -177,11 +196,19 @@ async def generate_login_code(
     # SEC7: retry on the rare unique-code collision instead of surfacing an IntegrityError as a 500.
     for _ in range(5):
         code = "".join(secrets.choice(alphabet) for _ in range(8))
+        # SEC3: store the same IP key verify-code will check (client_ip_key), not the display-only
+        # first-XFF hop used in Telegram confirmation copy.
+        try:
+            mint_ip = client_ip_key(request)
+        except Exception:  # noqa: BLE001
+            mint_ip = None
+        if mint_ip == "unknown":
+            mint_ip = None
         login_code = LoginCode(
             code=code,
             telegram_id=None,
             expires_at=expires_at,
-            request_ip=client_ip(request),
+            request_ip=mint_ip or client_ip(request),
             device_label=describe_device(request.headers.get("user-agent")),
         )
         db.add(login_code)
@@ -194,6 +221,16 @@ async def generate_login_code(
         return LoginCodeResponse(code=code, expires_at=expires_at)
 
     raise HTTPException(status_code=503, detail="Could not allocate a login code, please retry")
+
+
+async def _register_login_code_failure(db: AsyncSession, login_code: LoginCode) -> None:
+    """SEC3: bump per-code failures and lock after threshold."""
+    login_code.failed_attempts = int(login_code.failed_attempts or 0) + 1
+    max_fail = int(settings.login_code_max_failures)
+    if login_code.failed_attempts >= max_fail:
+        login_code.locked_until = utcnow() + timedelta(minutes=int(settings.login_code_lockout_minutes))
+    db.add(login_code)
+    await db.commit()
 
 
 @router.post("/verify-code", response_model=AuthResponse)
@@ -219,6 +256,11 @@ async def verify_login_code(
     if not login_code:
         raise HTTPException(status_code=400, detail="Invalid login code")
 
+    # SEC3: per-code lockout (after wrong-IP / abuse). Opaque 429 — do not confirm the code exists
+    # beyond the fact the caller already knew the code string.
+    if login_code.locked_until is not None and login_code.locked_until > now:
+        raise HTTPException(status_code=429, detail="Login code temporarily locked")
+
     if login_code.expires_at < now:
         await db.execute(delete(LoginCode).where(LoginCode.code == code))
         await db.commit()
@@ -227,6 +269,17 @@ async def verify_login_code(
     # Check if user has claimed it (telegram_id is set)
     if not login_code.telegram_id:
         raise HTTPException(status_code=400, detail="Code not yet verified")
+
+    # SEC3: bind consume to the IP that generated the code (TV polls from the same client).
+    # Skip when mint had no IP, bind is disabled, or the request has no client (unit tests).
+    if settings.login_code_bind_ip and login_code.request_ip and request is not None:
+        try:
+            verify_ip = client_ip_key(request)
+        except Exception:  # noqa: BLE001
+            verify_ip = "unknown"
+        if verify_ip and verify_ip != "unknown" and verify_ip != login_code.request_ip:
+            await _register_login_code_failure(db, login_code)
+            raise HTTPException(status_code=400, detail="Invalid login code")
 
     # Get user
     result = await db.execute(select(User).where(User.telegram_id == login_code.telegram_id))
@@ -241,6 +294,8 @@ async def verify_login_code(
     # serialized) and Postgres (row-level write lock; the loser re-evaluates and matches nothing). The
     # winner sees rowcount==1 and proceeds to mint; a racing loser sees rowcount==0 and gets the normal
     # used/invalid-code error instead of a second token set. This replaces the old check-then-delete.
+    # Refresh ledger row is created in the same transaction so a crash cannot leave a consumed code
+    # without a usable refresh session.
     claim = await db.execute(
         delete(LoginCode).where(
             LoginCode.code == code,
@@ -248,16 +303,17 @@ async def verify_login_code(
             LoginCode.expires_at >= now,
         )
     )
-    await db.commit()
 
     if claim.rowcount != 1:
+        await db.rollback()
         # A concurrent verify already consumed this code -> behave exactly like an invalid/used code.
         raise HTTPException(status_code=400, detail="Invalid login code")
 
-    # Generate tokens (only after we exclusively own the consume)
+    # Generate tokens (only after we exclusively own the consume) — SEC6 ledger mint.
     current_version = await get_auth_version(db, user.telegram_id)
     access_token = create_access_token(user.telegram_id, version=current_version)
-    refresh_token = create_refresh_token(user.telegram_id, version=current_version)
+    refresh_token = await issue_refresh_token(db, user.telegram_id, version=current_version)
+    await db.commit()
 
     return AuthResponse(
         access_token=access_token,
@@ -296,10 +352,11 @@ async def login_via_telegram_widget(
     static string the user can see and copy, so it is spent immediately for a server-side session and
     is never handed to page JavaScript. There is deliberately no refresh token on this path.
     """
-    telegram_id = verify_login_widget(
+    telegram_id = await verify_login_widget_async(
         body.model_dump(exclude_none=True),
         settings.telegram_bot_token,
         settings.login_widget_max_age_seconds,
+        db,
     )
     if telegram_id is None:
         # One opaque error for every failure mode (bad signature, stale, replayed, unknown field) so

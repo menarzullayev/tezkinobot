@@ -24,7 +24,10 @@ def _entry(variants=None, stream_url=None):
 def test_valid_quality():
     assert _valid_quality("480p") == "480p"
     assert _valid_quality("1080p") == "1080p"
-    for bad in (None, "", "auto", "1080", "p", "4k", "480p; rm -rf", "../etc"):
+    assert _valid_quality("480p-2") == "480p-2"
+    assert _valid_quality("1080p-3") == "1080p-3"
+    assert _valid_quality("480p-2-2") == "480p-2-2"
+    for bad in (None, "", "auto", "1080", "p", "4k", "480p; rm -rf", "../etc", "src1"):
         assert _valid_quality(bad) is None
 
 

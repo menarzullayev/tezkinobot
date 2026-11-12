@@ -12,13 +12,14 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, String
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.db.models.base import AuditMixin, Base
 
 if TYPE_CHECKING:
     from core.db.models.library import Favorite, ResumePosition
+    from core.db.models.profile import ViewerProfile
 
 
 class User(Base, AuditMixin):
@@ -41,6 +42,13 @@ class User(Base, AuditMixin):
         nullable=False,
         comment="Oxirgi faollik vaqti (UTC).",
     )
+    # Active household profile (cross-device). Nullable until first ensure_default_profile.
+    active_profile_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("viewer_profiles.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Currently selected ViewerProfile id.",
+    )
 
     # Net-new domen (Task 7) — resume/favorites. `user_telegram_id` FK bilan disambiguation
     # (AuditMixin created_by/updated_by ham users.telegram_id'ga FK bo'lgani uchun).
@@ -54,6 +62,12 @@ class User(Base, AuditMixin):
         "ResumePosition",
         back_populates="user",
         foreign_keys="ResumePosition.user_telegram_id",
+        cascade="all, delete-orphan",
+    )
+    profiles: Mapped[list[ViewerProfile]] = relationship(
+        "ViewerProfile",
+        back_populates="owner",
+        foreign_keys="ViewerProfile.owner_telegram_id",
         cascade="all, delete-orphan",
     )
 

@@ -26,12 +26,12 @@ from core.db.queries.media_queries import get_media_content_by_numeric_id
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from ..admin_auth import require_admin
+from ..client_ip import client_ip_key
 from ..core_store import get_core_db
 from ..database import get_db
 from ..models import Complaint
@@ -40,7 +40,7 @@ from ..time_utils import utcnow
 
 # Per-endpoint limiter instance (same pattern as routers/auth.py). Enforcement is bound to THIS instance, so it
 # throttles standalone regardless of app.state; the app still registers the RateLimitExceeded handler for the 429.
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=client_ip_key)
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 admin_router = APIRouter(prefix="/admin/complaints", tags=["Admin"], dependencies=[Depends(require_admin)])

@@ -54,15 +54,30 @@ def create_web_session_token(telegram_id: int, version: int = 0) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
-def create_refresh_token(telegram_id: int, version: int = 0) -> str:
-    """Create a JWT refresh token (longer expiry)."""
-    expire = utcnow() + timedelta(days=90)
+def create_refresh_token(
+    telegram_id: int,
+    version: int = 0,
+    *,
+    jti: str | None = None,
+    family_id: str | None = None,
+) -> str:
+    """Create a JWT refresh token (longer expiry).
+
+    SEC6: production minting goes through ``refresh_session.issue_refresh_token`` so every JWT
+    has a ledger row. This helper still exists for tests that build a raw JWT; without jti/fid
+    ``/auth/refresh`` rejects the token.
+    """
+    expire = utcnow() + timedelta(days=int(getattr(settings, "refresh_token_days", 90) or 90))
     payload = {
         "sub": str(telegram_id),  # Subject must be string
         "exp": expire,
         "type": "refresh",
         "ver": version,
     }
+    if jti:
+        payload["jti"] = jti
+    if family_id:
+        payload["fid"] = family_id
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
@@ -149,4 +164,8 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # H1: core.users is identity SoT — overlay profile fields onto the platform AccountProjection.
+    from .core_identity import overlay_platform_user_from_core
+
+    await overlay_platform_user_from_core(user)
     return user
