@@ -112,12 +112,18 @@ export interface CatalogSearchParams {
 // base can be supplied via VITE_API_BASE_URL for split-origin deployments.
 const baseURL = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api`
 
-export const api = axios.create({ baseURL })
+// withCredentials: the browser Login Widget session is an httpOnly cookie (ADR-025), so it only
+// travels if the request opts in. Safe cross-origin because the backend pins explicit origins with
+// allow_credentials=True — a wildcard origin would make the browser refuse credentialed requests.
+export const api = axios.create({ baseURL, withCredentials: true })
 
 // The watch-boundary surface lives under /v1 (same origin; proxied to the backend by
 // nginx in prod and vite in dev). Kept on its own instance so the catalog GETs stay
 // header-free while ticket writes can attach the Telegram init-data header.
-const v1 = axios.create({ baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1` })
+const v1 = axios.create({
+    baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/v1`,
+    withCredentials: true,
+})
 
 /** Build query params, dropping undefined / empty values. */
 function toParams(input: Record<string, string | number | undefined>): Record<string, string | number> {
@@ -351,17 +357,29 @@ function toTicketError(err: unknown): TicketError {
  * in a plain browser no header is sent (anonymous — FREE_PUBLIC titles still play).
  * Rejects with a {@link TicketError} so callers can distinguish 403 gates from 404.
  */
+/** How many times a ticket request is retried after a TRANSPORT failure (no HTTP response at all). */
+const TICKET_TRANSPORT_RETRIES = 2
+
 export function useCreateTicket() {
     return useMutation<TicketResponse, TicketError, { id: string; quality?: string }>({
         mutationFn: async ({ id, quality }) => {
             const headers: Record<string, string> = {}
             const initData = getTelegramInitData()
             if (initData) headers['X-Telegram-Init-Data'] = initData
-            try {
-                const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
-                return data
-            } catch (err) {
-                throw toTicketError(err)
+            // Retry ONLY when the request never got an answer. The Telegram in-app WebView reaches
+            // Cloudflare over HTTP/3 and older clients drop the connection mid-request
+            // (net::ERR_QUIC_PROTOCOL_ERROR); without a retry a single blip means the film simply
+            // never opens. A response — including a 403 gate deny — is a real answer and is returned
+            // as-is: re-sending a deny would be wrong and would hammer the entitlement check.
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    const { data } = await v1.post<TicketResponse>('/ticket', { id, quality }, { headers })
+                    return data
+                } catch (err) {
+                    const noResponse = err instanceof AxiosError && !err.response
+                    if (!noResponse || attempt >= TICKET_TRANSPORT_RETRIES) throw toTicketError(err)
+                    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+                }
             }
         },
     })

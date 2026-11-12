@@ -21,6 +21,8 @@ export interface GateCopy {
 export interface GateActions {
     /** Render the verify / retry button. False for terminal states (404, not-yet-shipped paywalls). */
     canRetry: boolean
+    /** Bot `@username` for the Login Widget on a LOGIN gate; null when there is no sign-in path. */
+    loginBotUsername: string | null
     /** Every channel to join (sold slots). Empty when the gate is the single own channel. */
     joinChannels: { title: string; url: string }[]
     /** True for a live-verifiable channel-membership gate (join → verify loop). */
@@ -56,9 +58,11 @@ export function gateMessage(error: TicketError): GateCopy {
                     note: "Telegram kanalimizga qo'shiling, so'ng «Tekshirish» tugmasini bosing.",
                 }
             case 'login':
+                // ADR-025: the browser is no longer a dead end — signing in with Telegram plays the film
+                // right here, so the copy must stop telling the viewer it is impossible.
                 return {
-                    title: 'Tomosha uchun Telegram’da oching',
-                    note: 'Bu film Telegram ilovasi ichida ochiladi — brauzerda tomosha qilib bo‘lmaydi.',
+                    title: 'Tomosha uchun Telegram bilan kiring',
+                    note: 'Quyidagi tugma orqali kiring — film shu sahifada ochiladi.',
                 }
             case 'premium_required':
                 return { title: 'Bu film Premium uchun', note: 'Premium obuna tez orada.' }
@@ -77,6 +81,30 @@ export function gateMessage(error: TicketError): GateCopy {
  * paywall. A `join_channel` gate additionally exposes the channel link (when present) and
  * relabels retry → "Tekshirish" (the verify action = re-check membership).
  */
+/**
+ * `@username` from a bot deep-link, for the Login Widget (ADR-025).
+ *
+ * Accepts `https://t.me/<name>`, with or without a `?start=` tail. Returns null for anything that is
+ * not a plain t.me bot link — a group invite (`t.me/+hash`, `t.me/joinchat/...`) has no username to
+ * mount a widget on, and guessing one would render a button that can never authenticate.
+ */
+export function botUsernameFrom(botUrl: string | null | undefined): string | null {
+    if (!botUrl) return null
+    try {
+        const parsed = new URL(botUrl)
+        if (!/(^|\.)t\.me$/i.test(parsed.hostname)) return null
+        // Exactly ONE path segment. `t.me/joinchat/<hash>` also starts with a word that looks like a
+        // username, so matching only the first segment would mount the widget on a bot that does not
+        // exist. `t.me/+<hash>` is already excluded by the character class.
+        const segments = parsed.pathname.split('/').filter(Boolean)
+        if (segments.length !== 1) return null
+        const name = segments[0]
+        return /^[A-Za-z0-9_]{4,32}$/.test(name) ? name : null
+    } catch {
+        return null
+    }
+}
+
 export function gateActions(error: TicketError): GateActions {
     const isJoin = error.status === 403 && error.requiredAction === 'join_channel'
     const url = error.channelUrl?.trim()
@@ -87,19 +115,24 @@ export function gateActions(error: TicketError): GateActions {
     const isLogin = error.status === 403 && error.requiredAction === 'login'
     const bot = error.botUrl?.trim()
     const openUrl = isLogin && bot ? bot : null
+    // ADR-025: the browser is no longer a dead end — the Login Widget can acquire an identity here, so
+    // retrying a LOGIN gate can now succeed. The widget needs the bot's @username, and the deny already
+    // carries the bot deep-link (https://t.me/<username>), so derive it rather than adding a round trip.
+    const loginBotUsername = isLogin ? botUsernameFrom(bot) : null
     const canRetry =
         error.status !== 404 &&
         error.requiredAction !== 'premium_required' &&
         error.requiredAction !== 'purchase_required' &&
-        // Retrying a LOGIN gate in a browser can never succeed — there is no initData to acquire here.
-        // Offer the way out (openUrl) instead of a button that is guaranteed to fail.
-        !isLogin
+        // A LOGIN gate is retryable only once a sign-in path exists. Without a resolvable bot username the
+        // widget cannot render, so the old dead-end behaviour still applies and retry stays hidden.
+        (!isLogin || Boolean(loginBotUsername))
     return {
         canRetry,
         isJoin,
         joinUrl,
         joinChannels,
         openUrl,
+        loginBotUsername,
         verifyLabel: isJoin ? '✅ Tekshirish' : 'Qayta urinish',
         verifyBusyLabel: isJoin ? 'Tekshirilmoqda…' : 'Qayta urinilmoqda…',
     }

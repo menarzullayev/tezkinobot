@@ -30,7 +30,8 @@ describe('gateMessage — Uzbek copy per outcome', () => {
     })
 
     it('403 login / premium / purchase → distinct copy', () => {
-        expect(gateMessage(err(403, 'login')).title).toMatch(/Telegram’da oching/i)
+        // ADR-025: the copy no longer says "not possible in a browser" — signing in plays it here.
+        expect(gateMessage(err(403, 'login')).title).toMatch(/Telegram bilan kiring/i)
         expect(gateMessage(err(403, 'premium_required')).title).toMatch(/Premium/)
         expect(gateMessage(err(403, 'purchase_required')).title).toMatch(/sotib olish/i)
     })
@@ -73,21 +74,32 @@ describe('gateActions — which buttons the gate shows', () => {
         }
     })
 
-    it('login WITH bot_url → "open in Telegram" link and NO retry', () => {
-        // A browser has no initData, so retrying a LOGIN gate can never succeed — offering the button
-        // would be a loop. The only useful affordance is leaving for Telegram.
+    it('login WITH bot_url → widget username, Telegram link, AND retry (ADR-025)', () => {
+        // The browser used to be a dead end: no initData, so retrying could never succeed. The Login
+        // Widget changes that — the viewer can acquire an identity in place, so retry is now the point.
+        // The widget mounts on the bot's @username, derived from the deep-link the deny already carries.
         const a = gateActions(err(403, 'login', null, 'https://t.me/tezkinotopbot'))
         expect(a.openUrl).toBe('https://t.me/tezkinotopbot')
-        expect(a.canRetry).toBe(false)
+        expect(a.loginBotUsername).toBe('tezkinotopbot')
+        expect(a.canRetry).toBe(true)
         expect(a.isJoin).toBe(false)
         expect(a.joinUrl).toBeNull()
     })
 
-    it('login WITHOUT bot_url (dev/absent) → no link, still no futile retry', () => {
+    it('login WITHOUT bot_url (dev/absent) → no widget, no link, no futile retry', () => {
+        // Without a username the widget cannot render, so there is still no way to sign in here and the
+        // old dead-end behaviour must hold — a retry button would loop forever.
         for (const missing of [null, '   ']) {
             const a = gateActions(err(403, 'login', null, missing))
             expect(a.openUrl).toBeNull()
+            expect(a.loginBotUsername).toBeNull()
             expect(a.canRetry).toBe(false)
+        }
+    })
+
+    it('login with a non-bot t.me link → no widget (a group invite has no username)', () => {
+        for (const url of ['https://t.me/+AbCdEf123', 'https://t.me/joinchat/xyz', 'https://evil.example/x']) {
+            expect(gateActions(err(403, 'login', null, url)).loginBotUsername).toBeNull()
         }
     })
 

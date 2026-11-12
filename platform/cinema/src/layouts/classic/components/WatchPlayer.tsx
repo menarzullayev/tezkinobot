@@ -5,6 +5,7 @@ import type { TicketError } from '../../../lib/api'
 import { formatClock } from '../../../lib/format'
 import { EV, track } from '../../../lib/analytics'
 import { gateActions, gateMessage } from '../../../lib/gate'
+import TelegramLogin from '../../../components/TelegramLogin'
 import { attachMediaSource, destroyHls } from '../../../lib/hls'
 import { readQuality, withQuality, writeQuality, type Quality } from '../../../lib/quality'
 import { getResume, resumeSeekTarget } from '../../../lib/resume'
@@ -129,8 +130,21 @@ function WatchGate({
                                   📢 Kanalga qo'shil
                               </button>
                           )}
-                    {/* Browser dead end (LOGIN): no initData here ever, so the only useful action is to leave
-                        for Telegram. Reuses onJoin — it is just "open this t.me link" in both cases. */}
+                    {/* ADR-025: the browser can now acquire an identity in place. The widget is the primary
+                        action on a LOGIN gate; on success we immediately re-run the ticket, so the viewer
+                        goes from deny to playing without leaving the page. Opening the bot stays available
+                        below as the fallback for anyone who would rather watch in Telegram. */}
+                    {actions.loginBotUsername && (
+                        <TelegramLogin
+                            botUsername={actions.loginBotUsername}
+                            onSuccess={() => {
+                                track(EV.gateCtaClicked, { reason: 'login_widget' })
+                                onVerify()
+                            }}
+                        />
+                    )}
+                    {/* Fallback / "watch in Telegram instead". Reuses onJoin — it is just "open this t.me
+                        link" in both cases. */}
                     {actions.openUrl && (
                         <button
                             type="button"
