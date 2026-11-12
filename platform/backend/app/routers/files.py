@@ -2,27 +2,27 @@
 File management API endpoints.
 """
 
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
 import secrets
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from ..auth import get_current_user
+from ..config import get_settings
 from ..database import get_db
 from ..models import File, User, WatchProgress
-from ..schemas import FileResponse, FileListResponse, FileUpdate, WatchProgressUpdate
-from ..auth import get_current_user
-from ..telegram import delete_from_storage_channel
-from ..config import get_settings
+from ..schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
 from ..services import (
-    escape_like,
-    sanitize_filename,
     add_urls_to_file,
-    fetch_recent_files,
+    escape_like,
     fetch_continue_watching_files,
+    fetch_recent_files,
+    sanitize_filename,
 )
+from ..telegram import delete_from_storage_channel
 
 router = APIRouter(prefix="/files", tags=["Files"])
 settings = get_settings()
@@ -30,9 +30,9 @@ settings = get_settings()
 
 @router.get("", response_model=FileListResponse)
 async def list_files(
-    folder_id: Optional[int] = Query(None, description="Filter by folder ID (null for root)"),
-    file_type: Optional[str] = Query(None, description="Filter by file type"),
-    search: Optional[str] = Query(None, description="Search by filename"),
+    folder_id: int | None = Query(None, description="Filter by folder ID (null for root)"),
+    file_type: str | None = Query(None, description="Filter by file type"),
+    search: str | None = Query(None, description="Search by filename"),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),

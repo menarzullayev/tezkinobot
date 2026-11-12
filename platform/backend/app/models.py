@@ -3,21 +3,23 @@ Database models for Tezkino streaming app.
 """
 
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
+
 from sqlalchemy import (
     BigInteger,
-    String,
-    Integer,
     Boolean,
-    ForeignKey,
     DateTime,
+    ForeignKey,
     Index,
+    Integer,
+    String,
     Text,
     UniqueConstraint,
     text,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from .database import Base
 from .time_utils import utcnow
 
@@ -29,22 +31,22 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False, index=True)
-    username: Mapped[Optional[str]] = mapped_column(String(255))
-    first_name: Mapped[Optional[str]] = mapped_column(String(255))
-    last_name: Mapped[Optional[str]] = mapped_column(String(255))
+    username: Mapped[str | None] = mapped_column(String(255))
+    first_name: Mapped[str | None] = mapped_column(String(255))
+    last_name: Mapped[str | None] = mapped_column(String(255))
     # Per-user bot UI language (ADR-019). NULL = never chosen → resolves to the default 'uz' (first contact is
     # ALWAYS uz; auto `language_code` detection is deliberately not used). New rows get the ORM-side default 'uz';
     # nullable + ORM default (NOT server_default) keeps `alembic check` clean and the add-column migration safe on
     # tables with existing rows. The `/language` settings command writes a `SUPPORTED_LOCALES` code here.
-    language: Mapped[Optional[str]] = mapped_column(String(8), default="uz")
+    language: Mapped[str | None] = mapped_column(String(8), default="uz")
     # `auth_version` -> platform auth/session domeniga ko'chirildi (Sprint 1.9 #3): `app/auth_session.py`.
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_active: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
-    folders: Mapped[List["Folder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    files: Mapped[List["File"]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    watch_progress: Mapped[List["WatchProgress"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    folders: Mapped[list["Folder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    files: Mapped[list["File"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    watch_progress: Mapped[list["WatchProgress"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Folder(Base):
@@ -54,7 +56,7 @@ class Folder(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    parent_id: Mapped[Optional[int]] = mapped_column(ForeignKey("folders.id", ondelete="CASCADE"))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("folders.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
@@ -62,8 +64,8 @@ class Folder(Base):
     # Relationships
     user: Mapped["User"] = relationship(back_populates="folders")
     parent: Mapped[Optional["Folder"]] = relationship(back_populates="children", remote_side=[id])
-    children: Mapped[List["Folder"]] = relationship(back_populates="parent", cascade="all, delete-orphan")
-    files: Mapped[List["File"]] = relationship(back_populates="folder")
+    children: Mapped[list["Folder"]] = relationship(back_populates="parent", cascade="all, delete-orphan")
+    files: Mapped[list["File"]] = relationship(back_populates="folder")
 
     # Indexes
     __table_args__ = (Index("idx_folder_user_parent", user_id, parent_id),)
@@ -76,7 +78,7 @@ class File(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    folder_id: Mapped[Optional[int]] = mapped_column(ForeignKey("folders.id", ondelete="SET NULL"))
+    folder_id: Mapped[int | None] = mapped_column(ForeignKey("folders.id", ondelete="SET NULL"))
 
     # Telegram-specific identifiers
     file_id: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -86,17 +88,17 @@ class File(Base):
     # File metadata
     file_name: Mapped[str] = mapped_column(String(500), nullable=False)
     file_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    mime_type: Mapped[Optional[str]] = mapped_column(String(100))
+    mime_type: Mapped[str | None] = mapped_column(String(100))
     file_type: Mapped[str] = mapped_column(String(50), nullable=False)  # video, audio, document, image
 
     # Media-specific metadata
-    duration: Mapped[Optional[int]] = mapped_column(Integer)  # seconds
-    width: Mapped[Optional[int]] = mapped_column(Integer)
-    height: Mapped[Optional[int]] = mapped_column(Integer)
-    thumbnail_file_id: Mapped[Optional[str]] = mapped_column(String(255))
+    duration: Mapped[int | None] = mapped_column(Integer)  # seconds
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    thumbnail_file_id: Mapped[str | None] = mapped_column(String(255))
 
     # Sharing
-    public_hash: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True)
+    public_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -105,7 +107,7 @@ class File(Base):
     # Relationships
     user: Mapped["User"] = relationship(back_populates="files")
     folder: Mapped[Optional["Folder"]] = relationship(back_populates="files")
-    watch_progress: Mapped[List["WatchProgress"]] = relationship(back_populates="file", cascade="all, delete-orphan")
+    watch_progress: Mapped[list["WatchProgress"]] = relationship(back_populates="file", cascade="all, delete-orphan")
 
     # Indexes
     __table_args__ = (
@@ -123,7 +125,7 @@ class WatchProgress(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     file_id: Mapped[int] = mapped_column(ForeignKey("files.id", ondelete="CASCADE"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0)  # seconds
-    duration: Mapped[Optional[int]] = mapped_column(Integer)
+    duration: Mapped[int | None] = mapped_column(Integer)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -142,7 +144,7 @@ class LoginCode(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(8), unique=True, index=True, nullable=False)
-    telegram_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     # Request context of the device that ASKED for this code (ADR-022). Without it the /login confirmation
@@ -150,8 +152,8 @@ class LoginCode(Base):
     # it exists for. `/auth/generate-code` is unauthenticated, so this is the only signal the approver has
     # to tell their own TV apart from an attacker's browser. Nullable: rows minted before this column exists,
     # and any caller that supplies no headers, simply show "unknown".
-    request_ip: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)  # 45 = IPv6 max
-    device_label: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # e.g. "Chrome · Windows"
+    request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)  # 45 = IPv6 max
+    device_label: Mapped[str | None] = mapped_column(String(64), nullable=True)  # e.g. "Chrome · Windows"
 
 
 class PublicTitle(Base):
@@ -176,27 +178,27 @@ class PublicTitle(Base):
     )
     # Proxy source URL (crawled mp4/m3u8) for `source_type='proxy'`. Resolved server-side AFTER the ticket gate
     # (302 in /v1/play); never exposed on the public catalog DTO. NULL for telegram-sourced titles.
-    stream_url: Mapped[Optional[str]] = mapped_column(String(2048))
+    stream_url: Mapped[str | None] = mapped_column(String(2048))
     # ADR-013 Faza 1b (quality selector): all crawled http(s) qualities as a JSON map
     # {"1080p": url, "720p": url, "480p": url} for source_type='proxy'; NULL for telegram titles. `stream_url`
     # above stays the DEFAULT (highest) quality for backward-compat. /v1/play picks a variant by the UNSIGNED
     # `quality` param — quality only selects among a title's OWN authorized variants, so it is not a gate
     # boundary and needs no HMAC. Migration 0008 adds it nullable (no server_default trap).
-    stream_variants: Mapped[Optional[str]] = mapped_column(Text)
+    stream_variants: Mapped[str | None] = mapped_column(Text)
     # Serving suspension flag (ADR-013 Faza 2 takedown / BUSINESS.md §18.9). True = servable. A copyright `hide`
     # takedown sets this False so the film stops SERVING (`get_public_title` filters it → /v1/ticket + /v1/play
     # 404) in addition to leaving BROWSE (MediaContent.is_published=False) — hiding must never leave a title
     # directly streamable. NOT NULL, default True. Migration 0007 backfills existing rows to active via UPDATE
     # (no persisted server_default → dialect-safe, no boolean-default drift). Admin re-register does NOT reset it.
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    chat_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-    channel_message_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-    file_id: Mapped[Optional[str]] = mapped_column(String(512))
-    file_unique_id: Mapped[Optional[str]] = mapped_column(String(255))
-    file_size: Mapped[Optional[int]] = mapped_column(BigInteger)
-    mime_type: Mapped[Optional[str]] = mapped_column(String(100), default="video/mp4")
-    title: Mapped[Optional[str]] = mapped_column(String(500))
-    duration: Mapped[Optional[int]] = mapped_column(Integer)
+    chat_id: Mapped[int | None] = mapped_column(BigInteger)
+    channel_message_id: Mapped[int | None] = mapped_column(BigInteger)
+    file_id: Mapped[str | None] = mapped_column(String(512))
+    file_unique_id: Mapped[str | None] = mapped_column(String(255))
+    file_size: Mapped[int | None] = mapped_column(BigInteger)
+    mime_type: Mapped[str | None] = mapped_column(String(100), default="video/mp4")
+    title: Mapped[str | None] = mapped_column(String(500))
+    duration: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -221,11 +223,11 @@ class Complaint(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     numeric_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
-    reporter_ref: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    reporter_ref: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
-    action_taken: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    action_taken: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class NotificationPref(Base):
@@ -295,11 +297,11 @@ class NotificationJob(Base):
     params: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # JSON args for the notifications fn
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", index=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON delivery counts on success
-    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON delivery counts on success
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Transaction(Base):
@@ -325,7 +327,7 @@ class Transaction(Base):
     provider_ref: Mapped[str] = mapped_column(String(255), nullable=False)  # the provider's own payment id
     amount_minor: Mapped[int] = mapped_column(Integer, nullable=False)  # smallest currency unit (Stars = whole XTR)
     currency: Mapped[str] = mapped_column(String(8), nullable=False)  # e.g. 'XTR', 'UZS'
-    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # PPV catalog numeric_id; NULL=premium
+    content_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # PPV catalog numeric_id; NULL=premium
     scope: Mapped[str] = mapped_column(String(16), nullable=False)  # film | premium
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")  # pending|paid|refunded
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -355,9 +357,9 @@ class EntitlementGrant(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_ref: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)  # telegram_id
     scope: Mapped[str] = mapped_column(String(16), nullable=False)  # film | premium
-    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # film numeric_id; NULL for premium
+    content_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # film numeric_id; NULL for premium
     source_transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), nullable=False)
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)  # NULL = perpetual (PPV)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # NULL = perpetual (PPV)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -389,8 +391,8 @@ class AnalyticsEvent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    user_ref: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, index=True)  # telegram_id or NULL
-    content_ref: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)  # tezkino_id
+    user_ref: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)  # telegram_id or NULL
+    content_ref: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)  # tezkino_id
     props: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # JSON, event-specific detail
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
@@ -451,7 +453,7 @@ class GateSlot(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     # Campaign window. NULL expiry = runs until switched off; a past expiry drops it from rotation without
     # deleting the row, so its join history stays auditable for billing.
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Ordering seed for rotation. Higher first; ties break on id so the sequence is stable across processes.
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     joins_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))

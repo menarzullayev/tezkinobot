@@ -5,7 +5,6 @@ used by hmac_sign.verify_play / public_stream admin.
 """
 
 import hmac
-from typing import Optional
 
 from fastapi import Header, HTTPException, status
 
@@ -14,7 +13,7 @@ from .config import get_settings
 settings = get_settings()
 
 
-def require_admin(authorization: Optional[str] = Header(None)) -> None:
+def require_admin(authorization: str | None = Header(None)) -> None:
     """FastAPI dependency: require a valid `Authorization: Bearer <ADMIN_TOKEN>`; raise 403 otherwise."""
     token = ""
     if authorization and authorization.startswith("Bearer "):

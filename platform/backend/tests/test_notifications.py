@@ -7,6 +7,10 @@ without a live bot. Cross-store: prefs/follows/log live in the platform DB, resu
 import asyncio
 from datetime import timedelta
 
+from core.db.models import Base as CoreBase
+from core.db.models.library import ResumePosition
+from core.db.models.media import Movie
+from core.db.models.user import User as CoreUser
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -29,10 +33,6 @@ from app.notifications import (
     set_prefs,
 )
 from app.time_utils import utcnow
-from core.db.models import Base as CoreBase
-from core.db.models.library import ResumePosition
-from core.db.models.media import Movie
-from core.db.models.user import User as CoreUser
 
 _SENT: list = []
 

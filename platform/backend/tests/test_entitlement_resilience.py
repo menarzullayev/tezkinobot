@@ -14,8 +14,7 @@ import asyncio
 from pyrogram.enums import ChatMemberStatus
 from pyrogram.errors import FloodWait, UserNotParticipant
 
-import app.telegram as telegram
-import app.tg_resilience as tg_resilience
+from app import telegram, tg_resilience
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
@@ -72,7 +71,7 @@ def _install(monkeypatch, handler) -> _FakeTgClient:
 def test_transient_error_retried_then_allows(monkeypatch):
     async def handler(n, channel_id, telegram_id):
         if n == 1:
-            raise asyncio.TimeoutError()  # one transient blip
+            raise TimeoutError()  # one transient blip
         return _Member(ChatMemberStatus.MEMBER)
 
     fake = _install(monkeypatch, handler)

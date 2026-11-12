@@ -19,8 +19,10 @@ naive UTC (``utcnow``) to match the platform schema.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Literal
 
+from core.db.queries.admin_queries import delete_content, set_published
+from core.db.queries.media_queries import get_media_content_by_numeric_id
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
@@ -28,9 +30,6 @@ from slowapi.util import get_remote_address
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
-
-from core.db.queries.admin_queries import delete_content, set_published
-from core.db.queries.media_queries import get_media_content_by_numeric_id
 
 from ..admin_auth import require_admin
 from ..core_store import get_core_db
@@ -59,7 +58,7 @@ class ComplaintCreate(BaseModel):
 
     numeric_id: int
     reason: str = Field(min_length=1, max_length=500)
-    reporter_ref: Optional[int] = None  # Telegram id; None = anonymous report
+    reporter_ref: int | None = None  # Telegram id; None = anonymous report
 
 
 class ComplaintAck(BaseModel):
@@ -76,11 +75,11 @@ class ComplaintRead(BaseModel):
     id: int
     numeric_id: int
     reason: str
-    reporter_ref: Optional[int] = None
+    reporter_ref: int | None = None
     status: str
-    action_taken: Optional[str] = None
+    action_taken: str | None = None
     created_at: datetime
-    reviewed_at: Optional[datetime] = None
+    reviewed_at: datetime | None = None
 
 
 class ComplaintListItem(ComplaintRead):
@@ -124,13 +123,13 @@ async def submit_complaint(
 # ----------------------------------------------------------------------------- admin: list
 
 
-@admin_router.get("", response_model=List[ComplaintListItem])
+@admin_router.get("", response_model=list[ComplaintListItem])
 async def list_complaints(
-    status: Optional[str] = Query(None, description="Filter by status: open | dismissed | actioned"),
+    status: str | None = Query(None, description="Filter by status: open | dismissed | actioned"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=100_000),
     db: AsyncSession = Depends(get_db),
-) -> List[ComplaintListItem]:
+) -> list[ComplaintListItem]:
     """List complaints newest-first, optionally filtered by status, with a per-film complaint count. The correlated
     subquery counts siblings sharing the same ``numeric_id`` (one round-trip, no N+1)."""
     sibling = aliased(Complaint)

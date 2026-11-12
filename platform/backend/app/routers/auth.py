@@ -3,31 +3,32 @@ Authentication API endpoints.
 """
 
 from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-from sqlalchemy.exc import IntegrityError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db
-from ..models import User, LoginCode
-from ..schemas import (
-    Token,
-    UserResponse,
-    LoginCodeResponse,
-    VerifyCodeRequest,
-    AuthResponse,
-    RefreshTokenRequest,
-    BotInfoResponse,
-)
 from ..auth import (
     create_access_token,
     create_refresh_token,
-    verify_token_payload,
     get_current_user,
+    verify_token_payload,
 )
-from ..auth_session import get_auth_version, bump_auth_version
+from ..auth_session import bump_auth_version, get_auth_version
+from ..database import get_db
+from ..models import LoginCode, User
+from ..schemas import (
+    AuthResponse,
+    BotInfoResponse,
+    LoginCodeResponse,
+    RefreshTokenRequest,
+    Token,
+    UserResponse,
+    VerifyCodeRequest,
+)
 from ..telegram import tg_client
 from ..time_utils import utcnow
 
@@ -47,7 +48,7 @@ async def get_bot_info_endpoint():
             name=f"{me.first_name} {me.last_name or ''}".strip(),
             server_version="1.0.0",
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=str(e))
 
 

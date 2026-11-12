@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -33,9 +32,9 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from .. import analytics
 from ..bot_common import get_or_create_user
-from ..database import async_session
 from ..config import get_settings
 from ..core_store import core_async_session
+from ..database import async_session
 from .i18n import SUPPORTED_LOCALES, reset_locale, set_locale, t
 
 logger = logging.getLogger("tezkino.tgbot.discovery")
@@ -81,7 +80,7 @@ async def search_titles(query: str, limit: int = _MAX_HITS) -> list[tuple[str, i
         async with core_async_session() as core_db:
             rows = await search_media_content_by_title(core_db, query, limit=limit)
         return [(r.title, r.numeric_id) for r in rows if getattr(r, "numeric_id", None)]
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("search failed for %r", query, exc_info=True)
         return []
 
@@ -93,7 +92,7 @@ def _results_markup(hits: list[tuple[str, int]]) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
-async def resolve_film_code(code: str) -> Optional[tuple[str, int, str]]:
+async def resolve_film_code(code: str) -> tuple[str, int, str] | None:
     """A typed reel code → (title, numeric_id, platform), or None (ADR-024).
 
     This is the reel funnel's real entry: the viewer types the number printed on an Instagram/TikTok/YouTube
@@ -112,7 +111,7 @@ async def resolve_film_code(code: str) -> Optional[tuple[str, int, str]]:
         if not numeric_id:
             return None  # cannot route to the cinema without an id
         return content.title, numeric_id, str(platform)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("film-code resolve failed for %r", code, exc_info=True)
         return None
 
@@ -133,7 +132,7 @@ async def deliver_film(message: Message, title: str, numeric_id: int, platform: 
                 content_ref=str(numeric_id),
                 platform=platform,
             )
-    except Exception:  # noqa: BLE001 — the film matters more than the measurement
+    except Exception:
         logger.warning("code entry not recorded (%s, %s)", numeric_id, platform, exc_info=True)
 
     kb = InlineKeyboardBuilder()
@@ -259,7 +258,7 @@ async def on_plain_text(message: Message) -> None:
         try:
             if await dispatch_promo_code(message, text.upper()):
                 return  # it was a real code and has been handled
-        except Exception:  # noqa: BLE001
+        except Exception:
             # A promo-store failure must NOT eat the message. The code shape is broad on purpose — a
             # one-word title like "INTERSTELLAR" is 12 uppercase characters and takes this branch — so a
             # database hiccup here would silence ordinary SEARCHES, which is the exact dead end this module
@@ -293,6 +292,6 @@ async def on_request_film(callback: CallbackQuery) -> None:
                 user_ref=callback.from_user.id,
                 query=query,
             )
-    except Exception:  # noqa: BLE001 — the acknowledgement matters more than the measurement
+    except Exception:
         logger.warning("film request not recorded for %r", query, exc_info=True)
     await callback.answer(t("search.requested"), show_alert=True)

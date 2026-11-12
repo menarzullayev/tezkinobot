@@ -130,7 +130,7 @@ async def _profile_block(bot: Any) -> list[str]:
         try:
             result = await getattr(bot, method)()
             return getattr(result, attr, "") or ""
-        except Exception:  # noqa: BLE001 — a read-back probe must degrade, never crash the panel render
+        except Exception:
             logger.debug("getme config: profile probe %s failed", attr, exc_info=True)
             return _PROBE_UNKNOWN
 
@@ -331,7 +331,7 @@ async def set_profile(callback: CallbackQuery) -> None:
                     short_description=t("getme.config.profile.short_description", locale=locale), language_code=locale
                 ),
             )
-        except Exception:  # noqa: BLE001 — one locale's write failing must not abort the batch or the panel
+        except Exception:
             logger.warning("getme config: set_profile failed for locale %s", locale, exc_info=True)
 
     locales = ordered_locales()
@@ -441,7 +441,7 @@ async def webhook_reset_prompt(callback: CallbackQuery) -> None:
     logger = logging.getLogger("tezkino.tgbot.admin")
     try:
         info = await bot.get_webhook_info()
-    except Exception:  # noqa: BLE001 — a failed probe must degrade to a toast, never crash the panel
+    except Exception:
         logger.debug("getme config: webhook probe failed", exc_info=True)
         await callback.answer(t("getme.config.profile.unknown"), show_alert=True)
         return
@@ -497,7 +497,7 @@ async def webhook_reset_confirm(callback: CallbackQuery) -> None:
     logger = logging.getLogger("tezkino.tgbot.admin")
     try:
         await bot.delete_webhook(drop_pending_updates=True)
-    except Exception:  # noqa: BLE001 — a failed drop degrades to a toast, never crashes the panel
+    except Exception:
         logger.warning("getme config: delete_webhook failed", exc_info=True)
         await callback.answer(t("getme.config.profile.unknown"), show_alert=True)
         return

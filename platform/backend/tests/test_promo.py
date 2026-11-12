@@ -8,7 +8,7 @@ create uniqueligi va kod normalizatsiyasi (case-insensitive). Migratsiya round-t
 """
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func, select
@@ -318,7 +318,7 @@ def test_as_naive_utc_contract():
     assert as_naive_utc(None) is None
     naive = datetime(2030, 1, 1, 12, 0)
     assert as_naive_utc(naive) is naive  # already naive -> assumed UTC, unchanged
-    got = as_naive_utc(datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc))
+    got = as_naive_utc(datetime(2030, 1, 1, 12, 0, tzinfo=UTC))
     assert got == naive and got.tzinfo is None
     assert as_naive_utc(datetime(2030, 1, 1, 17, 0, tzinfo=timezone(timedelta(hours=5)))) == naive  # converted
 

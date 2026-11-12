@@ -3,6 +3,11 @@
 import asyncio
 
 import pytest
+from core.db.models import Base as CoreBase
+from core.db.models.media import Movie
+from core.db.queries.admin_queries import _clean_fields
+from core.db.queries.media_queries import get_all_media_content, get_media_content_by_id
+from core.schemas.content import MediaContentCreate, MediaContentUpdate
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -10,11 +15,6 @@ from sqlalchemy.pool import StaticPool
 
 from app import admin_auth
 from app.routers.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
-from core.db.models import Base as CoreBase
-from core.db.models.media import Movie
-from core.db.queries.admin_queries import _clean_fields
-from core.db.queries.media_queries import get_all_media_content, get_media_content_by_id
-from core.schemas.content import MediaContentCreate, MediaContentUpdate
 
 
 # ---- mass-assignment defense (security review): DTO extra=forbid + core-layer allowlist ----
@@ -108,11 +108,11 @@ def test_admin_catalog_crud():
 
 def test_admin_custom_codes(monkeypatch):
     """Admins attach vanity codes (TITANIK); a pure-digit one is rejected, a taken one 409s."""
+    from core.db.models.enums import MediaContentType
+    from core.services import code_mint
     from fastapi import HTTPException
 
     from app.routers.admin_catalog import CustomCodeCreate, admin_add_custom_code, admin_list_codes
-    from core.db.models.enums import MediaContentType
-    from core.services import code_mint
 
     async def _flow():
         engine = create_async_engine(

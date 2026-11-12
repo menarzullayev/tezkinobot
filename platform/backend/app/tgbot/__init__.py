@@ -21,20 +21,19 @@ from aiogram.client.default import Default, DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods import TelegramMethod
-
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
 
 from ..config import get_settings
+from .admin import build_admin_routers
+from .discovery import router as discovery_router
 from .emoji_base import base_glyphs, resolve_emoji_id
 from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .funnel import router as funnel_router
-from .discovery import router as discovery_router
 from .gate_watch import router as gate_watch_router
 from .markup import convert_emoji, md_to_html
 from .middleware import LocaleMiddleware
 from .payments import router as payments_router
-from .admin import build_admin_routers
 from .usersettings import router as usersettings_router
 
 settings = get_settings()
@@ -80,7 +79,7 @@ def _leading_emoji_pattern() -> "re.Pattern[str] | None":
     return re.compile("^(?:" + "|".join(re.escape(g) for g in glyphs) + r")(?![\U0001F3FB-\U0001F3FF])")
 
 
-def _brand_button(button: _ButtonT) -> _ButtonT:
+def _brand_button(button: _ButtonT) -> _ButtonT:  # noqa: UP047
     """Return ``button`` with a covered leading emoji moved into ``icon_custom_emoji_id`` and stripped from ``text``.
 
     Detects a COVERED leading emoji (resolvable to a branded id, VS16-tolerant via ``resolve_emoji_id``); if present,
@@ -101,8 +100,7 @@ def _brand_button(button: _ButtonT) -> _ButtonT:
     if not emoji_id or not (emoji_id.isascii() and emoji_id.isdigit()):
         return button  # uncovered / unusable id — leave the plain-glyph label untouched, no icon
     remainder = text[match.end() :]
-    if remainder.startswith(" "):  # drop exactly one separating space so "🔄 Yangilash" → "Yangilash"
-        remainder = remainder[1:]
+    remainder = remainder.removeprefix(" ")
     if not remainder:  # an emoji-ONLY label (no words) would become text="" → Telegram rejects (BUTTON_TEXT_INVALID);
         return button  # keep the plain glyph as the label rather than move it to the icon and blank the text.
     return button.model_copy(update={"text": remainder, "icon_custom_emoji_id": emoji_id})

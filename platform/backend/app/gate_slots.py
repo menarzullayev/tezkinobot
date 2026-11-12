@@ -20,7 +20,7 @@ a skipped viewer simply does not bill.
 from __future__ import annotations
 
 import logging
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -67,7 +67,7 @@ def assign(slots: Sequence[GateSlot], telegram_id: int, limit: int = MAX_VISIBLE
     return [slots[(offset + i) % len(slots)] for i in range(limit)]
 
 
-async def slots_for_viewer(db: AsyncSession, telegram_id: Optional[int], limit: int = MAX_VISIBLE) -> list[GateSlot]:
+async def slots_for_viewer(db: AsyncSession, telegram_id: int | None, limit: int = MAX_VISIBLE) -> list[GateSlot]:
     """Convenience wrapper: load the active inventory and assign this viewer's share.
 
     An anonymous viewer (no telegram_id) gets the first `limit` slots — there is no id to rotate on, and
