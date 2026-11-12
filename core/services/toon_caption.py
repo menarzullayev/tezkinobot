@@ -525,16 +525,14 @@ def parse_toon_caption(text: str) -> ToonCaption:
         except ValueError as exc:
             raise ToonParseError(f"{name} must be an integer") from exc
 
-    v2_extra = {
-        "dir": found.get("dir", "").strip() or None,
-        "rating": _float_field("rating"),
-        "pub": found.get("pub", "").strip() or None,
-        "src": found.get("src", "").strip() or None,
-        "likes": _opt_int("likes"),
-        "dislikes": _opt_int("dislikes"),
-        "country": found.get("country", "").strip() or None,
-        "msg_id": _opt_int("msg_id"),
-    }
+    v2_dir = found.get("dir", "").strip() or None
+    v2_rating = _float_field("rating")
+    v2_pub = found.get("pub", "").strip() or None
+    v2_src = found.get("src", "").strip() or None
+    v2_likes = _opt_int("likes")
+    v2_dislikes = _opt_int("dislikes")
+    v2_country = found.get("country", "").strip() or None
+    v2_msg_id = _opt_int("msg_id")
 
     if version >= 1:
         return ToonCaption(
@@ -560,7 +558,14 @@ def parse_toon_caption(text: str) -> ToonCaption:
             season=optional_int["season"],
             ep=optional_int["ep"],
             ep_title=ep_title,
-            **v2_extra,
+            dir=v2_dir,
+            rating=v2_rating,
+            pub=v2_pub,
+            src=v2_src,
+            likes=v2_likes,
+            dislikes=v2_dislikes,
+            country=v2_country,
+            msg_id=v2_msg_id,
         )
 
     # Legacy minimal (pre-v1 POC posts)
