@@ -1,0 +1,68 @@
+/* Skin: skeuomorphism. Light = brushed metal (fine vertical grain, bevelled edges,
+   gold accent); dark = tooled leather (dark brown, embossed relief, brass accent).
+   Gradients + inset highlights do the work. Fonts: Georgia / system sans, no loading.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="skeuomorphism"][data-theme="light"] {
+    --sk-bg: #cfd2d6;
+    --sk-surface: #e4e6e9;
+    --sk-surface-2: #bfc3c9;
+    --sk-ink: #1c1f23;
+    --sk-text-2: #2f353c;
+    --sk-text-3: #4f565f;
+    --sk-line: #9fa4ab;
+    --sk-line-strong: #5c626a;
+    --sk-accent: #b8860b;
+    --sk-accent-ink: #1c1f23;
+    --sk-accent-wash: #eadba6;
+    --sk-live: #c0392b;
+    --sk-scrim: rgba(20, 24, 28, 0.55);
+    --sk-radius-sm: 6px;
+    --sk-radius: 10px;
+    --sk-radius-lg: 16px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 2px 4px rgba(0, 0, 0, 0.32), 0 8px 16px -6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+    --sk-shadow-2: 0 4px 8px rgba(0, 0, 0, 0.36), 0 14px 26px -8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+    --sk-shadow-inset: inset 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+    --sk-blur: 0px;
+    --sk-card-bg: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0px, rgba(255, 255, 255, 0.22) 1px, rgba(0, 0, 0, 0.025) 1px, rgba(0, 0, 0, 0.025) 2px), linear-gradient(180deg, #eef0f2, #d9dcdf);
+    --sk-backdrop: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0px, rgba(255, 255, 255, 0.16) 1px, rgba(0, 0, 0, 0.03) 1px, rgba(0, 0, 0, 0.03) 3px), linear-gradient(180deg, #d6d9dd, #c4c8cd);
+    --sk-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}
+
+[data-skin="skeuomorphism"][data-theme="dark"] {
+    --sk-bg: #2a1d17;
+    --sk-surface: #3a2a20;
+    --sk-surface-2: #4a3628;
+    --sk-ink: #f6ead8;
+    --sk-text-2: #dccbb2;
+    --sk-text-3: #b49e84;
+    --sk-line: #1a110c;
+    --sk-line-strong: #7a5d46;
+    --sk-accent: #e0b04a;
+    --sk-accent-ink: #2a1d17;
+    --sk-accent-wash: #4d3a1e;
+    --sk-live: #ff7a5a;
+    --sk-scrim: rgba(10, 5, 2, 0.7);
+    --sk-radius-sm: 6px;
+    --sk-radius: 10px;
+    --sk-radius-lg: 16px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 2px 3px rgba(0, 0, 0, 0.6), 0 8px 16px -6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 180, 0.16), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    --sk-shadow-2: 0 4px 6px rgba(0, 0, 0, 0.65), 0 14px 26px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 220, 180, 0.2), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+    --sk-shadow-inset: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 220, 180, 0.1);
+    --sk-blur: 0px;
+    --sk-card-bg: radial-gradient(rgba(0, 0, 0, 0.12) 1px, transparent 1.5px) 0 0 / 5px 5px, linear-gradient(180deg, #432f23, #34251b);
+    --sk-backdrop: radial-gradient(rgba(0, 0, 0, 0.18) 1px, transparent 1.5px) 0 0 / 6px 6px, linear-gradient(180deg, #2f2019, #231712);
+    --sk-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}

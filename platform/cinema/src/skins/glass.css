@@ -1,0 +1,85 @@
+/* Skin: glass. Translucent surfaces over a soft gradient backdrop. The opaque
+   --sk-card-bg / --sk-blur: 0px are the fallback; the blur + translucent paint are
+   switched on inside @supports (backdrop-filter) and prefers-reduced-transparency:
+   no-preference at the bottom of this file. Fonts: system sans stack.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="glass"][data-theme="light"] {
+    --sk-bg: #cddbf7;
+    --sk-surface: #eef3ff;
+    --sk-surface-2: #dfe8fb;
+    --sk-ink: #0b1630;
+    --sk-text-2: #26324f;
+    --sk-text-3: #44527a;
+    --sk-line: rgba(255, 255, 255, 0.65);
+    --sk-line-strong: rgba(11, 22, 48, 0.32);
+    --sk-accent: #2a56d6;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: rgba(42, 86, 214, 0.14);
+    --sk-live: #c4122f;
+    --sk-scrim: rgba(11, 22, 48, 0.45);
+    --sk-radius-sm: 12px;
+    --sk-radius: 18px;
+    --sk-radius-lg: 26px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 8px 32px rgba(31, 50, 100, 0.16);
+    --sk-shadow-2: 0 16px 48px rgba(31, 50, 100, 0.26);
+    --sk-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --sk-blur: 0px;
+    --sk-card-bg: #eef3ff;
+    --sk-backdrop: radial-gradient(60% 50% at 12% 8%, #ffb8d4 0%, transparent 70%), radial-gradient(55% 50% at 88% 12%, #8fd0ff 0%, transparent 70%), radial-gradient(60% 60% at 70% 95%, #b9a2ff 0%, transparent 70%), linear-gradient(160deg, #cddbf7, #d9e4fa);
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 600;
+    --sk-display-tracking: -0.015em;
+    --sk-label-case: none;
+}
+
+[data-skin="glass"][data-theme="dark"] {
+    --sk-bg: #0f1630;
+    --sk-surface: #1a2446;
+    --sk-surface-2: #243059;
+    --sk-ink: #f4f7ff;
+    --sk-text-2: #c9d3f2;
+    --sk-text-3: #93a2d0;
+    --sk-line: rgba(255, 255, 255, 0.16);
+    --sk-line-strong: rgba(255, 255, 255, 0.34);
+    --sk-accent: #7aa2ff;
+    --sk-accent-ink: #0a1230;
+    --sk-accent-wash: rgba(122, 162, 255, 0.18);
+    --sk-live: #ff6b8a;
+    --sk-scrim: rgba(3, 6, 20, 0.65);
+    --sk-radius-sm: 12px;
+    --sk-radius: 18px;
+    --sk-radius-lg: 26px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 8px 32px rgba(0, 0, 0, 0.38);
+    --sk-shadow-2: 0 16px 48px rgba(0, 0, 0, 0.5);
+    --sk-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --sk-blur: 0px;
+    --sk-card-bg: #1a2446;
+    --sk-backdrop: radial-gradient(55% 50% at 10% 6%, rgba(251, 146, 60, 0.5) 0%, transparent 70%), radial-gradient(50% 50% at 90% 10%, rgba(59, 130, 246, 0.6) 0%, transparent 70%), radial-gradient(60% 60% at 65% 100%, rgba(244, 63, 94, 0.45) 0%, transparent 70%), linear-gradient(160deg, #0f1630, #141c3d);
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 600;
+    --sk-display-tracking: -0.015em;
+    --sk-label-case: none;
+}
+
+/* Frosted upgrade: only where the browser can blur, and only if the user has not asked
+   for reduced transparency. Everything above is the opaque fallback. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    @media (prefers-reduced-transparency: no-preference) {
+        [data-skin="glass"][data-theme="light"] {
+            --sk-blur: 18px;
+            --sk-card-bg: rgba(255, 255, 255, 0.5);
+        }
+
+        [data-skin="glass"][data-theme="dark"] {
+            --sk-blur: 18px;
+            --sk-card-bg: rgba(255, 255, 255, 0.08);
+        }
+    }
+}

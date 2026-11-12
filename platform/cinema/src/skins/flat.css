@@ -1,0 +1,67 @@
+/* Skin: flat. No shadows, no borders, flat saturated colour blocks, small radii.
+   Fonts: system sans stack (nothing to load).
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="flat"][data-theme="light"] {
+    --sk-bg: #ecf0f1;
+    --sk-surface: #ffffff;
+    --sk-surface-2: #dde4e6;
+    --sk-ink: #1c2833;
+    --sk-text-2: #2e4053;
+    --sk-text-3: #566573;
+    --sk-line: #d0d7da;
+    --sk-line-strong: #aab7b8;
+    --sk-accent: #1f6fa5;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: #d4e6f1;
+    --sk-live: #e74c3c;
+    --sk-scrim: rgba(28, 40, 51, 0.6);
+    --sk-radius-sm: 3px;
+    --sk-radius: 5px;
+    --sk-radius-lg: 8px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 0 0 0 0 transparent;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #ffffff;
+    --sk-backdrop: none;
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.01em;
+    --sk-label-case: none;
+}
+
+[data-skin="flat"][data-theme="dark"] {
+    --sk-bg: #1b2631;
+    --sk-surface: #243342;
+    --sk-surface-2: #2e4155;
+    --sk-ink: #ecf0f1;
+    --sk-text-2: #c3cfd9;
+    --sk-text-3: #8fa3b5;
+    --sk-line: #34495e;
+    --sk-line-strong: #4d667d;
+    --sk-accent: #5dade2;
+    --sk-accent-ink: #10202e;
+    --sk-accent-wash: #1f3a52;
+    --sk-live: #ff6b5b;
+    --sk-scrim: rgba(0, 0, 0, 0.65);
+    --sk-radius-sm: 3px;
+    --sk-radius: 5px;
+    --sk-radius-lg: 8px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 0 0 0 0 transparent;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #243342;
+    --sk-backdrop: none;
+    --sk-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: -0.01em;
+    --sk-label-case: none;
+}
