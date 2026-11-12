@@ -1,0 +1,2365 @@
+/* =========================================================================
+   TEZKINO ARXIV — Concept C
+   ------------------------------------------------------------------------
+   A reference-library interface for a 13 597-title catalogue.
+
+   The chrome is fully ACHROMATIC. There is no accent colour: the only colour
+   on screen comes from the posters themselves. Selection and active states
+   INVERT — light fill, graphite ink. `--live` red is the single semantic
+   exception and is used for live TV only.
+
+   Type: IBM Plex Sans (display + UI) and IBM Plex Mono (numerals, codes,
+   counts). Self-hosted via @fontsource, imported in main.tsx — no CDN.
+
+   Signature: the accession ledger. Every card carries its film code in
+   tabular mono beneath the poster, so the codes align into a readable column
+   down the whole grid — the archive's apparatus made visible.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   1. TOKENS — the only place a literal colour may appear
+   ------------------------------------------------------------------------- */
+
+:root {
+    color-scheme: dark;
+
+    /* Every colour reads the skin token (--sk-*) first and falls back to this concept's own palette,
+       so `native` (no --sk-* set) is exactly the original graphite archive. */
+
+    /* Surfaces — graphite, four steps */
+    --graphite: var(--sk-bg, #101113);
+    --surface: var(--sk-surface, #191b1e);
+    --surface-2: var(--sk-surface-2, #212429);
+    --line: var(--sk-line, #26292d);
+    --line-strong: var(--sk-line-strong, #35393f);
+
+    /* Text — three steps. --text-3 is meta only (>=12px), never body copy. */
+    --text: var(--sk-ink, #f5f5f4);
+    --text-2: var(--sk-text-2, #a3a5a8);
+    --text-3: var(--sk-text-3, #6e7175);
+
+    /* The accent is not a colour — it is inversion (a skin's accent becomes the inverted fill). */
+    --invert-fill: var(--sk-accent, #f5f5f4);
+    --invert-ink: var(--sk-accent-ink, #101113);
+    --invert-fill-dim: #d8d8d6;
+
+    /* The one semantic exception: live TV. Never a badge, never a CTA. */
+    --live: var(--sk-live, #e0453c);
+
+    /* Scrims + veils, expressed against the graphite canvas */
+    --veil: var(--sk-scrim, rgba(16, 17, 19, 0.72));
+    --veil-strong: rgba(16, 17, 19, 0.92);
+    --wash: var(--sk-accent-wash, rgba(245, 245, 244, 0.06));
+
+    /* Form */
+    --radius-sm: var(--sk-radius-sm, 2px);
+    --radius: var(--sk-radius, 3px);
+    --radius-lg: var(--sk-radius-lg, 3px);
+    --bw: var(--sk-border-w, 1px);
+    --shadow-1: var(--sk-shadow-1, none); /* resting card */
+    --shadow-2: var(--sk-shadow-2, none); /* raised / hover / modal */
+    --shadow-inset: var(--sk-shadow-inset, none); /* inputs */
+    --blur: var(--sk-blur, 0px);
+    --card-bg: var(--sk-card-bg, var(--surface));
+    --backdrop: var(--sk-backdrop, none);
+
+    --font-display: var(--sk-font-display, 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif);
+    --font-sans: var(--sk-font-body, 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif);
+    --font-mono: var(--sk-font-mono, 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace);
+    --label-case: var(--sk-label-case, uppercase);
+
+    /* Layout */
+    --rail-w: 244px;
+    --bar-h: 52px;
+    --gutter: 20px;
+    --card-min: 128px;
+    --card-gap: 12px;
+
+    --dur: 120ms;
+
+    /* --- Telegram Mini App chrome: lib/telegram.ts reads these two names to tint the native
+       header/background, so they are aliased onto the canvas. */
+    --h-bg: var(--graphite);
+    --h-panel: var(--surface);
+}
+
+/* ---- skin plumbing: shadows / skin-only derivations. `native` resolves every one of these to the
+   concept's original look (shadow tokens fall back to `none`). Placed before the component rules on
+   purpose: a focus halo declared later keeps winning at equal specificity. ---- */
+
+.card__frame,
+.player,
+.btn,
+.more__btn {
+    box-shadow: var(--shadow-1);
+}
+
+.modal {
+    box-shadow: var(--shadow-2);
+}
+
+.card__link:hover .card__frame,
+.btn:hover {
+    box-shadow: var(--shadow-2);
+}
+
+.field,
+.bar__search {
+    box-shadow: var(--shadow-inset);
+}
+
+/* A skin may be light: follow its light/dark token set (native stays dark-only and ignores data-theme). */
+:root[data-skin]:not([data-skin='native'])[data-theme='light'] {
+    color-scheme: light;
+}
+
+/* Values this concept derives from the canvas / ink instead of hard-coding. */
+:root[data-skin]:not([data-skin='native']) {
+    --invert-fill-dim: color-mix(in srgb, var(--invert-fill) 86%, #000);
+    --veil-strong: color-mix(in srgb, var(--graphite) 92%, transparent);
+}
+
+/* Glass-type skins: the bar blurs what scrolls under it (the token is 0px, i.e. a no-op, otherwise). */
+@supports (backdrop-filter: blur(1px)) {
+    @media (prefers-reduced-transparency: no-preference) {
+        :root[data-skin]:not([data-skin='native']) .bar {
+            backdrop-filter: blur(var(--blur));
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------
+   2. RESET + BASE
+   ------------------------------------------------------------------------- */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    background-color: var(--graphite);
+    background-image: var(--backdrop);
+    background-attachment: fixed;
+}
+
+body {
+    background-color: var(--graphite);
+    background-image: var(--backdrop);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-weight: var(--sk-display-weight, 600);
+    letter-spacing: var(--sk-display-tracking, -0.015em);
+    color: var(--text);
+    font-family: var(--font-display);
+}
+
+p {
+    margin: 0;
+}
+
+/* An achromatic design cannot lean on hue for focus, so the ring carries it
+   with form: a hard light outline plus a graphite halo that separates it from
+   whatever sits underneath. Visible on every surface in the system. */
+:focus-visible {
+    outline: 2px solid var(--invert-fill);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+    /* The graphite halo sits under the light ring so the pair stays visible on
+       any surface — including a bright poster or an inverted, light-filled
+       control. Form, not hue, carries focus in an achromatic system. */
+    box-shadow: 0 0 0 4px var(--graphite);
+}
+
+/* Segmented controls clip their children, so their ring is drawn INSIDE the
+   button. On a selected cell that fill is light, so a light ring would vanish:
+   the ring flips to ink exactly where the surface flips. */
+.sort__btn.is-on:focus-visible,
+.qtab.is-active:focus-visible,
+.season.is-active:focus-visible,
+.syn__tab.is-active:focus-visible,
+.seg__btn.is-active:focus-visible {
+    outline-color: var(--invert-ink);
+}
+
+::selection {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+}
+
+/* Scrollbars stay part of the chrome */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 3px solid var(--graphite);
+    border-radius: 6px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* -------------------------------------------------------------------------
+   3. TYPE UTILITIES
+   ------------------------------------------------------------------------- */
+
+/* Every numeral in the archive is tabular so counts, years and codes align
+   into columns. This is what makes the grid read as a register. */
+.mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+}
+
+/* Keyboard users reach the grid without walking the whole finding aid. */
+.skip {
+    position: absolute;
+    left: 8px;
+    top: -60px;
+    z-index: 80;
+    padding: 9px 14px;
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--radius);
+    transition: top var(--dur) ease;
+}
+
+.skip:focus {
+    top: 8px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* -------------------------------------------------------------------------
+   4. APP FRAME — top bar
+   ------------------------------------------------------------------------- */
+
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--bar-h);
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    background: var(--graphite);
+    border-bottom: var(--bw) solid var(--line);
+}
+
+.bar__brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 18px 0 var(--gutter);
+    border-right: var(--bw) solid var(--line);
+    flex: 0 0 auto;
+}
+
+/* The wordmark is a shelf mark: name plus collection. */
+.bar__mark {
+    font-size: 15px;
+    font-weight: var(--sk-display-weight, 700);
+    letter-spacing: var(--sk-display-tracking, 0.01em);
+    color: var(--text);
+    font-family: var(--font-display);
+}
+
+.bar__collection {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: var(--label-case);
+    color: var(--invert-ink);
+    background: var(--invert-fill);
+    padding: 2px 5px 1px;
+    border-radius: var(--radius-sm);
+}
+
+.bar__search {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 16px;
+    min-width: 0;
+    border-right: var(--bw) solid var(--line);
+}
+
+.bar__search-icon {
+    color: var(--text-3);
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.bar__search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    background: none;
+    border: 0;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.bar__search input::placeholder {
+    color: var(--text-3);
+}
+
+.bar__search input:focus-visible {
+    outline: 2px solid var(--invert-fill);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.bar__nav {
+    display: flex;
+    align-items: stretch;
+    flex: 0 0 auto;
+}
+
+.bar__link {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    border-left: var(--bw) solid var(--line);
+    white-space: nowrap;
+}
+
+.bar__link:hover {
+    color: var(--text);
+    background: var(--wash);
+}
+
+.bar__link.is-active {
+    color: var(--invert-ink);
+    background: var(--invert-fill);
+    font-weight: 600;
+}
+
+.bar__link--live {
+    gap: 7px;
+}
+
+.bar__live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--live);
+    flex: 0 0 auto;
+}
+
+/* UZ / RU — a two-cell segmented control. The chosen cell inverts. */
+.seg {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    margin: 0 var(--gutter) 0 14px;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.seg__btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    min-height: 24px;
+    padding: 4px 9px;
+    background: none;
+    border: 0;
+    color: var(--text-3);
+}
+
+.seg__btn:hover {
+    color: var(--text);
+}
+
+.seg__btn.is-active {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+}
+
+.seg__btn:focus-visible {
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------
+   5. ARCHIVE LAYOUT — filter rail + results
+   ------------------------------------------------------------------------- */
+
+.archive {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    align-items: start;
+    flex: 1 1 auto;
+}
+
+.rail {
+    position: sticky;
+    top: var(--bar-h);
+    max-height: calc(100vh - var(--bar-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: var(--bw) solid var(--line);
+    padding-bottom: 40px;
+}
+
+.rail__backdrop {
+    display: none;
+}
+
+.rail__close {
+    display: none;
+}
+
+/* One facet section. The tab is the signature device: a mono label that
+   inverts when the axis is carrying an active cut, so the number of light
+   tabs tells you how many cuts are live without reading a word. */
+.facet {
+    border-bottom: var(--bw) solid var(--line);
+}
+
+.facet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 11px 14px 11px var(--gutter);
+    background: none;
+    border: 0;
+    text-align: left;
+}
+
+.facet__tab {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: var(--label-case);
+    color: var(--text-2);
+    padding: 3px 6px 2px;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+}
+
+.facet--on .facet__tab {
+    background: var(--invert-fill);
+    border-color: var(--invert-fill);
+    color: var(--invert-ink);
+}
+
+.facet__head:hover .facet__tab {
+    border-color: var(--text-3);
+}
+
+.facet--on .facet__head:hover .facet__tab {
+    border-color: var(--invert-fill);
+}
+
+.facet__value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.facet--on .facet__value {
+    color: var(--text);
+}
+
+.facet__chev {
+    flex: 0 0 auto;
+    color: var(--text-3);
+    display: flex;
+    transition: transform var(--dur) ease;
+}
+
+.facet--open .facet__chev {
+    transform: rotate(90deg);
+}
+
+.facet__body {
+    padding: 0 12px 12px var(--gutter);
+}
+
+/* A facet option is a full-width row, not a pill: the archive reads
+   vertically. Selected inverts; the tick is a redundant, hue-free cue. */
+.opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px 5px 7px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-2);
+}
+
+.opt:hover {
+    background: var(--wash);
+    color: var(--text);
+}
+
+.opt.is-on {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.opt__tick {
+    flex: 0 0 auto;
+    width: 9px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    color: currentColor;
+}
+
+.opt__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.opt__note {
+    flex: 0 0 auto;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text-3);
+}
+
+.opt.is-on .opt__note {
+    color: var(--invert-ink);
+    opacity: 0.62;
+}
+
+/* Year grid — a decade fits four across. */
+.years {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.year {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    padding: 5px 0;
+    text-align: center;
+    background: none;
+    border: var(--bw) solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+}
+
+.year:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.year.is-on {
+    background: var(--invert-fill);
+    border-color: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.decade {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 3px 0;
+    background: none;
+    border: 0;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+}
+
+.decade:first-child {
+    margin-top: 0;
+}
+
+.decade:hover {
+    color: var(--text);
+}
+
+.decade::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--line);
+}
+
+.rail__reset {
+    display: block;
+    width: calc(100% - var(--gutter) - 12px);
+    margin: 14px 12px 0 var(--gutter);
+    padding: 7px 0;
+    background: none;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    text-align: center;
+}
+
+.rail__reset:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.rail__note {
+    margin: 14px var(--gutter) 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-3);
+}
+
+/* -------------------------------------------------------------------------
+   6. RESULTS COLUMN
+   ------------------------------------------------------------------------- */
+
+.results {
+    min-width: 0;
+}
+
+.results__bar {
+    position: sticky;
+    top: var(--bar-h);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px var(--gutter);
+    background: var(--graphite);
+    border-bottom: var(--bw) solid var(--line);
+}
+
+/* The holdings counter: the one number that proves the instruments work. */
+.holdings {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.holdings__n {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    line-height: 1.1;
+}
+
+.holdings__unit {
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.holdings__state {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: var(--label-case);
+    color: var(--text-3);
+}
+
+/* The active cut, written out like a call number. Each token dismissable. */
+.cut {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.cut__token {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 24px;
+    padding: 3px 6px 3px 8px;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-2);
+    background: var(--card-bg);
+}
+
+.cut__token:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.cut__key {
+    color: var(--text-3);
+}
+
+.cut__x {
+    font-size: 13px;
+    line-height: 1;
+    color: var(--text-3);
+}
+
+.cut__token:hover .cut__x {
+    color: var(--text);
+}
+
+.sort {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-left: auto;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.sort__btn {
+    padding: 5px 11px;
+    background: none;
+    border: 0;
+    border-left: var(--bw) solid var(--line-strong);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.sort__btn:first-child {
+    border-left: 0;
+}
+
+.sort__btn:hover {
+    background: var(--wash);
+    color: var(--text);
+}
+
+.sort__btn.is-on {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.sort__btn:focus-visible {
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.rail__toggle {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    background: none;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.rail__toggle:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+/* -------------------------------------------------------------------------
+   7. THE GRID + THE CARD
+   ------------------------------------------------------------------------- */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+    gap: 22px var(--card-gap);
+    padding: 18px var(--gutter) 40px;
+    align-content: start;
+}
+
+.card {
+    position: relative;
+    min-width: 0;
+}
+
+.card__link {
+    display: block;
+    border-radius: var(--radius);
+}
+
+.card__frame {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: var(--bw) solid var(--line);
+    transition: border-color var(--dur) ease;
+}
+
+.card__link:hover .card__frame {
+    border-color: var(--text-3);
+}
+
+.card__link:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.card__link:focus-visible .card__frame {
+    outline: 2px solid var(--invert-fill);
+    outline-offset: 2px;
+    border-color: var(--invert-fill);
+    box-shadow: 0 0 0 4px var(--graphite);
+}
+
+.card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter var(--dur) ease;
+}
+
+.card__link:hover .card__img {
+    filter: brightness(1.07);
+}
+
+/* Posterless card: neutral grey block + the title. Never a coloured fill. */
+.card__blank {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 9px;
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--text-2);
+    overflow: hidden;
+}
+
+.card__type {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: var(--label-case);
+    padding: 2px 5px 1px;
+    border-radius: var(--radius-sm);
+    background: var(--veil-strong);
+    color: var(--text-2);
+}
+
+.card__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--veil-strong);
+}
+
+.card__progress i {
+    display: block;
+    height: 100%;
+    background: var(--invert-fill);
+}
+
+.card__body {
+    padding-top: 7px;
+}
+
+.card__title {
+    font-size: 13px;
+    line-height: 1.28;
+    font-weight: 500;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.56em;
+}
+
+.card__meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.card__sep {
+    opacity: 0.55;
+}
+
+/* The accession ledger: codes align into a column down the whole grid. */
+.card__code {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card__fav {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--veil-strong);
+    color: var(--text-2);
+    opacity: 0;
+    transition: opacity var(--dur) ease;
+}
+
+.card:hover .card__fav,
+.card__fav:focus-visible,
+.card__fav[aria-pressed='true'] {
+    opacity: 1;
+}
+
+.card__fav:hover {
+    color: var(--text);
+}
+
+.card__fav[aria-pressed='true'] {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+}
+
+/* Skeletons */
+.skel {
+    border-radius: var(--radius);
+    background: var(--card-bg);
+    position: relative;
+    overflow: hidden;
+}
+
+.skel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--wash), transparent);
+    animation: sweep 1.3s linear infinite;
+}
+
+.skel--poster {
+    aspect-ratio: 2 / 3;
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+/* Infinite-scroll sentinel + manual fallback */
+.more {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    padding: 26px 0 8px;
+}
+
+.more__btn {
+    padding: 8px 20px;
+    background: none;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+}
+
+.more__btn:hover:not(:disabled) {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.more__btn:disabled {
+    color: var(--text-3);
+    cursor: default;
+}
+
+.end {
+    grid-column: 1 / -1;
+    padding: 26px 0 8px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: var(--label-case);
+    color: var(--text-3);
+}
+
+/* -------------------------------------------------------------------------
+   8. EMPTY / ERROR STATES
+   ------------------------------------------------------------------------- */
+
+.state {
+    max-width: 460px;
+    margin: 64px auto;
+    padding: 0 var(--gutter);
+    text-align: center;
+}
+
+.state__mark {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: var(--label-case);
+    color: var(--text-3);
+}
+
+.state__title {
+    margin-top: 12px;
+    font-size: 19px;
+    font-weight: var(--sk-display-weight, 600);
+    font-family: var(--font-display);
+}
+
+.state__text {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+}
+
+.state__action {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* -------------------------------------------------------------------------
+   9. BUTTONS
+   ------------------------------------------------------------------------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: var(--bw) solid var(--line-strong);
+    background: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+    border-color: var(--text-3);
+    background: var(--wash);
+}
+
+.btn:disabled {
+    color: var(--text-3);
+    cursor: default;
+}
+
+/* The primary action inverts — the same grammar as selection. */
+.btn--primary {
+    background: var(--invert-fill);
+    border-color: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.btn--primary:hover:not(:disabled) {
+    background: var(--invert-fill-dim);
+    border-color: var(--invert-fill-dim);
+}
+
+.btn--primary:disabled {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--text-3);
+}
+
+.btn--block {
+    width: 100%;
+}
+
+.btn--on {
+    background: var(--surface-2);
+    border-color: var(--text-3);
+}
+
+/* -------------------------------------------------------------------------
+   10. TITLE SCREEN — the dossier
+   ------------------------------------------------------------------------- */
+
+.dossier {
+    min-height: 100vh;
+    background: var(--graphite);
+    display: flex;
+    flex-direction: column;
+}
+
+.dossier__bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    height: var(--bar-h);
+    background: var(--graphite);
+    border-bottom: var(--bw) solid var(--line);
+}
+
+.dossier__back {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px 0 var(--gutter);
+    background: none;
+    border: 0;
+    border-right: var(--bw) solid var(--line);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.dossier__back:hover {
+    color: var(--text);
+    background: var(--wash);
+}
+
+.dossier__spacer {
+    flex: 1 1 auto;
+}
+
+.dossier__accession {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 var(--gutter);
+    border-left: var(--bw) solid var(--line);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+}
+
+.dossier__accession b {
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* Two columns: the record on the left, the reading on the right. */
+.dossier__body {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+    flex: 1 1 auto;
+}
+
+.record {
+    position: sticky;
+    top: var(--bar-h);
+    max-height: calc(100vh - var(--bar-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: var(--bw) solid var(--line);
+    padding: var(--gutter) var(--gutter) 40px;
+}
+
+.record__poster {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: var(--bw) solid var(--line);
+    background: var(--surface-2);
+}
+
+.record__poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.record__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.record__row {
+    display: flex;
+    gap: 8px;
+}
+
+.record__row > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* The catalogue record itself: a definition list on hairlines. */
+.facts {
+    margin: 20px 0 0;
+    border-top: var(--bw) solid var(--line);
+}
+
+.facts__caption {
+    padding: 12px 0 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: var(--label-case);
+    color: var(--text-2);
+}
+
+.facts__row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 0;
+    border-top: var(--bw) solid var(--line);
+    font-size: 13px;
+}
+
+.facts__k {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: var(--label-case);
+    color: var(--text-3);
+    padding-top: 2px;
+    margin: 0;
+}
+
+.facts__v {
+    color: var(--text);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    margin: 0;
+}
+
+.facts__v--mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+}
+
+.reading {
+    min-width: 0;
+    padding: var(--gutter) var(--gutter) 56px;
+}
+
+.reading__title {
+    font-size: 27px;
+    line-height: 1.15;
+    font-weight: var(--sk-display-weight, 600);
+    letter-spacing: var(--sk-display-tracking, -0.02em);
+    font-family: var(--font-display);
+}
+
+.reading__orig {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+.reading__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--text-3);
+}
+
+.reading__line b {
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+.sec {
+    margin-top: 28px;
+}
+
+.sec__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.sec__rule {
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--line);
+}
+
+.sec__title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: var(--label-case);
+    color: var(--text-2);
+    flex: 0 0 auto;
+}
+
+.syn {
+    max-width: 68ch;
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: var(--text-2);
+    white-space: pre-line;
+}
+
+.syn__tabs {
+    display: flex;
+    gap: 0;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.syn__tab {
+    min-height: 24px;
+    padding: 4px 10px;
+    background: none;
+    border: 0;
+    border-left: var(--bw) solid var(--line-strong);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.syn__tab:first-child {
+    border-left: 0;
+}
+
+.syn__tab.is-active {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.syn__tab:focus-visible {
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------
+   11. PLAYER — inside the page, never over it
+   ------------------------------------------------------------------------- */
+
+.player {
+    border: var(--bw) solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--card-bg);
+}
+
+.player__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--graphite);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.player__video {
+    width: 100%;
+    height: 100%;
+    background: var(--graphite);
+    display: block;
+}
+
+.player__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.32;
+    filter: grayscale(0.4);
+}
+
+.player__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--veil);
+}
+
+.player__play {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 22px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.player__play:hover:not(:disabled) {
+    background: var(--invert-fill-dim);
+}
+
+.player__play:disabled {
+    background: var(--surface-2);
+    color: var(--text-2);
+    cursor: default;
+}
+
+.player__spinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid var(--text-3);
+    border-top-color: var(--text);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.player__soon {
+    position: relative;
+    text-align: center;
+    padding: 0 20px;
+}
+
+.player__soon-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: var(--label-case);
+    padding: 4px 9px 3px;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+}
+
+.player__soon-note {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.player__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-top: var(--bw) solid var(--line);
+    background: var(--card-bg);
+}
+
+.player__bar-spacer {
+    flex: 1 1 auto;
+}
+
+.qtabs {
+    display: flex;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.qtab {
+    min-height: 24px;
+    padding: 4px 10px;
+    background: none;
+    border: 0;
+    border-left: var(--bw) solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-2);
+}
+
+.qtab:first-child {
+    border-left: 0;
+}
+
+.qtab:hover {
+    background: var(--wash);
+    color: var(--text);
+}
+
+.qtab.is-active {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.qtab:focus-visible {
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.player__ghost {
+    padding: 4px 12px;
+    background: none;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    color: var(--text-2);
+}
+
+.player__ghost:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.player__overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    background: var(--veil-strong);
+    text-align: left;
+}
+
+.player__overlay strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.player__overlay span {
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.player__banner {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--veil-strong);
+    border: var(--bw) solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-2);
+    animation: fadeout 2.8s ease forwards;
+}
+
+@keyframes fadeout {
+    0%,
+    72% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+.player__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    background: var(--veil-strong);
+    text-align: center;
+}
+
+.player__fallback-title {
+    font-size: 14px;
+    font-weight: var(--sk-display-weight, 600);
+    font-family: var(--font-display);
+}
+
+.player__fallback-note {
+    font-size: 13.5px;
+    color: var(--text-2);
+}
+
+/* The gate — the funnel's decisive moment. Framed as a notice, not an error. */
+.gate {
+    padding: 16px;
+    border-top: var(--bw) solid var(--line);
+    background: var(--card-bg);
+}
+
+.gate__title {
+    font-size: 15px;
+    font-weight: var(--sk-display-weight, 600);
+    color: var(--text);
+    font-family: var(--font-display);
+}
+
+.gate__note {
+    margin-top: 5px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 58ch;
+}
+
+.gate__hint {
+    margin-top: 5px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.gate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+/* -------------------------------------------------------------------------
+   12. EPISODES + DOWNLOADS — register rows
+   ------------------------------------------------------------------------- */
+
+.rows {
+    border-top: var(--bw) solid var(--line);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 10px;
+    background: none;
+    border: 0;
+    border-bottom: var(--bw) solid var(--line);
+    text-align: left;
+    color: var(--text);
+}
+
+.row:hover {
+    background: var(--wash);
+}
+
+.row__n {
+    flex: 0 0 auto;
+    width: 30px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.row__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.row__title {
+    display: block;
+    font-size: 13.5px;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row__sub {
+    display: block;
+    margin-top: 1px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.row__right {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.row:hover .row__right {
+    color: var(--text-2);
+}
+
+.seasons {
+    display: flex;
+    gap: 0;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.season {
+    min-height: 24px;
+    padding: 4px 10px;
+    background: none;
+    border: 0;
+    border-left: var(--bw) solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-2);
+}
+
+.season:first-child {
+    border-left: 0;
+}
+
+.season.is-active {
+    background: var(--invert-fill);
+    color: var(--invert-ink);
+    font-weight: 600;
+}
+
+.season:focus-visible {
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: var(--label-case);
+    padding: 2px 5px 1px;
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+}
+
+/* -------------------------------------------------------------------------
+   13. REPORT / MODAL
+   ------------------------------------------------------------------------- */
+
+.report {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: var(--bw) solid var(--line);
+}
+
+.report__trigger {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    background: none;
+    border: 0;
+    padding: 0 2px;
+    font-size: 13px;
+    color: var(--text-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.report__trigger:hover {
+    color: var(--text-2);
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--veil-strong);
+}
+
+.modal {
+    width: min(460px, 100%);
+    background: var(--card-bg);
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+}
+
+.modal__title {
+    font-size: 17px;
+    font-weight: var(--sk-display-weight, 600);
+    font-family: var(--font-display);
+}
+
+.modal__text {
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-2);
+}
+
+.modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.field {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: var(--bw) solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text);
+    resize: vertical;
+}
+
+.field::placeholder {
+    color: var(--text-3);
+}
+
+.field:focus-visible {
+    outline: 2px solid var(--invert-fill);
+    outline-offset: -1px;
+    box-shadow: none;
+}
+
+.field__foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+/* An error is marked by a rule and its own words, never by --live: that red
+   belongs to a live transmission and to nothing else in this system. */
+.field__error {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text);
+    border-left: 2px solid var(--invert-fill);
+    padding-left: 8px;
+}
+
+/* -------------------------------------------------------------------------
+   14. LIVE TV — the one place --live is allowed
+   ------------------------------------------------------------------------- */
+
+.live {
+    min-height: 100vh;
+    background: var(--graphite);
+    display: flex;
+    flex-direction: column;
+}
+
+.live__bar {
+    display: flex;
+    align-items: stretch;
+    height: var(--bar-h);
+    border-bottom: var(--bw) solid var(--line);
+}
+
+.live__back {
+    display: flex;
+    align-items: center;
+    padding: 0 18px 0 var(--gutter);
+    border-right: var(--bw) solid var(--line);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.live__back:hover {
+    color: var(--text);
+}
+
+.live__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px;
+}
+
+.live__name h1 {
+    font-size: 14px;
+    font-weight: var(--sk-display-weight, 600);
+    font-family: var(--font-display);
+}
+
+.live__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    padding: 3px 7px 2px;
+    border: var(--bw) solid var(--live);
+    border-radius: var(--radius-sm);
+    color: var(--live);
+}
+
+.live__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--live);
+}
+
+.live__clock {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--gutter);
+    border-left: var(--bw) solid var(--line);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.live__stage {
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--gutter);
+}
+
+.live__note {
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.live__note a {
+    color: var(--text-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* -------------------------------------------------------------------------
+   15. COLOPHON
+   ------------------------------------------------------------------------- */
+
+.colophon {
+    border-top: var(--bw) solid var(--line);
+    padding: 18px var(--gutter);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-3);
+}
+
+.colophon__links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+}
+
+.colophon__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+}
+
+.colophon__links a:hover {
+    color: var(--text-2);
+}
+
+/* -------------------------------------------------------------------------
+   16. SIMPLE PAGE HEADS (search / favorites / continue)
+   ------------------------------------------------------------------------- */
+
+.page {
+    min-width: 0;
+}
+
+.page__head {
+    position: sticky;
+    top: var(--bar-h);
+    z-index: 30;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px var(--gutter);
+    background: var(--graphite);
+    border-bottom: var(--bw) solid var(--line);
+}
+
+.page__title {
+    font-size: 19px;
+    font-weight: var(--sk-display-weight, 600);
+    font-family: var(--font-display);
+}
+
+.page__count {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+/* -------------------------------------------------------------------------
+   17. RESPONSIVE
+   ------------------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+    :root {
+        --rail-w: 216px;
+        --card-min: 120px;
+    }
+}
+
+@media (max-width: 900px) {
+    :root {
+        --gutter: 14px;
+    }
+
+    .bar__nav {
+        display: none;
+    }
+
+    .archive {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rail__toggle {
+        display: inline-flex;
+    }
+
+    /* The rail becomes an off-canvas drawer; the results column is unchanged. */
+    .rail {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: 288px;
+        max-height: none;
+        background: var(--card-bg);
+        border-right: var(--bw) solid var(--line-strong);
+        transform: translateX(-102%);
+        /* Hidden, not merely off-screen: an invisible rail must not hold focus. */
+        visibility: hidden;
+        transition: transform 180ms ease, visibility 0s linear 180ms;
+    }
+
+    .rail--open {
+        transform: none;
+        visibility: visible;
+        transition: transform 180ms ease;
+    }
+
+    .rail__backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: var(--veil-strong);
+    }
+
+    .rail__close {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 12px var(--gutter);
+        background: none;
+        border: 0;
+        border-bottom: var(--bw) solid var(--line);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: var(--label-case);
+        color: var(--text-2);
+    }
+
+    .dossier__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .record {
+        position: static;
+        max-height: none;
+        border-right: 0;
+        border-bottom: var(--bw) solid var(--line);
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr);
+        gap: 0 16px;
+        align-items: start;
+    }
+
+    .facts {
+        grid-column: 1 / -1;
+    }
+
+    .record__actions {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 560px) {
+    :root {
+        --card-min: 104px;
+        --card-gap: 10px;
+    }
+
+    .bar__brand {
+        padding-right: 12px;
+    }
+
+    .bar__collection {
+        display: none;
+    }
+
+    .seg {
+        display: none;
+    }
+
+    .holdings__n {
+        font-size: 18px;
+    }
+
+    .reading__title {
+        font-size: 22px;
+    font-family: var(--font-display);
+}
+
+    .record {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .record__poster {
+        max-width: 180px;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   18. MOTION
+   ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .skel::after {
+        display: none;
+    }
+
+    .player__banner {
+        animation: none;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   APPEARANCE BUTTON
+   ------------------------------------------------------------------------- */
+
+.appearance-btn {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 7px;
+    padding: 0 14px;
+    border: 0;
+    border-left: var(--bw) solid var(--line);
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.appearance-btn:hover {
+    color: var(--text);
+    background: var(--wash);
+}
+
+.appearance-btn svg {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
+    .bar .appearance-btn__label {
+        display: none;
+    }
+}
+
+/* Colophon variant: reads as one of the footer links. */
+.appearance-btn--link {
+    align-self: auto;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+}
+
+.appearance-btn--link:hover {
+    background: transparent;
+    color: var(--text-2);
+}
+
+.appearance-btn--link svg {
+    display: none;
+}
