@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from core.constants.bridge_id import format_bridge_id
 from core.services.toon_caption import ToonCaption, format_storage_caption, format_toon_block
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -120,7 +121,7 @@ def build_caption_meta(
         duration_text = f"{mins} min"
 
     return ToonCaption(
-        tid=str(film["custom_code"] or f"am-{film['numeric_id']}"),
+        tid=str(film["custom_code"] or format_bridge_id(film['numeric_id'])),
         nid=int(film["numeric_id"]),
         cid=cid,
         q=quality,

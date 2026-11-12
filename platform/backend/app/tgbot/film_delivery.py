@@ -8,6 +8,7 @@ from aiogram import Bot, F, Router
 from aiogram.enums import ChatType
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from core.constants.bridge_id import format_bridge_id
 
 from .. import analytics, gate_intent
 from ..config import get_settings
@@ -47,7 +48,7 @@ async def resolve_tezkino_id(numeric_id: int) -> str:
             return str(content.custom_code)
     except Exception:
         logger.warning("tezkino_id resolve failed for numeric_id=%s", numeric_id, exc_info=True)
-    return f"am-{numeric_id}"
+    return format_bridge_id(numeric_id)
 
 
 async def _evaluate_access(tezkino_id: str, telegram_id: int):
