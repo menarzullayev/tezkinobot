@@ -22,7 +22,7 @@ Non-SQLite connections are left completely untouched.
 
 import inspect
 import sqlite3
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
@@ -31,7 +31,7 @@ from sqlalchemy.util import await_only
 _MAX_UNWRAP_DEPTH = 5
 
 
-def _raw_sqlite_connection(dbapi_connection: Any) -> Optional[sqlite3.Connection]:
+def _raw_sqlite_connection(dbapi_connection: Any) -> sqlite3.Connection | None:
     """Unwrap a DBAPI connection down to the real `sqlite3.Connection`, or None if this is not SQLite.
 
     Under `sqlite+aiosqlite` the object handed to the event is an ``AsyncAdapt_aiosqlite_connection`` wrapping

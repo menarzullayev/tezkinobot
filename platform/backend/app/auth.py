@@ -3,18 +3,17 @@ JWT authentication utilities.
 """
 
 from datetime import timedelta
-from typing import Optional
 
-from jose import jwt, JWTError
-from fastapi import Depends, HTTPException, status, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError, jwt
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from .auth_session import get_auth_version
 from .config import get_settings
 from .database import get_db
 from .models import User
-from .auth_session import get_auth_version
 from .time_utils import utcnow
 
 settings = get_settings()
@@ -45,7 +44,7 @@ def create_refresh_token(telegram_id: int, version: int = 0) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
-def verify_token_payload(token: str, token_type: str = "access") -> Optional[dict]:
+def verify_token_payload(token: str, token_type: str = "access") -> dict | None:
     """Verify JWT token and return full payload if valid."""
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
@@ -56,7 +55,7 @@ def verify_token_payload(token: str, token_type: str = "access") -> Optional[dic
         return None
 
 
-def verify_token(token: str, token_type: str = "access") -> Optional[int]:
+def verify_token(token: str, token_type: str = "access") -> int | None:
     """Verify JWT token and return telegram_id if valid."""
     payload = verify_token_payload(token, token_type)
     if not payload:
@@ -68,7 +67,7 @@ def verify_token(token: str, token_type: str = "access") -> Optional[int]:
 
 async def get_current_user(
     request: Request = None,
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Dependency to get current authenticated user. Supports Bearer token or query param."""
@@ -94,7 +93,7 @@ async def get_current_user(
         payload = verify_token_payload(token)
         telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
         token_version = payload.get("ver") if payload else None
-    except Exception:
+    except Exception:  # noqa: BLE001
         telegram_id = None
         token_version = None
 

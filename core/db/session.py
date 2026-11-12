@@ -5,7 +5,8 @@ shu sabab `core.db.session` import qilish DB driver'ni (asyncpg) talab qilmaydi.
 DB'siz unit-testlarni ta'minlaydi. Hech qanday aiogram/fastapi bog'liqligi yo'q (ADR-001).
 """
 
-from typing import Any, AsyncGenerator, Dict, Optional
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from sqlalchemy.engine.url import make_url
 from sqlalchemy.ext.asyncio import (
@@ -17,8 +18,8 @@ from sqlalchemy.ext.asyncio import (
 
 from core.config.settings import settings
 
-_engine: Optional[AsyncEngine] = None
-_sessionmaker: Optional[async_sessionmaker[AsyncSession]] = None
+_engine: AsyncEngine | None = None
+_sessionmaker: async_sessionmaker[AsyncSession] | None = None
 
 
 def get_db_url() -> str:
@@ -50,7 +51,7 @@ def get_engine() -> AsyncEngine:
     """Async engine (lazy singleton). Birinchi chaqiruvda driver import qilinadi."""
     global _engine
     if _engine is None:
-        engine_args: Dict[str, Any] = {
+        engine_args: dict[str, Any] = {
             "echo": settings.DB_ECHO,
             "pool_pre_ping": settings.DB_POOL_PRE_PING,
             "pool_size": settings.DB_POOL_SIZE,
@@ -66,7 +67,7 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     """Async session factory (lazy singleton)."""
     global _sessionmaker
     if _sessionmaker is None:
-        session_args: Dict[str, Any] = {
+        session_args: dict[str, Any] = {
             "autoflush": False,
             "bind": get_engine(),
             "class_": AsyncSession,

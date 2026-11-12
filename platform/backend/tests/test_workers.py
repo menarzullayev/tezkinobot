@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import LoginCode  # noqa: F401 (register table)
+from app.models import LoginCode
 from app.time_utils import utcnow
 from app.workers import (
     BACKOFF_EXP_CAP,

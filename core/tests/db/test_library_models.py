@@ -17,8 +17,8 @@ def test_configure_mappers_full_graph():
     """User <-> Favorite/ResumePosition back_populates must resolve across the full model graph."""
     from sqlalchemy.orm import configure_mappers
 
-    import core.db.models.library  # noqa: F401
-    import core.db.models.media  # noqa: F401
+    import core.db.models.library
+    import core.db.models.media
     import core.db.models.user  # noqa: F401
 
     configure_mappers()  # must not raise

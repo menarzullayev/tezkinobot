@@ -7,12 +7,12 @@ compute an aware UTC instant, then strip tzinfo. Mixing aware datetimes into the
 raise ``TypeError`` — so this stays naive on purpose.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def utcnow() -> datetime:
     """Current UTC time as a naive datetime — drop-in replacement for the deprecated ``datetime.utcnow()``."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def as_naive_utc(value: datetime | None) -> datetime | None:
@@ -27,5 +27,5 @@ def as_naive_utc(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     if value.tzinfo is not None:
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.astimezone(UTC).replace(tzinfo=None)
     return value

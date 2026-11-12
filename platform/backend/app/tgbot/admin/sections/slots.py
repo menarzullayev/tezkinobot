@@ -24,7 +24,6 @@ leaves rotation; its billing history stays auditable. Deletion is offered only f
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -34,7 +33,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import delete, func, select, update
 
-from .... import gate_slots  # noqa: F401 — kept for symmetry with the query helpers below
+from .... import gate_slots
 from ....database import async_session
 from ....models import GateSlot, GateSlotJoin
 from ....time_utils import utcnow
@@ -123,7 +122,7 @@ async def render(ctx: PanelContext) -> str:
     return "\n".join(lines)
 
 
-async def keyboard(ctx: PanelContext) -> Optional[InlineKeyboardMarkup]:
+async def keyboard(ctx: PanelContext) -> InlineKeyboardMarkup | None:
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("getme.btn.slot_add"), callback_data=_CB_ADD))
     for slot, joins in (await _inventory())[:_MAX_LISTED]:
@@ -188,7 +187,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
 
     try:
         chat = await bot.get_chat(ref)
-    except Exception:  # noqa: BLE001 — a bad handle is user input, not a crash
+    except Exception:
         logger.info("slot add: could not resolve %r", ref, exc_info=True)
         await message.answer(t("getme.slots.add_not_found"))
         return
@@ -202,7 +201,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
         if member.status not in ("administrator", "creator"):
             await message.answer(t("getme.slots.add_not_admin", title=md_escape(chat.title or str(chat.id))))
             return
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.info("slot add: admin check failed for %s", chat.id, exc_info=True)
         await message.answer(t("getme.slots.add_not_admin", title=md_escape(chat.title or str(chat.id))))
         return
@@ -213,7 +212,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
     try:
         created = await bot.create_chat_invite_link(chat.id, name="Tezkino gate")
         invite_url = created.invite_link or invite_url
-    except Exception:  # noqa: BLE001 — fall back to the existing primary link
+    except Exception:
         logger.info("slot add: could not mint an invite for %s", chat.id, exc_info=True)
     if not invite_url:
         await message.answer(t("getme.slots.add_no_invite"))
@@ -236,7 +235,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
     await message.answer(t("getme.slots.add_ok", title=md_escape(title)))
 
 
-def _chat_reference(message: Message) -> Optional[str | int]:
+def _chat_reference(message: Message) -> str | int | None:
     """A chat handle from whatever the admin sent: a forward, an @username, or a t.me link."""
     origin_chat = getattr(getattr(message, "forward_origin", None), "chat", None)
     if origin_chat is not None:

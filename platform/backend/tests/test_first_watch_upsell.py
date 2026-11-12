@@ -14,6 +14,7 @@ import json
 import time
 from urllib.parse import urlencode
 
+from core.db.models import Base as CoreBase
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -24,7 +25,6 @@ from app.database import Base as PlatformBase
 from app.models import NotificationJob, NotificationLog, User
 from app.notification_jobs import drain_notification_jobs
 from app.notifications import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
-from core.db.models import Base as CoreBase
 
 ADMIN_TOKEN = "test-admin-token"
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
@@ -45,9 +45,9 @@ async def _db(base):
 
 
 class _DummyRequest:
-    headers: dict = {}
+    headers: dict = {}  # noqa: RUF012
 
-    class url:  # noqa: N801 — mimic Starlette Request.url.scheme access
+    class url:
         scheme = "https"
 
 

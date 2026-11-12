@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Optional
 
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +34,7 @@ logger = logging.getLogger("tezkino.gate_intent")
 INTENT_TTL = timedelta(hours=24)
 
 
-async def remember(db: Optional[AsyncSession], telegram_id: Optional[int], content_ref: Optional[str]) -> bool:
+async def remember(db: AsyncSession | None, telegram_id: int | None, content_ref: str | None) -> bool:
     """Record that this viewer was blocked on this film. Returns True if stored; NEVER raises.
 
     **This COMMITS**, for the same reason ``analytics.record`` does: the gate handler runs a read-only session
@@ -62,12 +61,12 @@ async def remember(db: Optional[AsyncSession], telegram_id: Optional[int], conte
                 db.add(GateIntent(telegram_id=telegram_id, content_ref=content_ref))
         await db.commit()
         return True
-    except Exception:  # noqa: BLE001 — remembering is a convenience; the 403 must still reach the viewer
+    except Exception:
         logger.debug("gate intent not recorded for telegram_id=%s", telegram_id, exc_info=True)
         return False
 
 
-async def consume(db: AsyncSession, telegram_id: int) -> Optional[str]:
+async def consume(db: AsyncSession, telegram_id: int) -> str | None:
     """Take and clear this viewer's pending intent. Returns the content_ref, or None.
 
     Deletes on read: delivery happens once. A second join event (leave/rejoin, or Telegram re-sending an

@@ -8,6 +8,8 @@ idempotency, content-not-found, and that `require_viewer` 401s without initData.
 import asyncio
 
 import pytest
+from core.db.models import Base as CoreBase
+from core.db.models.media import Movie
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -22,8 +24,6 @@ from app.routers.me import (
     put_resume,
     require_viewer,
 )
-from core.db.models import Base as CoreBase
-from core.db.models.media import Movie
 
 VIEWER = 555_001
 
@@ -56,7 +56,7 @@ async def _flow():
         assert "telegram_file_id" not in favs[0]
 
         await post_favorite(FavoriteBody(content_id=movie.id), viewer=VIEWER, core_db=db)  # idempotent
-        assert len(((await get_favorites(viewer=VIEWER, core_db=db))["items"])) == 1
+        assert len((await get_favorites(viewer=VIEWER, core_db=db))["items"]) == 1
 
         d = await delete_favorite(movie.id, viewer=VIEWER, core_db=db)
         assert d["removed"] is True

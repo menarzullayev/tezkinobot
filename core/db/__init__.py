@@ -6,4 +6,4 @@ o'z engine'i ham, platformaning alohida core-store engine'i ham (`platform/backe
 FK majburlash + Unicode `lower`. `core.db` ni import qilish kifoya — alohida chaqiruv kerak emas.
 """
 
-from core.db import sqlite_compat as sqlite_compat  # noqa: F401 — import = listener'ni armlash
+from core.db import sqlite_compat as sqlite_compat

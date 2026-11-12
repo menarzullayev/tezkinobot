@@ -72,5 +72,5 @@ def test_malformed_po_raises_on_parse():
     # is NOT a good probe — Babel >=2.18 parses it as an empty translation, which this gate deliberately
     # routes to the untranslated-coverage warning above rather than a parse error.)
     broken = io.BytesIO(b"this is not a po file at all\n")
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         read_po(broken, abort_invalid=True)

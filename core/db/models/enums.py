@@ -6,32 +6,32 @@ FeedbackStatus, PermissionLevel, LogType, UserStatus) core'ga KIRMAYDI.
 
 import enum
 from enum import Enum
-from typing import Any, List, Optional, Tuple, Type
+from typing import Any, Optional
 
 
 class DisplayEnumMixin(Enum):
     """Enum a'zolariga `display_name`/`description` qo'shuvchi mixin."""
 
     display_name: str
-    description: Optional[str]
+    description: str | None
 
-    def __init__(self, value: Any, display_name: str, description: Optional[str] = None):
+    def __init__(self, value: Any, display_name: str, description: str | None = None):
         self.display_name = display_name
         self.description = description
 
     @classmethod
-    def from_value(cls: Type["DisplayEnumMixin"], value: Any) -> Optional["DisplayEnumMixin"]:
+    def from_value(cls: type["DisplayEnumMixin"], value: Any) -> Optional["DisplayEnumMixin"]:
         for member in cls:
             if member.value == value:
                 return member
         return None
 
     @classmethod
-    def get_all_values(cls: Type["DisplayEnumMixin"]) -> List[Any]:
+    def get_all_values(cls: type["DisplayEnumMixin"]) -> list[Any]:
         return [member.value for member in cls]
 
     @classmethod
-    def get_all_display_names(cls: Type["DisplayEnumMixin"]) -> List[str]:
+    def get_all_display_names(cls: type["DisplayEnumMixin"]) -> list[str]:
         return [member.display_name for member in cls]
 
     @property
@@ -39,14 +39,14 @@ class DisplayEnumMixin(Enum):
         return self.display_name
 
     @property
-    def meta(self) -> Tuple[Any, str, Optional[str]]:
+    def meta(self) -> tuple[Any, str, str | None]:
         return (self.value, self.display_name, self.description)
 
 
 class IntEnumWithMeta(DisplayEnumMixin, enum.IntEnum):
     """Butun sonli meta-enum."""
 
-    def __new__(cls, value: int, display_name: str, description: Optional[str] = None):
+    def __new__(cls, value: int, display_name: str, description: str | None = None):
         obj = int.__new__(cls, value)
         obj._value_ = value
         return obj
@@ -55,7 +55,7 @@ class IntEnumWithMeta(DisplayEnumMixin, enum.IntEnum):
 class StrEnumWithMeta(DisplayEnumMixin, str, Enum):  # type: ignore[misc]
     """Stringli meta-enum."""
 
-    def __new__(cls, value: str, display_name: str, description: Optional[str] = None):
+    def __new__(cls, value: str, display_name: str, description: str | None = None):
         obj = str.__new__(cls, value)
         obj._value_ = value
         return obj
