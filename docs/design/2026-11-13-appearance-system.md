@@ -55,7 +55,8 @@ platform/cinema/src/
 platform/backend/app/routers/me.py     GET/PUT /api/me/appearance
 platform/backend/alembic/versions/00NN_viewer_appearance.py
 platform/backend/tests/test_appearance_api.py
-scripts/appearance_matrix.py   Playwright matrix + contrast gate
+scripts/appearance_matrix.cjs  Playwright matrix (layout x skin x mode x page)
+scripts/skin_contrast.py       WCAG contrast gate for the 12 skin files
 ```
 
 Every layout shows an **Appearance** button in its top bar and a link in its footer; both open the same picker. The route `/appearance` also opens it (deep link from the bot).

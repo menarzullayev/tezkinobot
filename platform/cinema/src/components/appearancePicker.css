@@ -1,5 +1,5 @@
 /* The appearance dialog. Its own neutral palette (ap-*): independent of the active layout and skin. */
-.ap-scrim {
+.ap-scrim.ap-scrim {
     --ap-bg: #15171b;
     --ap-panel: #1d2026;
     --ap-line: #2f343c;
@@ -18,7 +18,7 @@
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-.ap {
+.ap-scrim.ap-scrim .ap {
     box-sizing: border-box;
     width: min(880px, 100%);
     max-height: calc(100vh - 32px);
@@ -31,26 +31,31 @@
     box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
 }
 
-.ap *,
-.ap *::before,
-.ap *::after {
+.ap-scrim.ap-scrim .ap *,
+.ap-scrim.ap-scrim .ap *::before,
+.ap-scrim.ap-scrim .ap *::after {
     box-sizing: border-box;
 }
 
-.ap__head {
+.ap-scrim.ap-scrim .ap__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 4px;
 }
 
-.ap h2 {
+.ap-scrim.ap-scrim .ap h2 {
+    font-family: inherit;
+    color: var(--ap-ink);
+    text-transform: none;
+    letter-spacing: normal;
     margin: 0;
     font-size: 20px;
     font-weight: 700;
 }
 
-.ap h3 {
+.ap-scrim.ap-scrim .ap h3 {
+    font-family: inherit;
     margin: 18px 0 10px;
     font-size: 12px;
     font-weight: 600;
@@ -59,7 +64,7 @@
     color: var(--ap-text-2);
 }
 
-.ap__x {
+.ap-scrim.ap-scrim .ap__x {
     width: 34px;
     height: 34px;
     border-radius: 8px;
@@ -71,29 +76,29 @@
     cursor: pointer;
 }
 
-.ap button {
+.ap-scrim.ap-scrim .ap button {
     font: inherit;
 }
 
-.ap button:focus-visible {
+.ap-scrim.ap-scrim .ap button:focus-visible {
     outline: 2px solid var(--ap-accent);
     outline-offset: 2px;
 }
 
-.ap__layouts {
+.ap-scrim.ap-scrim .ap__layouts {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 10px;
 }
 
-.ap__skins {
+.ap-scrim.ap-scrim .ap__skins {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px;
 }
 
-.ap__card,
-.ap__skin {
+.ap-scrim.ap-scrim .ap__card,
+.ap-scrim.ap-scrim .ap__skin {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -107,31 +112,31 @@
     cursor: pointer;
 }
 
-.ap__card:hover,
-.ap__skin:hover {
+.ap-scrim.ap-scrim .ap__card:hover,
+.ap-scrim.ap-scrim .ap__skin:hover {
     border-color: var(--ap-text-2);
 }
 
-.ap__card.is-on,
-.ap__skin.is-on {
+.ap-scrim.ap-scrim .ap__card.is-on,
+.ap-scrim.ap-scrim .ap__skin.is-on {
     border-color: var(--ap-accent);
     box-shadow: 0 0 0 1px var(--ap-accent) inset;
 }
 
-.ap__card strong,
-.ap__skin strong {
+.ap-scrim.ap-scrim .ap__card strong,
+.ap-scrim.ap-scrim .ap__skin strong {
     font-size: 14px;
 }
 
-.ap__card small,
-.ap__skin small {
+.ap-scrim.ap-scrim .ap__card small,
+.ap-scrim.ap-scrim .ap__skin small {
     font-size: 12px;
     line-height: 1.35;
     color: var(--ap-text-2);
 }
 
 /* Layout schematics: three bars hint at the structure of each layout. */
-.ap__thumb {
+.ap-scrim.ap-scrim .ap__thumb {
     display: grid;
     width: 100%;
     height: 54px;
@@ -142,47 +147,47 @@
     border: 1px solid var(--ap-line);
 }
 
-.ap__thumb i {
+.ap-scrim.ap-scrim .ap__thumb i {
     display: block;
     border-radius: 2px;
     background: #3a414b;
 }
 
-.ap__thumb--classic {
+.ap-scrim.ap-scrim .ap__thumb--classic {
     grid-template-columns: 1fr 1fr 1fr;
 }
 
-.ap__thumb--classic i:first-child {
+.ap-scrim.ap-scrim .ap__thumb--classic i:first-child {
     grid-column: 1 / -1;
     background: #c96442;
 }
 
-.ap__thumb--afisha {
+.ap-scrim.ap-scrim .ap__thumb--afisha {
     grid-template-columns: repeat(3, 1fr);
 }
 
-.ap__thumb--afisha i {
+.ap-scrim.ap-scrim .ap__thumb--afisha i {
     background: linear-gradient(180deg, #4a5360, #2a3038);
 }
 
-.ap__thumb--kod {
+.ap-scrim.ap-scrim .ap__thumb--kod {
     grid-template-columns: 1fr;
     grid-template-rows: 14px 1fr 1fr;
 }
 
-.ap__thumb--kod i:first-child {
+.ap-scrim.ap-scrim .ap__thumb--kod i:first-child {
     background: #e8a13a;
 }
 
-.ap__thumb--arxiv {
+.ap-scrim.ap-scrim .ap__thumb--arxiv {
     grid-template-columns: 14px 1fr 1fr;
 }
 
-.ap__thumb--arxiv i:first-child {
+.ap-scrim.ap-scrim .ap__thumb--arxiv i:first-child {
     background: #f5f5f4;
 }
 
-.ap__swatch {
+.ap-scrim.ap-scrim .ap__swatch {
     display: flex;
     align-items: flex-end;
     gap: 4px;
@@ -193,14 +198,14 @@
     border: 1px solid rgba(128, 128, 128, 0.35);
 }
 
-.ap__swatch b {
+.ap-scrim.ap-scrim .ap__swatch b {
     display: block;
     width: 14px;
     height: 14px;
     border-radius: 50%;
 }
 
-.ap__foot {
+.ap-scrim.ap-scrim .ap__foot {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -211,15 +216,15 @@
     border-top: 1px solid var(--ap-line);
 }
 
-.ap__mode {
+.ap-scrim.ap-scrim .ap__mode {
     display: inline-flex;
     border: 1px solid var(--ap-line);
     border-radius: 9px;
     overflow: hidden;
 }
 
-.ap__mode button,
-.ap__reset {
+.ap-scrim.ap-scrim .ap__mode button,
+.ap-scrim.ap-scrim .ap__reset {
     padding: 8px 14px;
     background: transparent;
     color: var(--ap-ink);
@@ -227,27 +232,27 @@
     cursor: pointer;
 }
 
-.ap__mode button.is-on {
+.ap-scrim.ap-scrim .ap__mode button.is-on {
     background: var(--ap-accent);
     color: var(--ap-accent-ink);
     font-weight: 600;
 }
 
-.ap__reset {
+.ap-scrim.ap-scrim .ap__reset {
     border: 1px solid var(--ap-line);
     border-radius: 9px;
 }
 
 @media (max-width: 520px) {
-    .ap {
+    .ap-scrim.ap-scrim .ap {
         padding: 16px 14px;
     }
 
-    .ap__layouts {
+    .ap-scrim.ap-scrim .ap__layouts {
         grid-template-columns: 1fr 1fr;
     }
 
-    .ap__skins {
+    .ap-scrim.ap-scrim .ap__skins {
         grid-template-columns: 1fr 1fr;
     }
 }
