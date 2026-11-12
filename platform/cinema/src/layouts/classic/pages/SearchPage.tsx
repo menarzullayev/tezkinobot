@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useCatalogSearchInfinite } from '../lib/api'
+import { useCatalogSearchInfinite } from '../../../lib/api'
 import PosterCard from '../components/PosterCard'
 import { StateView } from '../components/StateViews'
 

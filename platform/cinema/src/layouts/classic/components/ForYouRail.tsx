@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { useCatalogBrowseInfinite } from '../lib/api'
-import { useFavorites } from '../lib/favorites'
-import { seenIds, topGenre } from '../lib/recommendations'
-import { useResumeList } from '../lib/resume'
+import { useCatalogBrowseInfinite } from '../../../lib/api'
+import { useFavorites } from '../../../lib/favorites'
+import { seenIds, topGenre } from '../../../lib/recommendations'
+import { useResumeList } from '../../../lib/resume'
 import PosterCard from './PosterCard'
 
 /**

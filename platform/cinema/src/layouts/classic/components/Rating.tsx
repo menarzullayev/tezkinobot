@@ -1,4 +1,4 @@
-import { formatRating } from '../lib/format'
+import { formatRating } from '../../../lib/format'
 
 /** Inline star + score. Renders nothing when there is no rating. */
 export default function Rating({ value }: { value: number | null }) {

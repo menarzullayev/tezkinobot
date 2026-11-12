@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import WatchPlayer from '../components/WatchPlayer'
-import { showBackButton } from '../lib/telegram'
+import { showBackButton } from '../../../lib/telegram'
 
 /** Fixed bridge ids from scripts/seed_zortv_live.py */
 export const ZORTV_WATCH_ID = 'live-zortv'

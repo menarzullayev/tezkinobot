@@ -1,3 +1,5 @@
+import AppearanceButton from '../../../components/AppearanceButton'
+
 const TelegramIcon = () => (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M21.9 4.3 2.6 11.7c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3.8 1.3 1 1.9.3l2.6-2.7 4.9 3.6c.7.5 1.6.1 1.8-.7L23 5.5c.2-.9-.5-1.6-1.1-1.2z" />
@@ -35,6 +37,7 @@ export default function Footer() {
                             <a href="#">Aloqa</a>
                             <a href="#">DMCA</a>
                             <a href="#">Mualliflik huquqi</a>
+                            <AppearanceButton className="appearance-btn--link" />
                         </div>
                         <div className="footer__col">
                             <span className="footer__col-title">Ijtimoiy</span>

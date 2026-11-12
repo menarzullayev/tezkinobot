@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import type { CatalogItem } from '../lib/api'
-import { useResumeList, type ResumeItem } from '../lib/resume'
+import type { CatalogItem } from '../../../lib/api'
+import { useResumeList, type ResumeItem } from '../../../lib/resume'
 import PosterCard from '../components/PosterCard'
 
 /** Rebuild a CatalogItem good enough for the poster from the stored resume snapshot. */

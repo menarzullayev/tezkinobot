@@ -1,5 +1,5 @@
-import type { CatalogContentType } from '../lib/api'
-import { contentTypeLabel, hueFromString, posterInitial } from '../lib/format'
+import type { CatalogContentType } from '../../../lib/api'
+import { contentTypeLabel, hueFromString, posterInitial } from '../../../lib/format'
 
 interface PosterPlaceholderProps {
     title: string

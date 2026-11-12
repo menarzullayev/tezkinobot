@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { CONTENT_TYPES, GENRES } from '../lib/taxonomy'
-import { hasActiveFilter, readBrowseFilters, toggleHref } from '../lib/browseParams'
-import { toggleTheme, useTheme } from '../lib/theme'
+import { CONTENT_TYPES, GENRES } from '../../../lib/taxonomy'
+import { hasActiveFilter, readBrowseFilters, toggleHref } from '../../../lib/browseParams'
+import { toggleTheme, useTheme } from '../../../lib/theme'
 
 interface SidebarProps {
     /** Whether the mobile off-canvas drawer is open (ignored on desktop where the rail is static). */

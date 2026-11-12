@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { CatalogDetail } from '../lib/api'
-import { formatRating, languageLabel, splitBilingual, splitDescription } from '../lib/format'
-import { toneForSeed } from '../lib/tone'
-import { toggleFavorite, useIsFavorite } from '../lib/favorites'
-import { hapticImpact } from '../lib/telegram'
+import type { CatalogDetail } from '../../../lib/api'
+import { formatRating, languageLabel, splitBilingual, splitDescription } from '../../../lib/format'
+import { toneForSeed } from '../../../lib/tone'
+import { toggleFavorite, useIsFavorite } from '../../../lib/favorites'
+import { hapticImpact } from '../../../lib/telegram'
 
 interface TitleHeroProps {
     data: CatalogDetail

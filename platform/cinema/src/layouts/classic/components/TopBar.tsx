@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import AppearanceButton from '../../../components/AppearanceButton'
 
 type OpenMenu = 'notif' | 'avatar' | null
 
@@ -94,6 +95,7 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
                 </form>
 
                 <div className="topbar__right" ref={rightRef}>
+                    <AppearanceButton />
                     <div className="lang-toggle" role="group" aria-label="Til">
                         <button
                             type="button"

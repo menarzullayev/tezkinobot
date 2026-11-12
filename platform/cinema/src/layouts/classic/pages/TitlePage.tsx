@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-import { useCatalogItem } from '../lib/api'
+import { useCatalogItem } from '../../../lib/api'
 import DetailView from '../components/DetailView'
 
 /** /title/:id — resolve a catalog title by its primary id. */

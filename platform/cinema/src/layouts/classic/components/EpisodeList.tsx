@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CatalogEpisode } from '../lib/api'
+import type { CatalogEpisode } from '../../../lib/api'
 
 interface EpisodeListProps {
     /** Seasons grouped ascending (season number → episodes), from DetailView. */

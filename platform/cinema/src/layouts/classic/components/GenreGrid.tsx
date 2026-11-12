@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { GENRES } from '../lib/taxonomy'
-import { readBrowseFilters, toggleHref } from '../lib/browseParams'
+import { GENRES } from '../../../lib/taxonomy'
+import { readBrowseFilters, toggleHref } from '../../../lib/browseParams'
 
 /** Genre icon grid. Each tile toggles the `genre` browse param. */
 export default function GenreGrid() {

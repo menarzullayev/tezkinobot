@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { YEARS } from '../lib/taxonomy'
-import { readBrowseFilters, toggleHref } from '../lib/browseParams'
+import { YEARS } from '../../../lib/taxonomy'
+import { readBrowseFilters, toggleHref } from '../../../lib/browseParams'
 
 /** Year filter chip row. Each chip toggles the `year` browse param. */
 export default function YearChips() {

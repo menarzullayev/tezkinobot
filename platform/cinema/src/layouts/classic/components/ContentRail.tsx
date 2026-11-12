@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useCatalogBrowseInfinite, type CatalogContentType, type CatalogSortBy } from '../lib/api'
+import { useCatalogBrowseInfinite, type CatalogContentType, type CatalogSortBy } from '../../../lib/api'
 import PosterCard from './PosterCard'
 
 interface ContentRailProps {
