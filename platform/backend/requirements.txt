@@ -12,7 +12,7 @@
 # the app to confirm /readyz reports pool_connected=true — a degraded pool does NOT fail the boot.
 
 # Telegram MTProto Client (call-only: 2GB storage forward/delete, streaming, entitlement)
-pyrotgfork==2.2.24
+pyrotgfork==2.2.24.1
 TgCrypto==1.2.5
 
 # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
