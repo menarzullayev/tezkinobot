@@ -88,7 +88,7 @@ class ContentCode(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
-    content: Mapped["MediaContent"] = relationship("MediaContent")  # noqa: F821 — resolved at mapper config
+    content: Mapped[MediaContent] = relationship("MediaContent")
 
     def __repr__(self) -> str:
         return f"<ContentCode(code={self.code!r}, platform={self.platform}, content={self.content_id})>"

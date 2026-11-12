@@ -5,8 +5,7 @@ Base'ni meros oladi va core.metadata'ga ro'yxatga tushadi. Baseline migratsiya
 `target_metadata = core Base.metadata`.
 """
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, ForeignKey
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -21,23 +20,23 @@ class AuditMixin:
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
         comment="Yozuv yaratilgan vaqt (UTC)",
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
         comment="Oxirgi yangilanish vaqti (UTC)",
     )
-    created_by: Mapped[Optional[int]] = mapped_column(
+    created_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.telegram_id", ondelete="SET NULL"),
         nullable=True,
         comment="Yozuvni yaratgan foydalanuvchi telegram_id",
     )
-    updated_by: Mapped[Optional[int]] = mapped_column(
+    updated_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.telegram_id", ondelete="SET NULL"),
         nullable=True,
         comment="Yozuvni oxirgi tahrirlagan foydalanuvchi telegram_id",

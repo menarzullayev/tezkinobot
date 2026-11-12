@@ -5,7 +5,7 @@ Transport-mustaqil, audit-decoupled. Admin RBAC platformada (core auth'ni bilmay
 published-only (ADR-007); bu yerda `include_unpublished=True` bilan draft'lar ham ko'rinadi/boshqariladi.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,14 +25,14 @@ _CLASS_BY_TYPE = {
 _WRITE_DENYLIST = {"id", "content_type", "created_at", "updated_at", "created_by", "updated_by"}
 
 
-def _clean_fields(cls: type, fields: Dict[str, Any]) -> Dict[str, Any]:
+def _clean_fields(cls: type, fields: dict[str, Any]) -> dict[str, Any]:
     """REAL allowlist: faqat `cls`ning USTUNLARI (relationship EMAS) minus denylist, non-None (mass-assignment himoya)."""
     columns: set[str] = set(sa_inspect(cls).mapper.columns.keys())
     allowed = columns - _WRITE_DENYLIST
     return {k: v for k, v in fields.items() if k in allowed and v is not None}
 
 
-async def create_content(session: AsyncSession, content_type: MediaContentType, fields: Dict[str, Any]) -> MediaContent:
+async def create_content(session: AsyncSession, content_type: MediaContentType, fields: dict[str, Any]) -> MediaContent:
     """Yangi katalog kontenti (content_type → to'g'ri subclass). flush; commit chaqiruvchi zimmasida."""
     cls = _CLASS_BY_TYPE.get(content_type)
     if cls is None:
@@ -43,7 +43,7 @@ async def create_content(session: AsyncSession, content_type: MediaContentType, 
     return obj
 
 
-async def update_content(session: AsyncSession, content_id: int, fields: Dict[str, Any]) -> Optional[MediaContent]:
+async def update_content(session: AsyncSession, content_id: int, fields: dict[str, Any]) -> MediaContent | None:
     """Mavjud kontentni yangilaydi (faqat `cls`ga tegishli non-None maydonlar). Yo'q bo'lsa None."""
     content = await get_media_content_by_id(session, content_id, include_unpublished=True)
     if content is None:
@@ -54,7 +54,7 @@ async def update_content(session: AsyncSession, content_id: int, fields: Dict[st
     return content
 
 
-async def set_published(session: AsyncSession, content_id: int, published: bool) -> Optional[MediaContent]:
+async def set_published(session: AsyncSession, content_id: int, published: bool) -> MediaContent | None:
     """Kontentni nashr etadi/qaytaradi. Yo'q bo'lsa None."""
     content = await get_media_content_by_id(session, content_id, include_unpublished=True)
     if content is None:
