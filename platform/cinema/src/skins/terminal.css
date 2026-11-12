@@ -1,0 +1,68 @@
+/* Skin: terminal. Monospace everywhere. Dark = phosphor green on near-black; light = a
+   paper terminal (dark amber ink on cream). Square corners, 1px rules, glow on raise.
+   Fonts: system monospace stack (ui-monospace / Cascadia / Consolas / Menlo).
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="terminal"][data-theme="light"] {
+    --sk-bg: #f4efe0;
+    --sk-surface: #fbf7ea;
+    --sk-surface-2: #e8e1cb;
+    --sk-ink: #2b1d00;
+    --sk-text-2: #4a3a12;
+    --sk-text-3: #6e5a24;
+    --sk-line: #cfc4a1;
+    --sk-line-strong: #2b1d00;
+    --sk-accent: #8a5a00;
+    --sk-accent-ink: #fbf7ea;
+    --sk-accent-wash: #ecdfb6;
+    --sk-live: #b3261e;
+    --sk-scrim: rgba(43, 29, 0, 0.55);
+    --sk-radius-sm: 0px;
+    --sk-radius: 0px;
+    --sk-radius-lg: 0px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 3px 3px 0 rgba(43, 29, 0, 0.25);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #fbf7ea;
+    --sk-backdrop: none;
+    --sk-font-display: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-font-body: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}
+
+[data-skin="terminal"][data-theme="dark"] {
+    --sk-bg: #0b0f0b;
+    --sk-surface: #101610;
+    --sk-surface-2: #172017;
+    --sk-ink: #b6f2b6;
+    --sk-text-2: #8fd68f;
+    --sk-text-3: #5fa65f;
+    --sk-line: #1f3a1f;
+    --sk-line-strong: #2f6b2f;
+    --sk-accent: #39ff14;
+    --sk-accent-ink: #031003;
+    --sk-accent-wash: #0f2a0f;
+    --sk-live: #ff4d4d;
+    --sk-scrim: rgba(0, 0, 0, 0.8);
+    --sk-radius-sm: 0px;
+    --sk-radius: 0px;
+    --sk-radius-lg: 0px;
+    --sk-border-w: 1px;
+    --sk-shadow-1: 0 0 0 0 transparent;
+    --sk-shadow-2: 0 0 14px rgba(57, 255, 20, 0.28);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #101610;
+    --sk-backdrop: none;
+    --sk-font-display: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-font-body: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 700;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}

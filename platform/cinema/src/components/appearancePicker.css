@@ -1,0 +1,258 @@
+/* The appearance dialog. Its own neutral palette (ap-*): independent of the active layout and skin. */
+.ap-scrim.ap-scrim {
+    --ap-bg: #15171b;
+    --ap-panel: #1d2026;
+    --ap-line: #2f343c;
+    --ap-ink: #f1f3f5;
+    --ap-text-2: #a9b0ba;
+    --ap-accent: #4fd1c5;
+    --ap-accent-ink: #04211f;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(6, 8, 10, 0.66);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.ap-scrim.ap-scrim .ap {
+    box-sizing: border-box;
+    width: min(880px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    background: var(--ap-bg);
+    color: var(--ap-ink);
+    border: 1px solid var(--ap-line);
+    border-radius: 14px;
+    padding: 20px 22px 18px;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+}
+
+.ap-scrim.ap-scrim .ap *,
+.ap-scrim.ap-scrim .ap *::before,
+.ap-scrim.ap-scrim .ap *::after {
+    box-sizing: border-box;
+}
+
+.ap-scrim.ap-scrim .ap__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.ap-scrim.ap-scrim .ap h2 {
+    font-family: inherit;
+    color: var(--ap-ink);
+    text-transform: none;
+    letter-spacing: normal;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.ap-scrim.ap-scrim .ap h3 {
+    font-family: inherit;
+    margin: 18px 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-text-2);
+}
+
+.ap-scrim.ap-scrim .ap__x {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--ap-line);
+    background: transparent;
+    color: var(--ap-ink);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ap-scrim.ap-scrim .ap button {
+    font: inherit;
+}
+
+.ap-scrim.ap-scrim .ap button:focus-visible {
+    outline: 2px solid var(--ap-accent);
+    outline-offset: 2px;
+}
+
+.ap-scrim.ap-scrim .ap__layouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+}
+
+.ap-scrim.ap-scrim .ap__skins {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.ap-scrim.ap-scrim .ap__card,
+.ap-scrim.ap-scrim .ap__skin {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+    padding: 10px;
+    background: var(--ap-panel);
+    color: var(--ap-ink);
+    border: 1px solid var(--ap-line);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.ap-scrim.ap-scrim .ap__card:hover,
+.ap-scrim.ap-scrim .ap__skin:hover {
+    border-color: var(--ap-text-2);
+}
+
+.ap-scrim.ap-scrim .ap__card.is-on,
+.ap-scrim.ap-scrim .ap__skin.is-on {
+    border-color: var(--ap-accent);
+    box-shadow: 0 0 0 1px var(--ap-accent) inset;
+}
+
+.ap-scrim.ap-scrim .ap__card strong,
+.ap-scrim.ap-scrim .ap__skin strong {
+    font-size: 14px;
+}
+
+.ap-scrim.ap-scrim .ap__card small,
+.ap-scrim.ap-scrim .ap__skin small {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ap-text-2);
+}
+
+/* Layout schematics: three bars hint at the structure of each layout. */
+.ap-scrim.ap-scrim .ap__thumb {
+    display: grid;
+    width: 100%;
+    height: 54px;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 6px;
+    background: #0e1013;
+    border: 1px solid var(--ap-line);
+}
+
+.ap-scrim.ap-scrim .ap__thumb i {
+    display: block;
+    border-radius: 2px;
+    background: #3a414b;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--classic {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--classic i:first-child {
+    grid-column: 1 / -1;
+    background: #c96442;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--afisha {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.ap-scrim.ap-scrim .ap__thumb--afisha i {
+    background: linear-gradient(180deg, #4a5360, #2a3038);
+}
+
+.ap-scrim.ap-scrim .ap__thumb--kod {
+    grid-template-columns: 1fr;
+    grid-template-rows: 14px 1fr 1fr;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--kod i:first-child {
+    background: #e8a13a;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--arxiv {
+    grid-template-columns: 14px 1fr 1fr;
+}
+
+.ap-scrim.ap-scrim .ap__thumb--arxiv i:first-child {
+    background: #f5f5f4;
+}
+
+.ap-scrim.ap-scrim .ap__swatch {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    width: 100%;
+    height: 34px;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.ap-scrim.ap-scrim .ap__swatch b {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.ap-scrim.ap-scrim .ap__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ap-line);
+}
+
+.ap-scrim.ap-scrim .ap__mode {
+    display: inline-flex;
+    border: 1px solid var(--ap-line);
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.ap-scrim.ap-scrim .ap__mode button,
+.ap-scrim.ap-scrim .ap__reset {
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--ap-ink);
+    border: 0;
+    cursor: pointer;
+}
+
+.ap-scrim.ap-scrim .ap__mode button.is-on {
+    background: var(--ap-accent);
+    color: var(--ap-accent-ink);
+    font-weight: 600;
+}
+
+.ap-scrim.ap-scrim .ap__reset {
+    border: 1px solid var(--ap-line);
+    border-radius: 9px;
+}
+
+@media (max-width: 520px) {
+    .ap-scrim.ap-scrim .ap {
+        padding: 16px 14px;
+    }
+
+    .ap-scrim.ap-scrim .ap__layouts {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ap-scrim.ap-scrim .ap__skins {
+        grid-template-columns: 1fr 1fr;
+    }
+}

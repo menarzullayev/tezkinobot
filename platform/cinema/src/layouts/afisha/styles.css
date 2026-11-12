@@ -1,0 +1,2048 @@
+/* =========================================================================
+   Tezkino Cinema — Concept A «Afisha» (poster hall)
+   TEZKINO-DESIGN.md D1–D7 realized: near-black canvas, one glazed teal accent,
+   Archivo Condensed display + Manrope body + JetBrains Mono for the film code.
+
+   Thesis: the poster is the only light source. The interface is a dark room;
+   everything that is not a poster is a hairline, a label, or the teal accent.
+
+   Signature: the film code as a TICKET STAMP — monospace, uppercase, teal
+   hairline over translucent black, perforated at full size on the title screen.
+
+   Single canvas — there is no light theme. Fonts are self-hosted via
+   @fontsource (imported in layouts/afisha/index.tsx); no CDN, CSP-safe.
+
+   RULE: raw colour literals appear ONLY in the token block below. Everything
+   else — this file and every component — resolves colour through a token.
+   ========================================================================= */
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+
+:root {
+    color-scheme: dark;
+
+    /* Every token reads the viewer's skin (--sk-*, docs/design/2026-11-13-appearance-system.md §1.1) and falls
+       back to Concept A's own value, so with the `native` skin this layout is exactly the concept. */
+
+    /* Surfaces — near-black room, three steps of lift */
+    --canvas: var(--sk-bg, #0c0d0f);
+    --surface: var(--sk-surface, #16181c);
+    --surface-2: var(--sk-surface-2, #1f2228);
+    --line: var(--sk-line, #2a2e35);
+
+    /* Text — 17.6:1 / 8.8:1 / 4.0:1 on canvas */
+    --text: var(--sk-ink, #f2f4f6);
+    --text-2: var(--sk-text-2, #a8afb8);
+    --text-3: var(--sk-text-3, #6b727c); /* meta + labels only (>=12px), never body copy */
+
+    /* Accent — glazed teal. The only chromatic UI colour on the page. */
+    --accent: var(--sk-accent, #17a2a0);
+    --accent-hi: var(--accent-hi-skin, #22c4c1);
+    --accent-ink: var(--sk-accent-ink, #04211f);
+
+    /* Live TV only. Never a "new" badge, never a CTA. */
+    --live: var(--sk-live, #e0453c);
+
+    /* Derived translucents. The *-skin helpers are deliberately UNSET without a skin (a custom property built
+       from an undefined var() is invalid), so the concept's literal after the comma wins until a skin sets
+       --sk-accent / --sk-bg. */
+    --accent-hi-skin: color-mix(in srgb, var(--sk-accent) 80%, #fff);
+    --scrim: var(--sk-scrim, rgba(12, 13, 15, 0.72));
+    --scrim-solid: var(--scrim-solid-skin, rgba(12, 13, 15, 0.94));
+    --scrim-solid-skin: color-mix(in srgb, var(--sk-bg) 94%, transparent);
+    /* Opaque enough that the stamp reads the same over a black poster and a white one. */
+    --stamp-fill: rgba(4, 6, 8, 0.82);
+    --stamp-line: var(--stamp-line-skin, rgba(34, 196, 193, 0.5));
+    --stamp-line-skin: color-mix(in srgb, var(--sk-accent) 50%, transparent);
+    --accent-wash: var(--sk-accent-wash, rgba(23, 162, 160, 0.14));
+    --accent-wash-hi: var(--accent-wash-hi-skin, rgba(23, 162, 160, 0.26));
+    --accent-wash-hi-skin: color-mix(in srgb, var(--sk-accent) 26%, transparent);
+    --hairline: var(--sk-line, rgba(242, 244, 246, 0.08));
+    --hairline-hi: var(--sk-line-strong, rgba(242, 244, 246, 0.16));
+    --shade: rgba(0, 0, 0, 0.55);
+
+    /* Shape. --r-* are per-tier aliases, UNSET without a skin; rules use `var(--r-xs, 2px)` so their own
+       native pixels win until a skin sets --sk-radius*. */
+    --radius: var(--sk-radius, 4px);
+    --radius-sm: var(--sk-radius-sm, 2px);
+    --radius-lg: var(--sk-radius-lg, 8px);
+    --r-xs: calc(var(--sk-radius-sm) / 2);
+    --r-sm: var(--sk-radius-sm);
+    --r-md: var(--sk-radius);
+    --r-lg: var(--sk-radius-lg);
+    --r-pill: var(--sk-radius-lg);
+    --r-round: var(--sk-radius-lg);
+    --bw: var(--sk-border-w, 1px);
+    --shadow-1: var(--sk-shadow-1, none);
+    --lift: var(--sk-shadow-2, 0 12px 32px -12px rgba(0, 0, 0, 0.7));
+    --shadow-inset: var(--sk-shadow-inset, none);
+    --blur: var(--sk-blur, 0px);
+    --card-bg: var(--sk-card-bg, var(--surface));
+    --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+
+    /* Type */
+    --font-display: var(--sk-font-display, 'Archivo Variable', 'Archivo Narrow', 'Arial Narrow', system-ui, sans-serif);
+    --font-body: var(--sk-font-body, 'Manrope', system-ui, -apple-system, sans-serif);
+    --font-mono: var(--sk-font-mono, 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace);
+    /* Archivo's variable font carries the wdth axis — this is our "Condensed". */
+    --display-width: 76%;
+    --label-case: var(--sk-label-case, uppercase);
+
+    /* Rhythm — one gutter aligns the top bar, the rails and every grid. */
+    --maxw: 1440px;
+    --gutter: 24px;
+    --bar-h: 56px;
+
+    /* Telegram Mini App chrome sync reads these (lib/telegram.ts). Custom
+       properties compute with var() substituted, so the SDK gets real hex. */
+    --h-bg: var(--canvas);
+    --h-panel: var(--canvas);
+}
+
+/* With a skin the display face is the skin's, not Archivo Condensed, and light skins need a light color-scheme. */
+[data-skin]:not([data-skin='native']) {
+    --display-width: 100%;
+}
+
+[data-skin]:not([data-skin='native'])[data-theme='light'] {
+    color-scheme: light;
+}
+
+@media (max-width: 720px) {
+    :root {
+        --gutter: 14px;
+    }
+}
+
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    background-color: var(--canvas);
+    background-image: var(--sk-backdrop, none);
+    background-attachment: fixed;
+}
+
+body {
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-weight: var(--sk-display-weight, 700);
+    line-height: 1.05;
+    letter-spacing: var(--sk-display-tracking, -0.005em);
+}
+
+p {
+    margin: 0;
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* One focus treatment for the whole app. */
+:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+    border-radius: var(--radius);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ── Shared primitives ──────────────────────────────────────────────────── */
+
+/* Section eyebrow: small, uppercase, quiet. Used by rails and sheet groups. */
+.eyebrow {
+    margin: 0;
+    color: var(--text-3);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: var(--sk-label-case, uppercase);
+    line-height: 1;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border: var(--bw, 1px) solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    text-transform: var(--sk-label-case, none);
+}
+
+.btn--primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+    background: var(--accent-hi);
+}
+
+.btn--ghost {
+    border-color: var(--hairline-hi);
+    background: var(--surface);
+}
+
+.btn--ghost:hover:not(:disabled) {
+    border-color: var(--text-3);
+    background: var(--surface-2);
+}
+
+.btn--ghost.is-active {
+    border-color: var(--accent);
+    color: var(--accent-hi);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Filter / sort chip. */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    text-transform: var(--sk-label-case, none);
+}
+
+.chip:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+.chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent-hi);
+}
+
+/* ── Signature: the film code as a ticket stamp ─────────────────────────── */
+
+.stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 3px 7px;
+    border: var(--bw, 1px) solid var(--stamp-line);
+    border-radius: var(--r-xs, 2px);
+    background: var(--stamp-fill);
+    color: var(--accent-hi);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: var(--sk-label-case, uppercase);
+    white-space: nowrap;
+}
+
+.stamp__k {
+    color: var(--text-3);
+}
+
+/* Full-size stamp on the title screen — perforated top and bottom, like a torn ticket. */
+.stamp--lg {
+    position: relative;
+    gap: 0.6em;
+    padding: 10px 15px;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+}
+
+.stamp--lg::before,
+.stamp--lg::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 2px;
+    background-image: radial-gradient(circle at center, var(--stamp-line) 0 1px, transparent 1.3px);
+    background-size: 6px 2px;
+}
+
+.stamp--lg::before {
+    top: 3px;
+}
+
+.stamp--lg::after {
+    bottom: 3px;
+}
+
+/* Interactive variant — click to copy. */
+button.stamp {
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+button.stamp:hover {
+    border-color: var(--accent-hi);
+    color: var(--text);
+}
+
+.stamp-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stamp-note {
+    color: var(--accent-hi);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ── Shell: 56px top bar, no sidebar ────────────────────────────────────── */
+
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+}
+
+.app__main {
+    flex: 1;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--bar-h);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-inline: var(--gutter);
+    background: var(--scrim-solid);
+    border-bottom: var(--bw, 1px) solid transparent;
+    backdrop-filter: blur(var(--sk-blur, 14px));
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Over the hero the bar dissolves; a few pixels of scroll bring it back. */
+.topbar.is-clear {
+    background: linear-gradient(var(--scrim), transparent);
+    backdrop-filter: none;
+}
+
+.topbar.is-solid {
+    border-bottom-color: var(--line);
+}
+
+.topbar__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-size: 21px;
+    font-weight: var(--sk-display-weight, 800);
+    letter-spacing: var(--sk-display-tracking, 0.02em);
+    text-transform: var(--sk-label-case, uppercase);
+    border-radius: var(--radius);
+}
+
+.topbar__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+}
+
+/* `min-width: 0` lets the pill actually shrink; without it a flex item refuses to go
+   below its min-content and pushes the nav off a narrow screen. */
+.topsearch {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 460px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 34px;
+    padding: 0 12px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-inset);
+    color: var(--text-3);
+    transition: border-color 0.15s ease;
+}
+
+.topsearch:focus-within {
+    border-color: var(--accent);
+}
+
+/* Fills the pill so the whole 34px control is the click target, not a 24px strip. */
+.topsearch input {
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+}
+
+.topsearch input::placeholder {
+    color: var(--text-3);
+}
+
+.topbar__right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.iconbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0 9px;
+    border: var(--bw, 1px) solid transparent;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    transition: color 0.15s ease, background-color 0.15s ease;
+    text-transform: var(--sk-label-case, none);
+}
+
+.iconbtn:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.iconbtn.is-active {
+    color: var(--accent-hi);
+}
+
+/* Narrow: the label is the icon's accessible name, so hide it visually — never with
+   display:none, which would leave the control unnamed for a screen reader. */
+.iconbtn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+@media (min-width: 1120px) {
+    .iconbtn__label {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+    }
+}
+
+/* The live entry is the one place --live is allowed — it means "broadcasting now". */
+.iconbtn__pip {
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--live);
+    flex: none;
+    align-self: flex-start;
+}
+
+/* Phones: 375px has to carry a home link, a search field and four destinations.
+   The wordmark goes first — the teal dot still gets you home, and the search field
+   needs the width more than the brand does. The destinations never give up room.
+   (Placed AFTER the base rules on purpose: a media query adds no specificity, so an
+   earlier block would simply lose to the unconditional rules above.) */
+@media (max-width: 560px) {
+    .topbar {
+        gap: 10px;
+    }
+
+    .topbar__word {
+        display: none;
+    }
+
+    .topsearch {
+        padding: 0 9px;
+    }
+
+    .iconbtn {
+        padding: 0 6px;
+        min-width: 30px;
+    }
+}
+
+/* ── Hero — the poster fills the width ──────────────────────────────────── */
+
+.hero {
+    position: relative;
+    /* The sticky bar sits over the hero, so pull the poster up behind it. */
+    margin-top: calc(var(--bar-h) * -1);
+    min-height: 460px;
+    height: min(80vh, 720px);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.hero__media {
+    position: absolute;
+    inset: 0;
+}
+
+.hero__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    /* Posters are 2:3 — a light blur hides the upscale without killing the colour. */
+    filter: blur(3px) saturate(1.06);
+    transform: scale(1.06);
+}
+
+.hero__fade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to top, var(--canvas) 0%, var(--canvas) 8%, transparent 42%),
+        linear-gradient(to right, var(--scrim) 0%, transparent 62%);
+}
+
+.hero__body {
+    position: relative;
+    width: 100%;
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 0 var(--gutter) 40px;
+}
+
+.hero__eyebrow {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--accent-hi);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.hero__title {
+    max-width: 16ch;
+    font-size: clamp(40px, 6vw, 64px);
+    font-weight: var(--sk-display-weight, 800);
+    text-transform: var(--sk-label-case, uppercase);
+    letter-spacing: var(--sk-display-tracking, -0.01em);
+}
+
+.hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hero__lede {
+    max-width: 56ch;
+    margin-top: 14px;
+    color: var(--text-2);
+    font-size: 15px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.hero__title-skel {
+    width: min(420px, 70%);
+    height: 58px;
+}
+
+.dot {
+    color: var(--text-3);
+}
+
+.rate {
+    color: var(--accent-hi);
+    font-weight: 700;
+}
+
+/* ── Poster card ────────────────────────────────────────────────────────── */
+
+.pcard {
+    position: relative;
+}
+
+.pcard__frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--sk-card-bg, var(--surface-2));
+    box-shadow: var(--shadow-1);
+    border: var(--sk-border-w, 0px) solid var(--sk-line-strong, var(--hairline-hi));
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pcard__frame:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--lift);
+}
+
+/* The card animates its hover lift; the focus ring must not — a keyboard user should
+   never wait 180ms to find out where they are. */
+.pcard__frame:focus-visible {
+    box-shadow: var(--focus);
+    transition: none;
+}
+
+.pcard__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Posterless: neutral grey plate + the title, set in the display face. No colour. */
+.pcard__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 11px;
+    color: var(--text-2);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-size: 16px;
+    font-weight: var(--sk-display-weight, 700);
+    line-height: 1.15;
+    text-transform: var(--sk-label-case, uppercase);
+    overflow: hidden;
+}
+
+/* Just enough shade under the stamp to keep it legible on a bright poster. */
+.pcard__shade {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 46%;
+    background: linear-gradient(to top, var(--shade), transparent);
+    pointer-events: none;
+}
+
+.pcard__stamp {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+}
+
+.pcard__fav {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: var(--bw, 1px) solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--stamp-fill);
+    color: var(--text);
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.pcard:hover .pcard__fav,
+.pcard__fav:focus-visible,
+.pcard__fav[aria-pressed='true'] {
+    opacity: 1;
+}
+
+.pcard__fav[aria-pressed='true'] {
+    color: var(--accent-hi);
+}
+
+/* Touch: nothing to hover, so keep it visible but recessive. */
+@media (hover: none) {
+    .pcard__fav {
+        opacity: 0.8;
+    }
+}
+
+.pcard__caption {
+    padding: 9px 2px 0;
+}
+
+.pcard__title {
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pcard__year {
+    margin-top: 2px;
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pcard__progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: var(--hairline);
+}
+
+.pcard__progress i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+}
+
+/* ── Rails — edge to edge ───────────────────────────────────────────────── */
+
+.rail-block {
+    margin-top: 34px;
+}
+
+.rail-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-inline: var(--gutter);
+    margin-bottom: 12px;
+}
+
+/* A link, so it clears 4.5:1 and the 24px target floor — quiet, but not a hint. */
+.rail-head__all {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 2px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: var(--sk-label-case, uppercase);
+    border-radius: var(--radius);
+    transition: color 0.15s ease;
+}
+
+.rail-head__all:hover {
+    color: var(--accent-hi);
+}
+
+/* The rail spans the full viewport and scrolls past the right edge — the row is
+   deliberately cut off, because density is the signal that a catalog is deep. */
+.rail {
+    display: flex;
+    gap: 10px;
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    /* Without this the snap target is the item's edge, so the browser scrolls the rail
+       past its own gutter on load and clips the first poster against the screen edge. */
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+    display: none;
+}
+
+.rail__item {
+    flex: 0 0 auto;
+    width: 148px;
+    scroll-snap-align: start;
+}
+
+.rail__skel {
+    flex: 0 0 auto;
+    width: 148px;
+    aspect-ratio: 2 / 3;
+}
+
+@media (min-width: 760px) {
+    .rail__item,
+    .rail__skel {
+        width: 168px;
+    }
+}
+
+/* ── Browse ─────────────────────────────────────────────────────────────── */
+
+.browse {
+    padding-bottom: 48px;
+}
+
+.results {
+    padding-top: 24px;
+}
+
+.results__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: var(--gutter);
+    margin-bottom: 14px;
+}
+
+.results__title {
+    font-size: 26px;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.results__right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.results__count {
+    color: var(--text-3);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sortrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-inline: var(--gutter);
+    margin-bottom: 18px;
+}
+
+.pgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 20px 12px;
+    padding-inline: var(--gutter);
+}
+
+@media (min-width: 760px) {
+    .pgrid {
+        grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    }
+}
+
+.pgrid--skel > * {
+    aspect-ratio: 2 / 3;
+}
+
+.pager {
+    display: flex;
+    justify-content: center;
+    padding: 30px var(--gutter) 0;
+}
+
+/* ── Filter sheet ───────────────────────────────────────────────────────── */
+
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--scrim);
+    backdrop-filter: blur(var(--sk-blur, 3px));
+}
+
+.sheet {
+    position: fixed;
+    z-index: 61;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(400px, 100%);
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    backdrop-filter: blur(var(--blur));
+    border-left: var(--bw, 1px) solid var(--line);
+}
+
+.sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px var(--gutter);
+    border-bottom: var(--bw, 1px) solid var(--line);
+}
+
+.sheet__title {
+    font-size: 20px;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.sheet__body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px var(--gutter) 20px;
+}
+
+.sheet__group {
+    padding-top: 20px;
+}
+
+.sheet__group .eyebrow {
+    margin-bottom: 10px;
+}
+
+.sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sheet__foot {
+    display: flex;
+    gap: 10px;
+    padding: 14px var(--gutter);
+    border-top: var(--bw, 1px) solid var(--line);
+}
+
+.sheet__foot .btn {
+    flex: 1;
+}
+
+/* ── Title screen ───────────────────────────────────────────────────────── */
+
+.tscreen {
+    min-height: 100vh;
+    background: transparent;
+    padding-bottom: 48px;
+}
+
+.tbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--bar-h);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-inline: var(--gutter);
+    background: linear-gradient(var(--scrim), transparent);
+}
+
+.tbar__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px 0 8px;
+    border: var(--bw, 1px) solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--stamp-fill);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    transition: border-color 0.15s ease;
+}
+
+.tbar__back:hover {
+    border-color: var(--hairline-hi);
+}
+
+.tbar__dub {
+    margin-left: auto;
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.thero {
+    position: relative;
+    margin-top: calc(var(--bar-h) * -1);
+    display: flex;
+    align-items: flex-end;
+    min-height: 520px;
+    padding-top: calc(var(--bar-h) + 40px);
+    overflow: hidden;
+}
+
+.thero__media {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+}
+
+.thero__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    filter: blur(4px) saturate(1.05);
+    transform: scale(1.08);
+}
+
+.thero__fade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to top, var(--canvas) 0%, var(--canvas) 6%, transparent 55%),
+        linear-gradient(to right, var(--scrim-solid) 0%, var(--scrim) 40%, transparent 78%);
+}
+
+.thero__inner {
+    position: relative;
+    width: 100%;
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 0 var(--gutter) 34px;
+}
+
+.thero__title {
+    max-width: 18ch;
+    font-size: clamp(34px, 5.4vw, 60px);
+    font-weight: var(--sk-display-weight, 800);
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.thero__orig {
+    margin-top: 8px;
+    color: var(--text-3);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.thero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.thero__stamp {
+    margin-top: 20px;
+}
+
+.thero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.tsyn {
+    max-width: 66ch;
+    margin-top: 24px;
+}
+
+.tsyn__tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.tsyn__text {
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+/* Sections below the fold */
+.tsection {
+    padding-top: 38px;
+}
+
+.tsection__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: var(--gutter);
+    margin-bottom: 12px;
+}
+
+/* Facts strip — a hairline table, not a card. */
+.tfacts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0 20px;
+    max-width: var(--maxw);
+    margin: 22px auto 0;
+    padding-inline: var(--gutter);
+}
+
+.tfacts__row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 0;
+    border-top: var(--bw, 1px) solid var(--line);
+}
+
+.tfacts__k {
+    color: var(--text-3);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.tfacts__v {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tscreen__report {
+    display: flex;
+    justify-content: center;
+    padding: 44px var(--gutter) 0;
+}
+
+.report-trigger {
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-3);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 10px;
+    transition: color 0.15s ease;
+}
+
+.report-trigger:hover {
+    color: var(--text-2);
+}
+
+/* ── Player — full-bleed 16:9, minimal chrome ───────────────────────────── */
+
+.wplayer {
+    position: relative;
+}
+
+.wplayer__frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 82vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.wplayer__video {
+    width: 100%;
+    height: 100%;
+    background: var(--canvas);
+}
+
+.wplayer__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+    filter: blur(6px);
+    transform: scale(1.06);
+}
+
+.wplayer__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--scrim-solid), var(--scrim) 55%, transparent);
+}
+
+.wplayer__play {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-round, 50%);
+    background: var(--accent);
+    color: var(--accent-ink);
+    transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.wplayer__play:hover:not(:disabled) {
+    background: var(--accent-hi);
+    transform: scale(1.05);
+}
+
+.wplayer__hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    text-align: center;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.wplayer__soon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    padding-inline: var(--gutter);
+}
+
+.wplayer__soon-badge {
+    padding: 5px 11px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.wplayer__soon-note {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.wplayer__spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--accent-ink);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wplayer__foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px var(--gutter) 0;
+}
+
+/* Quality tabs — only rendered when more than one quality exists. */
+.qtabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 var(--gutter) 10px;
+}
+
+.qtab {
+    height: 28px;
+    padding: 0 11px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    text-transform: var(--sk-label-case, none);
+}
+
+.qtab:hover {
+    color: var(--text);
+}
+
+.qtab.is-active {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent-hi);
+}
+
+/* Overlays inside the frame */
+.resume-banner {
+    position: absolute;
+    left: 50%;
+    bottom: 74px;
+    transform: translateX(-50%);
+    padding: 7px 13px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--scrim-solid);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    animation: fadein 0.25s ease;
+}
+
+.wplayer__blocked {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: 380px;
+    padding: 16px 18px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--scrim-solid);
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
+.wplayer__blocked strong {
+    color: var(--text);
+    font-size: 15px;
+}
+
+.wplayer__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    text-align: center;
+    background: var(--scrim-solid);
+}
+
+.wplayer__fallback-title {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wplayer__fallback-note {
+    color: var(--text-2);
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+@keyframes fadein {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Gate panel — the funnel's decisive moment; give it room. */
+.watch-gate {
+    max-width: 560px;
+    margin: 20px auto 0;
+    padding: 20px var(--gutter);
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+    text-align: center;
+}
+
+.watch-gate__title {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-size: 22px;
+    font-weight: var(--sk-display-weight, 700);
+    line-height: 1.1;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.watch-gate__note {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.watch-gate__hint {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.watch-gate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* ── Episodes ───────────────────────────────────────────────────────────── */
+
+.eps__seasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ep-list {
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.ep-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 4px;
+    border: 0;
+    border-top: var(--bw, 1px) solid var(--line);
+    background: none;
+    text-align: left;
+    transition: background-color 0.15s ease;
+}
+
+.ep-row:hover {
+    background: var(--surface);
+}
+
+.ep-row__num {
+    flex: none;
+    width: 30px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
+.ep-row__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ep-row__title {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ep-row__type {
+    color: var(--text-3);
+    font-size: 12px;
+}
+
+.ep-row__play {
+    flex: none;
+    color: var(--text-3);
+}
+
+.ep-row:hover .ep-row__play {
+    color: var(--accent-hi);
+}
+
+/* ── Downloads ──────────────────────────────────────────────────────────── */
+
+.dls__card {
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.dl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 4px;
+    border-top: var(--bw, 1px) solid var(--line);
+    transition: background-color 0.15s ease;
+}
+
+.dl-row:hover {
+    background: var(--surface);
+}
+
+.dl-row__left,
+.dl-row__right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.dl-badge {
+    flex: none;
+    padding: 3px 7px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--r-xs, 2px);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.dl-name {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dl-size {
+    flex: none;
+    color: var(--text-3);
+    font-size: 13px;
+}
+
+.dl-icon,
+.dl-tg__chev {
+    color: var(--text-3);
+}
+
+.dl-row:hover .dl-icon,
+.dl-row:hover .dl-tg__chev {
+    color: var(--accent-hi);
+}
+
+.dl-tg__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius);
+    background: var(--accent-wash-hi);
+    color: var(--accent-hi);
+    flex: none;
+}
+
+/* ── Modal (report) ─────────────────────────────────────────────────────── */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--gutter);
+    background: var(--scrim);
+    backdrop-filter: blur(var(--sk-blur, 3px));
+}
+
+.modal {
+    width: min(480px, 100%);
+    padding: 22px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+}
+
+.modal__title {
+    font-size: 22px;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.modal__text {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.report-textarea {
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 12px;
+    border: var(--bw, 1px) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--canvas);
+    box-shadow: var(--shadow-inset);
+    color: var(--text);
+    font-size: 14px;
+    resize: vertical;
+}
+
+.report-textarea::placeholder {
+    color: var(--text-3);
+}
+
+.report-form__foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+.report-count {
+    color: var(--text-3);
+    font-size: 12px;
+    font-family: var(--font-mono);
+}
+
+.report-error {
+    margin-top: 10px;
+    color: var(--live);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ── Live TV ────────────────────────────────────────────────────────────── */
+
+.live {
+    min-height: 100vh;
+    background: transparent;
+}
+
+.live__top {
+    height: var(--bar-h);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-inline: var(--gutter);
+    border-bottom: var(--bw, 1px) solid var(--line);
+}
+
+.live__back {
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--radius);
+    transition: color 0.15s ease;
+}
+
+.live__back:hover {
+    color: var(--text);
+}
+
+.live__brand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-size: 19px;
+    font-weight: var(--sk-display-weight, 800);
+    letter-spacing: var(--sk-display-tracking, 0.04em);
+}
+
+.live__meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.live__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--live);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+
+.live__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--live);
+}
+
+.live__clock {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
+.live__stage {
+    padding-top: 20px;
+}
+
+.live__hint {
+    padding: 16px var(--gutter) 40px;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
+.live__hint a {
+    color: var(--accent-hi);
+    font-family: var(--font-mono);
+    border-radius: var(--radius);
+}
+
+/* ── States, skeletons, toast ───────────────────────────────────────────── */
+
+.state {
+    max-width: 460px;
+    margin: 64px auto;
+    padding-inline: var(--gutter);
+    text-align: center;
+}
+
+.state__emoji {
+    font-size: 34px;
+    margin-bottom: 12px;
+}
+
+.state h2 {
+    font-size: 24px;
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.state p {
+    margin: 10px 0 18px;
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.skeleton {
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+    animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 80;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border: var(--bw, 1px) solid var(--stamp-line);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--lift);
+    animation: fadein 0.2s ease;
+}
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+
+.footer {
+    margin-top: 56px;
+    border-top: var(--bw, 1px) solid var(--line);
+}
+
+.footer__inner {
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding: 26px var(--gutter);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.footer__word {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-stretch: var(--display-width);
+    font-size: 17px;
+    font-weight: var(--sk-display-weight, 800);
+    letter-spacing: var(--sk-display-tracking, 0.02em);
+    text-transform: var(--sk-label-case, uppercase);
+}
+
+.footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.footer__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--text-2);
+    font-size: 13px;
+    border-radius: var(--radius);
+    transition: color 0.15s ease;
+}
+
+.footer__links a:hover {
+    color: var(--text);
+}
+
+.footer__copy {
+    color: var(--text-3);
+    font-size: 12px;
+}
+
+/* ── Appearance button (shared <AppearanceButton/>) ─────────────────────── */
+
+/* In the top bar it is one more iconbtn: icon always, label from 1120px up (same rule as .iconbtn__label). */
+.topbar__right .appearance-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0 9px;
+    border: var(--bw, 1px) solid transparent;
+    border-radius: var(--radius);
+    background: none;
+    box-shadow: var(--shadow-inset);
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: var(--sk-label-case, none);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.topbar__right .appearance-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.topbar__right .appearance-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+@media (min-width: 1120px) {
+    .topbar__right .appearance-btn__label {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+    }
+}
+
+.footer__links .appearance-btn--link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-2);
+    font-size: 13px;
+    border-radius: var(--radius);
+    transition: color 0.15s ease;
+}
+
+.footer__links .appearance-btn--link:hover {
+    color: var(--text);
+}
+
+/* ── Back to top / catalog extras (ported from main) ────────────────────── */
+
+.to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: var(--bw, 1px) solid var(--hairline-hi);
+    border-radius: var(--r-round, var(--radius));
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: var(--lift);
+    transition: transform 0.18s ease;
+}
+
+.to-top:hover {
+    transform: translateY(-2px);
+}
+
+/* Screenshot stills on the title page ("Kadrlar") — the rail items are 16:9 frames. */
+.tshot {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+/* ── Motion floor ───────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .pcard__frame:hover,
+    .to-top:hover,
+    .wplayer__play:hover:not(:disabled) {
+        transform: none;
+    }
+
+    .skeleton::after {
+        display: none;
+    }
+}

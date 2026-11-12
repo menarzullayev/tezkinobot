@@ -1,0 +1,68 @@
+/* Skin: clay. Puffy, very round pastel surfaces: inner highlight + inner shade + soft
+   coloured drop shadow so cards read like soft clay. Fonts: Manrope (already installed)
+   with system fallback.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="clay"][data-theme="light"] {
+    --sk-bg: #fdeedd;
+    --sk-surface: #fff6ec;
+    --sk-surface-2: #fbe0c6;
+    --sk-ink: #3a2a22;
+    --sk-text-2: #5a443a;
+    --sk-text-3: #7d6355;
+    --sk-line: #f0d4b8;
+    --sk-line-strong: #dfb68f;
+    --sk-accent: #c93f22;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: #ffd9cc;
+    --sk-live: #d92d20;
+    --sk-scrim: rgba(58, 42, 34, 0.5);
+    --sk-radius-sm: 16px;
+    --sk-radius: 24px;
+    --sk-radius-lg: 34px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 10px 20px -6px rgba(190, 120, 80, 0.38), inset 0 -4px 8px rgba(190, 110, 70, 0.16), inset 0 4px 8px rgba(255, 255, 255, 0.95);
+    --sk-shadow-2: 0 16px 28px -8px rgba(190, 120, 80, 0.48), inset 0 -5px 10px rgba(190, 110, 70, 0.18), inset 0 5px 10px rgba(255, 255, 255, 0.95);
+    --sk-shadow-inset: inset 0 4px 10px rgba(190, 110, 70, 0.28), inset 0 -2px 6px rgba(255, 255, 255, 0.8);
+    --sk-blur: 0px;
+    --sk-card-bg: linear-gradient(160deg, #fffaf3, #ffeedd);
+    --sk-backdrop: none;
+    --sk-font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 800;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: none;
+}
+
+[data-skin="clay"][data-theme="dark"] {
+    --sk-bg: #2a2030;
+    --sk-surface: #3a2d42;
+    --sk-surface-2: #463650;
+    --sk-ink: #fbeee6;
+    --sk-text-2: #e0cfd6;
+    --sk-text-3: #b8a3b8;
+    --sk-line: #4d3b57;
+    --sk-line-strong: #6a5478;
+    --sk-accent: #ff9a76;
+    --sk-accent-ink: #2a1620;
+    --sk-accent-wash: #59363f;
+    --sk-live: #ff8a80;
+    --sk-scrim: rgba(10, 5, 15, 0.65);
+    --sk-radius-sm: 16px;
+    --sk-radius: 24px;
+    --sk-radius-lg: 34px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 12px 22px -8px rgba(0, 0, 0, 0.55), inset 0 -6px 10px rgba(0, 0, 0, 0.28), inset 0 4px 8px rgba(255, 255, 255, 0.1);
+    --sk-shadow-2: 0 18px 30px -8px rgba(0, 0, 0, 0.65), inset 0 -7px 12px rgba(0, 0, 0, 0.3), inset 0 5px 10px rgba(255, 255, 255, 0.12);
+    --sk-shadow-inset: inset 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 -2px 6px rgba(255, 255, 255, 0.06);
+    --sk-blur: 0px;
+    --sk-card-bg: linear-gradient(160deg, #42334b, #36293e);
+    --sk-backdrop: none;
+    --sk-font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 800;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: none;
+}
