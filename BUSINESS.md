@@ -243,6 +243,18 @@ admin (+ `/getme` qatori). Rad etildi: bitta ekran (A), minimal patch (C), kechi
 `/auth/generate-code` autentifikatsiyasiz — bir bosishlik hisob-o'g'irlash zanjiri. Qaror: login kod **faqat**
 terilgan `/login <CODE>` orqali **va** qurilma kontekstli tasdiq oynasi bilan. `/start` faqat promo qoladi.
 
+**18.18 — Web identifikatsiya (Telegram Login Widget).** ✅ **HAL QILINDI → ADR-025** (2026-07-28, product-council).
+Kontekst: `FREE_PUBLIC` default tufayli sayt hozir **anonim** ishlaydi (isbot: auth'siz `POST /v1/ticket` → 200 +
+playUrl). `channel_gated` default bo'lgach web viewer identity talab qiladi, web'da esa uni tanish yo'li yo'q edi.
+**Telegram'da OAuth 2.0 yo'q** — Login Widget bot token bilan imzolangan payload beradi. **PO A ni tanladi**
+(Login Widget), kengash tavsiyasi C edi (Mini App'ga yo'naltirish, arxitektura 9/10 va yagona "qabul qilinadi"
+xavfsizlik bahosi). Sabab: sayt **tomosha yuzasi** bo'lib qolishi mahsulot pozitsiyasi uchun muhim.
+**6 shart majburiy** (security shartli vetosini ochadi): alohida `SHA256` verifier (fallback YO'Q) · `max_age` ≤ 60s ·
+replay-kesh · callback rejimi · HttpOnly sessiyaga darhol almashtirish · `/setdomain` faqat `tezkino.bugvector.uz`.
+**Ketma-ketlik:** play-proof cookie + `/v1/play` rate-limit → Login Widget → `channel_gated` default. Sabab —
+`playUrl` 900 s davomida ko'chiriladi, ya'ni gate bugun ulashishni to'xtatmaydi (faqat o'lchov beradi).
+Rad etildi: B (login-kod — ADR-022 yopgan takeover yuzasini funnel tepasiga qaytaradi).
+
 **18.7 (build faollashdi)** → **ADR-018** (2026-07-18, product-council). Payments un-defer: credential-free core HOZIR
 (viewer-bound ticket + **play-vaqti viewer-proof**, EntitlementGrant/Transaction, grant logic, gate wiring, Stars
 adapter logic). **Yangi VETO'lar:** paid content faqat non-proxy manbalar; grant faqat webhook. Jonli Stars go-live keyin.

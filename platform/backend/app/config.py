@@ -85,6 +85,19 @@ class Settings(BaseSettings):
     # bound-ticket TTL is min(ticket_ttl_sec, this). Default 3600 (1h ceiling from the ADR); at the default
     # ticket_ttl_sec=900 it is a no-op (900 < 3600) and only bites if TICKET_TTL_SEC is raised past 1h.
     bound_ticket_ttl_max_sec: int = Field(3600, alias="BOUND_TICKET_TTL_MAX_SEC")
+    # ADR-025 play-proof: parent domain for the httpOnly cookie issued with a viewer-bound ticket, so it
+    # reaches /v1/play across subdomains (api. vs tezkino.). Leading dot optional. Empty → host-only cookie,
+    # which is correct for a single-origin deploy and for tests. Never set this to a public suffix.
+    play_proof_cookie_domain: str = Field("", alias="PLAY_PROOF_COOKIE_DOMAIN")
+    # ADR-025 condition 2: the Login Widget freshness window, deliberately SEPARATE from
+    # WEBAPP_INITDATA_MAX_AGE (86400). A widget payload is a static string the user can see and copy,
+    # so it must be usable for seconds, not a day. The ADR caps this at 60 and the endpoint enforces it.
+    login_widget_max_age_seconds: int = Field(60, alias="LOGIN_WIDGET_MAX_AGE_SECONDS")
+    # Browser Login Widget session lifetime. Short by design and with NO refresh token — re-auth is one
+    # widget tap, whereas a long-lived browser session is the cheapest thing to share.
+    web_session_expiry_minutes: int = Field(720, alias="WEB_SESSION_EXPIRY_MINUTES")
+    # Parent domain for the web session cookie (same reasoning as PLAY_PROOF_COOKIE_DOMAIN).
+    web_session_cookie_domain: str = Field("", alias="WEB_SESSION_COOKIE_DOMAIN")
     # Entitlement (ADR-011): CHANNEL_GATED titles require membership in this channel. 0 = unset →
     # CHANNEL_GATED fails closed (FREE_PUBLIC unaffected). Deploy config (ADR-010 §18.3).
     entitlement_channel_id: int = Field(0, alias="ENTITLEMENT_CHANNEL_ID")

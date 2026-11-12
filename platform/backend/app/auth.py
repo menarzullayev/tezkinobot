@@ -19,12 +19,34 @@ from .time_utils import utcnow
 settings = get_settings()
 security = HTTPBearer(auto_error=False)
 
+# ADR-025 browser session cookie. Declared here, not in routers/auth.py, because `get_current_user`
+# below reads it and the router already imports this module — the reverse would be circular.
+WEB_SESSION_COOKIE = "tz_web"
+
 
 def create_access_token(telegram_id: int, version: int = 0) -> str:
     """Create a JWT access token."""
     expire = utcnow() + timedelta(minutes=settings.jwt_expiry_minutes)
     payload = {
         "sub": str(telegram_id),  # Subject must be string
+        "exp": expire,
+        "type": "access",
+        "ver": version,
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+def create_web_session_token(telegram_id: int, version: int = 0) -> str:
+    """Short-lived access token for the browser Login Widget session (ADR-025).
+
+    Separate from `create_access_token` on purpose. The widget path deliberately gets NO refresh
+    token: a 90-day refresh with no rotation, no jti and no device list is exactly what makes account
+    sharing cheap and invisible, and the browser is the surface where a leaked session travels
+    easiest. When this expires the user re-taps the widget, which costs one click.
+    """
+    expire = utcnow() + timedelta(minutes=settings.web_session_expiry_minutes)
+    payload = {
+        "sub": str(telegram_id),
         "exp": expire,
         "type": "access",
         "ver": version,
@@ -80,6 +102,11 @@ async def get_current_user(
     # If not in header, try query parameter (for streaming/images)
     if not token and request and "token" in request.query_params:
         token = request.query_params["token"]
+
+    # ADR-025: the browser Login Widget session. Checked LAST so an explicit Authorization header
+    # always wins — a stale cookie must never shadow the credential the caller actually sent.
+    if not token and request:
+        token = request.cookies.get(WEB_SESSION_COOKIE)
 
     if not token:
         raise HTTPException(

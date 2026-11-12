@@ -26,6 +26,17 @@ import hashlib
 import hmac
 import time
 
+# Play-proof cookie (ADR-025) — the play-time half of the anti-sharing pair.
+#
+# A bound `tid` on the URL proves the entitled viewer MINTED the ticket; it does not prove the
+# requester IS that viewer, so the URL is copyable for its whole TTL. This cookie closes that: it is
+# issued httpOnly at ticket time, carries the same verified telegram_id, and /v1/play requires
+# `cookie.tid == url.tid`. A copied URL travels without the cookie and is refused.
+#
+# Separate payload prefix so a play signature can never be replayed as a cookie or vice versa.
+_PROOF_PREFIX = "pp"
+PLAY_PROOF_COOKIE = "tz_pp"
+
 
 def sign_play(secret: str, title_id: str, exp: str | int, tid: str | int | None = None) -> str:
     """Sign a play payload. `tid=None` → legacy `id:exp` (external-signer compatible, DO NOT change);
@@ -35,6 +46,47 @@ def sign_play(secret: str, title_id: str, exp: str | int, tid: str | int | None 
     else:
         payload = f"{title_id}:{exp}:{tid}".encode()
     return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
+def sign_play_proof(secret: str, tid: str | int, exp: str | int) -> str:
+    """Build the play-proof cookie value `tid.exp.sig` for a verified viewer (ADR-025)."""
+    tid_str = str(tid).strip()
+    payload = f"{_PROOF_PREFIX}:{tid_str}:{exp}".encode()
+    sig = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return f"{tid_str}.{exp}.{sig}"
+
+
+def verify_play_proof(secret: str, cookie_value: str | None, url_tid: str | int | None) -> bool:
+    """True when the cookie is well-formed, unexpired, correctly signed AND its tid matches the URL's.
+
+    Fail-closed on every path. The tid comparison is the point: it is what stops a copied play URL,
+    which travels without the cookie, from playing for someone else.
+    """
+    if not cookie_value or url_tid is None:
+        return False
+    parts = cookie_value.split(".")
+    if len(parts) != 3:
+        return False
+    tid_str, exp_str, sig = parts
+    if not tid_str or not sig:
+        return False
+    if tid_str != str(url_tid).strip():
+        return False
+    try:
+        exp_num = int(exp_str)
+    except (TypeError, ValueError):
+        return False
+    if exp_num < int(time.time()):
+        return False
+    expected = sign_play_proof(secret, tid_str, str(exp_num)).rsplit(".", 1)[-1]
+    try:
+        a = bytes.fromhex(expected)
+        b = bytes.fromhex(sig)
+    except ValueError:
+        return False
+    if len(a) != len(b):
+        return False
+    return hmac.compare_digest(a, b)
 
 
 def verify_play(
