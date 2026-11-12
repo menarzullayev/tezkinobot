@@ -1,0 +1,13 @@
+[Unit]
+Description=Tezkino AsilMedia sync timer (every 24 hours)
+Requires=tezkino-asilmedia-sync.service
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=24h
+AccuracySec=15min
+Persistent=true
+Unit=tezkino-asilmedia-sync.service
+
+[Install]
+WantedBy=timers.target

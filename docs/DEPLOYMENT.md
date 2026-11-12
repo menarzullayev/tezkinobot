@@ -208,3 +208,23 @@ the handlers that emit events run read-only sessions nobody commits and a flush-
 ## Monitoring
 - Liveness: `/livez` (also the container HEALTHCHECK). Readiness: `/readyz` (platform DB + core store).
 - Access logs carry `X-Request-ID` (request-id middleware). Errors surface with the request id.
+
+## AsilMedia catalog sync
+
+Automatic catalog refresh (RSS + top category pages → enrich → ingest):
+
+```bash
+# one-shot
+/home/nsn/.local/share/tezkino-backend/venv/bin/python scripts/sync_asilmedia.py --pages 3
+
+# bootstrap missing categories (zarfilm, movies-in-english) — long-running
+python scripts/sync_asilmedia.py --full-listing-new-cats
+
+# systemd user timer (every 24h)
+systemctl --user enable --now tezkino-asilmedia-sync.timer
+systemctl --user status tezkino-asilmedia-sync.timer
+journalctl --user -u tezkino-asilmedia-sync.service -n 50
+# logs also append to data/asilmedia/sync.log
+```
+
+Unit files: `deploy/systemd/tezkino-asilmedia-sync.{service,timer}`.

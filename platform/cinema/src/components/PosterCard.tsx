@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import type { CatalogItem } from '../lib/api'
 import { contentTypeLabel, formatRating } from '../lib/format'
-import { qualityBadge, toneForSeed } from '../lib/tone'
+import { qualityLabel, toneForSeed } from '../lib/tone'
 import { toggleFavorite, useIsFavorite } from '../lib/favorites'
+import { GENRES } from '../lib/taxonomy'
 
 interface PosterCardProps {
     item: CatalogItem
@@ -24,6 +25,63 @@ const HeartOutline = () => (
     </svg>
 )
 
+/** Real genre labels — anything else in `item.genre` is a content type or category, not a genre. */
+const REAL_GENRES = new Set(GENRES.map((g) => g.label.toLocaleLowerCase('uz')))
+
+/**
+ * Ingest hozircha yilni sarlavha/URL'dan regex bilan chiqaradi va ba'zan film nomidagi sonni
+ * yoki URL post ID'sini yil deb oladi. Imkonsiz yil ko'rsatilmaydi — yil yo'q yozuv kabi chiziladi.
+ */
+function plausibleYear(year: number | null): number | null {
+    if (year === null) return null
+    return year >= 1888 && year <= new Date().getFullYear() + 1 ? year : null
+}
+
+/** Crawler ba'zi sarlavhalarni yarmidan kesib, osilgan qavs qoldiradi ("Dikiy («). */
+function tidyTitle(title: string): string {
+    return title.replace(/[\s([{«–—-]+$/u, '').trim() || title
+}
+
+/**
+ * Reyting AsilMedia'da umuman yo'q — u ovoz nisbatidan yasaladi, shuning uchun deyarli hamma
+ * yozuv aniq 10.0 yoki 0.0 ga yopishadi. Bu ikki chegara qiymati ko'rsatilmaydi.
+ */
+function meaningfulRating(rating: number | null): number | null {
+    if (rating === null || Number.isNaN(rating)) return null
+    return rating > 0 && rating < 10 ? rating : null
+}
+
+/**
+ * Serial uchun "nechanchi qismgacha chiqqan" rozetkasi.
+ *
+ * Ingest `properties.episode_badge` ga manba sahifasidagi xom qatorni yozadi:
+ * `"Qismlar 1 2 3 … 16 [xfgiven_serialpart301] 301 [/xfg…"`. Kvadrat qavsdan boshlanadigan
+ * qism — manba CMS'ining shabloni, undagi sonlar qism raqami emas, shuning uchun avval kesiladi.
+ *
+ * Saqlangan qiymat 80 belgida qirqiladi (DB ustuni cheklovi). Ro'yxat shablongacha yetib
+ * ulgurmasdan kesilgan bo'lsa — oxirgi son haqiqiy emas, shunchaki kesilish joyi (amalda 27).
+ * Bunday holda aniq son o'rniga "27+" ko'rsatiladi: kam ko'rsatish noto'g'ri ko'rsatishdan afzal.
+ */
+const EPISODE_BADGE_MAX_LEN = 80
+
+function episodeLabel(properties: Record<string, unknown> | null | undefined): string | null {
+    const raw = properties?.episode_badge
+    if (typeof raw !== 'string') return null
+    const head = raw.split('[')[0]
+    const match = head.match(/qismlar\s+([\d\s]+)/i)
+    if (!match) return null
+    const numbers = match[1]
+        .trim()
+        .split(/\s+/)
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0 && n < 1000)
+    if (!numbers.length) return null
+    // Qavs umuman uchramagan + qiymat to'liq uzunlikda ⇒ ro'yxat kesilgan.
+    const truncated = raw.length >= EPISODE_BADGE_MAX_LEN && !raw.includes('[')
+    const last = Math.max(...numbers)
+    return truncated ? `${last}+ qism` : `${last}-qism`
+}
+
 /**
  * The catalog poster from the handoff (Poster.dc.html): 2:3 frame, quality badge,
  * fav heart, hover play, Newsreader title, genre·year·★rating, optional progress.
@@ -35,21 +93,32 @@ const HeartOutline = () => (
  */
 export default function PosterCard({ item, ep, progress }: PosterCardProps) {
     const fav = useIsFavorite(item.id)
-    const genre = item.genre ?? contentTypeLabel(item.content_type)
-    const hasRating = item.rating !== null && !Number.isNaN(item.rating)
+    // Faqat haqiqiy janr chiziladi; "Treyler"/"Xorij" kabi kategoriya qiymatlari kontent turiga tushadi.
+    const rawGenre = item.genre?.trim()
+    const genre =
+        rawGenre && REAL_GENRES.has(rawGenre.toLocaleLowerCase('uz'))
+            ? rawGenre
+            : contentTypeLabel(item.content_type)
+    const rating = meaningfulRating(item.rating)
+    const year = plausibleYear(item.release_year)
+    const title = tidyTitle(item.title)
+    const quality = qualityLabel(item.file_type)
+    // Rail o'zi `ep` uzatsa (masalan "3-fasl") u ustun; aks holda serial uchun katalog
+    // ma'lumotidan "N-qism" chiqariladi — bu bosh sahifadagi eng foydali bitta signal.
+    const episode = ep ?? (item.content_type === 'series' ? episodeLabel(item.properties) : null)
     const tone = toneForSeed(item.id)
     const posterUrl = item.poster_url ?? null
     // "Yangi" = a current-year release (premiere). Cheap, honest recency cue on the card.
-    const isNew = item.release_year === new Date().getFullYear()
+    const isNew = year === new Date().getFullYear()
 
     return (
         <div className="pcard">
-            <Link to={`/title/${item.id}`} className="pcard__frame" aria-label={item.title}>
+            <Link to={`/title/${item.id}`} className="pcard__frame" aria-label={title}>
                 <div className="pcard__tone" style={{ background: tone }} aria-hidden="true" />
                 {posterUrl && <img className="pcard__img" src={posterUrl} alt="" loading="lazy" decoding="async" />}
                 <div className="pcard__sheen" aria-hidden="true" />
                 <div className="pcard__shade" aria-hidden="true" />
-                <span className="pcard__badge">{qualityBadge(item.file_type)}</span>
+                {quality && <span className="pcard__badge">{quality}</span>}
                 {isNew && <span className="pcard__new">Yangi</span>}
                 <div className="pcard__play" aria-hidden="true">
                     <span>
@@ -59,20 +128,20 @@ export default function PosterCard({ item, ep, progress }: PosterCardProps) {
                     </span>
                 </div>
                 <div className="pcard__caption">
-                    {ep && <div className="pcard__ep">{ep}</div>}
-                    <div className="pcard__title">{item.title}</div>
+                    {episode && <span className="pcard__eppill">{episode}</span>}
+                    <div className="pcard__title">{title}</div>
                     <div className="pcard__meta">
                         <span>{genre}</span>
-                        {item.release_year != null && (
+                        {year != null && (
                             <>
                                 <span className="dot-sep">·</span>
-                                <span>{item.release_year}</span>
+                                <span>{year}</span>
                             </>
                         )}
-                        {hasRating && (
+                        {rating != null && (
                             <>
                                 <span className="dot-sep">·</span>
-                                <span className="pcard__rate">★ {formatRating(item.rating)}</span>
+                                <span className="pcard__rate">★ {formatRating(rating)}</span>
                             </>
                         )}
                     </div>

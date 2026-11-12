@@ -27,6 +27,22 @@ export function toneForSeed(seed: number): string {
  * `file_type`; when it already reads like a quality we surface it, otherwise we
  * fall back to a neutral "HD" so every poster carries the badge the design shows.
  */
+/**
+ * Haqiqiy sifat belgisi yoki `null`.
+ *
+ * `qualityBadge` noma'lum `file_type` uchun "HD" qaytaradi — katalogda esa u deyarli hamma yerda
+ * `"video"`, ya'ni "HD" o'ylab topilgan. Bu yerda o'ylab topilmaydi: sifat noma'lum bo'lsa `null`
+ * qaytadi va chaqiruvchi belgini umuman chizmaydi.
+ */
+export function qualityLabel(fileType: string | null | undefined): string | null {
+    const raw = fileType?.trim()
+    if (!raw) return null
+    if (/^(4k|uhd)$/i.test(raw)) return '4K'
+    if (/^\d{3,4}p$/i.test(raw)) return raw.toLowerCase()
+    if (/^(hd|sd|fhd)$/i.test(raw)) return raw.toUpperCase()
+    return null
+}
+
 export function qualityBadge(fileType: string | null | undefined): string {
     if (!fileType) return 'HD'
     const raw = fileType.trim()

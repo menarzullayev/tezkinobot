@@ -1,0 +1,24 @@
+[Unit]
+Description=Tezkino AsilMedia catalog sync (crawl → ingest)
+Documentation=https://github.com/menarzullayev/tezkinobot/blob/main/docs/adr/ADR-013-content-ingest-architecture.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/nsn/Telegram/tezkinobot
+Environment=PYTHONPATH=/home/nsn/Telegram/tezkinobot
+# Prefer backend venv (bs4/lxml/sqlalchemy already present for the app).
+# flock prevents overlap with a long zarfilm bootstrap / manual sync.
+ExecStart=/usr/bin/flock -n /home/nsn/Telegram/tezkinobot/data/asilmedia/sync.lock \
+  /home/nsn/.local/share/tezkino-backend/venv/bin/python \
+  /home/nsn/Telegram/tezkinobot/scripts/sync_asilmedia.py --pages 3
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Append stdout/stderr for ops
+StandardOutput=append:/home/nsn/Telegram/tezkinobot/data/asilmedia/sync.log
+StandardError=append:/home/nsn/Telegram/tezkinobot/data/asilmedia/sync.log
