@@ -1,1 +1,67 @@
-/* PLACEHOLDER — skin "material" (see docs/design/2026-11-13-appearance-system.md §1.1). */
+/* Skin: material. Elevation shadows, 8dp-ish radii, primary / on-primary colour roles,
+   no borders (depth comes from shadow). Fonts: system Roboto-first sans stack.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="material"][data-theme="light"] {
+    --sk-bg: #f6f4f9;
+    --sk-surface: #ffffff;
+    --sk-surface-2: #ece6f4;
+    --sk-ink: #1c1b1f;
+    --sk-text-2: #49454f;
+    --sk-text-3: #625b71;
+    --sk-line: #e0dbe6;
+    --sk-line-strong: #cac4d0;
+    --sk-accent: #6200ee;
+    --sk-accent-ink: #ffffff;
+    --sk-accent-wash: #ede4fd;
+    --sk-live: #b3261e;
+    --sk-scrim: rgba(28, 27, 31, 0.5);
+    --sk-radius-sm: 6px;
+    --sk-radius: 10px;
+    --sk-radius-lg: 16px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 1px 3px 1px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --sk-shadow-2: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #ffffff;
+    --sk-backdrop: none;
+    --sk-font-display: Roboto, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: Roboto, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 500;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}
+
+[data-skin="material"][data-theme="dark"] {
+    --sk-bg: #121212;
+    --sk-surface: #1f1d23;
+    --sk-surface-2: #2b2830;
+    --sk-ink: #e6e1e5;
+    --sk-text-2: #cac4d0;
+    --sk-text-3: #938f99;
+    --sk-line: #332f3a;
+    --sk-line-strong: #49454f;
+    --sk-accent: #d0bcff;
+    --sk-accent-ink: #381e72;
+    --sk-accent-wash: #2e2447;
+    --sk-live: #f2b8b5;
+    --sk-scrim: rgba(0, 0, 0, 0.6);
+    --sk-radius-sm: 6px;
+    --sk-radius: 10px;
+    --sk-radius-lg: 16px;
+    --sk-border-w: 0px;
+    --sk-shadow-1: 0 1px 3px 1px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+    --sk-shadow-2: 0 4px 8px 3px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.6);
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #1f1d23;
+    --sk-backdrop: none;
+    --sk-font-display: Roboto, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: Roboto, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 500;
+    --sk-display-tracking: 0;
+    --sk-label-case: none;
+}

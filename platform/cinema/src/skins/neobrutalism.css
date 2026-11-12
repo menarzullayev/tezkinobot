@@ -1,1 +1,68 @@
-/* PLACEHOLDER — skin "neobrutalism" (see docs/design/2026-11-13-appearance-system.md §1.1). */
+/* Skin: neobrutalism. Thick black borders, hard offset shadows, loud accents, 0-4px
+   radii, heavy display weight. Dark mode keeps the idea with white borders and yellow
+   offset shadows. Fonts: system sans stack.
+   Tokens: docs/design/2026-11-13-appearance-system.md section 1.1. */
+
+[data-skin="neobrutalism"][data-theme="light"] {
+    --sk-bg: #fff4d6;
+    --sk-surface: #ffffff;
+    --sk-surface-2: #ffe08a;
+    --sk-ink: #000000;
+    --sk-text-2: #262626;
+    --sk-text-3: #555555;
+    --sk-line: #000000;
+    --sk-line-strong: #000000;
+    --sk-accent: #ff5c8a;
+    --sk-accent-ink: #000000;
+    --sk-accent-wash: #ffd0de;
+    --sk-live: #e60023;
+    --sk-scrim: rgba(0, 0, 0, 0.6);
+    --sk-radius-sm: 0px;
+    --sk-radius: 3px;
+    --sk-radius-lg: 4px;
+    --sk-border-w: 3px;
+    --sk-shadow-1: 4px 4px 0 #000000;
+    --sk-shadow-2: 7px 7px 0 #000000;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #ffffff;
+    --sk-backdrop: none;
+    --sk-font-display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 900;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: uppercase;
+}
+
+[data-skin="neobrutalism"][data-theme="dark"] {
+    --sk-bg: #14121f;
+    --sk-surface: #1f1c2e;
+    --sk-surface-2: #2b2740;
+    --sk-ink: #ffffff;
+    --sk-text-2: #e6e3f5;
+    --sk-text-3: #a9a4c8;
+    --sk-line: #f5f5f5;
+    --sk-line-strong: #ffffff;
+    --sk-accent: #ffd23f;
+    --sk-accent-ink: #000000;
+    --sk-accent-wash: #3a3216;
+    --sk-live: #ff5c7a;
+    --sk-scrim: rgba(0, 0, 0, 0.75);
+    --sk-radius-sm: 0px;
+    --sk-radius: 3px;
+    --sk-radius-lg: 4px;
+    --sk-border-w: 3px;
+    --sk-shadow-1: 4px 4px 0 #ffd23f;
+    --sk-shadow-2: 7px 7px 0 #ffd23f;
+    --sk-shadow-inset: 0 0 0 0 transparent;
+    --sk-blur: 0px;
+    --sk-card-bg: #1f1c2e;
+    --sk-backdrop: none;
+    --sk-font-display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sk-display-weight: 900;
+    --sk-display-tracking: -0.02em;
+    --sk-label-case: uppercase;
+}
