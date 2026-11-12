@@ -26,6 +26,7 @@
 | **D5** | Watch ekrani | **Har doim qorong'i**, temadan mustaqil (`--watch-*`) | Poster va video uchun och fon yaramaydi |
 | **D6** | Kartochka | Radius `12px` / `8px`, chuqurlik `--ring` halqalari orqali | Og'ir soya emas |
 | **D7** | Harakat | Hover lift; `prefers-reduced-motion` hurmat qilinadi | |
+| **D8** | Material | **Liquid Glass** (iOS 26) — navigatsiya qatlami uchun | ADR-026. Palitra/shrift O'ZGARMADI, faqat material qo'shildi |
 
 ---
 
@@ -80,6 +81,77 @@
 
 ---
 
+## Liquid Glass material qatlami — `styles/glass.css`
+
+2026-08-11 da qo'shildi (ADR-026). **Bu palitra migratsiyasi emas** — yuqoridagi D1–D4
+qarorlari o'zgarmadi. Liquid Glass yuzaning *materiali*: shaffoflik, sinish, spekulyar
+yorug'lik, chuqurlik. Undagi har bir rang `--h-*` / `--accent` dan olingan.
+
+### Materialni qabul qilishning ikki yo'li
+
+```css
+/* 1 — klass bilan (yangi komponent) */
+<div class="topbar glass glass--regular glass--lens" data-glass>
+
+/* 2 — kompozit token bilan (o'nlab joyda ishlatiladigan utility klass) */
+.btn--ghost {
+    background-image: var(--glass-surface);
+    box-shadow: var(--glass-rim-shadow), var(--glass-lift-1);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+}
+```
+
+Ikkalasi ham bir xil tokenni o'qiydi, shuning uchun `tlg.a11y` layer'idagi gate'lar ikkalasiga
+ham yetadi.
+
+### Qaysi element shisha bo'ladi
+
+| Shisha (navigatsiya qatlami) | Qattiq qoladi (kontent qatlami) |
+|---|---|
+| Top bar, sidebar, mobil drawer | Poster kartochkasi (`.pcard`) |
+| Menyu, modal, sheet, toast | Janr gridi, ma'lumot jadvali |
+| Chip, FAB, ikonka tugma, CTA | Matn bloklari, rail'lar |
+| Player chrome, sifat menyusi | Fayl kartochkasi (`platform/web`) |
+
+### Variantlar
+
+- **Regular** — parchment yuzalarda, temaga moslashadi. Standart.
+- **Clear** — media ustida (`data-glass-context="media"` konteynerda). Majburiy qoraytiruvchi
+  qatlam bilan. Watch ekrani, hero, poster overlay'lari, player.
+- **Qalinlik** — `--thin` (chip) · `--regular` (bar) · `--thick` (modal, menyu).
+- **Tint** — `--accent`, faqat urg'u uchun. Hech qachon butun bar'ga qo'yilmaydi.
+
+### Qat'iy qoidalar
+
+1. **Shisha ustiga shisha yo'q.** Shisha ichidagi element `fill` + rim oladi (`.glass-fill`).
+2. **Clear qoraytirmasa — u Clear emas.** Dim qatlamsiz media ustidagi matn o'qilmaydi.
+3. **Kontent kartochkasiga `backdrop-filter` qo'yilmaydi.** Bitta ekranda o'nlab kartochka
+   bo'ladi; har biri alohida rasterizatsiya. Poster overlay'lari uchun o'lchangan chegara:
+   matn ko'targan pill blur oladi, 30px ikonka tugma olmaydi.
+4. **Konsentrik radius** — ichki = tashqi − padding.
+
+### Sinish (refraction)
+
+`backdrop-filter` ichidagi SVG filtri faqat Chromium'da ishlaydi:
+
+- `.glass--lens` → `#tlg-lens`, keng yuzalar uchun organik to'lqin.
+- `.glass--bevel` → `#tlg-bevel`, **faqat kvadratga yaqin qat'iy o'lchamli** boshqaruvlar
+  (FAB 44px, play tugmasi 76px). Xarita element qutisiga cho'ziladi, shuning uchun keng
+  bar'ga qo'yilmaydi.
+
+Safari, Firefox va **Telegram Mini App (iOS WKWebView)** sinishni olmaydi — frost + rim +
+sheen oladi. Ko'rinishning asosiy qismi shunda, shuning uchun degradatsiya sezilmaydi.
+
+### O'lchangan perfomans (2026-08-11, browse sahifasi)
+
+| | Oldin | Keyin |
+|---|---|---|
+| `backdrop-filter` elementi | 207 | **35** |
+| Scroll kadri p95 / max | 16.8 / 33.3 ms | **16.8 / 16.8 ms** |
+
+---
+
 ## Anti-patternlar — ship qilinmaydi
 
 - **Netflix klonlash:** sof `#000` + `#e50914` qizil
@@ -90,6 +162,9 @@
 - **Kartochkada janr sifatida kontent turi** — `TREYLER`, `XORIJ`
 - **Poster'siz kartochka uchun rangli placeholder** — neytral + sarlavha yetarli
 - **Yopishqoq header + yopishqoq qidiruvning rail sarlavhasi bilan to'qnashishi**
+- **Yangi o'zboshimcha `backdrop-filter: blur(Npx)`** — material `glass.css` dan olinadi
+- **Har bir kontent kartochkasiga shisha** — glassmorphism, Liquid Glass emas; perfomansni yeydi
+- **Qoraytiruvchi qatlamsiz Clear shisha** — media ustidagi matn o'qilmay qoladi
 
 ---
 
@@ -98,6 +173,8 @@
 - Matn kontrasti fon ustida ≥ **4.5:1**; 12px+ meta ≥ **3:1**
 - Fokus halqasi har interaktiv elementda ko'rinadi
 - `prefers-reduced-motion: reduce` → hover lift va transition'lar o'chadi
+- `prefers-reduced-transparency: reduce` va `prefers-contrast: more` → shisha qattiq yuzaga
+  tushadi (`tlg.a11y` layer'i, ADR-026). Bu gate'lar ixtiyoriy emas
 - Poster kartochkasi klaviatura bilan yuriladi, `alt` = film nomi
 - Player boshqaruvlari klaviatura bilan to'liq boshqariladi
 

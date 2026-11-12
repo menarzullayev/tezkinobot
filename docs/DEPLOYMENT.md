@@ -110,6 +110,21 @@ The SPA is split-origin: it calls `VITE_API_BASE_URL` at build time, so the back
 > a single PC (blocker B2), the catalog goes empty whenever this machine is off. A real deploy target is no
 > longer optional.
 
+## B2 — Durable API (VPS) — 2026-08-02
+
+**Holat:** cinema SPA (Pages) PC’siz ishlaydi; API/bot hali shu PC’da → **B2 ochiq**.
+**Professional paket:** [`deploy/vps/`](../deploy/vps/README.md) — prod compose, bootstrap, tunnel, backup, cutover checklist.
+
+Qisqa arxitektura:
+- `tezkino.bugvector.uz` → Cloudflare Pages (o‘zgarmaydi)
+- `api.bugvector.uz` → **24/7 VPS** (Docker: Postgres + backend) + Cloudflare Tunnel
+- Eski PC’dagi `tezkino-backend.service` cutover’dan keyin **o‘chiriladi** (ikki bot = conflict)
+
+Cutover uchun operator: VPS IP + SSH (yoki GitHub `DEPLOY_*`). Agent VPS ochmaydi / sir saqlamaydi.
+Tavsiya: Hetzner CX22 (yoki teng) Ubuntu 24.04 · 2 vCPU · 4 GB.
+
+Railway/sleep-platformalar Telegram polling uchun **tavsiya etilmaydi**.
+
 ## Running the backend as a service (systemd)
 
 The backend must NOT be a shell-launched process — that dies with the terminal and does not survive a reboot,
@@ -211,20 +226,53 @@ the handlers that emit events run read-only sessions nobody commits and a flush-
 
 ## AsilMedia catalog sync
 
-Automatic catalog refresh (RSS + top category pages → enrich → ingest):
+Host: **local PC** paths in the unit files (`/home/nsn/Telegram/tezkinobot` + user systemd). Not the VPS image.
+
+### Modes
+
+| Mode | Command | What it does |
+|------|---------|--------------|
+| Incremental (timer default) | `sync_asilmedia.py --pages 3` | RSS + top N pages per category → enrich stale → idempotent ingest |
+| Wide one-shot | `sync_asilmedia.py --pages 10` | Same, deeper page scan |
+| New-category bootstrap | `sync_asilmedia.py --full-listing-new-cats` | **Not** a full-catalog crawl — only `zarfilm` + `movies-in-english` listing, then enrich pending + ingest |
+
+True all-category crawl is `scripts/crawl_asilmedia.py` (no `--incremental`); long-running and not on the timer.
+
+### Install user units (once)
 
 ```bash
-# one-shot
-/home/nsn/.local/share/tezkino-backend/venv/bin/python scripts/sync_asilmedia.py --pages 3
+mkdir -p ~/.config/systemd/user
+cp deploy/systemd/tezkino-asilmedia-sync.service \
+   deploy/systemd/tezkino-asilmedia-sync.timer \
+   ~/.config/systemd/user/
+systemctl --user daemon-reload
+# linger so the timer survives logout (usually already on for personal machines)
+loginctl enable-linger "$USER"
+```
 
-# bootstrap missing categories (zarfilm, movies-in-english) — long-running
-python scripts/sync_asilmedia.py --full-listing-new-cats
+`ExecStart` uses `flock -n …/data/asilmedia/sync.lock` — overlapping runs exit immediately (no double crawl).
 
-# systemd user timer (every 24h)
+### Run / verify
+
+```bash
+PY=/home/nsn/.local/share/tezkino-backend/venv/bin/python
+
+# bootstrap missing cats (long) — optional before relying on the timer
+$PY scripts/sync_asilmedia.py --full-listing-new-cats
+
+# wide incremental once
+$PY scripts/sync_asilmedia.py --pages 10
+
+# daily timer (OnBootSec=15min, OnUnitActiveSec=24h)
 systemctl --user enable --now tezkino-asilmedia-sync.timer
 systemctl --user status tezkino-asilmedia-sync.timer
 journalctl --user -u tezkino-asilmedia-sync.service -n 50
-# logs also append to data/asilmedia/sync.log
+
+# success signals
+tail -n 40 data/asilmedia/sync.log
+cat data/asilmedia/last_sync.json   # crawl_rc / ingest_rc / finished_at
 ```
+
+Checklist: timer `active`; `last_sync.json` recent with `ingest_rc: 0`; lock file absent when idle; disk under `data/asilmedia/` watched (catalog grows). Legal: ADR-013 notice-and-takedown still applies to auto-published proxy titles.
 
 Unit files: `deploy/systemd/tezkino-asilmedia-sync.{service,timer}`.

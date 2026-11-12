@@ -7,7 +7,7 @@
 `tezkino.bugvector.uz` da filmlar hozir **anonim ko'riladi**. Isbot — autentifikatsiyasiz so'rov:
 
 ```
-POST /v1/ticket  {"id": "am-5842"}   →  HTTP 200 + imzolangan playUrl
+POST /v1/ticket  {"id": "as-5842"}   →  HTTP 200 + imzolangan playUrl
 ```
 
 Sabab arxitekturaviy emas, ma'lumotda: `AccessPolicy.FREE_PUBLIC` "anonim o'ynaydi" degan default
