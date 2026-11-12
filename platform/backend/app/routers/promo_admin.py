@@ -12,7 +12,6 @@ secret. ``expires_at`` is passed through to the service, which coerces tz-aware 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,11 +47,11 @@ class PromoCodeCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     code: str = Field(max_length=64)
-    content_id: Optional[int] = None
-    campaign: Optional[str] = Field(default=None, max_length=255)
-    source: Optional[str] = Field(default=None, max_length=64)
-    max_uses: Optional[int] = None  # service validates >=1 (0 -> 400); None = unlimited
-    expires_at: Optional[datetime] = None  # service coerces tz-aware -> naive UTC
+    content_id: int | None = None
+    campaign: str | None = Field(default=None, max_length=255)
+    source: str | None = Field(default=None, max_length=64)
+    max_uses: int | None = None  # service validates >=1 (0 -> 400); None = unlimited
+    expires_at: datetime | None = None  # service coerces tz-aware -> naive UTC
     is_active: bool = True
 
 
@@ -71,12 +70,12 @@ class PromoCodeRead(BaseModel):
 
     id: int
     code: str
-    content_id: Optional[int] = None
-    campaign: Optional[str] = None
-    source: Optional[str] = None
-    max_uses: Optional[int] = None
+    content_id: int | None = None
+    campaign: str | None = None
+    source: str | None = None
+    max_uses: int | None = None
     uses_count: int
-    expires_at: Optional[datetime] = None
+    expires_at: datetime | None = None
     is_active: bool
     created_at: datetime
 
@@ -93,7 +92,7 @@ class PromoRedemptionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_ref: int
-    content_id: Optional[int] = None
+    content_id: int | None = None
     redeemed_at: datetime
 
 
@@ -101,13 +100,13 @@ class PromoCodeDetail(PromoCodeRead):
     """Detail = the code fields + its (bounded, paginated) redemptions."""
 
     redemption_count: int
-    redemptions: List[PromoRedemptionRead]
+    redemptions: list[PromoRedemptionRead]
 
 
 # ----------------------------------------------------------------------------- helpers
 
 
-async def _get_by_code(db: AsyncSession, code: str) -> Optional[PromoCode]:
+async def _get_by_code(db: AsyncSession, code: str) -> PromoCode | None:
     """Resolve a code the same way the domain stores it (trim + UPPERCASE)."""
     normalized = _normalize_code(code)
     return (await db.execute(select(PromoCode).where(PromoCode.code == normalized))).scalar_one_or_none()
@@ -137,14 +136,14 @@ async def create_promo(payload: PromoCodeCreate, db: AsyncSession = Depends(get_
     return PromoCodeRead.model_validate(promo)
 
 
-@router.get("", response_model=List[PromoCodeListItem])
+@router.get("", response_model=list[PromoCodeListItem])
 async def list_promos(
     active_only: bool = Query(False, description="Only codes with is_active = true"),
-    campaign: Optional[str] = Query(None, description="Exact-match campaign filter"),
+    campaign: str | None = Query(None, description="Exact-match campaign filter"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=100_000),
     db: AsyncSession = Depends(get_db),
-) -> List[PromoCodeListItem]:
+) -> list[PromoCodeListItem]:
     """List codes with attribution counts, newest first. Correlated subquery avoids a per-row round-trip."""
     redemption_count = (
         select(func.count(PromoRedemption.id))

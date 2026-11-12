@@ -49,9 +49,9 @@ UID = 555
 
 
 class _DummyRequest:
-    headers: dict = {}
+    headers: dict = {}  # noqa: RUF012
 
-    class url:  # noqa: N801 — mimic Starlette Request.url.scheme
+    class url:
         scheme = "https"
 
 

@@ -7,7 +7,7 @@ delete) — OUT, bu yerda yo'q.
 """
 
 from datetime import date
-from typing import Any, List, Optional
+from typing import Any
 
 from sqlalchemy import case, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,13 +24,13 @@ def _escape_like(value: str) -> str:
 
 def _apply_filters(
     stmt,
-    content_type: Optional[MediaContentType],
-    min_rating: Optional[float],
-    min_views: Optional[int],
-    genre: Optional[str],
-    release_year: Optional[int],
-    country: Optional[str],
-    language: Optional[str],
+    content_type: MediaContentType | None,
+    min_rating: float | None,
+    min_views: int | None,
+    genre: str | None,
+    release_year: int | None,
+    country: str | None,
+    language: str | None,
     include_unpublished: bool = False,
 ):
     # Fail-safe: default FAQAT nashr etilgan kontent (domen qoidasi — nashr etilmagan draft'lar ommaga chiqmasin).
@@ -65,7 +65,7 @@ def _implausible_year_flag():
     return case((MediaContent.release_year > date.today().year + 1, 1), else_=0)
 
 
-def _apply_sort(stmt, sort_by: Optional[str], sort_order: str):
+def _apply_sort(stmt, sort_by: str | None, sort_order: str):
     col: Any
     if sort_by == "rating":
         col = MediaContent.rating
@@ -93,7 +93,7 @@ def _published_guard(stmt, include_unpublished: bool):
 
 async def get_media_content_by_numeric_id(
     session: AsyncSession, numeric_id: int, *, include_unpublished: bool = False
-) -> Optional[MediaContent]:
+) -> MediaContent | None:
     """Raqamli kod bo'yicha kontent (find — numeric-code seam). Default nashr etilgan."""
     stmt = _published_guard(select(MediaContent).where(MediaContent.numeric_id == numeric_id), include_unpublished)
     return (await session.execute(stmt)).scalars().first()
@@ -101,7 +101,7 @@ async def get_media_content_by_numeric_id(
 
 async def get_media_content_by_custom_code(
     session: AsyncSession, custom_code: str, *, include_unpublished: bool = False
-) -> Optional[MediaContent]:
+) -> MediaContent | None:
     """Matnli kod bo'yicha kontent (find). Default nashr etilgan."""
     stmt = _published_guard(select(MediaContent).where(MediaContent.custom_code == custom_code), include_unpublished)
     return (await session.execute(stmt)).scalars().first()
@@ -122,7 +122,7 @@ async def increment_views_by_custom_code(session: AsyncSession, custom_code: str
 
 async def get_media_content_by_id(
     session: AsyncSession, content_id: int, *, include_unpublished: bool = False
-) -> Optional[MediaContent]:
+) -> MediaContent | None:
     """ID bo'yicha kontent (polimorfik, epizodlar bilan). Default nashr etilgan."""
     poly = with_polymorphic(MediaContent, [Movie, Series, Cartoon])
     stmt = _published_guard(
@@ -135,19 +135,19 @@ async def search_media_content_by_title(
     session: AsyncSession,
     query: str,
     *,
-    content_type: Optional[MediaContentType] = None,
-    min_rating: Optional[float] = None,
-    min_views: Optional[int] = None,
-    genre: Optional[str] = None,
-    release_year: Optional[int] = None,
-    country: Optional[str] = None,
-    language: Optional[str] = None,
-    sort_by: Optional[str] = None,
+    content_type: MediaContentType | None = None,
+    min_rating: float | None = None,
+    min_views: int | None = None,
+    genre: str | None = None,
+    release_year: int | None = None,
+    country: str | None = None,
+    language: str | None = None,
+    sort_by: str | None = None,
     sort_order: str = "desc",
-    limit: Optional[int] = None,
+    limit: int | None = None,
     offset: int = 0,
     include_unpublished: bool = False,
-) -> List[MediaContent]:
+) -> list[MediaContent]:
     """Nom bo'yicha find — **case-insensitive substring** (`ILIKE '%q%'`) barcha dialektlarda (ADR-007).
 
     `title` YOKI `coalesce(description,'')` bo'yicha substring — dev (SQLite) va prod (Postgres) **izchil** natija
@@ -181,19 +181,19 @@ async def search_media_content_by_title(
 async def get_all_media_content(
     session: AsyncSession,
     *,
-    content_type: Optional[MediaContentType] = None,
-    min_rating: Optional[float] = None,
-    min_views: Optional[int] = None,
-    genre: Optional[str] = None,
-    release_year: Optional[int] = None,
-    country: Optional[str] = None,
-    language: Optional[str] = None,
-    sort_by: Optional[str] = None,
+    content_type: MediaContentType | None = None,
+    min_rating: float | None = None,
+    min_views: int | None = None,
+    genre: str | None = None,
+    release_year: int | None = None,
+    country: str | None = None,
+    language: str | None = None,
+    sort_by: str | None = None,
     sort_order: str = "desc",
-    limit: Optional[int] = None,
+    limit: int | None = None,
     offset: int = 0,
     include_unpublished: bool = False,
-) -> List[MediaContent]:
+) -> list[MediaContent]:
     """Barcha kontent — filtr/sort/pagination bilan (browse). Default faqat nashr etilgan."""
     stmt = _apply_filters(
         select(MediaContent),
@@ -216,7 +216,7 @@ async def get_all_media_content(
 
 async def get_random_media_content(
     session: AsyncSession, *, include_unpublished: bool = False
-) -> Optional[MediaContent]:
+) -> MediaContent | None:
     """Tasodifiy kontent (discover) — **dialect-aware** (DB-agnostic; qo'shni `search` bilan bir xil naqsh).
 
     Avval POSTER'li nashr etilgan filmni afzal ko'radi (discover hero'da doim backdrop bo'lsin); postersiz bazada
@@ -259,7 +259,7 @@ async def count_total_media_content(session: AsyncSession) -> int:
 
 async def increment_views_count(
     session: AsyncSession, content_id: int, increment_by: int = 1
-) -> Optional[MediaContent]:
+) -> MediaContent | None:
     """Ko'rishlar sonini oshiradi (watch side-effect). Audit chaqiruvi olib tashlangan."""
     stmt = (
         update(MediaContent)

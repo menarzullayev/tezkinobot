@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import File, Folder, User  # noqa: F401 (register tables)
+from app.models import File, Folder, User
 from app.routers.files import update_file
 from app.schemas import FileUpdate
 

@@ -7,22 +7,24 @@ migratsiya CREATE/DROP TYPE'ni egallaydi. FTS funksional GIN indeks model metada
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
     DateTime,
-    Enum as SQLEnum,
     Float,
     ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
+)
+from sqlalchemy import (
+    Enum as SQLEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -59,36 +61,36 @@ class MediaContent(Base, AuditMixin):
         comment="Kontent turi (movie/series/cartoon) — polimorfik diskriminator.",
     )
     numeric_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True, comment="4-5 xonali noyob sonli kod.")
-    custom_code: Mapped[Optional[str]] = mapped_column(
+    custom_code: Mapped[str | None] = mapped_column(
         String(50), nullable=True, index=True, comment="Ixtiyoriy matnli kod."
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False, comment="Kontent nomi.")
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="Tavsif.")
-    telegram_file_id: Mapped[Optional[str]] = mapped_column(
+    description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Tavsif.")
+    telegram_file_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="Asosiy media fayl Telegram IDsi."
     )
-    file_type: Mapped[Optional[MovieFileType]] = mapped_column(
+    file_type: Mapped[MovieFileType | None] = mapped_column(
         SQLEnum(MovieFileType, name="movie_file_type_enum", create_type=False, values_callable=_enum_values),
         default=MovieFileType.VIDEO,
         nullable=True,
         comment="Media fayl turi.",
     )
-    rating: Mapped[Optional[float]] = mapped_column(
+    rating: Mapped[float | None] = mapped_column(
         Float, nullable=True, comment="O'rtacha reyting qiymati (ko'rsatish uchun)."
     )
     views_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False, comment="Ko'rishlar soni.")
-    genre: Mapped[Optional[str]] = mapped_column(
+    genre: Mapped[str | None] = mapped_column(
         String(100), nullable=True, comment="Janr (string; find shu ustundan)."
     )
-    release_year: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Chiqarilgan yil.")
-    country: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, comment="Mamlakat.")
-    thumbnail_file_id: Mapped[Optional[str]] = mapped_column(
+    release_year: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="Chiqarilgan yil.")
+    country: Mapped[str | None] = mapped_column(String(100), nullable=True, comment="Mamlakat.")
+    thumbnail_file_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="Poster/thumbnail Telegram File IDsi."
     )
-    poster_url: Mapped[Optional[str]] = mapped_column(
+    poster_url: Mapped[str | None] = mapped_column(
         String(1024), nullable=True, comment="Poster rasm public URLi (display metadata, stream manbasi EMAS)."
     )
-    properties: Mapped[Optional[Dict[str, Any]]] = mapped_column(
+    properties: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True, comment="Qo'shimcha dinamik xususiyatlar (JSON)."
     )
     language: Mapped[str] = mapped_column(
@@ -97,14 +99,14 @@ class MediaContent(Base, AuditMixin):
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, comment="Nashr etilganmi.")
 
     # IN relationship'lar (ratings/search_history/tags STRIP qilingan)
-    episodes: Mapped[List["Episode"]] = relationship(
+    episodes: Mapped[list[Episode]] = relationship(
         "Episode", back_populates="series_content", cascade="all, delete-orphan"
     )
-    media_files: Mapped[List["MediaFile"]] = relationship(
+    media_files: Mapped[list[MediaFile]] = relationship(
         "MediaFile", back_populates="mediacontent", cascade="all, delete-orphan"
     )
 
-    __mapper_args__ = {"polymorphic_identity": MediaContentType.MEDIACONTENT, "polymorphic_on": content_type}
+    __mapper_args__ = {"polymorphic_identity": MediaContentType.MEDIACONTENT, "polymorphic_on": content_type}  # noqa: RUF012
 
     @property
     def is_movie(self) -> bool:
@@ -126,32 +128,32 @@ class Movie(MediaContent):
     """Film."""
 
     __tablename__ = "movies"
-    __table_args__ = {"comment": "Filmlar"}  # type: ignore[assignment]
+    __table_args__ = {"comment": "Filmlar"}  # type: ignore[assignment]  # noqa: RUF012
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
-    __mapper_args__ = {"polymorphic_identity": MediaContentType.MOVIE}
+    __mapper_args__ = {"polymorphic_identity": MediaContentType.MOVIE}  # noqa: RUF012
 
 
 class Series(MediaContent):
     """Serial."""
 
     __tablename__ = "series"
-    __table_args__ = {"comment": "Seriallar"}  # type: ignore[assignment]
+    __table_args__ = {"comment": "Seriallar"}  # type: ignore[assignment]  # noqa: RUF012
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
-    season_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Fasllar soni.")
-    episode_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Epizodlar soni.")
-    __mapper_args__ = {"polymorphic_identity": MediaContentType.SERIES}
+    season_count: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="Fasllar soni.")
+    episode_count: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="Epizodlar soni.")
+    __mapper_args__ = {"polymorphic_identity": MediaContentType.SERIES}  # noqa: RUF012
 
 
 class Cartoon(MediaContent):
     """Multfilm."""
 
     __tablename__ = "cartoons"
-    __table_args__ = {"comment": "Multfilmlar"}  # type: ignore[assignment]
+    __table_args__ = {"comment": "Multfilmlar"}  # type: ignore[assignment]  # noqa: RUF012
     id: Mapped[int] = mapped_column(ForeignKey("mediacontent.id", ondelete="CASCADE"), primary_key=True)
     is_animated_series: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, comment="Animatsion serialmi."
     )
-    __mapper_args__ = {"polymorphic_identity": MediaContentType.CARTOON}
+    __mapper_args__ = {"polymorphic_identity": MediaContentType.CARTOON}  # noqa: RUF012
 
 
 class MediaFile(Base, AuditMixin):
@@ -170,18 +172,18 @@ class MediaFile(Base, AuditMixin):
         nullable=False,
         comment="Fayl turi.",
     )
-    file_size: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, comment="Fayl hajmi (bayt).")
-    file_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="Fayl nomi.")
+    file_size: Mapped[int | None] = mapped_column(BigInteger, nullable=True, comment="Fayl hajmi (bayt).")
+    file_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Fayl nomi.")
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
         comment="Yuklangan vaqt (UTC).",
     )
-    mediacontent_id: Mapped[Optional[int]] = mapped_column(
+    mediacontent_id: Mapped[int | None] = mapped_column(
         ForeignKey("mediacontent.id", ondelete="SET NULL"), nullable=True, index=True, comment="Tegishli kontent IDsi."
     )
-    mediacontent: Mapped[Optional["MediaContent"]] = relationship("MediaContent", back_populates="media_files")
+    mediacontent: Mapped[MediaContent | None] = relationship("MediaContent", back_populates="media_files")
 
     def __repr__(self) -> str:
         return f"<MediaFile(id={self.id}, file_id='{self.telegram_file_id[:15]}...', type='{self.file_type.value}')>"
@@ -214,9 +216,9 @@ class Episode(Base, AuditMixin):
         nullable=False,
         comment="Epizod fayl turi.",
     )
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="Epizod tavsifi.")
+    description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Epizod tavsifi.")
 
-    series_content: Mapped["MediaContent"] = relationship("MediaContent", back_populates="episodes")
+    series_content: Mapped[MediaContent] = relationship("MediaContent", back_populates="episodes")
 
     def __repr__(self) -> str:
         return (

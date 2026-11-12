@@ -87,7 +87,7 @@ def _probe_pool() -> dict[str, Any]:
             "storage_channel": snap.get("storage_channel", "unknown"),
             "token_configured": snap.get("token_configured", False),
         }
-    except Exception:  # noqa: BLE001 — a failing probe must never crash the panel
+    except Exception:
         logger.debug("diagnostics: pool probe failed", exc_info=True)
         return {
             "status": "unknown",
@@ -119,7 +119,7 @@ def _probe_breakers() -> list[dict[str, Any]]:
                     for sample in metric.samples:
                         if sample.name.endswith("_total") and sample.labels.get("call_class") == call_class:
                             return int(sample.value)
-            except Exception:  # noqa: BLE001 — counter read is best-effort
+            except Exception:
                 logger.debug("diagnostics: counter read failed", exc_info=True)
             return 0
 
@@ -135,7 +135,7 @@ def _probe_breakers() -> list[dict[str, Any]]:
                 }
             )
         return out
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("diagnostics: breaker probe failed", exc_info=True)
         return []
 
@@ -159,7 +159,7 @@ async def _probe_entitlement_gate(bot_id: int) -> dict[str, Any]:
             return result
         await tg_client.get_chat_member(channel_id, bot_id)
         result["resolve"] = "ok"
-    except Exception as exc:  # noqa: BLE001 — read-only probe: any error is informational, log + degrade
+    except Exception as exc:
         # A real "not a member" (UserNotParticipant) still proves the CHANNEL resolves, so treat it as reachable.
         if type(exc).__name__ == "UserNotParticipant":
             result["resolve"] = "reachable"
@@ -206,7 +206,7 @@ async def _probe_storage_admin(bot_id: int) -> dict[str, Any]:
         else:
             # member / restricted / left / banned → not an admin: the bot cannot forward/delete files.
             result["status"] = "not_admin"
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("diagnostics: storage admin probe failed", exc_info=True)
         result["status"] = "unknown"
     return result
@@ -225,7 +225,7 @@ async def _probe_readiness() -> dict[str, str]:
         _all_ok, deps = await check_readiness()
         result["database"] = str(deps.get("database", "unknown"))
         result["core_store"] = str(deps.get("core_store", "unknown"))
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("diagnostics: readiness probe failed", exc_info=True)
     return result
 
@@ -502,7 +502,7 @@ async def reprobe(callback: CallbackQuery) -> None:
 
         status = await probe_storage_channel(force=True)
         result = str(status)
-    except Exception:  # noqa: BLE001 — the mutation is best-effort; never crash the callback
+    except Exception:
         logger.debug("diagnostics: force-reprobe failed", exc_info=True)
         result = "error"
 

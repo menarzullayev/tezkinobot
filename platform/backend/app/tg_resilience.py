@@ -22,7 +22,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Awaitable, Callable, Optional, TypeVar
+from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 from prometheus_client import Counter
 
@@ -46,13 +47,13 @@ _DEFAULT_RESET_AFTER = 30.0  # seconds the circuit stays open (short-circuiting 
 # --------------------------------------------------------------------------- error classification
 
 
-def flood_wait_seconds(exc: BaseException) -> Optional[float]:
+def flood_wait_seconds(exc: BaseException) -> float | None:
     """Return the FloodWait cooldown in seconds if ``exc`` is a pyrogram ``FloodWait``, else ``None``.
 
     Imported lazily so this module stays importable without pyrogram (mirrors ``entitlement.py``)."""
     try:
         from pyrogram.errors import FloodWait  # type: ignore
-    except Exception:  # pragma: no cover - pyrogram missing
+    except Exception:  # pragma: no cover - pyrogram missing  # noqa: BLE001
         return None
     if isinstance(exc, FloodWait):
         # pyrogram stores the wait seconds on ``.value`` (older builds used ``.x``).
@@ -68,7 +69,7 @@ def is_definitive(exc: BaseException) -> bool:
     non-members would wedge it open and deny everyone)."""
     try:
         from pyrogram.errors import UserNotParticipant  # type: ignore
-    except Exception:  # pragma: no cover - pyrogram missing
+    except Exception:  # pragma: no cover - pyrogram missing  # noqa: BLE001
         return False
     return isinstance(exc, UserNotParticipant)
 
@@ -154,14 +155,14 @@ messages_breaker = CircuitBreaker("get_messages")
 # --------------------------------------------------------------------------- the wrapper
 
 
-async def resilient_call(
+async def resilient_call(  # noqa: UP047
     fn: Callable[[], Awaitable[_T]],
     *,
     call_class: str,
     breaker: CircuitBreaker,
     attempts: int = _DEFAULT_ATTEMPTS,
     base_delay: float = _DEFAULT_BASE_DELAY,
-    on_flood: Optional[Callable[[float], None]] = None,
+    on_flood: Callable[[float], None] | None = None,
 ) -> _T:
     """Call ``fn`` with a bounded retry-with-backoff and a circuit breaker. Returns ``fn``'s result or RAISES.
 
@@ -180,7 +181,7 @@ async def resilient_call(
         attempt += 1
         try:
             result = await fn()
-        except Exception as exc:  # noqa: BLE001 — classify below, then re-raise
+        except Exception as exc:
             secs = flood_wait_seconds(exc)
             if secs is not None:
                 if on_flood is not None:

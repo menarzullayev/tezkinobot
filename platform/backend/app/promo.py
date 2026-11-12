@@ -18,7 +18,6 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List, Optional
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -27,7 +26,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 from .time_utils import as_naive_utc, utcnow
-
 
 # ----------------------------------------------------------------------------- models
 
@@ -41,17 +39,17 @@ class PromoCode(Base):
     # Normalizatsiya: trim + UPPERCASE (`_normalize_code`) — qidiruv case-insensitive.
     code: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     # Katalog `numeric_id` (public routing kodi) — cross-store, enforced FK yo'q (core alohida store, ADR-004).
-    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
-    campaign: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    source: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # masalan "instagram", "tiktok"
-    max_uses: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # None = cheksiz
+    content_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    campaign: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(64), nullable=True)  # masalan "instagram", "tiktok"
+    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = cheksiz
     uses_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)  # naive UTC
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # naive UTC
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
-    redemptions: Mapped[List["PromoRedemption"]] = relationship(
+    redemptions: Mapped[list[PromoRedemption]] = relationship(
         back_populates="promo_code", cascade="all, delete-orphan"
     )
 
@@ -67,10 +65,10 @@ class PromoRedemption(Base):
     )
     # Platform foydalanuvchi identifikatori = telegram_id (auth_sessions/login_codes bilan bir xil).
     user_ref: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
-    content_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # redemption paytidagi routing target
+    content_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # redemption paytidagi routing target
     redeemed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
-    promo_code: Mapped["PromoCode"] = relationship(back_populates="redemptions")
+    promo_code: Mapped[PromoCode] = relationship(back_populates="redemptions")
 
     # Idempotentlik: bir foydalanuvchi bir kodni bir marta — DB darajasida kafolat (concurrent race'ni ham yopadi).
     __table_args__ = (UniqueConstraint("promo_code_id", "user_ref", name="uq_promo_redemption_code_user"),)
@@ -96,8 +94,8 @@ class RedeemResult:
     """`redeem` natijasi."""
 
     status: PromoStatus
-    promo_code: Optional[PromoCode] = None
-    redemption: Optional[PromoRedemption] = None
+    promo_code: PromoCode | None = None
+    redemption: PromoRedemption | None = None
 
     @property
     def ok(self) -> bool:
@@ -110,7 +108,7 @@ class LookupResult:
     """`lookup` natijasi — redeem qilmasdan validlik + routing (preview/yo'naltirish uchun)."""
 
     status: PromoStatus
-    promo_code: Optional[PromoCode] = None
+    promo_code: PromoCode | None = None
 
     @property
     def valid(self) -> bool:
@@ -118,7 +116,7 @@ class LookupResult:
         return self.status == PromoStatus.VALID
 
     @property
-    def content_id(self) -> Optional[int]:
+    def content_id(self) -> int | None:
         """Kod yo'naltiradigan katalog `numeric_id` (bo'lsa)."""
         return self.promo_code.content_id if self.promo_code is not None else None
 
@@ -142,7 +140,7 @@ def _normalize_code(code: str) -> str:
     return code.strip().upper()
 
 
-async def _find_redemption(db: AsyncSession, promo_code_id: int, user_ref: int) -> Optional[PromoRedemption]:
+async def _find_redemption(db: AsyncSession, promo_code_id: int, user_ref: int) -> PromoRedemption | None:
     return (
         await db.execute(
             select(PromoRedemption).where(
@@ -160,11 +158,11 @@ async def create_promo_code(
     db: AsyncSession,
     *,
     code: str,
-    content_id: Optional[int] = None,
-    campaign: Optional[str] = None,
-    source: Optional[str] = None,
-    max_uses: Optional[int] = None,
-    expires_at: Optional[datetime] = None,
+    content_id: int | None = None,
+    campaign: str | None = None,
+    source: str | None = None,
+    max_uses: int | None = None,
+    expires_at: datetime | None = None,
     is_active: bool = True,
 ) -> PromoCode:
     """Yangi promo kod yaratadi. Uniquelikni tekshiradi (IntegrityError → `DuplicatePromoCodeError`).
@@ -218,7 +216,7 @@ async def redeem(
     db: AsyncSession,
     code: str,
     user_ref: int,
-    content_id: Optional[int] = None,
+    content_id: int | None = None,
 ) -> RedeemResult:
     """Kodni ishlatadi + attribution yozadi. Idempotent (bir user × bir kod = bitta redemption).
 

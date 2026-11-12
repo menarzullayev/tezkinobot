@@ -9,8 +9,8 @@ ratings/preferences/audit_logs/user_activities/search_history) va `get_localized
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, List, Optional
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, Boolean, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -25,32 +25,32 @@ class User(Base, AuditMixin):
     """Foydalanuvchi identity (core-owned, telegram_id PK)."""
 
     __tablename__ = "users"
-    __table_args__ = {"comment": "Foydalanuvchi identity (core-owned)"}
+    __table_args__ = {"comment": "Foydalanuvchi identity (core-owned)"}  # noqa: RUF012
 
     telegram_id: Mapped[int] = mapped_column(
         BigInteger, primary_key=True, autoincrement=False, comment="Telegram foydalanuvchi IDsi (PK)."
     )
-    first_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="Ism.")
-    last_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="Familiya.")
-    username: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True, comment="Telegram username.")
+    first_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Ism.")
+    last_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Familiya.")
+    username: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True, comment="Telegram username.")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, comment="Foydalanuvchi faolmi.")
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
         comment="Oxirgi faollik vaqti (UTC).",
     )
 
     # Net-new domen (Task 7) — resume/favorites. `user_telegram_id` FK bilan disambiguation
     # (AuditMixin created_by/updated_by ham users.telegram_id'ga FK bo'lgani uchun).
-    favorites: Mapped[List["Favorite"]] = relationship(
+    favorites: Mapped[list[Favorite]] = relationship(
         "Favorite",
         back_populates="user",
         foreign_keys="Favorite.user_telegram_id",
         cascade="all, delete-orphan",
     )
-    resume_positions: Mapped[List["ResumePosition"]] = relationship(
+    resume_positions: Mapped[list[ResumePosition]] = relationship(
         "ResumePosition",
         back_populates="user",
         foreign_keys="ResumePosition.user_telegram_id",

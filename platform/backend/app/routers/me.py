@@ -6,8 +6,9 @@ the canonical core `Favorite`/`ResumePosition` (ADR-004 seam) over the SEPARATE 
 resume follow the user across web / bot / Mini-App instead of living per-device.
 """
 
-from typing import Optional
 
+from core.db.models.media import MediaContent
+from core.schemas.content import MediaContentRead
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,14 +27,12 @@ from ..notifications import (
     set_prefs,
 )
 from ..webapp_auth import verify_init_data
-from core.db.models.media import MediaContent
-from core.schemas.content import MediaContentRead
 
 router = APIRouter(prefix="/api/me", tags=["Me"])
 settings = get_settings()
 
 
-async def require_viewer(x_telegram_init_data: Optional[str] = Header(None)) -> int:
+async def require_viewer(x_telegram_init_data: str | None = Header(None)) -> int:
     """Verified `telegram_id` from the Mini-App initData, else 401. The ONLY trusted identity source (ADR-011 §4):
     the id is extracted from Telegram's HMAC-signed initData; a raw client-supplied id is never trusted."""
     tid = (
@@ -52,7 +51,7 @@ class FavoriteBody(BaseModel):
 
 class ResumeBody(BaseModel):
     position_seconds: int = Field(..., ge=0)
-    duration_seconds: Optional[int] = Field(default=None, ge=0)
+    duration_seconds: int | None = Field(default=None, ge=0)
 
 
 def _item(mc: MediaContent) -> dict:
@@ -139,10 +138,10 @@ async def put_resume(
 
 
 class PrefsBody(BaseModel):
-    new_content: Optional[bool] = None
-    new_episode: Optional[bool] = None
-    reminders: Optional[bool] = None
-    promos: Optional[bool] = None
+    new_content: bool | None = None
+    new_episode: bool | None = None
+    reminders: bool | None = None
+    promos: bool | None = None
 
 
 class FollowBody(BaseModel):

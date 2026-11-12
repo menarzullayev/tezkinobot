@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
 from sqlalchemy import func, select
 
@@ -38,30 +38,30 @@ _TTL_SECONDS = 300.0
 
 
 class Headline(NamedTuple):
-    titles: Optional[int]
-    viewers: Optional[int]
+    titles: int | None
+    viewers: int | None
 
 
 _cache: dict[str, object] = {"at": 0.0, "value": Headline(None, None)}
 
 
-async def _count_published_titles() -> Optional[int]:
+async def _count_published_titles() -> int | None:
     try:
         from core.db.models.media import MediaContent
 
         async with core_async_session() as core_db:
             stmt = select(func.count(MediaContent.id)).where(MediaContent.is_published.is_(True))
             return int((await core_db.execute(stmt)).scalar_one())
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("headline: title count unavailable", exc_info=True)
         return None
 
 
-async def _count_viewers() -> Optional[int]:
+async def _count_viewers() -> int | None:
     try:
         async with async_session() as db:
             return int((await db.execute(select(func.count(User.id)))).scalar_one())
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("headline: viewer count unavailable", exc_info=True)
         return None
 

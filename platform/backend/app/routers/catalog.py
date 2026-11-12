@@ -8,11 +8,6 @@ separately ticket-gated (public_stream HMAC); admin write is ADMIN_TOKEN-gated.
 
 import json
 import re
-from typing import List, Optional
-
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db.models.enums import MediaContentType
 from core.db.queries.code_queries import direct_code as _direct_code
@@ -25,6 +20,9 @@ from core.db.queries.media_queries import (
     search_media_content_by_title,
 )
 from core.schemas.content import EpisodeRead, MediaContentDetail, MediaContentRead, MediaFileRead
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core_store import get_core_db
 from ..database import get_db
@@ -36,7 +34,7 @@ router = APIRouter(prefix="/catalog", tags=["Catalog"])
 class CatalogPage(BaseModel):
     """One page of catalog items. `has_more` avoids an extra COUNT query (fetch limit+1, trim)."""
 
-    items: List[MediaContentRead]
+    items: list[MediaContentRead]
     limit: int
     offset: int
     has_more: bool
@@ -57,18 +55,18 @@ class CatalogDetail(MediaContentDetail):
     """
 
     is_watchable: bool = False
-    watch_id: Optional[str] = None
-    source_type: Optional[str] = None
+    watch_id: str | None = None
+    source_type: str | None = None
     # ADR-024 #8: the film's canonical DIRECT reel code — what the app shows as "Kod:" and builds the bot
     # deep link from. The per-platform codes are for reels; this is the one shown in-app. None until backfilled.
-    direct_code: Optional[str] = None
+    direct_code: str | None = None
     # ADR-013 Faza 1b: the proxy variant quality labels available for this title (e.g. ["1080p","720p","480p"],
     # highest first) so the player can render a selector. Display metadata only — the variant URLs stay
     # server-side (resolved after the ticket gate). None for telegram-sourced or un-backfilled titles.
-    available_qualities: Optional[list[str]] = None
+    available_qualities: list[str] | None = None
 
 
-def _variant_labels(stream_variants_json: Optional[str]) -> Optional[list[str]]:
+def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
     """Parse a PublicTitle.stream_variants JSON map into quality labels, highest-first. None if empty/invalid."""
     if not stream_variants_json:
         return None
@@ -86,7 +84,7 @@ def _variant_labels(stream_variants_json: Optional[str]) -> Optional[list[str]]:
     return sorted((str(k) for k in parsed), key=_num, reverse=True)
 
 
-def _parse_content_type(value: Optional[str]) -> Optional[MediaContentType]:
+def _parse_content_type(value: str | None) -> MediaContentType | None:
     if value is None:
         return None
     try:
@@ -110,10 +108,10 @@ def _detail(
     files,
     *,
     is_watchable: bool = False,
-    watch_id: Optional[str] = None,
-    source_type: Optional[str] = None,
-    available_qualities: Optional[list[str]] = None,
-    direct_code: Optional[str] = None,
+    watch_id: str | None = None,
+    source_type: str | None = None,
+    available_qualities: list[str] | None = None,
+    direct_code: str | None = None,
 ) -> CatalogDetail:
     base = MediaContentRead.model_validate(content).model_dump()
     return CatalogDetail(
@@ -129,8 +127,8 @@ def _detail(
 
 
 async def _resolve_watch(
-    db: AsyncSession, custom_code: Optional[str]
-) -> tuple[bool, Optional[str], Optional[str], Optional[list[str]]]:
+    db: AsyncSession, custom_code: str | None
+) -> tuple[bool, str | None, str | None, list[str] | None]:
     """ADR-012 A1 bridge: resolve (`is_watchable`, `watch_id`, `source_type`) for a catalog film via one
     platform-store lookup.
 
@@ -149,13 +147,13 @@ async def _resolve_watch(
 
 @router.get("", response_model=CatalogPage)
 async def browse_catalog(
-    content_type: Optional[str] = Query(None, description="movie | series | cartoon"),
-    genre: Optional[str] = Query(None),
-    release_year: Optional[int] = Query(None),
-    country: Optional[str] = Query(None),
-    language: Optional[str] = Query(None, description="Exact language filter, e.g. uzbek | russian | english"),
-    min_rating: Optional[float] = Query(None, ge=0, le=10),
-    sort_by: Optional[str] = Query(None, pattern="^(rating|views_count|created_at|release_year)$"),
+    content_type: str | None = Query(None, description="movie | series | cartoon"),
+    genre: str | None = Query(None),
+    release_year: int | None = Query(None),
+    country: str | None = Query(None),
+    language: str | None = Query(None, description="Exact language filter, e.g. uzbek | russian | english"),
+    min_rating: float | None = Query(None, ge=0, le=10),
+    sort_by: str | None = Query(None, pattern="^(rating|views_count|created_at|release_year)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
@@ -182,13 +180,13 @@ async def browse_catalog(
 @router.get("/search", response_model=CatalogPage)
 async def search_catalog(
     q: str = Query(..., min_length=1, max_length=200),
-    content_type: Optional[str] = Query(None, description="movie | series | cartoon"),
-    genre: Optional[str] = Query(None),
-    release_year: Optional[int] = Query(None),
-    country: Optional[str] = Query(None),
-    language: Optional[str] = Query(None, description="Exact language filter"),
-    min_rating: Optional[float] = Query(None, ge=0, le=10),
-    sort_by: Optional[str] = Query(None, pattern="^(rating|views_count|created_at|release_year)$"),
+    content_type: str | None = Query(None, description="movie | series | cartoon"),
+    genre: str | None = Query(None),
+    release_year: int | None = Query(None),
+    country: str | None = Query(None),
+    language: str | None = Query(None, description="Exact language filter"),
+    min_rating: float | None = Query(None, ge=0, le=10),
+    sort_by: str | None = Query(None, pattern="^(rating|views_count|created_at|release_year)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),

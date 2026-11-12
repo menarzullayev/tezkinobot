@@ -16,7 +16,6 @@ IN_TABLES = {
 
 def test_metadata_equals_in_tables():
     import core.db.models  # noqa: F401  — full barrel import
-
     from core.db.models.base import Base
 
     assert set(Base.metadata.tables) == IN_TABLES, (

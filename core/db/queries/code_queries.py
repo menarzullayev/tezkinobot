@@ -7,8 +7,6 @@ admin panel. Both go through the ``content_codes`` table, keeping ``MediaContent
 
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +14,7 @@ from core.db.models.codes import CodePlatform, ContentCode
 from core.db.models.media import MediaContent
 
 
-async def resolve_code(db: AsyncSession, code: str) -> Optional[tuple[MediaContent, CodePlatform]]:
+async def resolve_code(db: AsyncSession, code: str) -> tuple[MediaContent, CodePlatform] | None:
     """A typed code → (film, platform), or None. The single global lookup the reel funnel hangs on.
 
     Matched exactly as typed (after trim): codes are canonical strings with no leading zeros, so there is no
@@ -43,7 +41,7 @@ async def codes_for_content(db: AsyncSession, content_id: int) -> list[ContentCo
     return list((await db.execute(stmt)).scalars().all())
 
 
-async def direct_code(db: AsyncSession, content_id: int) -> Optional[str]:
+async def direct_code(db: AsyncSession, content_id: int) -> str | None:
     """The film's canonical DIRECT auto code — what the app shows and non-attribution links use (ADR-024 #8)."""
     stmt = select(ContentCode.code).where(
         ContentCode.content_id == content_id,

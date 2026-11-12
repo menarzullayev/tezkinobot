@@ -3,17 +3,16 @@ FastAPI main application with Telegram MTProto client lifecycle.
 """
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Depends
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
-from slowapi.errors import RateLimitExceeded
-
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
-import os
+from fastapi.staticfiles import StaticFiles
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 
 def configure_logging() -> None:
@@ -42,36 +41,36 @@ def configure_logging() -> None:
 
 configure_logging()
 
-from .config import get_settings
-from .database import init_db, async_session, get_db
-from .telegram import start_telegram_client, stop_telegram_client, probe_storage_channel, telegram_status
-from .public_titles import seed_public_titles
-from .routers import (
-    files_router,
-    folders_router,
-    streaming_router,
-    auth_router,
-    tv_router,
-    public_stream_router,
-    catalog_router,
-    admin_catalog_router,
-    promo_admin_router,
-    complaints_router,
-    admin_complaints_router,
-)
-from .routers.public_stream import public_health_payload
-from .routers.me import router as me_router
-from .routers.admin_notify import router as admin_notify_router
-from .observability import check_readiness, metrics_response, request_context_middleware
-from .core_store import init_core_schema
-from .workers import BackgroundWorkers, DEFAULT_JOBS
-from sqlalchemy.ext.asyncio import AsyncSession
-
 # aiogram command bot — the single Telegram update consumer (funnel + File Manager). pyrotgfork (imported via
 # .telegram) runs no_updates and only serves MTProto calls (2GB forward/delete, streaming, entitlement).
 import asyncio
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .config import get_settings
+from .core_store import init_core_schema
+from .database import async_session, get_db, init_db
+from .observability import check_readiness, metrics_response, request_context_middleware
+from .public_titles import seed_public_titles
+from .routers import (
+    admin_catalog_router,
+    admin_complaints_router,
+    auth_router,
+    catalog_router,
+    complaints_router,
+    files_router,
+    folders_router,
+    promo_admin_router,
+    public_stream_router,
+    streaming_router,
+    tv_router,
+)
+from .routers.admin_notify import router as admin_notify_router
+from .routers.me import router as me_router
+from .routers.public_stream import public_health_payload
+from .telegram import probe_storage_channel, start_telegram_client, stop_telegram_client, telegram_status
 from .tgbot import build_bot, build_dispatcher
+from .workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()
 
@@ -183,13 +182,13 @@ async def lifespan(app: FastAPI):
         try:
             await start_telegram_client()
             logger.info("pyrotgfork MTProto pool started (no_updates — call-only)")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error("pyrotgfork pool failed to start (play/forward unavailable): %s", e)
         # Warm the storage-channel readiness cache once (one get_chat) so /readyz reports it without a
         # per-request MTProto call. Best-effort — a failed probe just leaves storage=error/unknown.
         try:
             await probe_storage_channel(force=True)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass
     else:
         logger.warning(
@@ -228,16 +227,16 @@ async def lifespan(app: FastAPI):
         aiogram_task.cancel()
         try:
             await aiogram_task
-        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001, S110
             pass
         try:
             await aiogram_bot.session.close()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass
         logger.info("aiogram command bot stopped")
     try:
         await stop_telegram_client()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
     logger.info("pyrotgfork MTProto pool stopped")
 
@@ -355,7 +354,7 @@ if os.path.exists("app/static/assets"):
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
     """Serve the React SPA for any non-API routes."""
-    if full_path == "api" or full_path.startswith("api/") or full_path.startswith("v1/"):
+    if full_path == "api" or full_path.startswith(("api/", "v1/")):
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="API Endpoint not found")
