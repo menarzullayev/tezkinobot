@@ -24,7 +24,7 @@ describe('external analytics — unconfigured build', () => {
         const mod = await import('./analytics')
         expect(mod.analyticsEnabled).toBe(false)
 
-        mod.track(mod.EV.playClicked, { id: 'am-1' })
+        mod.track(mod.EV.playClicked, { id: 'as-1' })
         await mod.identify(1808327630)
         mod.track(mod.EV.gateShown, { reason: 'login' })
 
@@ -34,7 +34,7 @@ describe('external analytics — unconfigured build', () => {
     it('identify() on an unconfigured build cannot leak an id', async () => {
         const mod = await import('./analytics')
         await mod.identify(1808327630)
-        mod.track(mod.EV.titleViewed, { id: 'am-1' })
+        mod.track(mod.EV.titleViewed, { id: 'as-1' })
         expect(fetchSpy).not.toHaveBeenCalled()
     })
 })
@@ -59,7 +59,7 @@ describe('external analytics — configured build', () => {
         const mod = await import('./analytics')
         expect(mod.analyticsEnabled).toBe(true)
 
-        mod.track(mod.EV.playClicked, { id: 'am-18390' })
+        mod.track(mod.EV.playClicked, { id: 'as-18390' })
 
         expect(fetchSpy).toHaveBeenCalledTimes(1)
         const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit]
@@ -68,7 +68,7 @@ describe('external analytics — configured build', () => {
 
         const body = JSON.parse(init.body as string)
         expect(body.n).toBe('play.clicked')
-        expect(body.p).toEqual({ id: 'am-18390' })
+        expect(body.p).toEqual({ id: 'as-18390' })
         expect(body.s).toBe('web') // no window.Telegram in jsdom/node
         expect(body.id).toBeNull() // identify() has not run
     })
@@ -78,7 +78,7 @@ describe('external analytics — configured build', () => {
         const rawId = 1808327630
 
         await mod.identify(rawId)
-        mod.track(mod.EV.titleViewed, { id: 'am-1' })
+        mod.track(mod.EV.titleViewed, { id: 'as-1' })
 
         const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit]
         const raw = init.body as string

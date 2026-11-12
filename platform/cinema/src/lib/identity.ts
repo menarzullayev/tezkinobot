@@ -1,36 +1,46 @@
 /**
- * Viewer identity for server-side state (EP-2). The only trusted identity is the Telegram Mini-App initData
- * (HMAC-verified server-side). In a plain browser there is no initData → the app stays on its client-side
- * (localStorage) favorites/resume. So `hasIdentity()` gates whether favorites/resume also sync to the server.
+ * Viewer identity for server-side state (EP-2 + ADR-025).
+ *
+ * Trusted sources: Telegram Mini-App initData, or browser Login Widget session (httpOnly cookie).
+ * Anonymous browsers stay on client-side favorites/resume only.
  */
 import { getTelegramInitData } from './telegram'
+import { knownWebUser } from './webSession'
 
-/** True when running inside the Telegram Mini-App with signed initData → server sync is available. */
+/** True when Mini-App initData is present OR a web session user is known. */
 export function hasIdentity(): boolean {
-    return Boolean(getTelegramInitData())
-}
-
-/** Auth header for /api/me calls, or null when anonymous (plain browser). */
-export function authHeaders(): Record<string, string> | null {
-    const initData = getTelegramInitData()
-    return initData ? { 'X-Telegram-Init-Data': initData } : null
+    return Boolean(getTelegramInitData()) || Boolean(knownWebUser())
 }
 
 /**
- * The Telegram user id parsed from initData — for NAMESPACING the local (localStorage) favorites/resume cache
- * only, never for trust. The server always re-verifies the HMAC; this is just so two accounts on one shared
- * device don't share (or cross-pollinate) each other's local lists (EP-2 review N1). Null when anonymous.
+ * Auth headers for /api/me calls.
+ * - Mini App: X-Telegram-Init-Data
+ * - Web session: empty object (cookie sent via credentials: 'include')
+ * - Anonymous: null
+ */
+export function authHeaders(): Record<string, string> | null {
+    const initData = getTelegramInitData()
+    if (initData) return { 'X-Telegram-Init-Data': initData }
+    if (knownWebUser()) return {}
+    return null
+}
+
+/**
+ * Telegram user id for NAMESPACING localStorage only — never for trust.
+ * Prefers initData parse; falls back to known web session user.
  */
 export function viewerId(): string | null {
     const initData = getTelegramInitData()
-    if (!initData) return null
-    try {
-        const user = new URLSearchParams(initData).get('user')
-        if (!user) return null
-        const id = (JSON.parse(user) as { id?: number | string }).id
-        return id != null ? String(id) : null
-    } catch {
-        return null
+    if (initData) {
+        try {
+            const user = new URLSearchParams(initData).get('user')
+            if (!user) return null
+            const id = (JSON.parse(user) as { id?: number | string }).id
+            return id != null ? String(id) : null
+        } catch {
+            return null
+        }
     }
+    const web = knownWebUser()
+    return web ? String(web.telegram_id) : null
 }
-

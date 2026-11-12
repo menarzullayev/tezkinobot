@@ -32,14 +32,19 @@ export interface TelegramWidgetPayload {
 let cached: WebUser | null = null
 let probed = false
 
+/** Avoid infinite "Yuklanmoqda…" when /auth/me hangs (bad network / proxy). */
+const ME_TIMEOUT_MS = 8000
+
 /** The signed-in user, or null. Asks the server once per page load, then serves from memory. */
 export async function currentWebUser(): Promise<WebUser | null> {
     if (probed) return cached
     try {
-        const { data } = await api.get<WebUser>('/auth/me')
+        const { data } = await api.get<WebUser>('/auth/me', {
+            timeout: ME_TIMEOUT_MS,
+        })
         cached = data
     } catch {
-        // 401 is the normal "not signed in" answer, not an error worth surfacing.
+        // 401 / timeout / CORS — treat as signed-out so the login gate can render.
         cached = null
     }
     probed = true
@@ -65,5 +70,17 @@ export async function logoutWeb(): Promise<void> {
     } finally {
         cached = null
         probed = true
+        try {
+            const { clearProfilesCache } = await import('./profiles')
+            clearProfilesCache()
+        } catch {
+            /* ignore */
+        }
     }
+}
+
+/** Mark a freshly logged-in user as known (e.g. after widget success) without re-probing. */
+export function rememberWebUser(user: WebUser): void {
+    cached = user
+    probed = true
 }
