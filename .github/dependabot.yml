@@ -1,0 +1,100 @@
+version: 2
+
+# Weekly update PRs; minor + patch bumps are grouped into one PR per ecosystem/directory,
+# major bumps arrive as individual PRs so their breaking changes can be reviewed on their own.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /core
+    schedule:
+      interval: weekly
+    groups:
+      core-python-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /platform/backend
+    schedule:
+      interval: weekly
+    groups:
+      backend-python-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      root-npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /platform/cinema
+    schedule:
+      interval: weekly
+    groups:
+      cinema-npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /platform/web
+    schedule:
+      interval: weekly
+    groups:
+      web-npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /platform
+    schedule:
+      interval: weekly
+    groups:
+      platform-docker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /platform/backend
+    schedule:
+      interval: weekly
+    groups:
+      backend-docker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /platform/cinema
+    schedule:
+      interval: weekly
+    groups:
+      cinema-docker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /platform/web
+    schedule:
+      interval: weekly
+    groups:
+      web-docker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /penpot
+    schedule:
+      interval: weekly
+    groups:
+      penpot-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /platform
+    schedule:
+      interval: weekly
+    groups:
+      platform-compose-minor-patch:
+        update-types: [minor, patch]

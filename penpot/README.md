@@ -1,13 +1,13 @@
 # Penpot (Tezkino design)
 
-Self-hosted Penpot 2.16 — Figma o‘rniga bepul dizayn + MCP (`enable-mcp`).
+Self-hosted Penpot 2.19 — Figma o‘rniga bepul dizayn + MCP (`enable-mcp`).
 
 ## Holat
 
 | Servis | URL |
 |--------|-----|
 | UI | http://localhost:9001 |
-| Mailcatch (dev email) | http://localhost:1080 |
+| Mailpit (dev email) | http://localhost:8025 |
 
 ```bash
 cd /home/nsn/Telegram/tezkinobot/penpot
