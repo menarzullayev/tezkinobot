@@ -24,7 +24,6 @@ Usage:
 
 from __future__ import annotations
 
-import argparse
 import importlib.util
 import json
 import sqlite3
@@ -32,6 +31,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from core.constants.bridge_id import parse_bridge_numeric_id  # noqa: E402
+
 DEFAULT_DB = ROOT / "platform" / "backend" / "data" / "core.db"
 DEFAULT_CATALOG = ROOT / "data" / "asilmedia" / "catalog.json"
 
@@ -100,8 +104,9 @@ def main() -> int:
     unmatched = 0
     for row in db_rows:
         code = (row["custom_code"] or "").strip()
-        # ingest writes custom_code as "am-<asilmedia id>"
-        asil_id = code[3:] if code.startswith("am-") else None
+        # ingest writes custom_code as "as-<asilmedia id>"
+        num = parse_bridge_numeric_id(code)
+        asil_id = str(num) if num is not None else None
         title = seo.get(asil_id or "")
         if not title:
             if row["release_year"] is not None and row["release_year"] > max_year:
