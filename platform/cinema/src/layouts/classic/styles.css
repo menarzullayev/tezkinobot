@@ -165,7 +165,7 @@ h3 {
 .app-shell {
     display: flex;
     min-height: 100vh;
-    background: var(--h-bg);
+    background: transparent;
     color: var(--h-text);
 }
 
@@ -891,7 +891,7 @@ h3 {
     flex: 0 0 auto;
     width: 156px;
     aspect-ratio: 2 / 3;
-    border-radius: var(--r-xs, 6px);
+    border-radius: var(--r-md, 6px);
 }
 
 /* =========================================================================
@@ -962,7 +962,7 @@ h3 {
     display: block;
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: var(--r-xs, 6px);
+    border-radius: var(--r-md, 6px);
     overflow: hidden;
     background: #241a15;
     box-shadow: var(--shadow-card);
