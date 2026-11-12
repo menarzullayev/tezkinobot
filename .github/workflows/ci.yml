@@ -143,7 +143,7 @@ jobs:
       - run: npm test
 
   web-build:
-    name: web (library) frontend · type-check + build
+    name: web (library) frontend · type-check + build + test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -156,3 +156,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       # build script is "tsc --noEmit && vite build" — TypeScript errors fail the job
       - run: npm run build
+      # Vitest admin gate + Catalog/Promo (Playwright is local: npm run test:e2e)
+      - run: npm test
