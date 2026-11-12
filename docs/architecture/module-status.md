@@ -48,7 +48,7 @@ modulli platforma (ADR-006). Statuslar haqiqiy E2E holatni ko‘rsatadi.
   cinema-build · web-build (tsc). **Migratsiyalar:** core + platform alembic. **Boot = alembic head (H4-f)**;
   escape: `TEZKINO_SCHEMA_MODE=create_all`.
 - **Testlar (2026-08-02):** ~**655+** pytest + cinema Vitest; web admin Vitest + Playwright smoke (**platform/web**).
-- **Platform migratsiya head:** **0020_refresh_sessions_login_lockout**.
+- **Platform migratsiya head:** **0020_refresh_sessions_lockout**.
 - **Prod tip:** `TRUSTED_PROXY_COUNT=1`, `PLAY_PROOF_COOKIE_DOMAIN=.bugvector.uz` (split-origin); `LOGIN_CODE_BIND_IP=true`.
 
 ## Xulosa (halol)

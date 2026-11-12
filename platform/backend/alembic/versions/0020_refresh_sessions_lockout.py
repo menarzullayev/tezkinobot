@@ -1,6 +1,6 @@
 """SEC6 refresh_sessions + SEC3 login_codes lockout columns
 
-Revision ID: 0020_refresh_sessions_login_lockout
+Revision ID: 0020_refresh_sessions_lockout
 Revises: 0019_login_widget_replays
 Create Date: 2026-08-02
 """
@@ -8,7 +8,7 @@ Create Date: 2026-08-02
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0020_refresh_sessions_login_lockout"
+revision = "0020_refresh_sessions_lockout"
 down_revision = "0019_login_widget_replays"
 branch_labels = None
 depends_on = None
