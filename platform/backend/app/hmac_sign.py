@@ -51,7 +51,7 @@ def sign_play(secret: str, title_id: str, exp: str | int, tid: str | int | None 
 def sign_play_proof(secret: str, tid: str | int, exp: str | int) -> str:
     """Build the play-proof cookie value `tid.exp.sig` for a verified viewer (ADR-025)."""
     tid_str = str(tid).strip()
-    payload = f"{_PROOF_PREFIX}:{tid_str}:{exp}".encode("utf-8")
+    payload = f"{_PROOF_PREFIX}:{tid_str}:{exp}".encode()
     sig = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
     return f"{tid_str}.{exp}.{sig}"
 
