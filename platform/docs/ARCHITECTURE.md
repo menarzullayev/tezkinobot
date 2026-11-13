@@ -67,7 +67,7 @@ A self-hosted media streaming platform that uses Telegram as its storage backend
 
 | Layer          | Technology                                      |
 | :------------- | :---------------------------------------------- |
-| **Backend**    | Python 3.11+, FastAPI, Uvicorn                  |
+| **Backend**    | Python 3.14, FastAPI, Uvicorn                   |
 | **Telegram**   | PyroTGFork (Pyrogram fork) via MTProto          |
 | **Database**   | PostgreSQL (production) or SQLite (development) |
 | **ORM**        | SQLAlchemy 2.0 (async)                          |

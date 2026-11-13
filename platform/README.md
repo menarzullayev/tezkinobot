@@ -215,7 +215,7 @@ That's it! Your services are now running:
 
 | Layer        | Technology                                       |
 | :----------- | :----------------------------------------------- |
-| **Backend**  | Python 3.11+, FastAPI, Uvicorn                   |
+| **Backend**  | Python 3.14, FastAPI, Uvicorn                    |
 | **Telegram** | PyroTGFork (MTProto)                             |
 | **Database** | PostgreSQL (prod) / SQLite (dev), SQLAlchemy 2.0 |
 | **Auth**     | JWT (Access + Refresh Tokens)                    |
