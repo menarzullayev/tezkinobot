@@ -40,8 +40,8 @@ def _new_id() -> str:
 
 
 def encode_refresh_jwt(telegram_id: int, *, version: int, jti: str, family_id: str) -> str:
-    """Mint a refresh JWT with jti/fid. Import of jose kept local to avoid cycles with auth.py."""
-    from jose import jwt
+    """Mint a refresh JWT with jti/fid. Import of jwt kept local to avoid cycles with auth.py."""
+    import jwt
 
     settings = get_settings()
     days = int(getattr(settings, "refresh_token_days", 90) or 90)

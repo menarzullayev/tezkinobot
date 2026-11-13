@@ -2,7 +2,7 @@
 
 `utcnow()` must return a NAIVE datetime (platform DateTime columns + login-code comparisons are naive;
 an aware value would raise TypeError against them). JWT `exp` built from a naive datetime must still
-encode/decode identically (python-jose treats naive as UTC) — the round-trip below proves it.
+encode/decode identically (PyJWT, like python-jose before it, treats naive as UTC) — the round-trip below proves it.
 """
 
 from datetime import UTC, datetime
