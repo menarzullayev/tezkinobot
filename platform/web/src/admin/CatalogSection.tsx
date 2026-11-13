@@ -77,7 +77,7 @@ export default function CatalogSection() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/[0.06]">
+                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/6">
                                     <th className="px-4 py-3 font-medium">Title</th>
                                     <th className="px-4 py-3 font-medium">Numeric ID</th>
                                     <th className="px-4 py-3 font-medium">Type</th>
@@ -92,7 +92,7 @@ export default function CatalogSection() {
                                 {data.map((item) => (
                                     <tr
                                         key={item.id}
-                                        className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors"
+                                        className="border-b border-white/4 last:border-0 hover:bg-white/2 transition-colors"
                                     >
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-dark-50">{item.title}</div>

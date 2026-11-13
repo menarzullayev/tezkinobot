@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useSearchParams, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams, useNavigate } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useCurrentUser, useBotInfo, useGenerateLoginCode, useVerifyLoginCode } from './lib/api';
 import FileBrowser from './components/FileBrowser';
@@ -168,7 +168,7 @@ function LoginPage() {
                                     value={code}
                                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                                     maxLength={8}
-                                    className="w-full bg-dark-950 border border-white/[0.08] rounded-xl px-4 py-4 text-center text-xl tracking-[0.15em] sm:text-2xl sm:tracking-[0.35em] font-mono text-dark-50 placeholder:text-sm placeholder:tracking-normal placeholder:font-sans placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500/50 transition-all duration-200 uppercase"
+                                    className="w-full bg-dark-950 border border-white/8 rounded-xl px-4 py-4 text-center text-xl tracking-[0.15em] sm:text-2xl sm:tracking-[0.35em] font-mono text-dark-50 placeholder:text-sm placeholder:tracking-normal placeholder:font-sans placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500/50 transition-all duration-200 uppercase"
                                 />
                                 {isGenerating && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-dark-950/60 rounded-xl">
@@ -205,7 +205,7 @@ function LoginPage() {
 
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center">
-                            <div className="w-full border-t border-white/[0.06]"></div>
+                            <div className="w-full border-t border-white/6"></div>
                         </div>
                         <div className="relative flex justify-center text-xs uppercase tracking-wider">
                             <span className="bg-dark-900 px-3 text-dark-500">Or</span>

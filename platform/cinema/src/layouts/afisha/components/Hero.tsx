@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useRandomCatalog, type CatalogItem } from '../../../lib/api'
 import { contentTypeLabel, formatRating, metaLine, splitBilingual, splitDescription } from '../../../lib/format'
 import { toggleFavorite, useIsFavorite } from '../../../lib/favorites'

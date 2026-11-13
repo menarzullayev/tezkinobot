@@ -81,7 +81,7 @@ export default function FolderCard({ folder, viewMode, selected, onSelect, onOpe
         return (
             <div
                 className={`flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all duration-200 animate-slide-up active:scale-[0.99]
-                    glass-card hover:bg-white/[0.03] border-white/[0.05] group
+                    glass-card hover:bg-white/3 border-white/5 group
                     ${dropStyles} ${selectedStyles}`}
                 onClick={handleClick}
                 onContextMenu={handleContextMenu}
@@ -128,7 +128,7 @@ export default function FolderCard({ folder, viewMode, selected, onSelect, onOpe
                                 setActiveContextMenu({ type: 'folder', item: folder, x: rect.right, y: rect.bottom });
                             }
                         }}
-                        className={`p-2 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/[0.08] text-dark-400 opacity-0 group-hover:opacity-100'}`}
+                        className={`p-2 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/8 text-dark-400 opacity-0 group-hover:opacity-100'}`}
                     >
                         <MoreVertical className="w-4 h-4" />
                     </button>
@@ -155,8 +155,8 @@ export default function FolderCard({ folder, viewMode, selected, onSelect, onOpe
                 <div 
                     className={`w-10 h-10 rounded-lg flex items-center justify-center border group-hover:scale-110 transition-all duration-300 relative
                         ${selected 
-                            ? 'bg-gradient-to-br from-primary-500/20 to-primary-500/10 border-primary-500/40' 
-                            : 'bg-gradient-to-br from-primary-500/10 to-primary-500/5 border-primary-500/20 group-hover:border-primary-500/30'}`}
+                            ? 'bg-linear-to-br from-primary-500/20 to-primary-500/10 border-primary-500/40' 
+                            : 'bg-linear-to-br from-primary-500/10 to-primary-500/5 border-primary-500/20 group-hover:border-primary-500/30'}`}
                 >
                     <FolderIcon className={`w-5 h-5 transition-colors ${selected ? 'text-primary-300' : 'text-primary-400'}`} />
                     
@@ -182,7 +182,7 @@ export default function FolderCard({ folder, viewMode, selected, onSelect, onOpe
                             setActiveContextMenu({ type: 'folder', item: folder, x: rect.right, y: rect.bottom });
                         }
                     }}
-                    className={`p-1.5 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/[0.08] text-dark-400 opacity-0 group-hover:opacity-100'}`}
+                    className={`p-1.5 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/8 text-dark-400 opacity-0 group-hover:opacity-100'}`}
                 >
                     <MoreVertical className="w-4 h-4" />
                 </button>

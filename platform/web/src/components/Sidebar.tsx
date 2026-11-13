@@ -44,7 +44,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                 activeSection === section
                     ? 'bg-primary-500/10 text-primary-400 font-medium'
-                    : 'text-dark-400 hover:text-dark-50 hover:bg-white/[0.04]'
+                    : 'text-dark-400 hover:text-dark-50 hover:bg-white/4'
             }`}
         >
             <Icon className="w-5 h-5" />
@@ -63,7 +63,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             />
 
             <aside className={`
-                w-64 bg-dark-950 border-r border-white/[0.06] flex flex-col shrink-0
+                w-64 bg-dark-950 border-r border-white/6 flex flex-col shrink-0
                 fixed inset-y-0 left-0 z-40
                 transition-transform duration-300 ease-in-out shadow-2xl shadow-black/50
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -95,7 +95,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                     <NavItem section="recent" icon={Clock} label="Recently Added" />
                     <NavItem section="continue_watching" icon={PlayCircle} label="Continue Watching" />
 
-                    <div className="pt-3 mt-2 border-t border-white/[0.05]">
+                    <div className="pt-3 border-t border-white/5">
                         <a
                             href="https://tezkino.bugvector.uz"
                             target="_blank"
@@ -110,7 +110,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 </nav>
 
                 {/* Storage Info */}
-                <div className="p-4 m-3 rounded-xl bg-dark-900 border border-white/[0.05]">
+                <div className="p-4 m-3 rounded-xl bg-dark-900 border border-white/5">
                     <div className="flex items-center gap-2 mb-2 text-sm text-dark-300">
                         <HardDrive className="w-4 h-4" />
                         <span>Storage</span>
@@ -130,7 +130,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 </div>
 
                 {/* Logout */}
-                <div className="p-4 border-t border-white/[0.06]">
+                <div className="p-4 border-t border-white/6">
                     <button
                         onClick={() => setShowLogoutConfirm(true)}
                         className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-dark-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
@@ -150,7 +150,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
             {/* Logout Modal */}
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
                     <div className="bg-dark-900 border border-white/10 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scale-in">
                         <div className="p-6 text-center">
                             <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -181,7 +181,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
             {/* Logout All Modal */}
             {showLogoutAllConfirm && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
                     <div className="bg-dark-900 border border-white/10 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scale-in">
                         <div className="p-6 text-center">
                             <div className="w-12 h-12 bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-4">

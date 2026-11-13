@@ -321,7 +321,7 @@ export default function CatalogFormModal({ mode, item, onClose, onDone }: Props)
                     </Field>
 
                     {isSeriesLike && (
-                        <div className="rounded-xl border border-white/[0.06] bg-dark-950/40 p-4 space-y-4">
+                        <div className="rounded-xl border border-white/6 bg-dark-950/40 p-4 space-y-4">
                             <p className="text-xs font-medium uppercase tracking-wider text-dark-400 capitalize">
                                 {effectiveType} details
                             </p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useCatalogByCode, useCatalogSearchInfinite, type CatalogItem } from '../../../lib/api'
 import { codeHref } from '../lib/code'
 import TicketRow from './TicketRow'

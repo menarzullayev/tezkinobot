@@ -1,6 +1,6 @@
 import AppearanceButton from '../../../components/AppearanceButton'
 import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router'
 import Footer from './Footer'
 
 const NAV = [

@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { logoutWeb } from '../../../../lib/webSession'
 
 export default function ProfileSecurity() {

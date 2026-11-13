@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { showBackButton } from "../../../lib/telegram";
 import type { CatalogDetail, CatalogEpisode } from "../../../lib/api";
 import { isNotFound } from "../../../lib/api";
