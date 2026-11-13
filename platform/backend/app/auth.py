@@ -4,9 +4,9 @@ JWT authentication utilities.
 
 from datetime import timedelta
 
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -88,7 +88,7 @@ def verify_token_payload(token: str, token_type: str = "access") -> dict | None:
         if payload.get("type") != token_type:
             return None
         return payload
-    except (JWTError, ValueError):
+    except (jwt.PyJWTError, ValueError):
         return None
 
 

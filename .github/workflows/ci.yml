@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install --upgrade pip
-      - run: pip install "SQLAlchemy[asyncio]>=2.0" pydantic pydantic-settings "alembic>=1.16" "aiosqlite>=0.19" "pytest>=8" ruff mypy
+      - run: pip install "SQLAlchemy[asyncio]>=2.1" "pydantic>=2.13" "pydantic-settings>=2.16" "alembic>=1.20" "aiosqlite>=0.22" "pytest>=9" ruff mypy
       - name: ruff (lint)
         run: ruff check core/
       - name: mypy (type check)
@@ -39,7 +39,7 @@ jobs:
       # Install from requirements.txt (single source of truth) — a hand-maintained list here silently
       # drifts behind the app's real imports (it did: aiogram/slowapi/Babel/pyrogram all went missing).
       # httpx/pytest/ruff are test-only, so they stay explicit.
-      - run: pip install -r platform/backend/requirements.txt "pytest>=8" ruff httpx
+      - run: pip install -r platform/backend/requirements.txt "pytest>=9" ruff httpx
       - name: ruff (lint — scoped config, ADR-006 platform gate)
         run: ruff check platform/backend/app platform/backend/tests
       - name: pytest (platform backend)
