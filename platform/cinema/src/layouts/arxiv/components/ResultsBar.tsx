@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import type { CatalogSortBy } from '../../../lib/api'
 import { contentTypeLabel } from '../../../lib/format'
 import { LANGUAGES } from '../lib/taxonomy'

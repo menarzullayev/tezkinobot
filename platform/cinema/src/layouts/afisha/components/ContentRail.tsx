@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useCatalogBrowseInfinite, type CatalogContentType, type CatalogSortBy } from '../../../lib/api'
 import PosterCard from './PosterCard'
 

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CatalogItem } from '../../../lib/api'
 import { useFavorites, type FavItem } from '../../../lib/favorites'
 import ArchiveGrid from '../components/ArchiveGrid'

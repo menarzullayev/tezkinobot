@@ -3,7 +3,7 @@
  * no sidebar, filters in a sheet. Self-contained: own routes, components, pages, fonts and (build-time scoped)
  * stylesheet. Shared logic stays in src/lib; the lib files Concept A changed live in ./lib.
  */
-import { Routes, Route, Navigate, Link, Outlet } from 'react-router-dom'
+import { Routes, Route, Navigate, Link, Outlet } from 'react-router'
 // Self-hosted fonts (no CDN — required for the CSP / offline Mini App).
 // Archivo's `standard` build carries BOTH the wght and wdth axes; the wdth axis is what
 // gives us "Archivo Condensed" for display type (--display-width in styles.css).

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useFavorites } from '../../../../lib/favorites'
 import { useResumeList } from '../../../../lib/resume'
 import { useActiveProfile } from '../../../../lib/profiles'

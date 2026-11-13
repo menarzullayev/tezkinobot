@@ -74,14 +74,14 @@ export default function FileCard({
                 className={`flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all duration-200 animate-slide-up active:scale-[0.99]
                     ${selected
                         ? 'bg-primary-500/10 border border-primary-500/30'
-                        : 'glass-card hover:bg-white/[0.03] border-white/[0.05]'
+                        : 'glass-card hover:bg-white/3 border-white/5'
                     }`}
                 onClick={handleClick}
                 onContextMenu={handleContextMenu}
                 onDoubleClick={handleDoubleClick}
                 data-file-id={file.id}
             >
-                <div className="w-12 h-12 rounded-lg bg-dark-800/80 flex items-center justify-center overflow-hidden shrink-0 border border-white/[0.05]">
+                <div className="w-12 h-12 rounded-lg bg-dark-800/80 flex items-center justify-center overflow-hidden shrink-0 border border-white/5">
                     {authorizedThumbnailUrl ? (
                         <img src={authorizedThumbnailUrl} alt={file.file_name} className="w-full h-full object-cover" />
                     ) : (
@@ -126,7 +126,7 @@ export default function FileCard({
                                 setActiveContextMenu({ type: 'file', item: file, x: rect.right, y: rect.bottom });
                             }
                         }}
-                        className={`p-2 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/[0.08] text-dark-400'}`}
+                        className={`p-2 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/8 text-dark-400'}`}
                     >
                         <MoreVertical className="w-4 h-4" />
                     </button>
@@ -148,12 +148,12 @@ export default function FileCard({
             onDoubleClick={handleDoubleClick}
             data-file-id={file.id}
         >
-            <div className={`aspect-video rounded-lg mb-3 overflow-hidden relative border ${selected ? 'border-primary-500/20' : 'border-white/[0.05]'} bg-dark-900/50`}>
+            <div className={`aspect-video rounded-lg mb-3 overflow-hidden relative border ${selected ? 'border-primary-500/20' : 'border-white/5'} bg-dark-900/50`}>
                 {authorizedThumbnailUrl ? (
                     <>
                         <img src={authorizedThumbnailUrl} alt={file.file_name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                         {/* Gradient overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                     </>
                 ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -197,7 +197,7 @@ export default function FileCard({
                         <span className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md border ${
                             selected 
                             ? 'bg-primary-500/20 border-primary-500/20 text-primary-300' 
-                            : 'bg-dark-800 border-white/[0.05] text-dark-400 group-hover:border-white/[0.1]'
+                            : 'bg-dark-800 border-white/5 text-dark-400 group-hover:border-white/10'
                         }`}>
                             {getSmallIcon()}
                             <span className="capitalize">{file.file_type}</span>
@@ -219,7 +219,7 @@ export default function FileCard({
                                 setActiveContextMenu({ type: 'file', item: file, x: rect.right, y: rect.bottom });
                             }
                         }}
-                        className={`p-1.5 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/[0.08] text-dark-400'}`}
+                        className={`p-1.5 rounded-lg transition-colors ${showMenu ? 'bg-white/10 text-white' : 'hover:bg-white/8 text-dark-400'}`}
                     >
                         <MoreVertical className="w-4 h-4" />
                     </button> 

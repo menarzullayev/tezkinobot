@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router'
 import { useCatalogBrowseInfinite } from '../../../lib/api'
 import { applyLanguage, readArchiveFilters } from '../lib/archiveFilters'
 import FilterRail from '../components/FilterRail'

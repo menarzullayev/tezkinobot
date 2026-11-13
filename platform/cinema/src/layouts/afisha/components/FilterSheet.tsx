@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { CONTENT_TYPES, GENRES, YEARS } from '../lib/taxonomy'
 import { hasActiveFilter, readBrowseFilters, toggleHref } from '../../../lib/browseParams'
 

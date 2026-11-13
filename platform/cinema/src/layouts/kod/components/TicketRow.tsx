@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CatalogItem } from '../../../lib/api'
 import { codeHref, filmCode, groupCode } from '../lib/code'
 import { formatRating } from '../../../lib/format'

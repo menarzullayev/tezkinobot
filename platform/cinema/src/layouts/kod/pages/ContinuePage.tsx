@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CatalogItem } from '../../../lib/api'
 import { useResumeList, type ResumeItem } from '../../../lib/resume'
 import TicketRow from '../components/TicketRow'

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useCatalogBrowseInfinite } from '../../../lib/api'
 import { useFavorites } from '../../../lib/favorites'
 import { seenIds, topGenre } from '../../../lib/recommendations'

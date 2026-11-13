@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router'
 import WatchPlayer from '../components/WatchPlayer'
 import { StateView } from '../components/StateViews'
 import { useCatalogItem, isNotFound } from '../../../lib/api'

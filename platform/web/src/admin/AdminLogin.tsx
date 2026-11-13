@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { ShieldCheck, KeyRound, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { adminErrorMessage, isAuthError, probeAdminToken, setAdminToken } from '../lib/adminApi';
 
 export default function AdminLogin({ onAuth }: { onAuth: () => void }) {
@@ -91,7 +91,7 @@ export default function AdminLogin({ onAuth }: { onAuth: () => void }) {
                         )}
                     </form>
 
-                    <p className="text-xs text-dark-500 leading-relaxed border-t border-white/[0.06] pt-4">
+                    <p className="text-xs text-dark-500 leading-relaxed border-t border-white/6 pt-4">
                         This is a single-operator token — there is no per-admin identity yet (future work). The token is
                         kept only in this tab's session storage and cleared when the tab closes.
                     </p>

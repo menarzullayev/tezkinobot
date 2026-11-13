@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo } from 'react'
-import { Route, Routes, useNavigate } from 'react-router-dom'
+import { Route, Routes, useNavigate } from 'react-router'
 import AppearancePicker from './components/AppearancePicker'
 import { LAYOUT_LOADERS } from './layouts'
 import { openAppearancePicker, pullAppearance, useAppearance } from './lib/appearance'
