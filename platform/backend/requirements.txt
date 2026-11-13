@@ -33,7 +33,7 @@ Babel==2.18.0
 
 # Validation
 # aiogram 3.31 caps pydantic<2.14 -> 2.13.x is the newest installable line (re-check when aiogram lifts the cap)
-pydantic==2.13.5
+pydantic==2.14.3
 pydantic-settings==2.16.2
 
 # Authentication (PyJWT replaces python-jose; passlib/bcrypt were unused and unmaintained)
