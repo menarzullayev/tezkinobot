@@ -4,20 +4,20 @@ version = "0.1.0"
 description = "Tezkino domain core — transport-independent (find/watch/resume+favorites)"
 requires-python = ">=3.12"
 dependencies = [
-  "SQLAlchemy[asyncio]>=2.0",
-  "asyncpg>=0.30",
+  "SQLAlchemy[asyncio]>=2.1",
+  "asyncpg>=0.32",
   # SQLite is the default and the current production store (PO: SQLite until ~10K users) — a runtime dep,
   # not a test convenience. It sat in the `dev` extra while production ran on it (2026-07-20 audit).
-  "aiosqlite>=0.19",
-  "pydantic>=2",
-  "pydantic-settings>=2",
-  "alembic>=1.16",
+  "aiosqlite>=0.22",
+  "pydantic>=2.13",
+  "pydantic-settings>=2.16",
+  "alembic>=1.20",
 ]
 
 [project.optional-dependencies]
 # aiosqlite is NOT dev-only: SQLite is the default and the current PRODUCTION store (PO decision — SQLite
 # until ~10K users), so the driver belongs in the runtime deps, not behind an extra.
-dev = ["pytest>=8", "ruff", "mypy"]
+dev = ["pytest>=9", "ruff", "mypy"]
 
 [tool.ruff]
 line-length = 120
