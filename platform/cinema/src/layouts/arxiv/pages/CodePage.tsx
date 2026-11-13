@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { useCatalogByCode } from '../../../lib/api'
 import DetailView from '../components/DetailView'
 

@@ -1,6 +1,6 @@
 import AppearanceButton from '../../../components/AppearanceButton'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, NavLink, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { Link, NavLink, useNavigate, useSearchParams, useLocation } from 'react-router'
 
 const SearchIcon = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

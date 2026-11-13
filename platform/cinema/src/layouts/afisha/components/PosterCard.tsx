@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CatalogItem } from '../../../lib/api'
 import { toneForSeed } from '../lib/tone'
 import { toggleFavorite, useIsFavorite } from '../../../lib/favorites'

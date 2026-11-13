@@ -35,7 +35,7 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
     const [isPiP, setIsPiP] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const hideControlsTimeout = useRef<ReturnType<typeof setTimeout>>();
+    const hideControlsTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const [publicUrl, setPublicUrl] = useState<string | null>(null);
 
     // Fetch fresh file details to get latest progress
@@ -318,7 +318,7 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
     return (
         <div
             ref={containerRef}
-            className={`fixed transition-all duration-300 ease-in-out z-[100] ${
+            className={`fixed transition-all duration-300 ease-in-out z-100 ${
                 isMinimized 
                     ? 'bottom-0 left-0 right-0 h-20 bg-dark-900 border-t border-white/10 shadow-2xl' 
                     : 'inset-0 bg-black flex items-center justify-center font-sans'
@@ -386,13 +386,13 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
                                                 e.currentTarget.parentElement?.classList.add('hidden');
                                             }}
                                          />
-                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end justify-center pb-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                                         <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent flex items-end justify-center pb-4 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <span className="text-white text-sm font-medium">Original Artwork</span>
                                          </div>
                                     </div>
                                 ) : (
-                                    <div className="w-64 h-64 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-primary-500/15 to-dark-800 flex items-center justify-center border border-primary-500/15 shadow-2xl relative overflow-hidden group">
-                                         <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/10 to-transparent animate-pulse"></div>
+                                    <div className="w-64 h-64 mx-auto mb-6 rounded-2xl bg-linear-to-br from-primary-500/15 to-dark-800 flex items-center justify-center border border-primary-500/15 shadow-2xl relative overflow-hidden group">
+                                         <div className="absolute inset-0 bg-linear-to-tr from-primary-500/10 to-transparent animate-pulse"></div>
                                         <span className="text-8xl transform transition-transform duration-500 group-hover:scale-125 drop-shadow-lg">🎵</span>
                                     </div>
                                 )}
@@ -418,7 +418,7 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 p-3 h-full">
                     <div className="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer" onClick={() => setMinimized(false)}>
                          {/* Thumbnail/Icon */}
-                        <div className="w-12 h-12 rounded-lg bg-dark-800 flex items-center justify-center flex-shrink-0 overflow-hidden border border-white/5 relative">
+                        <div className="w-12 h-12 rounded-lg bg-dark-800 flex items-center justify-center shrink-0 overflow-hidden border border-white/5 relative">
                             {authorizedThumbnailUrl ? (
                                 <img src={authorizedThumbnailUrl} alt="Thumb" className="w-full h-full object-cover" />
                             ) : (
@@ -469,7 +469,7 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
                     style={{ pointerEvents: showControls || !isPlaying ? 'auto' : 'none' }}
                 >
                     {/* Top bar */}
-                    <div className="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent flex items-start justify-between z-30">
+                    <div className="absolute top-0 left-0 right-0 p-4 bg-linear-to-b from-black/80 to-transparent flex items-start justify-between z-30">
                         <div>
                             <h3 className="text-lg font-medium truncate max-w-lg text-white">{file.file_name}</h3>
                             {((extendedFile?.last_pos || 0) > 0) && currentTime < 5 && (
@@ -522,14 +522,14 @@ function MediaPlayerContent({ file, onClose, isMinimized, setMinimized }: MediaP
                     </div>
 
                     {/* Bottom controls */}
-                    <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-30">
+                    <div className="absolute bottom-0 left-0 right-0 p-6 bg-linear-to-t from-black/95 via-black/70 to-transparent z-30">
                         {/* Progress bar */}
                         <div className="flex items-center gap-4 mb-4 group/progress">
                             <span className="text-sm font-medium text-white/90 min-w-[50px] font-mono">{formatDuration(Math.floor(currentTime))}</span>
                             <div className="relative flex-1 h-1 bg-white/20 rounded-full cursor-pointer group-hover/progress:h-2 transition-all">
                                 {/* Buffered progress can be added here */}
                                 <div
-                                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary-500 to-primary-400 rounded-full transition-all"
+                                    className="absolute inset-y-0 left-0 bg-linear-to-r from-primary-500 to-primary-400 rounded-full transition-all"
                                     style={{ width: `${progressPercent}%` }}
                                 >
                                     <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-4 h-4 bg-white rounded-full opacity-0 group-hover/progress:opacity-100 transition-all shadow-lg shadow-primary-500/50 scale-75 group-hover/progress:scale-100"></div>

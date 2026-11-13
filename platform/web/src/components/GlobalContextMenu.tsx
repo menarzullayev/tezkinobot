@@ -135,7 +135,7 @@ export default function GlobalContextMenu() {
         <>
             {/* Overlay to catch clicks outside */}
             <div
-                className="fixed inset-0 z-[99998]"
+                className="fixed inset-0 z-99998"
                 onClick={(e) => {
                     e.stopPropagation();
                     setActiveContextMenu(null);
@@ -145,7 +145,7 @@ export default function GlobalContextMenu() {
             {/* Context Menu */}
             <div
                 ref={menuRef}
-                className="fixed bg-dark-800/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-2xl py-1.5 min-w-[220px] z-[99999] animate-scale-in"
+                className="fixed bg-dark-800/95 backdrop-blur-xl border border-white/8 rounded-xl shadow-2xl py-1.5 min-w-[220px] z-99999 animate-scale-in"
                 style={{
                     left: position.left,
                     top: position.top,
@@ -187,7 +187,7 @@ export default function GlobalContextMenu() {
                                     Download
                                 </button>
                                 
-                                <hr className="border-white/[0.08] my-1" />
+                                <hr className="border-white/8 my-1" />
 
                                 <button className="context-menu-item w-full text-left" onClick={async () => {
                                     const url = await ensurePublicLink(activeContextMenu.item as TelegramFile);
@@ -206,7 +206,7 @@ export default function GlobalContextMenu() {
                                     {copiedId === 'download' ? '✓ Copied!' : 'Copy Download URL'}
                                 </button>
 
-                                <hr className="border-white/[0.08] my-1" />
+                                <hr className="border-white/8 my-1" />
 
                                 {(activeContextMenu.item as TelegramFile).public_stream_url ? (
                                     <>
@@ -226,7 +226,7 @@ export default function GlobalContextMenu() {
                                     </button>
                                 )}
 
-                                <hr className="border-white/[0.08] my-1" />
+                                <hr className="border-white/8 my-1" />
                                 
                                 <button className="context-menu-item w-full text-left" onClick={() => handleAction(() => setRenameFile(activeContextMenu.item as TelegramFile))}>
                                     <Edit className="w-4 h-4" />
@@ -237,7 +237,7 @@ export default function GlobalContextMenu() {
                                     Move to...
                                 </button>
                                 
-                                <hr className="border-white/[0.08] my-1" />
+                                <hr className="border-white/8 my-1" />
                                 
                                 <button className="context-menu-item w-full text-left text-red-400 hover:bg-red-500/10" onClick={() => handleAction(() => setDeleteConfirm({ type: 'file', items: [activeContextMenu.item] }))}>
                                     <Trash2 className="w-4 h-4" />
@@ -256,7 +256,7 @@ export default function GlobalContextMenu() {
                             <Edit className="w-4 h-4" />
                             Rename
                         </button>
-                        <hr className="border-white/[0.08] my-1" />
+                        <hr className="border-white/8 my-1" />
                         <button
                             className="context-menu-item w-full text-left text-red-400 hover:bg-red-500/10"
                             onClick={() => handleAction(() => setDeleteConfirm({ type: 'folder', items: [activeContextMenu.item] }))}

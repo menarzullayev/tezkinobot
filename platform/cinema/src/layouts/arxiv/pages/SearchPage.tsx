@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { useCatalogSearchInfinite } from '../../../lib/api'
 import ArchiveGrid, { GridSkeleton } from '../components/ArchiveGrid'
 import { StateView } from '../components/StateViews'

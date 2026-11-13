@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CatalogItem } from '../../../lib/api'
 import { contentTypeLabel, formatRating } from '../../../lib/format'
 import { cleanTitle, filmCode, hasRating } from '../lib/dossier'

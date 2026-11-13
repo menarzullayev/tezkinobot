@@ -13,7 +13,7 @@ interface Props {
 
 export default function ConfirmDialog({ title, message, confirmLabel, danger, busy, onConfirm, onClose }: Props) {
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <div className="glass-panel w-full max-w-sm p-6 animate-slide-up">
                 <div className="flex items-center justify-between mb-4">
                     <h2 className={`text-lg font-semibold flex items-center gap-2 ${danger ? 'text-red-400' : 'text-dark-50'}`}>

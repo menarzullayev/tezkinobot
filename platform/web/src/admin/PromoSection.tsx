@@ -70,7 +70,7 @@ export default function PromoSection() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/[0.06]">
+                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/6">
                                     <th className="px-4 py-3 font-medium">Code</th>
                                     <th className="px-4 py-3 font-medium">Campaign</th>
                                     <th className="px-4 py-3 font-medium">Source</th>
@@ -85,7 +85,7 @@ export default function PromoSection() {
                                 {data.map((item) => (
                                     <tr
                                         key={item.id}
-                                        className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors"
+                                        className="border-b border-white/4 last:border-0 hover:bg-white/2 transition-colors"
                                     >
                                         <td className="px-4 py-3 font-mono font-medium text-dark-50">{item.code}</td>
                                         <td className="px-4 py-3 text-dark-300">{item.campaign || <span className="text-dark-600">—</span>}</td>

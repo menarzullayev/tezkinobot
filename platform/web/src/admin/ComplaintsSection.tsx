@@ -84,7 +84,7 @@ export default function ComplaintsSection() {
                     </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <div className="flex items-center gap-1 rounded-lg bg-dark-900/60 border border-white/[0.06] p-0.5">
+                    <div className="flex items-center gap-1 rounded-lg bg-dark-900/60 border border-white/6 p-0.5">
                         {STATUS_FILTERS.map((f) => (
                             <button
                                 key={f.value}
@@ -117,7 +117,7 @@ export default function ComplaintsSection() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/[0.06]">
+                                <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/6">
                                     <th className="px-4 py-3 font-medium">Film</th>
                                     <th className="px-4 py-3 font-medium">Reason</th>
                                     <th className="px-4 py-3 font-medium">Reporter</th>
@@ -131,11 +131,11 @@ export default function ComplaintsSection() {
                                 {data.map((item) => (
                                     <tr
                                         key={item.id}
-                                        className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors align-top"
+                                        className="border-b border-white/4 last:border-0 hover:bg-white/2 transition-colors align-top"
                                     >
                                         <td className="px-4 py-3 font-mono text-dark-50 whitespace-nowrap">#{item.numeric_id}</td>
                                         <td className="px-4 py-3 text-dark-300 max-w-xs">
-                                            <span className="line-clamp-3 whitespace-pre-wrap break-words">{item.reason}</span>
+                                            <span className="line-clamp-3 whitespace-pre-wrap wrap-break-word">{item.reason}</span>
                                         </td>
                                         <td className="px-4 py-3 text-dark-300 whitespace-nowrap">
                                             {item.reporter_ref !== null ? (
@@ -187,7 +187,7 @@ export default function ComplaintsSection() {
                         </table>
                     </div>
 
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.06]">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/6">
                         <span className="text-xs text-dark-500">Page {page}</span>
                         <div className="flex items-center gap-2">
                             <button

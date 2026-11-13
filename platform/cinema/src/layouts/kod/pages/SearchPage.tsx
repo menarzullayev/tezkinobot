@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { useCatalogSearchInfinite } from '../../../lib/api'
 import TicketRow from '../components/TicketRow'
 import { BoardSkeleton, StateView } from '../components/StateViews'

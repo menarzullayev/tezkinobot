@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router'
 import { currentWebUser, knownWebUser, logoutWeb, type WebUser } from '../../../lib/webSession'
 import { getTelegramInitData } from '../../../lib/telegram'
 import { useActiveProfile } from '../../../lib/profiles'

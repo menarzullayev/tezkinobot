@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { useCatalogBrowseInfinite } from '../../../lib/api'
 import type { CatalogSortBy } from '../../../lib/api'
 import { contentTypeLabel } from '../../../lib/format'

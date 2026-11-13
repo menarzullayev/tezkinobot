@@ -4,7 +4,7 @@
  * stylesheet. Shared logic stays in src/lib.
  */
 import { useEffect } from 'react'
-import { Routes, Route, Navigate, Link, Outlet } from 'react-router-dom'
+import { Routes, Route, Navigate, Link, Outlet } from 'react-router'
 // Self-hosted fonts (no CDN — required for the CSP / offline Mini App).
 import '@fontsource/manrope/400.css'
 import '@fontsource/manrope/500.css'

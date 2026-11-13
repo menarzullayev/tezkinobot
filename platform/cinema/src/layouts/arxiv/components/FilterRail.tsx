@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { CONTENT_TYPES, GENRES, LANGUAGES, RATING_STEPS, yearDecades } from '../lib/taxonomy'
 import { hasCut, readArchiveFilters, toggleCut, type ArchiveKey } from '../lib/archiveFilters'
 import { contentTypeLabel } from '../../../lib/format'

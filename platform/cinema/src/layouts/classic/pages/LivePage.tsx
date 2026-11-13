@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import WatchPlayer from '../components/WatchPlayer'
 import { showBackButton } from '../../../lib/telegram'
 
