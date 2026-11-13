@@ -50,7 +50,7 @@ export default function PromoDetailModal({ code, onClose }: { code: string; onCl
                                 <div className="glass-card overflow-hidden">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/[0.06]">
+                                            <tr className="text-left text-xs uppercase tracking-wider text-dark-400 border-b border-white/6">
                                                 <th className="px-4 py-2.5 font-medium">User ref</th>
                                                 <th className="px-4 py-2.5 font-medium">Content ID</th>
                                                 <th className="px-4 py-2.5 font-medium">Redeemed at</th>
@@ -58,7 +58,7 @@ export default function PromoDetailModal({ code, onClose }: { code: string; onCl
                                         </thead>
                                         <tbody>
                                             {data.redemptions.map((r, i) => (
-                                                <tr key={i} className="border-b border-white/[0.04] last:border-0">
+                                                <tr key={i} className="border-b border-white/4 last:border-0">
                                                     <td className="px-4 py-2.5 font-mono text-dark-300">{r.user_ref}</td>
                                                     <td className="px-4 py-2.5 text-dark-300">
                                                         {r.content_id !== null ? r.content_id : <span className="text-dark-600">—</span>}

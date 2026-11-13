@@ -6,7 +6,7 @@
  * adminApi auth-error handler, so the operator is never stuck on a raw error.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Film, LogOut, ShieldCheck, Ticket, ArrowLeft, Info, Flag } from 'lucide-react';
 import { clearAdminToken, getAdminToken, setAdminAuthErrorHandler } from '../lib/adminApi';
 import AdminLogin from './AdminLogin';
@@ -44,7 +44,7 @@ export default function AdminPanel() {
         return (
             <>
                 {rejected && (
-                    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[70] rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-sm text-red-300 shadow-xl">
+                    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-70 rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-sm text-red-300 shadow-xl">
                         Session token was rejected — please re-enter it.
                     </div>
                 )}
@@ -60,7 +60,7 @@ export default function AdminPanel() {
 
     return (
         <div className="min-h-screen bg-dark-950">
-            <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-dark-950/85 backdrop-blur-md">
+            <header className="sticky top-0 z-40 border-b border-white/6 bg-dark-950/85 backdrop-blur-md">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-primary-500/15 border border-primary-500/30 flex items-center justify-center">
@@ -85,7 +85,7 @@ export default function AdminPanel() {
             </header>
 
             <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-                <nav className="flex items-center gap-1 mb-6 border-b border-white/[0.06]">
+                <nav className="flex items-center gap-1 mb-6 border-b border-white/6">
                     <TabButton active={tab === 'catalog'} onClick={() => setTab('catalog')} icon={<Film className="w-4 h-4" />}>
                         Catalog
                     </TabButton>
@@ -101,7 +101,7 @@ export default function AdminPanel() {
                 {tab === 'promo' && <PromoSection />}
                 {tab === 'complaints' && <ComplaintsSection />}
 
-                <div className="mt-8 flex items-start gap-2 text-xs text-dark-500 border-t border-white/[0.06] pt-4">
+                <div className="mt-8 flex items-start gap-2 text-xs text-dark-500 border-t border-white/6 pt-4">
                     <Info className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>Access-policy classification is not available here — it depends on the catalog ↔ PublicTitle reconciliation (coming with ADR-012).</span>
                 </div>

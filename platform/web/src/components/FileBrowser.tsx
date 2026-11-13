@@ -471,7 +471,7 @@ export default function FileBrowser() {
 
             <main className={`flex-1 flex flex-col min-w-0 relative bg-dark-950 transition-[margin] duration-300 ease-in-out ${isSidebarOpen ? 'md:ml-64' : 'ml-0'}`}>
                 {/* Header */}
-                <header className="h-16 border-b border-white/[0.06] flex items-center justify-between px-4 sm:px-6 bg-dark-900/50 backdrop-blur-sm z-30 sticky top-0">
+                <header className="h-16 border-b border-white/6 flex items-center justify-between px-4 sm:px-6 bg-dark-900/50 backdrop-blur-sm z-30 sticky top-0">
                     {/* Left: Hamburger & Search & Breadcrumbs */}
                     <div className="flex items-center gap-3 md:gap-6 flex-1 min-w-0">
                         {/* Hamburger */}
@@ -490,12 +490,12 @@ export default function FileBrowser() {
                                 placeholder="Search..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full bg-dark-800/50 border border-white/[0.06] rounded-lg pl-9 pr-3 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500/50 focus:bg-dark-800 transition-all"
+                                className="w-full bg-dark-800/50 border border-white/6 rounded-lg pl-9 pr-3 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500/50 focus:bg-dark-800 transition-all"
                             />
                         </div>
                         
                         {/* Vertical Div */}
-                        <div className="hidden sm:block w-px h-6 bg-white/[0.1]"></div>
+                        <div className="hidden sm:block w-px h-6 bg-white/10"></div>
 
                         {/* Breadcrumbs */}
                         <nav className="flex items-center gap-0.5 overflow-hidden hidden sm:flex">
@@ -505,8 +505,8 @@ export default function FileBrowser() {
                                     <button 
                                         onClick={() => navigateToBreadcrumb(index)}
                                         className={`px-2 py-1 rounded-md text-sm truncate max-w-[150px] transition-colors ${index === breadcrumbs.length - 1 
-                                            ? 'text-white font-medium bg-white/[0.05]'
-                                            : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                            ? 'text-white font-medium bg-white/5'
+                                            : 'text-dark-400 hover:text-white hover:bg-white/5'
                                             }`}
                                     >
                                         {index === 0 && <Home className="w-3.5 h-3.5" />}
@@ -520,12 +520,12 @@ export default function FileBrowser() {
                     {/* Right: Actions */}
                     <div className="flex items-center gap-2 sm:gap-3">
                          {/* Filter buttons with Icons */}
-                        <div className="hidden md:flex items-center bg-dark-800/50 rounded-lg p-0.5 border border-white/[0.06] mr-2">
+                        <div className="hidden md:flex items-center bg-dark-800/50 rounded-lg p-0.5 border border-white/6 mr-2">
                              <button
                                 onClick={() => setFileTypeFilter(null)}
                                 title="All Files"
                                 className={`p-1.5 rounded-md transition-all ${
-                                    !fileTypeFilter ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                    !fileTypeFilter ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'
                                 }`}
                             >
                                 <Grid className="w-4 h-4" />
@@ -534,7 +534,7 @@ export default function FileBrowser() {
                                 onClick={() => setFileTypeFilter('video')}
                                 title="Videos"
                                 className={`p-1.5 rounded-md transition-all ${
-                                    fileTypeFilter === 'video' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                    fileTypeFilter === 'video' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'
                                 }`}
                             >
                                 <Film className="w-4 h-4" />
@@ -543,7 +543,7 @@ export default function FileBrowser() {
                                 onClick={() => setFileTypeFilter('audio')}
                                 title="Audio"
                                 className={`p-1.5 rounded-md transition-all ${
-                                    fileTypeFilter === 'audio' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                    fileTypeFilter === 'audio' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'
                                 }`}
                             >
                                 <Music className="w-4 h-4" />
@@ -552,7 +552,7 @@ export default function FileBrowser() {
                                 onClick={() => setFileTypeFilter('image')}
                                 title="Images"
                                 className={`p-1.5 rounded-md transition-all ${
-                                    fileTypeFilter === 'image' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                    fileTypeFilter === 'image' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'
                                 }`}
                             >
                                 <ImageIcon className="w-4 h-4" />
@@ -561,32 +561,32 @@ export default function FileBrowser() {
                                 onClick={() => setFileTypeFilter('document')}
                                 title="Documents"
                                 className={`p-1.5 rounded-md transition-all ${
-                                    fileTypeFilter === 'document' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'
+                                    fileTypeFilter === 'document' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'
                                 }`}
                             >
                                 <FileText className="w-4 h-4" />
                             </button>
                         </div>
  
-                         <div className="flex items-center gap-1 bg-dark-800/50 rounded-lg p-0.5 border border-white/[0.06]">
+                         <div className="flex items-center gap-1 bg-dark-800/50 rounded-lg p-0.5 border border-white/6">
                              <button
                                  onClick={handleRefresh}
                                  disabled={isLoading}
-                                 className={`p-1.5 rounded-md text-dark-400 hover:text-white hover:bg-white/[0.05] transition-all active:scale-95 ${isLoading ? 'animate-spin' : ''}`}
+                                 className={`p-1.5 rounded-md text-dark-400 hover:text-white hover:bg-white/5 transition-all active:scale-95 ${isLoading ? 'animate-spin' : ''}`}
                                  title="Refresh"
                              >
                                  <RefreshCw className="w-4 h-4" />
                              </button>
-                             <div className="w-px h-3 bg-white/[0.1] mx-1"></div>
+                             <div className="w-px h-3 bg-white/10 mx-1"></div>
                              <button
                                  onClick={() => setViewMode('grid')}
-                                 className={`p-1.5 rounded-md transition-all ${viewMode === 'grid' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'}`}
+                                 className={`p-1.5 rounded-md transition-all ${viewMode === 'grid' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'}`}
                              >
                                  <Grid className="w-4 h-4" />
                              </button>
                              <button
                                  onClick={() => setViewMode('list')}
-                                 className={`p-1.5 rounded-md transition-all ${viewMode === 'list' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/[0.05]'}`}
+                                 className={`p-1.5 rounded-md transition-all ${viewMode === 'list' ? 'bg-primary-600 text-white shadow-sm' : 'text-dark-400 hover:text-white hover:bg-white/5'}`}
                              >
                                  <List className="w-4 h-4" />
                              </button>
@@ -668,7 +668,7 @@ export default function FileBrowser() {
                                 </div>
                             ) : (
                                 <div className="h-full flex flex-col items-center justify-center text-center pb-20 animate-fade-in">
-                                    <div className="w-24 h-24 rounded-3xl bg-dark-800/50 flex items-center justify-center border border-white/[0.04] mb-6 shadow-2xl">
+                                    <div className="w-24 h-24 rounded-3xl bg-dark-800/50 flex items-center justify-center border border-white/4 mb-6 shadow-2xl">
                                         <ArrowUp className="w-10 h-10 text-dark-600 animate-bounce" />
                                     </div>
                                     <h3 className="text-xl font-bold text-white mb-2">No files found</h3>

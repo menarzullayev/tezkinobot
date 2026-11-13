@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { GENRES } from '../../../lib/taxonomy'
 import { readBrowseFilters, toggleHref } from '../../../lib/browseParams'
 

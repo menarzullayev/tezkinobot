@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import ProfileShell, { type ProfileTab } from '../components/profile/ProfileShell'
 import ProfileLoginGate from '../components/profile/ProfileLoginGate'
 import ProfileAccount from '../components/profile/ProfileAccount'

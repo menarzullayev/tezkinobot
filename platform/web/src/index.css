@@ -1,6 +1,144 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-display: Syne, system-ui, sans-serif;
+
+  --color-primary-50: #fbf7e8;
+  --color-primary-100: #f5ecc6;
+  --color-primary-200: #ebd98e;
+  --color-primary-300: #dfc456;
+  --color-primary-400: #d4b23e;
+  --color-primary-500: #c9a227;
+  --color-primary-600: #a88420;
+  --color-primary-700: #87661a;
+  --color-primary-800: #664e14;
+  --color-primary-900: #45360e;
+  --color-primary-950: #2a2108;
+
+  --color-dark-50: #f5f0e8;
+  --color-dark-100: #e8e2d6;
+  --color-dark-200: #cfc8b8;
+  --color-dark-300: #a39e93;
+  --color-dark-400: #7a766e;
+  --color-dark-500: #5c5953;
+  --color-dark-600: #3f3d3a;
+  --color-dark-700: #2a2928;
+  --color-dark-800: #1c1c1e;
+  --color-dark-850: #18181a;
+  --color-dark-900: #141416;
+  --color-dark-950: #0a0a0b;
+
+  --animate-fade-in: fadeIn 0.2s ease-out;
+  --animate-slide-up: slideUp 0.3s ease-out;
+  --animate-slide-in-right: slideInRight 0.3s ease-out;
+  --animate-scale-in: scaleIn 0.2s ease-out;
+  --animate-pulse-subtle: pulseSubtle 2s ease-in-out infinite;
+  --animate-glow: glow 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 2s linear infinite;
+
+  --backdrop-blur-xs: 2px;
+
+  --shadow-glow: 0 0 20px rgba(201, 162, 39, 0.25);
+  --shadow-glow-lg: 0 0 36px rgba(201, 162, 39, 0.35);
+  --shadow-inner-glow: inset 0 0 20px rgba(201, 162, 39, 0.08);
+
+  @keyframes fadeIn {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes slideUp {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slideInRight {
+    0% {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes scaleIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes pulseSubtle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+  @keyframes glow {
+    0%,
+    100% {
+      box-shadow: 0 0 20px rgba(201, 162, 39, 0.25);
+    }
+    50% {
+      box-shadow: 0 0 28px rgba(201, 162, 39, 0.4);
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind v3 behaviours that v4's preflight dropped (see the v4 upgrade guide). */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 :root {
   font-family:
@@ -119,10 +257,11 @@ body {
 }
 
 /* Content card — rim and sheen, no backdrop-filter. See the note above. */
-.glass-card {
+.glass-card,
+.file-card {
   @apply rounded-xl;
   border: 0;
-  background-color: theme('colors.dark.900');
+  background-color: var(--color-dark-900);
   background-image: var(--glass-surface);
   box-shadow: var(--glass-rim-shadow);
   --glass-shade-a: 0;
@@ -130,7 +269,9 @@ body {
 }
 
 /* Overlay layer — thickest material in the app. */
-.glass-panel {
+.glass-panel,
+.context-menu,
+.player-controls {
   @apply rounded-2xl;
   border: 0;
   --glass-blur: 32px;
@@ -153,7 +294,7 @@ body {
   *,
   ::before,
   ::after {
-    --glass-surface: linear-gradient(theme('colors.dark.900'), theme('colors.dark.900'));
+    --glass-surface: linear-gradient(var(--color-dark-900), var(--color-dark-900));
     --glass-backdrop: none;
     --glass-rim-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
   }
@@ -174,19 +315,19 @@ body {
 .btn-secondary {
   @apply bg-dark-800 hover:bg-dark-700 
          text-dark-50 font-medium px-4 py-2 rounded-lg
-         border border-white/[0.08] hover:border-primary-500/30
+         border border-white/8 hover:border-primary-500/30
          transition-all duration-200;
 }
 
 .btn-ghost {
-  @apply bg-transparent hover:bg-white/[0.06] 
+  @apply bg-transparent hover:bg-white/6 
          text-dark-300 hover:text-dark-50
          font-medium px-4 py-2 rounded-lg
          transition-all duration-200;
 }
 
 .btn-icon {
-  @apply p-2 rounded-lg bg-transparent hover:bg-white/[0.06] 
+  @apply p-2 rounded-lg bg-transparent hover:bg-white/6 
          text-dark-400 hover:text-dark-50
          transition-all duration-200;
 }
@@ -196,16 +337,16 @@ body {
    ============================================ */
 
 .input {
-  @apply bg-dark-950 border border-white/[0.08] rounded-lg
+  @apply bg-dark-950 border border-white/8 rounded-lg
          px-4 py-2.5 text-dark-50 placeholder-dark-500
-         focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500/50
+         focus:outline-hidden focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500/50
          transition-all duration-200;
 }
 
 .input-search {
-  @apply bg-dark-950/80 border border-white/[0.06] rounded-xl
+  @apply bg-dark-950/80 border border-white/6 rounded-xl
          pl-10 pr-4 py-2.5 text-dark-50 placeholder-dark-500
-         focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/30
+         focus:outline-hidden focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/30
          focus:bg-dark-950
          transition-all duration-200;
 }
@@ -214,7 +355,8 @@ body {
    CARD COMPONENTS
    ============================================ */
 
-.card-hover {
+.card-hover,
+.file-card {
   @apply transition-all duration-300 
          hover:scale-[1.015] hover:-translate-y-0.5
          hover:shadow-xl hover:shadow-black/30
@@ -222,7 +364,7 @@ body {
 }
 
 .file-card {
-  @apply glass-card p-3 cursor-pointer card-hover;
+  @apply p-3 cursor-pointer;
 }
 
 .file-card.selected {
@@ -234,7 +376,7 @@ body {
    ============================================ */
 
 .context-menu {
-  @apply absolute glass-panel py-1.5 min-w-[180px] shadow-2xl;
+  @apply absolute py-1.5 min-w-[180px] shadow-2xl;
   z-index: 9999;
   animation: scaleIn 0.15s ease-out;
 }
@@ -255,7 +397,7 @@ body {
 }
 
 .context-menu-divider {
-  @apply border-t border-white/[0.06] my-1;
+  @apply border-t border-white/6 my-1;
 }
 
 /* ============================================
@@ -272,8 +414,8 @@ body {
    ============================================ */
 
 .skeleton {
-  @apply bg-gradient-to-r from-dark-800 via-dark-700 to-dark-800 
-         bg-[length:200%_100%] animate-shimmer rounded;
+  @apply bg-linear-to-r from-dark-800 via-dark-700 to-dark-800 
+         bg-size-[200%_100%] animate-shimmer rounded-sm;
 }
 
 /* ============================================
@@ -283,7 +425,7 @@ body {
 .badge {
   @apply inline-flex items-center px-2 py-0.5 rounded-full 
          text-xs font-medium bg-dark-800 text-dark-300
-         border border-white/[0.05];
+         border border-white/5;
 }
 
 .badge-primary {
@@ -303,7 +445,7 @@ body {
 }
 
 .player-controls {
-  @apply glass-panel px-6 py-4;
+  @apply px-6 py-4;
 }
 
 /* Progress bar */
@@ -374,7 +516,7 @@ body {
    ============================================ */
 
 .text-gradient {
-  @apply bg-gradient-to-r from-primary-300 via-primary-500 to-primary-400 bg-clip-text text-transparent;
+  @apply bg-linear-to-r from-primary-300 via-primary-500 to-primary-400 bg-clip-text text-transparent;
 }
 
 .glow-text {
@@ -382,7 +524,7 @@ body {
 }
 
 .focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:ring-offset-2 focus:ring-offset-dark-950;
+  @apply focus:outline-hidden focus:ring-2 focus:ring-primary-500/40 focus:ring-offset-2 focus:ring-offset-dark-950;
 }
 
 /* Hide scrollbar but keep functionality */
