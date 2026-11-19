@@ -16,10 +16,10 @@ pyrotgfork==2.2.24.1
 TgCrypto==1.2.5
 
 # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
-aiogram==3.31.0
+aiogram==3.32.0
 
 # Web Framework
-fastapi==0.162.5
+fastapi==0.163.1
 uvicorn[standard]==0.54.0
 
 # Database
@@ -33,14 +33,14 @@ Babel==2.18.0
 
 # Validation
 # aiogram 3.31 caps pydantic<2.14 -> 2.13.x is the newest installable line (re-check when aiogram lifts the cap)
-pydantic==2.13.5
-pydantic-settings==2.16.2
+pydantic==2.14.3
+pydantic-settings==2.16.3
 
 # Authentication (PyJWT replaces python-jose; passlib/bcrypt were unused and unmaintained)
 PyJWT==2.15.1
 
 # Utilities
-python-multipart==0.0.33
+python-multipart==0.0.34
 aiofiles==25.1.0
 
 # Rate Limiting
