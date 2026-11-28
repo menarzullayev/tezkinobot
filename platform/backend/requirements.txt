@@ -16,7 +16,7 @@ pyrotgfork==2.2.24.1
 TgCrypto==1.2.5
 
 # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
-aiogram==3.31.0
+aiogram==3.34.0
 
 # Web Framework
 fastapi==0.162.5
