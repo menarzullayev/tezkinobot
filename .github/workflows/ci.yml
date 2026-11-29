@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: python -m pip install --upgrade pip
       - run: pip install "SQLAlchemy[asyncio]>=2.1" "pydantic>=2.13" "pydantic-settings>=2.16" "alembic>=1.20" "aiosqlite>=0.22" "pytest>=9" ruff mypy
       - name: ruff (lint)
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: python -m pip install --upgrade pip
       # Install from requirements.txt (single source of truth) — a hand-maintained list here silently
       # drifts behind the app's real imports (it did: aiogram/slowapi/Babel/pyrogram all went missing).
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: python -m pip install --upgrade pip
       # platform/backend/alembic/env.py imports app.database, and app/__init__.py pulls in the whole
       # FastAPI app — so this job needs the full runtime, not just the DB stack (tracked: H4-f).

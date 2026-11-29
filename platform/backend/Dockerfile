@@ -1,7 +1,7 @@
 # Backend Dockerfile — build context is the REPO ROOT (the image needs BOTH platform/backend/app AND core/).
 # `core` is a local package (not on PyPI); the platform imports `core.*` (identity/resume/catalog), so it
 # must be copied into the image alongside `app`. Build via docker-compose (context: .., dockerfile: this file).
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
