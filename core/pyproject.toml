@@ -9,15 +9,15 @@ dependencies = [
   # SQLite is the default and the current production store (PO: SQLite until ~10K users) — a runtime dep,
   # not a test convenience. It sat in the `dev` extra while production ran on it (2026-07-20 audit).
   "aiosqlite>=0.22.1",
-  "pydantic>=2.13",
-  "pydantic-settings>=2.16",
+  "pydantic>=2.14.4",
+  "pydantic-settings>=2.16.3",
   "alembic>=1.20.1",
 ]
 
 [project.optional-dependencies]
 # aiosqlite is NOT dev-only: SQLite is the default and the current PRODUCTION store (PO decision — SQLite
 # until ~10K users), so the driver belongs in the runtime deps, not behind an extra.
-dev = ["pytest>=9", "ruff", "mypy"]
+dev = ["pytest>=9.2.0", "ruff", "mypy"]
 
 [tool.ruff]
 line-length = 120

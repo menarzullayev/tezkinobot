@@ -19,8 +19,8 @@ TgCrypto==1.2.5
 aiogram==3.34.0
 
 # Web Framework
-fastapi==0.162.5
-uvicorn[standard]==0.54.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
 
 # Database
 sqlalchemy[asyncio]==2.1.9
@@ -29,18 +29,18 @@ aiosqlite==0.22.1
 alembic==1.20.1
 
 # Internationalization (bot UI, ADR-019) — .po parsing + .po→.mo compile at runtime
-Babel==2.18.0
+Babel==2.19.0
 
 # Validation
 # aiogram 3.31 caps pydantic<2.14 -> 2.13.x is the newest installable line (re-check when aiogram lifts the cap)
-pydantic==2.13.5
-pydantic-settings==2.16.2
+pydantic==2.14.4
+pydantic-settings==2.16.3
 
 # Authentication (PyJWT replaces python-jose; passlib/bcrypt were unused and unmaintained)
 PyJWT==2.15.1
 
 # Utilities
-python-multipart==0.0.33
+python-multipart==0.0.34
 aiofiles==25.1.0
 
 # Rate Limiting
@@ -51,4 +51,4 @@ prometheus_client==0.26.0
 
 # AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
 beautifulsoup4==4.15.0
-lxml==6.1.3
+lxml==6.2.0
