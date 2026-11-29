@@ -4,14 +4,14 @@ version = "0.1.0"
 description = "Tezkino domain core — transport-independent (find/watch/resume+favorites)"
 requires-python = ">=3.12"
 dependencies = [
-  "SQLAlchemy[asyncio]>=2.1",
-  "asyncpg>=0.32",
+  "SQLAlchemy[asyncio]>=2.1.9",
+  "asyncpg>=0.32.0",
   # SQLite is the default and the current production store (PO: SQLite until ~10K users) — a runtime dep,
   # not a test convenience. It sat in the `dev` extra while production ran on it (2026-07-20 audit).
-  "aiosqlite>=0.22",
+  "aiosqlite>=0.22.1",
   "pydantic>=2.13",
   "pydantic-settings>=2.16",
-  "alembic>=1.20",
+  "alembic>=1.20.1",
 ]
 
 [project.optional-dependencies]
