@@ -242,7 +242,7 @@ services:
       # PENPOT_WASM_WORKER_IMAGE_CACHE_SIZE: 134217728
 
   penpot-postgres:
-    image: "postgres:15"
+    image: "postgres:19"
     restart: always
     stop_signal: SIGINT
 
