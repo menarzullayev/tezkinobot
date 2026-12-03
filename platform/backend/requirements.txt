@@ -51,4 +51,4 @@ prometheus_client==0.26.0
 
 # AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
 beautifulsoup4==4.15.0
-lxml==6.2.0
+lxml==6.2.1
