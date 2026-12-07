@@ -2,7 +2,7 @@
 name = "tezkino-core"
 version = "0.1.0"
 description = "Tezkino domain core — transport-independent (find/watch/resume+favorites)"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
   "SQLAlchemy[asyncio]>=2.1.9",
   "asyncpg>=0.32.0",

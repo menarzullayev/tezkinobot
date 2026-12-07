@@ -110,7 +110,8 @@ tezkino/platform/
 │   │   ├── streaming.py         # Core streaming logic (chunked proxy)
 │   │   └── telegram.py          # Telegram client init, helpers (upload, delete)
 │   ├── Dockerfile
-│   ├── requirements.txt
+│   ├── pyproject.toml
+│   ├── uv.lock
 │   └── .env.example
 │
 ├── web/                         # React Web App
