@@ -40,9 +40,8 @@ Feature requests are welcome! Please:
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+uv sync --frozen           # Python 3.14; TgCrypto needs a C compiler
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 cp .env.example .env
 # Edit .env with your credentials
 uvicorn app.main:app --reload

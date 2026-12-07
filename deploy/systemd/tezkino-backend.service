@@ -23,7 +23,9 @@ EnvironmentFile=/media/nsn/Shared/Linux/Telegram/tezkinobot/platform/backend/.en
 # `core` lives at the repo root, outside the backend package.
 Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot
 
-# Dedicated venv OUTSIDE the repo, built from requirements.txt — a repo-local or /tmp venv would
+# Dedicated venv OUTSIDE the repo, built with
+# `cd platform/backend && UV_PROJECT_ENVIRONMENT=~/.local/share/tezkino-backend/venv uv sync --frozen --no-dev`
+# (Python 3.14; TgCrypto needs a C compiler) — a repo-local or /tmp venv would
 # vanish on a clean/prune and take the service with it.
 # Wait for DNS before starting. After a power cut this unit wins the race against systemd-resolved:
 # on 2026-07-20 the bot's getUpdates failed with "Temporary failure in name resolution" 5s after boot.

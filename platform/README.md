@@ -237,7 +237,8 @@ tezkino/
 │   │   ├── models.py         # SQLAlchemy ORM models
 │   │   └── main.py           # FastAPI app entry point
 │   ├── Dockerfile
-│   └── requirements.txt
+│   ├── pyproject.toml
+│   └── uv.lock
 ├── web/                      # React web interface
 │   ├── src/
 │   │   ├── components/       # UI components
@@ -263,9 +264,8 @@ tezkino/
 
 ```bash
 cd backend
-python -m venv venv
-venv\Scripts\activate        # Linux/Mac: source venv/bin/activate
-pip install -r requirements.txt
+uv sync --frozen              # Python 3.14; TgCrypto needs a C compiler
+.venv\Scripts\activate        # Linux/Mac: source .venv/bin/activate
 cp .env.example .env         # Edit with your credentials
 uvicorn app.main:app --reload
 ```

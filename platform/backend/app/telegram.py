@@ -36,7 +36,7 @@ def get_session_name(index: int) -> str:
 # uvicorn's lifespan loop and raises "got Future attached to a different loop", leaving MTProto degraded
 # (no playback, no storage forward) while the app otherwise boots fine — a silent, easy-to-misread failure.
 # Pyrogram 2.0.x tolerated import-time construction, which is why this only appeared once the pinned fork
-# from requirements.txt was actually installed.
+# from the lock file was actually installed.
 clients: list = []
 
 

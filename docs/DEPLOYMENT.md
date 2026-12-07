@@ -153,7 +153,7 @@ Design notes (each one is load-bearing):
 - **`EnvironmentFile` = `platform/backend/.env`** — secrets stay in the 600-mode gitignored file, never inlined
   into the unit. Note this is also the file that must hold the **Tezkino** bot token; `platform/.env` carries a
   different bot's token.
-- **Venv lives OUTSIDE the repo** (`~/.local/share/tezkino-backend/venv`, built from `requirements.txt`). A
+- **Venv lives OUTSIDE the repo** (`~/.local/share/tezkino-backend/venv`, built from `platform/backend/uv.lock` with `uv sync --frozen --no-dev` and `UV_PROJECT_ENVIRONMENT`). A
   repo-local or `/tmp` venv disappears on a clean/prune and takes the service with it.
 - **Bound to `127.0.0.1:8100`** — the Cloudflare tunnel is the only public path in. Port 8000 is taken by an
   unrelated Penpot instance on this host.
