@@ -25,7 +25,7 @@ dependencies = [
     "aiogram==3.34.0",
 
     # Web Framework
-    "fastapi==0.165.0",
+    "fastapi==0.165.1",
     "uvicorn[standard]==0.55.0",
 
     # Database
@@ -40,7 +40,7 @@ dependencies = [
     # Validation
     # aiogram 3.31 caps pydantic<2.14 -> 2.13.x is the newest installable line (re-check when aiogram lifts the cap)
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
 
     # Authentication (PyJWT replaces python-jose; passlib/bcrypt were unused and unmaintained)
     "PyJWT==2.15.1",
@@ -57,7 +57,7 @@ dependencies = [
 
     # AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
     "beautifulsoup4==4.15.0",
-    "lxml==6.2.0",
+    "lxml==6.2.1",
 ]
 
 [dependency-groups]
