@@ -28,10 +28,10 @@ from aiogram.enums import ChatType
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ....config import get_settings
-from ... import i18n
-from ...i18n import t
-from ...markup import md_escape
+from app.config import get_settings
+from app.tgbot import i18n
+from app.tgbot.i18n import t
+from app.tgbot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 settings = get_settings()
@@ -252,7 +252,7 @@ async def _resolve_txn(bot: Bot, charge_id: str) -> _Txn | None:
 @router.callback_query(F.data == f"{_CB}refund_off")
 async def refund_disabled(callback: CallbackQuery) -> None:
     """The greyed refund button: refuse (flag OFF), re-check admin, and toast the PO-approval note. No mutation."""
-    from ..panel import is_bot_admin
+    from app.tgbot.admin.panel import is_bot_admin
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -264,7 +264,7 @@ async def refund_disabled(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith(_CB_REFUND_ARM))
 async def refund_arm(callback: CallbackQuery) -> None:
     """Step 1 of the guarded refund: show a confirm prompt (⚠️ Yes / Cancel). Admin-gated + flag-gated (fail-closed)."""
-    from ..panel import is_bot_admin
+    from app.tgbot.admin.panel import is_bot_admin
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -308,7 +308,7 @@ async def refund_arm(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith(_CB_REFUND_CONFIRM))
 async def refund_confirm(callback: CallbackQuery) -> None:
     """Step 2 of the guarded refund: move the Stars via ``refund_star_payment``, audit, re-render. Fully gated."""
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):  # FAIL-CLOSED admin re-check on the mutating step
         await callback.answer(t("admin.denied"), show_alert=True)

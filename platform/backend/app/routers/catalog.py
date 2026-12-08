@@ -25,9 +25,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core_store import get_core_db
-from ..database import get_db
-from ..public_titles import get_watchable_public_title
+from app.core_store import get_core_db
+from app.database import get_db
+from app.public_titles import get_watchable_public_title
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
 
@@ -90,7 +90,7 @@ def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
     if not isinstance(parsed, dict) or not parsed:
         return None
 
-    from ..dead_proxy_hosts import filter_live_stream_map
+    from app.dead_proxy_hosts import filter_live_stream_map
 
     live = filter_live_stream_map({str(k): v for k, v in parsed.items() if isinstance(v, str) and v})
     live = {k: v for k, v in live.items() if _QUALITY_LABEL_RE.match(k)}

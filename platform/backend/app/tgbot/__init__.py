@@ -23,7 +23,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods import TelegramMethod
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
 
-from ..config import get_settings
+from app.config import get_settings
 from .admin import build_admin_routers
 from .discovery import router as discovery_router
 from .emoji_base import base_glyphs, resolve_emoji_id

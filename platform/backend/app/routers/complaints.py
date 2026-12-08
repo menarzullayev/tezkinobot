@@ -30,13 +30,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from ..admin_auth import require_admin
-from ..client_ip import client_ip_key
-from ..core_store import get_core_db
-from ..database import get_db
-from ..models import Complaint
-from ..public_titles import get_public_title_for_admin
-from ..time_utils import utcnow
+from app.admin_auth import require_admin
+from app.client_ip import client_ip_key
+from app.core_store import get_core_db
+from app.database import get_db
+from app.models import Complaint
+from app.public_titles import get_public_title_for_admin
+from app.time_utils import utcnow
 
 # Per-endpoint limiter instance (same pattern as routers/auth.py). Enforcement is bound to THIS instance, so it
 # throttles standalone regardless of app.state; the app still registers the RateLimitExceeded handler for the 429.

@@ -21,12 +21,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..client_ip import client_ip_key
-from ..comment_moderation import normalize_comment_body, validate_comment_body
-from ..core_identity import upsert_core_user
-from ..core_store import get_core_db
-from ..database import get_db
-from ..viewer_resolve import resolve_verified_telegram_id
+from app.client_ip import client_ip_key
+from app.comment_moderation import normalize_comment_body, validate_comment_body
+from app.core_identity import upsert_core_user
+from app.core_store import get_core_db
+from app.database import get_db
+from app.viewer_resolve import resolve_verified_telegram_id
 from .me import require_viewer
 
 limiter = Limiter(key_func=client_ip_key)

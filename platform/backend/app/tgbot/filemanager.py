@@ -21,16 +21,11 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import func, select, update
 
-from ..bot_common import (
-    format_duration,
-    format_size,
-    get_or_create_user,
-    sanitize_filename,
-)
-from ..config import get_settings
-from ..database import async_session
-from ..models import File, Folder, User
-from ..telegram import delete_from_storage_channel, forward_to_storage_channel
+from app.bot_common import format_duration, format_size, get_or_create_user, sanitize_filename
+from app.config import get_settings
+from app.database import async_session
+from app.models import File, Folder, User
+from app.telegram import delete_from_storage_channel, forward_to_storage_channel
 from .i18n import t
 from .keyboards import web_entry_button
 from .markup import md_escape

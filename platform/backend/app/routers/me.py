@@ -11,11 +11,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field, StrictStr, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..appearance import LAYOUTS, SKINS, get_appearance, set_appearance
-from ..config import get_settings
-from ..core_favorites import add_favorite, list_favorites, remove_favorite
-from ..core_identity import upsert_core_user
-from ..core_profiles import (
+from app.appearance import LAYOUTS, SKINS, get_appearance, set_appearance
+from app.config import get_settings
+from app.core_favorites import add_favorite, list_favorites, remove_favorite
+from app.core_identity import upsert_core_user
+from app.core_profiles import (
     activate_profile,
     create_profile,
     delete_profile,
@@ -23,17 +23,11 @@ from ..core_profiles import (
     resolve_active_profile_id,
     update_profile,
 )
-from ..core_resume import list_resume, upsert_resume
-from ..core_store import get_core_db
-from ..database import get_db
-from ..notifications import (
-    add_follow,
-    get_prefs,
-    list_follows,
-    remove_follow,
-    set_prefs,
-)
-from ..viewer_resolve import resolve_verified_telegram_id
+from app.core_resume import list_resume, upsert_resume
+from app.core_store import get_core_db
+from app.database import get_db
+from app.notifications import add_follow, get_prefs, list_follows, remove_follow, set_prefs
+from app.viewer_resolve import resolve_verified_telegram_id
 
 router = APIRouter(prefix="/api/me", tags=["Me"])
 settings = get_settings()

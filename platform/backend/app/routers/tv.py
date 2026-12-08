@@ -7,16 +7,11 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from ..auth import get_current_user
-from ..config import get_settings
-from ..database import get_db
-from ..models import File, Folder, User
-from ..services import (
-    add_urls_to_file,
-    escape_like,
-    fetch_continue_watching_files,
-    fetch_recent_files,
-)
+from app.auth import get_current_user
+from app.config import get_settings
+from app.database import get_db
+from app.models import File, Folder, User
+from app.services import add_urls_to_file, escape_like, fetch_continue_watching_files, fetch_recent_files
 
 router = APIRouter(prefix="/tv", tags=["TV"])
 settings = get_settings()

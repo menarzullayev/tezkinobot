@@ -6,7 +6,7 @@ the HTTPS-vs-plain-URL decision lives in exactly one place.
 
 from aiogram.types import InlineKeyboardButton, WebAppInfo
 
-from ..bot_common import build_web_auth_url
+from app.bot_common import build_web_auth_url
 
 
 async def web_entry_button(telegram_id: int, text: str = "🌐 Web'da ochish") -> InlineKeyboardButton:

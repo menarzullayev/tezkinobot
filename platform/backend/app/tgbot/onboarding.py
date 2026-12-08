@@ -34,7 +34,7 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ..config import get_settings
+from app.config import get_settings
 from . import stats
 from .admin.panel import is_bot_admin
 from .i18n import t

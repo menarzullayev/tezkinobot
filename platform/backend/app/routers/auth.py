@@ -11,28 +11,28 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import (
+from app.auth import (
     WEB_SESSION_COOKIE,
     create_access_token,
     create_web_session_token,
     get_current_user,
     verify_token_payload,
 )
-from ..auth_session import bump_auth_version, get_auth_version
-from ..bot_common import get_or_create_user
-from ..client_ip import client_ip_key
-from ..config import get_settings
-from ..database import get_db
-from ..login_widget import verify_login_widget_async
-from ..models import LoginCode, User
-from ..refresh_session import (
+from app.auth_session import bump_auth_version, get_auth_version
+from app.bot_common import get_or_create_user
+from app.client_ip import client_ip_key
+from app.config import get_settings
+from app.database import get_db
+from app.login_widget import verify_login_widget_async
+from app.models import LoginCode, User
+from app.refresh_session import (
     RefreshRejected,
     RefreshReuseDetected,
     issue_refresh_token,
     revoke_all_refresh_for_user,
     rotate_refresh_token,
 )
-from ..schemas import (
+from app.schemas import (
     AuthResponse,
     BotInfoResponse,
     LoginCodeResponse,
@@ -41,8 +41,8 @@ from ..schemas import (
     UserResponse,
     VerifyCodeRequest,
 )
-from ..telegram import tg_client
-from ..time_utils import utcnow
+from app.telegram import tg_client
+from app.time_utils import utcnow
 
 settings = get_settings()
 
