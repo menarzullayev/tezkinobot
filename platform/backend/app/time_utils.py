@@ -8,6 +8,7 @@ raise ``TypeError`` — so this stays naive on purpose.
 """
 
 from datetime import UTC, datetime
+from typing import overload
 
 
 def utcnow() -> datetime:
@@ -15,6 +16,10 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+@overload
+def as_naive_utc(value: datetime) -> datetime: ...
+@overload
+def as_naive_utc(value: None) -> None: ...
 def as_naive_utc(value: datetime | None) -> datetime | None:
     """Coerce an optional datetime to naive UTC so it is safe to store in / compare against the platform's
     naive ``DateTime`` columns.

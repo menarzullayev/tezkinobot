@@ -12,6 +12,7 @@ has no MySQL equivalent. Do not read this module as MySQL-ready.
 import asyncio
 import logging
 import os
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 from core.db.models import Base as CoreBase
@@ -78,7 +79,7 @@ async def init_core_schema() -> None:
     logger.info("core schema at alembic head")
 
 
-async def get_core_db():
+async def get_core_db() -> AsyncIterator[AsyncSession]:
     """FastAPI dependency — core store sessiyasi (Catalog/Search modullari o'qish uchun ishlatadi)."""
     async with core_async_session() as session:
         yield session

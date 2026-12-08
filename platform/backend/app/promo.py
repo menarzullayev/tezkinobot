@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
+from .dml_rowcount import dml_rowcount
 from .time_utils import as_naive_utc, utcnow
 
 # ----------------------------------------------------------------------------- models
@@ -250,7 +251,7 @@ async def redeem(
         .values(uses_count=PromoCode.uses_count + 1)
         .execution_options(synchronize_session=False)
     )
-    if claim.rowcount == 0:
+    if dml_rowcount(claim) == 0:
         # Use band qilinmadi. Ikki sabab: (a) max_uses haqiqatan to'lgan, YOKI (b) concurrent race — bu
         # foydalanuvchi oxirgi use'ni allaqachon band qilib bo'lgan, lekin yuqoridagi fast-path SELECT eskirgan
         # snapshot ko'rgan (winner hali commit qilmagan edi). Rollback'dan keyin qayta tekshiramiz: mavjud
