@@ -12,6 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from .dml_rowcount import dml_rowcount
+
 
 async def list_favorites(core_db: AsyncSession, telegram_id: int, profile_id: int) -> list[Favorite]:
     """Foydalanuvchining berilgan profil sevimlilari (eng yangi avval), kontent bilan."""
@@ -67,4 +69,4 @@ async def remove_favorite(core_db: AsyncSession, telegram_id: int, profile_id: i
             Favorite.mediacontent_id == mediacontent_id,
         )
     )
-    return (result.rowcount or 0) > 0
+    return dml_rowcount(result) > 0

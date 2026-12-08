@@ -15,10 +15,14 @@ breaking ADR and is intentionally NOT done here.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from core.db.models.user import User as CoreUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from .models import User
 
 logger = logging.getLogger("tezkino.core_identity")
 
@@ -59,7 +63,7 @@ async def upsert_core_user(
     return user
 
 
-async def overlay_platform_user_from_core(platform_user) -> None:
+async def overlay_platform_user_from_core(platform_user: User) -> None:
     """Mutate platform User profile fields in-memory from core SoT (best-effort).
 
     Does not change ``id`` / ``telegram_id``. If core has no row yet, mirrors platform → core.

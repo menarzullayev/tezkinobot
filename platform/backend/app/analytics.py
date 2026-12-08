@@ -23,6 +23,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
+from .dml_rowcount import dml_rowcount
 from .models import AnalyticsEvent
 from .time_utils import utcnow
 
@@ -111,7 +112,7 @@ async def purge_expired(db: AsyncSession, *, retention_days: int | None = None) 
         return 0  # retention disabled
     cutoff = utcnow() - timedelta(days=days)
     result = await db.execute(delete(AnalyticsEvent).where(AnalyticsEvent.created_at < cutoff))
-    removed = int(result.rowcount or 0)
+    removed = dml_rowcount(result)
     if removed:
         logger.info("analytics: purged %d events older than %d days", removed, days)
     return removed

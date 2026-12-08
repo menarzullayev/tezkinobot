@@ -43,7 +43,9 @@ def hostname_of(url: str) -> str | None:
 
 
 def is_dead_proxy_host(host: str | None) -> bool:
-    return bool(host) and host.lower() in DEAD_PROXY_HOSTS
+    if not host:
+        return False
+    return host.lower() in DEAD_PROXY_HOSTS
 
 
 def is_dead_proxy_url(url: Any) -> bool:
