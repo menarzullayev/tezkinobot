@@ -113,7 +113,7 @@ async def admin_set_published(
                     "content_type": dto.content_type,
                 },
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("publish-hook enqueue failed for content %s: %s", content_id, exc)
 
     return dto

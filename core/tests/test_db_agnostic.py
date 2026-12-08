@@ -38,6 +38,6 @@ async def _create_all_sqlite():
 
 def test_core_schema_creates_on_sqlite():
     tables, idx = asyncio.run(_create_all_sqlite())
-    assert IN_TABLES <= tables, f"missing tables on SQLite: {IN_TABLES - tables}"
+    assert tables >= IN_TABLES, f"missing tables on SQLite: {IN_TABLES - tables}"
     # ADR-007: funksional FTS GIN indeks umuman yo'q (substring ILIKE qidiruv)
     assert "ix_mediacontent_fts" not in idx

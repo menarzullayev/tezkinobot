@@ -23,8 +23,12 @@ def upgrade() -> None:
         sa.Column("user_telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("mediacontent_id", sa.Integer(), nullable=False),
         sa.Column("value", sa.String(length=16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.Column("created_by", sa.BigInteger(), nullable=True),
         sa.Column("updated_by", sa.BigInteger(), nullable=True),
         sa.ForeignKeyConstraint(["user_telegram_id"], ["users.telegram_id"], ondelete="CASCADE"),
@@ -32,7 +36,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["created_by"], ["users.telegram_id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["updated_by"], ["users.telegram_id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("user_telegram_id", "mediacontent_id", name="uq_content_vote_user_content"),
+        sa.UniqueConstraint(
+            "user_telegram_id", "mediacontent_id", name="uq_content_vote_user_content"
+        ),
         comment="Tezkino user like/dislike per title",
     )
     op.create_index("ix_content_votes_user_telegram_id", "content_votes", ["user_telegram_id"])
@@ -46,8 +52,12 @@ def upgrade() -> None:
         sa.Column("body", sa.Text(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False, server_default="visible"),
         sa.Column("report_count", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.Column("created_by", sa.BigInteger(), nullable=True),
         sa.Column("updated_by", sa.BigInteger(), nullable=True),
         sa.ForeignKeyConstraint(["user_telegram_id"], ["users.telegram_id"], ondelete="CASCADE"),
@@ -57,7 +67,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         comment="Tezkino user comments on titles",
     )
-    op.create_index("ix_content_comments_user_telegram_id", "content_comments", ["user_telegram_id"])
+    op.create_index(
+        "ix_content_comments_user_telegram_id", "content_comments", ["user_telegram_id"]
+    )
     op.create_index("ix_content_comments_mediacontent_id", "content_comments", ["mediacontent_id"])
 
     op.create_table(
@@ -65,8 +77,12 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("user_telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("comment_id", sa.Integer(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.Column("created_by", sa.BigInteger(), nullable=True),
         sa.Column("updated_by", sa.BigInteger(), nullable=True),
         sa.ForeignKeyConstraint(["user_telegram_id"], ["users.telegram_id"], ondelete="CASCADE"),
@@ -74,7 +90,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["created_by"], ["users.telegram_id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["updated_by"], ["users.telegram_id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("user_telegram_id", "comment_id", name="uq_comment_report_user_comment"),
+        sa.UniqueConstraint(
+            "user_telegram_id", "comment_id", name="uq_comment_report_user_comment"
+        ),
         comment="Per-user reports on comments",
     )
     op.create_index("ix_comment_reports_user_telegram_id", "comment_reports", ["user_telegram_id"])

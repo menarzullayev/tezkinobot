@@ -27,12 +27,12 @@ for _p in (_BACKEND, _ROOT):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from app.database import Base  # noqa: E402
-from app.config import get_settings  # noqa: E402
-import app.models  # noqa: E402, F401  — platforma jadvallarini Base.metadata'ga ro'yxatdan o'tkazadi
-import app.auth_session  # noqa: E402, F401  — auth_sessions jadvalini ro'yxatdan o'tkazadi
-import app.refresh_session  # noqa: E402, F401  — refresh_sessions (SEC6)
-import app.promo  # noqa: E402, F401  — promo_codes + promo_redemptions jadvallarini ro'yxatdan o'tkazadi
+import app.auth_session
+import app.models
+import app.promo
+import app.refresh_session  # noqa: F401  — refresh_sessions (SEC6)
+from app.config import get_settings
+from app.database import Base
 
 
 def _async_url(raw: str) -> str:

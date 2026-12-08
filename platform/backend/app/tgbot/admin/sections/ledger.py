@@ -106,7 +106,7 @@ def _flatten(tx: Any) -> _Txn:
     raw_date = getattr(tx, "date", None)
     try:
         date = raw_date.strftime("%Y-%m-%d %H:%M") if raw_date is not None else "?"
-    except Exception:  # noqa: BLE001 — a stringify hiccup must not sink the whole row
+    except Exception:
         date = "?"
     return _Txn(charge_id=charge_id, amount=amount, incoming=incoming, user_id=user_id, who=who, date=date)
 

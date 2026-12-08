@@ -11,13 +11,17 @@ from core.db.queries.media_queries import get_all_media_content, get_random_medi
 
 
 async def _flow():
-    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with Session() as db:
         db.add(Movie(numeric_id=1, title="Rated", description="x", rating=9.5, is_published=True))
-        db.add(Movie(numeric_id=2, title="Unrated", description="y", is_published=True))  # rating NULL
+        db.add(
+            Movie(numeric_id=2, title="Unrated", description="y", is_published=True)
+        )  # rating NULL
         await db.commit()
 
         # B: dialect-safe random must NOT raise TABLESAMPLE syntax error on SQLite, returns a real row

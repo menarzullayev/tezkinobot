@@ -15,21 +15,24 @@ dependencies = [
     # These are the versions running in production and verified end-to-end (streaming both tiers, bot, gate).
     # UPGRADING IS A DELIBERATE ACT: bump one line, run `pytest core/tests platform/backend/tests`, and boot
     # the app to confirm /readyz reports pool_connected=true — a degraded pool does NOT fail the boot.
+    # Central-policy libraries (0008.41) use the range form `>=<current>,<<next major>`; uv.lock holds the exact
+    # version, which CI checks against standards/python-constraints.txt (tag v1.6).
 
     # Telegram MTProto Client (call-only: 2GB storage forward/delete, streaming, entitlement)
     "pyrotgfork==2.2.24.1",
     # No cp314 wheel: installing it needs a C compiler.
+    # Transitional exception (0007.10): PyroTGFork + TgCrypto stay until the characterization tests pass.
     "TgCrypto==1.2.5",
 
     # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
     "aiogram==3.34.0",
 
     # Web Framework
-    "fastapi==0.165.0",
-    "uvicorn[standard]==0.55.0",
+    "fastapi>=0.165.2,<0.166",
+    "uvicorn[standard]>=0.56.0,<0.57",
 
     # Database
-    "sqlalchemy[asyncio]==2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10,<3",
     "asyncpg==0.32.0",
     "aiosqlite==0.22.1",
     "alembic==1.20.1",
@@ -40,7 +43,7 @@ dependencies = [
     # Validation
     # aiogram 3.31 caps pydantic<2.14 -> 2.13.x is the newest installable line (re-check when aiogram lifts the cap)
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings>=2.16.4,<3",
 
     # Authentication (PyJWT replaces python-jose; passlib/bcrypt were unused and unmaintained)
     "PyJWT==2.15.1",
@@ -62,11 +65,56 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    # CI test tools
-    "pytest>=9",
-    "ruff",
+    # Test and quality tools, pinned to the central policy (standards/python-constraints.txt, v1.6)
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "diff-cover==12.0.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
     "httpx",
 ]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = [".", "tests"]
+extend-exclude = ["app/patch.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
+# shortcut: legacy findings (PR1 tooling, 2026-12-09). Each rule below is removed in PR2 (L3 move) once the
+# code it covers is typed and tested; the list must shrink, never grow.
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency markers in argument defaults are the framework idiom, not mutable defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", "fastapi.Body", "fastapi.File", "fastapi.Form", "fastapi.Cookie", "fastapi.Path", "fastapi.Security"]
+
+# shortcut: the legacy codes below are ignored per file, not through `ignore`: ruff drops a global
+# `ignore` as soon as the CI command passes --extend-select. Each code is removed in PR2.
+[tool.ruff.lint.per-file-ignores]
+"*.py" = ["RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT006", "PT012", "I001", "TID252", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "C420", "DTZ001", "N818", "A003", "E711", "E712", "C416", "SIM300"]  # legacy debt, PR2
+"tests/**" = ["S101"]
+"app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../.."]
+testpaths = ["tests"]
+strict_markers = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+explicit_package_bases = true
+mypy_path = "."
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+
+# shortcut: legacy typing debt (PR1 tooling). Modules listed here are not type-checked yet; each is removed
+# from this list when it is typed (PR2 L3 move, module by module). The list must shrink, never grow.
+[[tool.mypy.overrides]]
+module = ["app.*", "tests.*", "alembic.*"]
+ignore_errors = true

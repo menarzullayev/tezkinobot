@@ -15,7 +15,7 @@ from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementServ
 from app.models import PublicTitle, User
 from app.viewer_resolve import resolve_verified_telegram_id
 
-SECRET = "test-secret"
+SECRET = "test-secret"  # noqa: S105
 UID = 777001
 
 

@@ -35,12 +35,16 @@ class ViewerProfile(Base, AuditMixin):
     )
     name: Mapped[str] = mapped_column(String(64), nullable=False, comment="Display name.")
     name_key: Mapped[str] = mapped_column(
-        String(64), nullable=False, comment="Normalized lowercase name for case-insensitive uniqueness."
+        String(64),
+        nullable=False,
+        comment="Normalized lowercase name for case-insensitive uniqueness.",
     )
     color: Mapped[str] = mapped_column(
         String(16), nullable=False, default="#c96442", comment="Avatar accent color (hex)."
     )
-    is_kids: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, comment="Kids profile flag.")
+    is_kids: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, comment="Kids profile flag."
+    )
 
     owner: Mapped[User] = relationship(
         "User",

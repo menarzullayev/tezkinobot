@@ -148,7 +148,7 @@ async def drain_notification_jobs(
         async with session_factory() as exec_db:
             try:
                 result = await _execute(kind, params_str, exec_db, core_session_factory)
-            except Exception as exc:  # noqa: BLE001 — isolate a bad job; the finalize session records the failure
+            except Exception as exc:
                 error = repr(exc)
                 await exec_db.rollback()  # execution session may be poisoned → finalize in a clean one
 

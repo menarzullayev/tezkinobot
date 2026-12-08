@@ -43,7 +43,9 @@ async def _fk_flow():
     engine, Session = await _session_factory()
     async with Session() as db:
         pragma = (await db.execute(text("PRAGMA foreign_keys"))).scalar()
-        assert pragma == 1, "SQLite foreign_keys is OFF — ON DELETE CASCADE is inert and orphans accumulate"
+        assert pragma == 1, (
+            "SQLite foreign_keys is OFF — ON DELETE CASCADE is inert and orphans accumulate"
+        )
 
         # A child row pointing at a non-existent parent must be rejected, exactly as Postgres would.
         # ORM for the parents so every Python-side default is applied.
@@ -80,7 +82,9 @@ async def _cyrillic_flow():
 
         for query in ("Звёздные", "звёздные", "ЗВЁЗДНЫЕ", "звЁзДные"):
             found = await search_media_content_by_title(db, query)
-            assert len(found) == 1, f"Cyrillic search {query!r} is case-sensitive on SQLite (got {len(found)})"
+            assert len(found) == 1, (
+                f"Cyrillic search {query!r} is case-sensitive on SQLite (got {len(found)})"
+            )
 
         # Latin must keep working, and a non-match must still not match.
         db.add(Movie(numeric_id=43, title="Superqiz", is_published=True))
@@ -120,10 +124,14 @@ def test_schema_name_option_is_not_applied_to_non_postgres_urls(monkeypatch):
 
     for url in ("sqlite+aiosqlite:///./x.db", "mysql+aiomysql://u:p@h/db"):
         monkeypatch.setattr(settings_module.settings, "DB_URL", url, raising=False)
-        assert session_module.get_db_url() == url, f"schema option leaked into a non-Postgres URL: {url}"
+        assert session_module.get_db_url() == url, (
+            f"schema option leaked into a non-Postgres URL: {url}"
+        )
 
     # Postgres keeps the behaviour it was written for.
-    monkeypatch.setattr(settings_module.settings, "DB_URL", "postgresql+asyncpg://u:p@h/db", raising=False)
+    monkeypatch.setattr(
+        settings_module.settings, "DB_URL", "postgresql+asyncpg://u:p@h/db", raising=False
+    )
     rendered = session_module.get_db_url()
     assert "search_path" in rendered and "tezkino" in rendered
 

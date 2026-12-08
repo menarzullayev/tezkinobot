@@ -257,7 +257,7 @@ async def handle_file(message: Message) -> None:
             InlineKeyboardButton(text=t("btn.share"), callback_data=f"sharefile:{file.id}"),
         )
         await status_msg.edit_text(response, reply_markup=kb.as_markup())
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.warning("file upload failed for %s: %s", message.from_user.id, e)
         await status_msg.edit_text(t("upload.failed", error=md_escape(str(e))))
 

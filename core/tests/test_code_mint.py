@@ -39,7 +39,11 @@ def Session():
 
 async def _add_films(db, n, start=1):
     for i in range(start, start + n):
-        db.add(MediaContent(id=i, content_type=MediaContentType.MOVIE, numeric_id=900000 + i, title=f"Film {i}"))
+        db.add(
+            MediaContent(
+                id=i, content_type=MediaContentType.MOVIE, numeric_id=900000 + i, title=f"Film {i}"
+            )
+        )
     await db.commit()
 
 
@@ -65,7 +69,9 @@ def test_every_code_is_globally_unique(Session):
     asyncio.run(_go())
     codes = [c.code for c in _all_codes(Session)]
     assert len(codes) == 30, "5 films × 6 platforms should mint 30 codes"
-    assert len(set(codes)) == len(codes), "a code repeated — the global uniqueness guarantee is broken"
+    assert len(set(codes)) == len(codes), (
+        "a code repeated — the global uniqueness guarantee is broken"
+    )
 
 
 def test_no_leading_zeros_and_min_three_digits(Session):
@@ -89,7 +95,11 @@ def test_each_film_gets_one_code_per_platform(Session):
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
             await db.commit()
-            rows = (await db.execute(select(ContentCode).where(ContentCode.content_id == 1))).scalars().all()
+            rows = (
+                (await db.execute(select(ContentCode).where(ContentCode.content_id == 1)))
+                .scalars()
+                .all()
+            )
             return {r.platform for r in rows}
 
     platforms = asyncio.run(_go())
@@ -141,8 +151,12 @@ def test_length_grows_as_the_band_fills(Session):
             return closed_at, len(minted.code)
 
     closed_at, minted_len = asyncio.run(_go())
-    assert closed_at == 4, f"the 3-digit band did not close at 80% fill (current length {closed_at})"
-    assert minted_len == 4, f"the mint handed out a {minted_len}-digit code past the 3-digit threshold"
+    assert closed_at == 4, (
+        f"the 3-digit band did not close at 80% fill (current length {closed_at})"
+    )
+    assert minted_len == 4, (
+        f"the mint handed out a {minted_len}-digit code past the 3-digit threshold"
+    )
 
 
 async def _seed_band(db, digits: int, count: int) -> None:
@@ -152,11 +166,17 @@ async def _seed_band(db, digits: int, count: int) -> None:
     film_id = 1000
     made = 0
     while made < count:
-        db.add(MediaContent(id=film_id, content_type=MediaContentType.MOVIE, numeric_id=film_id, title="x"))
+        db.add(
+            MediaContent(
+                id=film_id, content_type=MediaContentType.MOVIE, numeric_id=film_id, title="x"
+            )
+        )
         for p in platforms:
             if made >= count:
                 break
-            db.add(ContentCode(content_id=film_id, code=str(low + made), platform=p, is_custom=False))
+            db.add(
+                ContentCode(content_id=film_id, code=str(low + made), platform=p, is_custom=False)
+            )
             made += 1
         film_id += 1
     await db.commit()
@@ -198,7 +218,9 @@ def test_resolve_returns_film_and_platform(Session):
     assert result is not None
     content, platform = result
     assert content.id == 1
-    assert platform == CodePlatform.INSTAGRAM, "attribution lost — resolve returned the wrong platform"
+    assert platform == CodePlatform.INSTAGRAM, (
+        "attribution lost — resolve returned the wrong platform"
+    )
 
 
 def test_resolve_unknown_code_is_none(Session):
@@ -228,7 +250,9 @@ def test_direct_code_is_the_canonical_numeric_one(Session):
 def test_custom_code_requires_a_non_digit(Session):
     assert code_mint.is_valid_custom_code("TITANIK")
     assert code_mint.is_valid_custom_code("TIK-TITANIK")
-    assert not code_mint.is_valid_custom_code("123456"), "a pure-digit custom code would invade the auto space"
+    assert not code_mint.is_valid_custom_code("123456"), (
+        "a pure-digit custom code would invade the auto space"
+    )
     assert not code_mint.is_valid_custom_code("   ")
 
 

@@ -36,7 +36,7 @@ def normalize_jpeg_thumb(src: Path, dest: Path) -> Path | None:
             str(tmp),
         ]
         try:
-            subprocess.run(cmd, check=True, capture_output=True, text=True)
+            subprocess.run(cmd, check=True, capture_output=True, text=True)  # noqa: S603
         except subprocess.CalledProcessError as exc:
             err = exc.stderr or ""
             logger.warning("jpeg thumb convert failed: %s", err[:200] if err else exc)
@@ -82,7 +82,7 @@ def probe_video(path: Path) -> VideoMeta:
         "json",
         str(path),
     ]
-    raw = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    raw = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout  # noqa: S603
     data = json.loads(raw)
     streams = data.get("streams") or []
     stream = streams[0] if streams else {}
@@ -113,9 +113,11 @@ def extract_thumbnail(path: Path, dest: Path, *, at_sec: float = 5.0) -> Path | 
         str(dest),
     ]
     try:
-        subprocess.run(cmd, check=True, capture_output=True, text=True)
+        subprocess.run(cmd, check=True, capture_output=True, text=True)  # noqa: S603
     except subprocess.CalledProcessError as exc:
-        logger.warning("thumbnail extract failed %s: %s", path.name, exc.stderr[:200] if exc.stderr else exc)
+        logger.warning(
+            "thumbnail extract failed %s: %s", path.name, exc.stderr[:200] if exc.stderr else exc
+        )
         return None
     if not dest.is_file() or dest.stat().st_size == 0:
         return None
@@ -128,15 +130,15 @@ def download_poster_thumb(url: str, dest: Path, *, timeout: int = 30) -> Path | 
     dest.parent.mkdir(parents=True, exist_ok=True)
     raw = dest.with_suffix(".raw")
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "tezkino-batch-migrate/1.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        req = urllib.request.Request(url, headers={"User-Agent": "tezkino-batch-migrate/1.0"})  # noqa: S310
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
             data = resp.read()
         if len(data) < 100:
             return None
         raw.write_bytes(data)
         out = normalize_jpeg_thumb(raw, dest)
         return out
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("poster download failed: %s", exc)
         return None
     finally:

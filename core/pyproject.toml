@@ -4,25 +4,61 @@ version = "0.1.0"
 description = "Tezkino domain core — transport-independent (find/watch/resume+favorites)"
 requires-python = ">=3.14"
 dependencies = [
-  "SQLAlchemy[asyncio]>=2.1.9",
-  "asyncpg>=0.32.0",
+  "SQLAlchemy[asyncio]>=2.1.10,<3",
+  "asyncpg>=0.32.0,<0.33",
   # SQLite is the default and the current production store (PO: SQLite until ~10K users) — a runtime dep,
   # not a test convenience. It sat in the `dev` extra while production ran on it (2026-07-20 audit).
-  "aiosqlite>=0.22.1",
-  "pydantic>=2.14.4",
-  "pydantic-settings>=2.16.3",
-  "alembic>=1.20.1",
+  "aiosqlite>=0.22.1,<0.23",
+  "pydantic>=2.14.4,<3",
+  "pydantic-settings>=2.16.4,<3",
+  "alembic>=1.20.1,<2",
 ]
 
-[project.optional-dependencies]
-# aiosqlite is NOT dev-only: SQLite is the default and the current PRODUCTION store (PO decision — SQLite
-# until ~10K users), so the driver belongs in the runtime deps, not behind an extra.
-dev = ["pytest>=9.2.0", "ruff", "mypy"]
+[dependency-groups]
+dev = [
+  # Test and quality tools, pinned to the central policy (standards/python-constraints.txt, v1.6)
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "diff-cover==12.0.0",
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+]
+
+[tool.uv]
+package = false
 
 [tool.ruff]
-line-length = 120
-target-version = "py312"
+line-length = 100
+target-version = "py314"
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
+# shortcut: legacy findings (PR1 tooling, 2026-12-09). Each rule below is removed in PR2 once the code it covers
+# is typed and tested; the list must shrink, never grow.
+
+# shortcut: the legacy codes below are ignored per file, not through `ignore`: ruff drops a global
+# `ignore` as soon as the CI command passes --extend-select. Each code is removed in PR2.
+[tool.ruff.lint.per-file-ignores]
+"*.py" = ["E501", "RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT006", "PT012", "N803", "N806", "PT018", "I001"]  # legacy debt, PR2
+"tests/**" = ["S101"]  # assert is the test idiom; the policy ignores it in tests (0007.5)
+
+[tool.pytest.ini_options]
+pythonpath = [".", ".."]
+testpaths = ["tests"]
+strict_markers = true
 
 [tool.mypy]
-python_version = "3.12"
-ignore_missing_imports = true
+python_version = "3.14"
+strict = true
+explicit_package_bases = true
+mypy_path = "."
+files = ["."]
+plugins = ["pydantic.mypy"]
+
+# shortcut: legacy typing debt (PR1 tooling). Modules listed here are not type-checked yet; each is removed
+# from this list when it is typed (PR2). The list must shrink, never grow.
+[[tool.mypy.overrides]]
+module = ["core.*", "tests.*", "alembic.*", "config.*", "constants.*", "db.*", "schemas.*", "services.*"]
+ignore_errors = true

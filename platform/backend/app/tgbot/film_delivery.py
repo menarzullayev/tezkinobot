@@ -137,7 +137,7 @@ async def deliver_film_copy(
             try:
                 async with async_session() as db:
                     await gate_intent.remember(db, user.id, tezkino_id)
-            except Exception:  # noqa: BLE001, S110
+            except Exception:  # noqa: S110
                 pass
             await message.answer(
                 t("film.gate_join", title=title),
@@ -161,7 +161,7 @@ async def deliver_film_copy(
                 content_ref=str(numeric_id),
                 platform=platform,
             )
-    except Exception:  # noqa: BLE001, S110
+    except Exception:  # noqa: S110
         pass
 
     qualities = list_telegram_qualities(entry)
@@ -225,7 +225,7 @@ async def on_quality_pick(callback: CallbackQuery) -> None:
     await callback.answer(t("film.quality_switched", quality=q))
     try:
         await msg.edit_reply_markup(reply_markup=markup)
-    except Exception:  # noqa: BLE001, S110
+    except Exception:  # noqa: S110
         pass
 
 

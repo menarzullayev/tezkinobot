@@ -24,7 +24,9 @@ def test_migration_source_wellformed():
         "favorites",
         "resume",
     ):
-        assert f'create_table(\n        "{tbl}"' in src or f'create_table("{tbl}"' in src, f"missing create_table {tbl}"
+        assert f'create_table(\n        "{tbl}"' in src or f'create_table("{tbl}"' in src, (
+            f"missing create_table {tbl}"
+        )
     # dialect-aware enum'lar: PG'da native ENUM TYPE (create/drop), aks holda VARCHAR+CHECK (§4 + DB-flexible)
     assert "media_content_type_enum" in src and "movie_file_type_enum" in src
     assert "_enum_types(" in src  # dialect-aware helper

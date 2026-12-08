@@ -54,7 +54,7 @@ def t(key: str, /, **params: str | int) -> str:
         slug = key.rsplit(".", 1)[-1]
         try:
             return slug.format(**params) if params else slug
-        except (KeyError, IndexError):
+        except KeyError, IndexError:
             return slug
 
 

@@ -3,7 +3,6 @@ Database models for Tezkino streaming app.
 """
 
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -49,9 +48,9 @@ class User(Base):
     last_active: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
-    folders: Mapped[list["Folder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    files: Mapped[list["File"]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    watch_progress: Mapped[list["WatchProgress"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    folders: Mapped[list[Folder]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    files: Mapped[list[File]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    watch_progress: Mapped[list[WatchProgress]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Folder(Base):
@@ -67,10 +66,10 @@ class Folder(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="folders")
-    parent: Mapped[Optional["Folder"]] = relationship(back_populates="children", remote_side=[id])
-    children: Mapped[list["Folder"]] = relationship(back_populates="parent", cascade="all, delete-orphan")
-    files: Mapped[list["File"]] = relationship(back_populates="folder")
+    user: Mapped[User] = relationship(back_populates="folders")
+    parent: Mapped[Folder | None] = relationship(back_populates="children", remote_side=[id])
+    children: Mapped[list[Folder]] = relationship(back_populates="parent", cascade="all, delete-orphan")
+    files: Mapped[list[File]] = relationship(back_populates="folder")
 
     # Indexes
     __table_args__ = (Index("idx_folder_user_parent", user_id, parent_id),)
@@ -110,9 +109,9 @@ class File(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="files")
-    folder: Mapped[Optional["Folder"]] = relationship(back_populates="files")
-    watch_progress: Mapped[list["WatchProgress"]] = relationship(back_populates="file", cascade="all, delete-orphan")
+    user: Mapped[User] = relationship(back_populates="files")
+    folder: Mapped[Folder | None] = relationship(back_populates="files")
+    watch_progress: Mapped[list[WatchProgress]] = relationship(back_populates="file", cascade="all, delete-orphan")
 
     # Indexes
     __table_args__ = (
@@ -135,8 +134,8 @@ class WatchProgress(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
-    user: Mapped["User"] = relationship(back_populates="watch_progress")
-    file: Mapped["File"] = relationship(back_populates="watch_progress")
+    user: Mapped[User] = relationship(back_populates="watch_progress")
+    file: Mapped[File] = relationship(back_populates="watch_progress")
 
     # Unique constraint
     __table_args__ = (Index("idx_watch_user_file", user_id, file_id, unique=True),)

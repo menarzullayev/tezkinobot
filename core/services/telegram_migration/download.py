@@ -34,7 +34,7 @@ def download_file(url: str, dest: Path, *, connections: int = 16) -> Path:
         dest.name,
         safe_url,
     ]
-    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    subprocess.run(cmd, check=True, capture_output=True, text=True)  # noqa: S603
     if not dest.is_file():
         raise FileNotFoundError(f"download missing: {dest}")
     return dest

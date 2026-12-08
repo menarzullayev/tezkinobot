@@ -12,16 +12,16 @@ Revision ID: 0005_public_title_source_type
 Revises: 0004_public_title_access_policy
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 
 from alembic import op
 
 revision: str = "0005_public_title_source_type"
-down_revision: Union[str, None] = "0004_public_title_access_policy"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "0004_public_title_access_policy"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

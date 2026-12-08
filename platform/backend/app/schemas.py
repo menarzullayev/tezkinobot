@@ -56,7 +56,7 @@ class FolderResponse(FolderBase):
 
 
 class FolderWithChildren(FolderResponse):
-    children: list["FolderWithChildren"] = []
+    children: list[FolderWithChildren] = []
 
 
 # ============== File Schemas ==============
@@ -138,7 +138,7 @@ class WatchProgressResponse(WatchProgressBase):
 class Token(BaseModel):
     access_token: str
     refresh_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105
 
 
 class RefreshTokenRequest(BaseModel):

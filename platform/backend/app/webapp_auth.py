@@ -46,7 +46,7 @@ def verify_init_data(init_data: str, bot_token: str, max_age_seconds: int) -> in
         return None
     try:
         return _verify(init_data, bot_token, max_age_seconds)
-    except Exception as exc:  # noqa: BLE001 — fail-closed: any error → anonymous (deny gated), never raise
+    except Exception as exc:
         logger.warning("initData verification error: %s", exc)
         return None
 

@@ -49,9 +49,7 @@ class PromoCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
-    redemptions: Mapped[list[PromoRedemption]] = relationship(
-        back_populates="promo_code", cascade="all, delete-orphan"
-    )
+    redemptions: Mapped[list[PromoRedemption]] = relationship(back_populates="promo_code", cascade="all, delete-orphan")
 
 
 class PromoRedemption(Base):

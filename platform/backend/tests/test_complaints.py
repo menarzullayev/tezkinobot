@@ -34,7 +34,7 @@ from app.public_titles import get_public_title
 from app.routers import complaints as complaints_module
 from app.routers.complaints import admin_router, limiter, router, submit_complaint
 
-ADMIN_TOKEN = "test-admin-token"
+ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 AUTH = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
 
 

@@ -26,15 +26,22 @@ class User(Base, AuditMixin):
     """Foydalanuvchi identity (core-owned, telegram_id PK)."""
 
     __tablename__ = "users"
-    __table_args__ = {"comment": "Foydalanuvchi identity (core-owned)"}  # noqa: RUF012
+    __table_args__ = {"comment": "Foydalanuvchi identity (core-owned)"}
 
     telegram_id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=False, comment="Telegram foydalanuvchi IDsi (PK)."
+        BigInteger,
+        primary_key=True,
+        autoincrement=False,
+        comment="Telegram foydalanuvchi IDsi (PK).",
     )
     first_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Ism.")
     last_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Familiya.")
-    username: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True, comment="Telegram username.")
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, comment="Foydalanuvchi faolmi.")
+    username: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, index=True, comment="Telegram username."
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, comment="Foydalanuvchi faolmi."
+    )
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

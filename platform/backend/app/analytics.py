@@ -136,7 +136,7 @@ async def deny_breakdown(db: AsyncSession, *, hours: int = 24) -> dict[str, int]
     for (props,) in rows.all():
         try:
             action = (json.loads(props) or {}).get("required_action") or "unknown"
-        except Exception:  # noqa: BLE001 — a malformed row must not break the panel
+        except Exception:
             action = "unknown"
         out[str(action)] = out.get(str(action), 0) + 1
     return out
@@ -156,7 +156,7 @@ async def platform_breakdown(db: AsyncSession, *, hours: int = 24) -> dict[str, 
     for (props,) in rows.all():
         try:
             platform = (json.loads(props) or {}).get("platform") or "unknown"
-        except Exception:  # noqa: BLE001 — a malformed row must not break the panel
+        except Exception:
             platform = "unknown"
         out[str(platform)] = out.get(str(platform), 0) + 1
     return out

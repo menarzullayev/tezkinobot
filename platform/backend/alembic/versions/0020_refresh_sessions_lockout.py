@@ -5,8 +5,9 @@ Revises: 0019_login_widget_replays
 Create Date: 2026-08-02
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0020_refresh_sessions_lockout"
 down_revision = "0019_login_widget_replays"

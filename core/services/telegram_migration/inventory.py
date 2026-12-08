@@ -28,7 +28,7 @@ def proxy_urls_all_dead_local(stream_url: str | None, stream_variants_json: str 
             parsed = json.loads(stream_variants_json)
             if isinstance(parsed, dict):
                 urls.extend(u for u in parsed.values() if isinstance(u, str) and u.strip())
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
     if not urls:
         return True
@@ -54,7 +54,7 @@ def list_candidates(
         cols = {row[1] for row in con.execute("PRAGMA table_info(public_titles)").fetchall()}
         has_tg_var = "telegram_variants" in cols
         select = (
-            "SELECT tezkino_id, title, source_type, stream_url, stream_variants"
+            "SELECT tezkino_id, title, source_type, stream_url, stream_variants"  # noqa: S608
             + (", telegram_variants" if has_tg_var else ", NULL AS telegram_variants")
             + " FROM public_titles WHERE is_active = 1 ORDER BY tezkino_id"
         )

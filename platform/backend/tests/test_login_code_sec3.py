@@ -104,7 +104,8 @@ async def _same_ip_succeeds(monkeypatch):
         )
         assert resp.access_token and resp.refresh_token
         payload = __import__("app.auth", fromlist=["verify_token_payload"]).verify_token_payload(
-            resp.refresh_token, token_type="refresh"
+            resp.refresh_token,
+            token_type="refresh",  # noqa: S106
         )
         assert payload.get("jti")
     await engine.dispose()

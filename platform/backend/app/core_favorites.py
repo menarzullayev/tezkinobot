@@ -6,8 +6,6 @@ store instead of per-device localStorage. Idempotent add (UniqueConstraint on us
 remove is a no-op when absent. Caller commits.
 """
 
-
-
 from core.db.models.library import Favorite
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError

@@ -147,7 +147,7 @@ async def get_thumbnail(
                 try:
                     thumb_bytes = await tg_client.download_media(file.thumbnail_file_id, in_memory=True)
                     return Response(content=thumb_bytes.getvalue(), media_type="image/jpeg")
-                except Exception:  # noqa: BLE001, S110
+                except Exception:  # noqa: S110
                     pass
             raise HTTPException(status_code=404, detail="Thumbnail not found in message")
 
@@ -155,7 +155,7 @@ async def get_thumbnail(
         thumb_bytes = await tg_client.download_media(thumbnail.file_id, in_memory=True)
 
         return Response(content=thumb_bytes.getvalue(), media_type="image/jpeg")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         # Log error internally, don't expose details to users
         logger.error(f"Thumbnail error for file {file_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to get thumbnail")

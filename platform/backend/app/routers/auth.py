@@ -63,7 +63,7 @@ async def get_bot_info_endpoint():
             name=f"{me.first_name} {me.last_name or ''}".strip(),
             server_version="1.0.0",
         )
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -73,7 +73,7 @@ async def refresh_token(
     db: AsyncSession = Depends(get_db),
 ):
     """Refresh access token using refresh token (SEC6: rotate + reuse detection)."""
-    payload = verify_token_payload(request.refresh_token, token_type="refresh")
+    payload = verify_token_payload(request.refresh_token, token_type="refresh")  # noqa: S106
     telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
     token_version = payload.get("ver") if payload else None
     jti = payload.get("jti") if payload else None
@@ -200,7 +200,7 @@ async def generate_login_code(
         # first-XFF hop used in Telegram confirmation copy.
         try:
             mint_ip = client_ip_key(request)
-        except Exception:  # noqa: BLE001
+        except Exception:
             mint_ip = None
         if mint_ip == "unknown":
             mint_ip = None
@@ -275,7 +275,7 @@ async def verify_login_code(
     if settings.login_code_bind_ip and login_code.request_ip and request is not None:
         try:
             verify_ip = client_ip_key(request)
-        except Exception:  # noqa: BLE001
+        except Exception:
             verify_ip = "unknown"
         if verify_ip and verify_ip != "unknown" and verify_ip != login_code.request_ip:
             await _register_login_code_failure(db, login_code)

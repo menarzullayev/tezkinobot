@@ -5,8 +5,9 @@ Revises: 0016_gate_slots
 Create Date: 2026-07-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0017_gate_slot_joins"
 down_revision = "0016_gate_slots"

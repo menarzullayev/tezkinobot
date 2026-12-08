@@ -34,7 +34,7 @@ def normalize_telegram_variants(raw: dict[str, int] | None) -> dict[str, int]:
             continue
         try:
             mid = int(val)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         if mid > 0:
             out[q] = mid
@@ -50,7 +50,7 @@ def parse_telegram_variants(raw: str | None) -> dict[str, int]:
         return {}
     try:
         parsed = json.loads(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return {}
     if not isinstance(parsed, dict):
         return {}

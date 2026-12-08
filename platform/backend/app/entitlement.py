@@ -343,7 +343,7 @@ class ChannelMembershipGate(Gate):
         for channel_id in channels:
             try:
                 member = await self._is_member(channel_id, ctx.viewer.telegram_id)
-            except Exception as exc:  # noqa: BLE001 — fail-closed: har qanday xato = a'zo emas
+            except Exception as exc:
                 logger.warning(
                     "CHANNEL_GATED membership check failed (channel=%s, tg=%s): %s",
                     channel_id,
@@ -372,7 +372,7 @@ def _numeric_content_ref(content_id: str) -> int | None:
     PayPerFilmGate fail-closed (filmni identifikatsiya qila olmasa grant tekshirib bo'lmaydi)."""
     try:
         return int(content_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -413,7 +413,7 @@ class _GrantGate(Gate):
             return Decision.denied(self._deny_reason, self._deny_action)
         try:
             granted = await self._grant_reader(ctx.viewer.telegram_id, self._scope, ctx.content_id)
-        except Exception as exc:  # noqa: BLE001 — fail-closed: har qanday grant-read xatosi = access yo'q
+        except Exception as exc:
             logger.warning(
                 "%s grant read failed (tg=%s, content=%s): %s",
                 type(self).__name__,

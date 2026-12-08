@@ -39,9 +39,9 @@ from app.hmac_sign import sign_play, sign_play_proof, verify_play
 from app.models import PublicTitle
 from app.public_titles import get_public_title, get_public_title_for_admin
 
-ADMIN_TOKEN = "test-admin-token"
-BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
-SECRET = "test-secret"
+ADMIN_TOKEN = "test-admin-token"  # noqa: S105
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
+SECRET = "test-secret"  # noqa: S105
 UID = 555
 
 
@@ -49,7 +49,7 @@ UID = 555
 
 
 class _DummyRequest:
-    headers: dict = {}  # noqa: RUF012
+    headers: dict = {}
 
     def __init__(self, cookies: dict | None = None):
         # ADR-025: /v1/play reads the play-proof cookie off the request, so the dummy must carry one.

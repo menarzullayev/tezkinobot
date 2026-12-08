@@ -70,7 +70,7 @@ async def _double_consume_flow():
         # First verify wins: mints a valid token set and consumes the code.
         first = await _verify(db)
         assert first.access_token and first.refresh_token
-        assert verify_token_payload(first.access_token, token_type="access")["sub"] == "123"
+        assert verify_token_payload(first.access_token, token_type="access")["sub"] == "123"  # noqa: S106
         # code is gone after a successful consume
         assert (await db.execute(select(LoginCode).where(LoginCode.code == CODE))).scalar_one_or_none() is None
 

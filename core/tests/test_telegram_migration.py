@@ -16,7 +16,9 @@ def test_dead_proxy_url():
 
 
 def test_pick_proxy_variants_skips_dead():
-    raw = json.dumps({"720p-2": "https://vikingfile.com/x.mp4", "480p-2": "https://fayllar1.ru/y.mp4"})
+    raw = json.dumps(
+        {"720p-2": "https://vikingfile.com/x.mp4", "480p-2": "https://fayllar1.ru/y.mp4"}
+    )
     assert pick_proxy_variants(raw) == {"480p": "https://fayllar1.ru/y.mp4"}
 
 

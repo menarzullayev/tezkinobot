@@ -8,8 +8,9 @@ Revision ids stay <= 32 chars: ``alembic_version.version_num`` is VARCHAR(32) on
 silently works on SQLite while making the migration unappliable in production (see 0008's rename).
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0015_gate_intents"
 down_revision = "0014_login_code_context"

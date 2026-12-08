@@ -40,8 +40,12 @@ def get_db_url() -> str:
         if not url_obj.get_backend_name().startswith("postgres"):
             return db_url
         current_options = str(url_obj.query.get("options", ""))
-        search_path_opt = f"-csearch_path={settings.DB_SCHEMA_NAME}"  # literal '='; render_as_string kodlaydi
-        combined = f"{current_options} {search_path_opt}".strip() if current_options else search_path_opt
+        search_path_opt = (
+            f"-csearch_path={settings.DB_SCHEMA_NAME}"  # literal '='; render_as_string kodlaydi
+        )
+        combined = (
+            f"{current_options} {search_path_opt}".strip() if current_options else search_path_opt
+        )
         url_obj = url_obj.set(query={**url_obj.query, "options": combined})
         db_url = url_obj.render_as_string(hide_password=False)
     return db_url
@@ -79,7 +83,7 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     return _sessionmaker
 
 
-async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_async_session() -> AsyncGenerator[AsyncSession]:
     """Bir sessiya beradi; muvaffaqiyatda commit, xatoda rollback, oxirida close."""
     session = get_sessionmaker()()
     try:

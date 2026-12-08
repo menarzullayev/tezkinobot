@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     environment: str = Field("development", alias="ENVIRONMENT")
 
     # JWT
-    jwt_secret: str = "change-me-in-production"
+    jwt_secret: str = "change-me-in-production"  # noqa: S105
     jwt_expiry_minutes: int = 10080  # 7 days for persistent sessions
     # SEC6: refresh JWT lifetime (ledger row expires with the same window).
     refresh_token_days: int = Field(90, alias="REFRESH_TOKEN_DAYS", ge=1, le=365)
@@ -155,7 +155,7 @@ class Settings(BaseSettings):
     )
 
     # Server
-    server_host: str = "0.0.0.0"
+    server_host: str = "0.0.0.0"  # noqa: S104
     server_port: int = 8000
 
     # Concurrency
@@ -189,18 +189,18 @@ class Settings(BaseSettings):
     bot_enable_refunds: bool = Field(False, alias="BOT_ENABLE_REFUNDS")
 
     @model_validator(mode="after")
-    def _require_prod_secrets(self) -> "Settings":
+    def _require_prod_secrets(self) -> Settings:
         """SEC1: fail fast if a production deploy is running with an empty/placeholder JWT secret.
 
         The default `jwt_secret` is a non-empty, repo-known placeholder that "works" — a misconfigured
         prod would silently accept forged tokens for any telegram_id. Dev/test keep the default (no raise).
         """
-        if self.environment == "production" and (not self.jwt_secret or self.jwt_secret == "change-me-in-production"):
+        if self.environment == "production" and (not self.jwt_secret or self.jwt_secret == "change-me-in-production"):  # noqa: S105
             raise ValueError("JWT_SECRET must be a strong, non-default secret when ENVIRONMENT=production")
         return self
 
     @model_validator(mode="after")
-    def _require_play_proof_domain_on_split_origin(self) -> "Settings":
+    def _require_play_proof_domain_on_split_origin(self) -> Settings:
         """SEC13: split-origin play (PUBLIC_STREAM_BASE_URL on another host) needs a parent-domain cookie.
 
         Without PLAY_PROOF_COOKIE_DOMAIN, host-only `tz_pp` never reaches stream.* → bound play 403

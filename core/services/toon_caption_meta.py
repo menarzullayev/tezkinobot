@@ -63,7 +63,7 @@ def _parse_rating(film: dict[str, Any]) -> float | None:
         return None
     try:
         return float(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -107,11 +107,11 @@ def build_caption_meta(
     dislikes = props.get("dislikes")
     try:
         likes_i = int(likes) if likes is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         likes_i = None
     try:
         dislikes_i = int(dislikes) if dislikes is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         dislikes_i = None
 
     country = film.get("country") or props.get("country")
@@ -121,7 +121,7 @@ def build_caption_meta(
         duration_text = f"{mins} min"
 
     return ToonCaption(
-        tid=str(film["custom_code"] or format_bridge_id(film['numeric_id'])),
+        tid=str(film["custom_code"] or format_bridge_id(film["numeric_id"])),
         nid=int(film["numeric_id"]),
         cid=cid,
         q=quality,

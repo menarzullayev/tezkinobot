@@ -107,7 +107,7 @@ def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | Non
             parsed = json.loads(raw)
             if isinstance(parsed, dict):
                 variants = {str(k): v for k, v in parsed.items() if isinstance(v, str) and v}
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             variants = {}
     variants = filter_live_stream_map(variants)
 
@@ -313,7 +313,7 @@ async def create_ticket(
         try:
             await increment_views_by_custom_code(core_db, tezkino_id)
             await core_db.commit()
-        except Exception:  # noqa: BLE001 — a stats write must never fail a paid/gated watch
+        except Exception:
             await core_db.rollback()
 
     # ADR-017: first AUTHENTICATED watch → enqueue a one-time upsell CTA (follow + soft premium). The signal keys

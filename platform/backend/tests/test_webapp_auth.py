@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 
 from app.webapp_auth import verify_init_data
 
-BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # test-only, never a real token
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # test-only, never a real token  # noqa: S105
 
 
 def _sign(bot_token: str, fields: dict[str, str]) -> str:

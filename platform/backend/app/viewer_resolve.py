@@ -45,12 +45,12 @@ async def resolve_verified_telegram_id(
         return None
 
     try:
-        payload = verify_token_payload(token, token_type="access")
+        payload = verify_token_payload(token, token_type="access")  # noqa: S106
         if not payload or not payload.get("sub"):
             return None
         telegram_id = int(payload["sub"])
         token_version = payload.get("ver")
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
     if telegram_id <= 0:

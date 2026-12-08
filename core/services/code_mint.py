@@ -95,13 +95,15 @@ async def mint_auto_code(db: AsyncSession, content_id: int, platform: CodePlatfo
     low, high = _band_bounds(digits)
 
     for _ in range(_MAX_DRAWS):
-        candidate = str(random.randint(low, high))
+        candidate = str(random.randint(low, high))  # noqa: S311
         try:
             # The row is created and flushed INSIDE the SAVEPOINT: on a UNIQUE clash the savepoint rollback
             # discards the pending insert cleanly, so there is nothing to expunge and the caller's session
             # stays usable for the next draw.
             async with db.begin_nested():
-                row = ContentCode(content_id=content_id, code=candidate, platform=platform, is_custom=False)
+                row = ContentCode(
+                    content_id=content_id, code=candidate, platform=platform, is_custom=False
+                )
                 db.add(row)
                 await db.flush()
             return row
@@ -123,7 +125,9 @@ async def mint_auto_code(db: AsyncSession, content_id: int, platform: CodePlatfo
             digits = await _current_digits(db)
             low, high = _band_bounds(digits)
 
-    raise RuntimeError(f"could not mint a unique code after {_MAX_DRAWS} draws at {digits} digits — space near full")
+    raise RuntimeError(
+        f"could not mint a unique code after {_MAX_DRAWS} draws at {digits} digits — space near full"
+    )
 
 
 async def mint_all_platforms(db: AsyncSession, content_id: int) -> dict[CodePlatform, str]:
@@ -155,7 +159,9 @@ async def add_custom_code(
         return None
     try:
         async with db.begin_nested():
-            row = ContentCode(content_id=content_id, code=normalized, platform=platform, is_custom=True)
+            row = ContentCode(
+                content_id=content_id, code=normalized, platform=platform, is_custom=True
+            )
             db.add(row)
             await db.flush()
     except IntegrityError:

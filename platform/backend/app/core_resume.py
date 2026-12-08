@@ -8,8 +8,6 @@ Phase 1 (this): platform's `WatchProgress` table stays UNTOUCHED; core becomes t
 (separate). Retiring `WatchProgress` (data migration + drop) is a later phase. Non-breaking + reversible.
 """
 
-
-
 from core.db.models.library import ResumePosition
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError

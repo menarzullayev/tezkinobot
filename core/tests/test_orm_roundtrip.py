@@ -20,20 +20,36 @@ from core.db.queries.media_queries import get_media_content_by_id, search_media_
 
 
 async def _flow():
-    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with Session() as db:
-        db.add(Movie(numeric_id=1, title="Kalaxari tuzogi", description="sahro film", is_published=True))
-        db.add(Series(numeric_id=2, title="Serial nomi", description=None, is_published=True))  # NULL description
         db.add(
-            Cartoon(numeric_id=3, title="Multfilm", description="bolalar", is_animated_series=True, is_published=True)
+            Movie(
+                numeric_id=1, title="Kalaxari tuzogi", description="sahro film", is_published=True
+            )
+        )
+        db.add(
+            Series(numeric_id=2, title="Serial nomi", description=None, is_published=True)
+        )  # NULL description
+        db.add(
+            Cartoon(
+                numeric_id=3,
+                title="Multfilm",
+                description="bolalar",
+                is_animated_series=True,
+                is_published=True,
+            )
         )
         await db.commit()
 
         # F1: content_type stored as the lowercase `.value`, NOT the member name — matches the migration/DTO
-        stored = dict((await db.execute(text("SELECT numeric_id, content_type FROM mediacontent"))).all())
+        stored = dict(
+            (await db.execute(text("SELECT numeric_id, content_type FROM mediacontent"))).all()
+        )
         assert stored == {1: "movie", 2: "series", 3: "cartoon"}, stored
 
         # polymorphic read-back maps the stored value back to the right subclass + enum member

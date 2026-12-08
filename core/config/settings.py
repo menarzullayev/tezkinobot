@@ -56,7 +56,7 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             parsed = json.loads(v)
             if not isinstance(parsed, list):
-                raise ValueError("SUPPORTED_LANGUAGES JSON list bo'lishi kerak.")  # noqa: TRY004 - pydantic only maps ValueError to a validation error
+                raise ValueError("SUPPORTED_LANGUAGES JSON list bo'lishi kerak.")
             return parsed
         return v
 

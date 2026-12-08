@@ -28,8 +28,12 @@ def upgrade() -> None:
         sa.Column("name_key", sa.String(length=64), nullable=False),
         sa.Column("color", sa.String(length=16), nullable=False, server_default="#c96442"),
         sa.Column("is_kids", sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.Column("created_by", sa.BigInteger(), nullable=True),
         sa.Column("updated_by", sa.BigInteger(), nullable=True),
         sa.ForeignKeyConstraint(["owner_telegram_id"], ["users.telegram_id"], ondelete="CASCADE"),
@@ -39,7 +43,9 @@ def upgrade() -> None:
         sa.UniqueConstraint("owner_telegram_id", "name_key", name="uq_viewer_profile_owner_name"),
         comment="Household named profiles (favorites/resume scoped per profile)",
     )
-    op.create_index("ix_viewer_profiles_owner_telegram_id", "viewer_profiles", ["owner_telegram_id"])
+    op.create_index(
+        "ix_viewer_profiles_owner_telegram_id", "viewer_profiles", ["owner_telegram_id"]
+    )
 
     with op.batch_alter_table("users") as batch:
         batch.add_column(sa.Column("active_profile_id", sa.Integer(), nullable=True))
@@ -106,7 +112,9 @@ def upgrade() -> None:
             {"tid": tid, "name": display[:64], "name_key": name_key, "is_kids": False},
         )
         pid = conn.execute(
-            sa.text("SELECT id FROM viewer_profiles WHERE owner_telegram_id = :tid ORDER BY id ASC LIMIT 1"),
+            sa.text(
+                "SELECT id FROM viewer_profiles WHERE owner_telegram_id = :tid ORDER BY id ASC LIMIT 1"
+            ),
             {"tid": tid},
         ).scalar()
         conn.execute(
@@ -114,11 +122,15 @@ def upgrade() -> None:
             {"pid": pid, "tid": tid},
         )
         conn.execute(
-            sa.text("UPDATE favorites SET profile_id = :pid WHERE user_telegram_id = :tid AND profile_id IS NULL"),
+            sa.text(
+                "UPDATE favorites SET profile_id = :pid WHERE user_telegram_id = :tid AND profile_id IS NULL"
+            ),
             {"pid": pid, "tid": tid},
         )
         conn.execute(
-            sa.text("UPDATE resume SET profile_id = :pid WHERE user_telegram_id = :tid AND profile_id IS NULL"),
+            sa.text(
+                "UPDATE resume SET profile_id = :pid WHERE user_telegram_id = :tid AND profile_id IS NULL"
+            ),
             {"pid": pid, "tid": tid},
         )
 
@@ -169,7 +181,9 @@ def downgrade() -> None:
         batch.drop_constraint("uq_favorite_user_profile_content", type_="unique")
         batch.drop_constraint("fk_favorites_profile_id", type_="foreignkey")
         batch.drop_column("profile_id")
-        batch.create_unique_constraint("uq_favorite_user_content", ["user_telegram_id", "mediacontent_id"])
+        batch.create_unique_constraint(
+            "uq_favorite_user_content", ["user_telegram_id", "mediacontent_id"]
+        )
 
     with op.batch_alter_table("users") as batch:
         batch.drop_constraint("fk_users_active_profile_id", type_="foreignkey")

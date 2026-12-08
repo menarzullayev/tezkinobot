@@ -104,7 +104,7 @@ class StateStore:
                 continue
             try:
                 rec = _record_from_dict(json.loads(line))
-            except (json.JSONDecodeError, KeyError, ValueError):
+            except json.JSONDecodeError, KeyError, ValueError:
                 continue
             out[rec.tezkino_id] = rec
         return out

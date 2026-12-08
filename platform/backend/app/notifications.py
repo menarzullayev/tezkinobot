@@ -210,7 +210,7 @@ async def send_to(telegram_id: int, text: str) -> bool:
                     return False
                 await asyncio.sleep(wait)
         return False
-    except Exception as exc:  # noqa: BLE001 — one bad recipient must not abort a batch
+    except Exception as exc:
         logger.warning("notify send failed → %s: %s", telegram_id, exc)
         return False
 

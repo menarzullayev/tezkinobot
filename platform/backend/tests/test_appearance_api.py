@@ -24,7 +24,7 @@ from app.database import get_db
 from app.models import ViewerAppearance
 from app.routers import me as me_module
 
-BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
 ALICE, BOB = 777_001, 777_002
 URL = "/api/me/appearance"
 
