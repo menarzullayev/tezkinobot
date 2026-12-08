@@ -18,7 +18,7 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ..bot_common import get_or_create_user, set_user_language
+from app.bot_common import get_or_create_user, set_user_language
 from . import i18n as _i18n
 from .i18n import ordered_locales, t
 

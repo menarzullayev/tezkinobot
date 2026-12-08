@@ -28,9 +28,9 @@ from typing import NamedTuple
 
 from sqlalchemy import func, select
 
-from ..core_store import core_async_session
-from ..database import async_session
-from ..models import User
+from app.core_store import core_async_session
+from app.database import async_session
+from app.models import User
 
 logger = logging.getLogger("tezkino.tgbot.stats")
 

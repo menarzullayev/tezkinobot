@@ -23,11 +23,11 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..admin_auth import require_admin
-from ..core_store import get_core_db
-from ..database import get_db
-from ..notification_jobs import enqueue_job
-from ..notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
+from app.admin_auth import require_admin
+from app.core_store import get_core_db
+from app.database import get_db
+from app.notification_jobs import enqueue_job
+from app.notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
 
 router = APIRouter(prefix="/admin/notify", tags=["Admin"], dependencies=[Depends(require_admin)])
 

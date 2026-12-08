@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import get_current_user
-from ..database import get_db
-from ..models import File, Folder, User
-from ..schemas import FolderCreate, FolderResponse, FolderUpdate, FolderWithChildren
-from ..telegram import delete_from_storage_channel
+from app.auth import get_current_user
+from app.database import get_db
+from app.models import File, Folder, User
+from app.schemas import FolderCreate, FolderResponse, FolderUpdate, FolderWithChildren
+from app.telegram import delete_from_storage_channel
 
 router = APIRouter(prefix="/folders", tags=["Folders"])
 

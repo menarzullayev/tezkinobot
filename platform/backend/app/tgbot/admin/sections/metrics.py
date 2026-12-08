@@ -25,21 +25,13 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from .... import analytics
-from ....database import async_session
-from ....models import (
-    Complaint,
-    EntitlementGrant,
-    LoginCode,
-    NotificationJob,
-    PublicTitle,
-    Transaction,
-    User,
-)
-from ....promo import PromoRedemption
-from ....time_utils import utcnow
-from ...i18n import t
-from ...markup import md_escape
+from app import analytics
+from app.database import async_session
+from app.models import Complaint, EntitlementGrant, LoginCode, NotificationJob, PublicTitle, Transaction, User
+from app.promo import PromoRedemption
+from app.time_utils import utcnow
+from app.tgbot.i18n import t
+from app.tgbot.markup import md_escape
 from .base import PanelContext, Section, register
 
 logger = logging.getLogger("tezkino.tgbot.admin")

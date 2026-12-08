@@ -35,10 +35,10 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ....config import get_settings
-from ...i18n import ordered_locales
-from ...i18n import t as _t_real
-from ...markup import md_escape
+from app.config import get_settings
+from app.tgbot.i18n import ordered_locales
+from app.tgbot.i18n import t as _t_real
+from app.tgbot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 settings = get_settings()
@@ -263,7 +263,7 @@ async def set_commands(callback: CallbackQuery) -> None:
     """📝 Register the localized command set per language, then re-render the section. Admin-gated (fail-closed)."""
     # Imported here (not at module top) to avoid an import cycle: panel imports the sections package, which imports
     # this module — deferring the panel import to call time breaks the cycle cleanly.
-    from ..panel import SECTIONS, apply_commands, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, apply_commands, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -279,7 +279,7 @@ async def set_commands(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == _CB_SETMENU)
 async def set_menu(callback: CallbackQuery) -> None:
     """🎬 Set the Mini-App menu button (WebApp when https, else default), then re-render. Admin-gated (fail-closed)."""
-    from ..panel import SECTIONS, apply_menu, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, apply_menu, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -311,7 +311,7 @@ async def set_profile(callback: CallbackQuery) -> None:
     import asyncio
     import logging
 
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -362,7 +362,7 @@ async def _set_menu_url(bot: Any, admin_id: int, url: str, label_key: str) -> bo
 
 async def _menu_preset(callback: CallbackQuery, url: str, label_key: str, ok_toast: str, audit_target: str) -> None:
     """Shared handler for the #23 preset picker: set the WebApp menu to ``url``, audit, re-render. Admin-gated."""
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -395,7 +395,7 @@ async def menu_library(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == _CB_MENU_RESET)
 async def menu_reset(callback: CallbackQuery) -> None:
     """🗑 Reset the WebApp menu button back to the Telegram default (scoped to the admin's chat). Admin-gated."""
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -431,7 +431,7 @@ async def webhook_reset_prompt(callback: CallbackQuery) -> None:
     """
     import logging
 
-    from ..panel import is_bot_admin
+    from app.tgbot.admin.panel import is_bot_admin
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -459,7 +459,7 @@ async def webhook_reset_prompt(callback: CallbackQuery) -> None:
         lines.append(t("getme.config.webhook.confirm_url_set", url=md_escape(url)))
     text = "⚙️ **{title}**\n\n{body}".format(title=t("getme.sec.config.title"), body="\n\n".join(lines))
 
-    from ..panel import _edit_in_place  # deferred: the shared crash-guard edit primitive
+    from app.tgbot.admin.panel import _edit_in_place  # deferred: the shared crash-guard edit primitive
 
     await _edit_in_place(callback, text, _webhook_confirm_keyboard())
     await callback.answer()
@@ -468,7 +468,7 @@ async def webhook_reset_prompt(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == _CB_WHCANCEL)
 async def webhook_reset_cancel(callback: CallbackQuery) -> None:
     """↩️ Cancel the webhook-queue reset — re-render the config section unchanged. Admin-gated (fail-closed)."""
-    from ..panel import SECTIONS, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -487,7 +487,7 @@ async def webhook_reset_confirm(callback: CallbackQuery) -> None:
     """
     import logging
 
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)

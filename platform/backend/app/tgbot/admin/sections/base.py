@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # import-cycle-free typing: the shell imports this module, so
     from aiogram import Bot, Router
     from aiogram.types import InlineKeyboardMarkup
 
-    from ..panel import PanelData
+    from app.tgbot.admin.panel import PanelData
 
 
 @dataclass(frozen=True, slots=True)

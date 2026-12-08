@@ -22,11 +22,11 @@ from pydantic import BaseModel, Field
 from pydantic.config import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import analytics, gate_intent, gate_slots
-from ..config import get_settings
-from ..core_store import get_core_db
-from ..database import get_db
-from ..entitlement import (
+from app import analytics, gate_intent, gate_slots
+from app.config import get_settings
+from app.core_store import get_core_db
+from app.database import get_db
+from app.entitlement import (
     AccessPolicy,
     EntitlementContext,
     EntitlementService,
@@ -37,20 +37,20 @@ from ..entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
-from ..hmac_sign import PLAY_PROOF_COOKIE, sign_play, sign_play_proof, verify_play, verify_play_proof
-from ..notification_jobs import enqueue_job
-from ..notifications import already_sent
-from ..public_titles import (
+from app.hmac_sign import PLAY_PROOF_COOKIE, sign_play, sign_play_proof, verify_play, verify_play_proof
+from app.notification_jobs import enqueue_job
+from app.notifications import already_sent
+from app.public_titles import (
     entry_to_fields,
     get_public_title,
     get_public_title_for_admin,
     list_public_title_ids,
     upsert_public_title,
 )
-from ..streaming import stream_file as stream_file_generator
-from ..telegram import get_message_from_channel, tg_client
-from ..telegram_variants import normalize_telegram_variants, parse_telegram_variants
-from ..viewer_resolve import resolve_verified_telegram_id
+from app.streaming import stream_file as stream_file_generator
+from app.telegram import get_message_from_channel, tg_client
+from app.telegram_variants import normalize_telegram_variants, parse_telegram_variants
+from app.viewer_resolve import resolve_verified_telegram_id
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -98,7 +98,7 @@ def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | Non
 
     Known-dead proxy hosts (`dead_proxy_hosts`) are skipped so /v1/play never 302s to dead CDNs.
     """
-    from ..dead_proxy_hosts import filter_live_stream_map, is_dead_proxy_url
+    from app.dead_proxy_hosts import filter_live_stream_map, is_dead_proxy_url
 
     variants: dict[str, str] = {}
     raw = getattr(entry, "stream_variants", None)
@@ -196,7 +196,7 @@ async def create_ticket(
 
     # Known-dead proxy CDNs: do not mint a ticket that can only 302 to NXDOMAIN.
     if getattr(entry, "source_type", None) == "proxy":
-        from ..dead_proxy_hosts import proxy_urls_all_dead
+        from app.dead_proxy_hosts import proxy_urls_all_dead
 
         if proxy_urls_all_dead(getattr(entry, "stream_url", None), getattr(entry, "stream_variants", None)):
             raise HTTPException(status_code=404, detail={"error": "not_found"})

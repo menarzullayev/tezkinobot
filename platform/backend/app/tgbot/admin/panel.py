@@ -39,10 +39,10 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import text as sql_text
 
-from ...config import get_settings
-from ...database import async_session
-from ..i18n import current_locale, ordered_locales, t
-from ..markup import md_escape
+from app.config import get_settings
+from app.database import async_session
+from app.tgbot.i18n import current_locale, ordered_locales, t
+from app.tgbot.markup import md_escape
 from .sections import SECTIONS
 from .sections.base import PanelContext, Section, ordered_sections
 
@@ -258,7 +258,7 @@ def health_verdict(signals: PanelData) -> str:
     # (the "panel lies green" trap). ``telegram_status()`` is a cheap, synchronous, in-memory, never-raising snapshot
     # (same source the Diagnostika section uses); "degraded" = token set but no pool client connected.
     try:
-        from ...telegram import telegram_status
+        from app.telegram import telegram_status
 
         if telegram_status().get("status") == "degraded":
             return t("getme.dash.health_callplane")

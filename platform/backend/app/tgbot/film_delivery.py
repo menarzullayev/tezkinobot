@@ -10,19 +10,13 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from core.constants.bridge_id import format_bridge_id
 
-from .. import analytics, gate_intent
-from ..config import get_settings
-from ..core_store import core_async_session
-from ..database import async_session
-from ..entitlement import (
-    EntitlementContext,
-    EntitlementService,
-    RequiredAction,
-    ViewerIdentity,
-    parse_access_policy,
-)
-from ..public_titles import get_public_title, get_watchable_public_title
-from ..telegram_variants import list_telegram_qualities, normalize_quality_label, pick_telegram_message_id
+from app import analytics, gate_intent
+from app.config import get_settings
+from app.core_store import core_async_session
+from app.database import async_session
+from app.entitlement import EntitlementContext, EntitlementService, RequiredAction, ViewerIdentity, parse_access_policy
+from app.public_titles import get_public_title, get_watchable_public_title
+from app.telegram_variants import list_telegram_qualities, normalize_quality_label, pick_telegram_message_id
 from .i18n import t
 
 logger = logging.getLogger("tezkino.tgbot.film_delivery")

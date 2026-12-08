@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ....config import get_settings
-from ...emoji_base import resolve_emoji_id
-from ...i18n import t
-from ...markup import custom_emoji
+from app.config import get_settings
+from app.tgbot.emoji_base import resolve_emoji_id
+from app.tgbot.i18n import t
+from app.tgbot.markup import custom_emoji
 from .base import PanelContext, Section, register
 
 settings = get_settings()

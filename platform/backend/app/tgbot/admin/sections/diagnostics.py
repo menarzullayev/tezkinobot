@@ -27,9 +27,9 @@ from aiogram.enums import ChatType
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ....config import get_settings
-from ...i18n import t as _t_real
-from ...markup import md_escape
+from app.config import get_settings
+from app.tgbot.i18n import t as _t_real
+from app.tgbot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ def _probe_pool() -> dict[str, Any]:
     Degrades to an ``"unknown"`` verdict if the telegram module can't be imported (boot-without-pyrogram).
     """
     try:
-        from ....telegram import telegram_status
+        from app.telegram import telegram_status
 
         snap = telegram_status()
         return {
@@ -105,13 +105,7 @@ def _probe_breakers() -> list[dict[str, Any]]:
     default registry ``/metrics`` scrapes — no Telegram call. Degrades to an empty list if unavailable.
     """
     try:
-        from ....tg_resilience import (
-            _CIRCUIT_OPENS,
-            _RETRIES,
-            forward_breaker,
-            membership_breaker,
-            messages_breaker,
-        )
+        from app.tg_resilience import _CIRCUIT_OPENS, _RETRIES, forward_breaker, membership_breaker, messages_breaker
 
         def _total(counter: Any, call_class: str) -> int:
             try:
@@ -152,7 +146,7 @@ async def _probe_entitlement_gate(bot_id: int) -> dict[str, Any]:
     if not channel_id:
         return result
     try:
-        from ....telegram import tg_client
+        from app.telegram import tg_client
 
         if not getattr(tg_client, "is_connected", False):
             result["resolve"] = "disconnected"
@@ -182,7 +176,7 @@ async def _probe_storage_admin(bot_id: int) -> dict[str, Any]:
         result["status"] = "unconfigured"
         return result
     try:
-        from ....telegram import tg_client
+        from app.telegram import tg_client
 
         if not getattr(tg_client, "is_connected", False):
             result["status"] = "disconnected"
@@ -220,7 +214,7 @@ async def _probe_readiness() -> dict[str, str]:
     """
     result = {"database": "unknown", "core_store": "unknown"}
     try:
-        from ....observability import check_readiness
+        from app.observability import check_readiness
 
         _all_ok, deps = await check_readiness()
         result["database"] = str(deps.get("database", "unknown"))
@@ -490,7 +484,7 @@ async def reprobe(callback: CallbackQuery) -> None:
     but audit-logged. Degrades gracefully: if the telegram module or the probe is unavailable the re-render still
     shows the current (unknown) state rather than crashing.
     """
-    from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -498,7 +492,7 @@ async def reprobe(callback: CallbackQuery) -> None:
 
     result = "ok"
     try:
-        from ....telegram import probe_storage_channel
+        from app.telegram import probe_storage_channel
 
         status = await probe_storage_channel(force=True)
         result = str(status)
