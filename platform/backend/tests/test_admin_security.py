@@ -79,7 +79,7 @@ class _FakeBot:
         if self._rights_raises:
             raise RuntimeError("rights probe down")
         if self._rights == "none":
-            return SimpleNamespace(**{f: False for f in security_section._RIGHT_FIELDS})
+            return SimpleNamespace(**dict.fromkeys(security_section._RIGHT_FIELDS, False))
         return self._rights
 
     # ── shell gather probes (so getme_navigate can re-render the section) ──
@@ -343,7 +343,7 @@ def test_default_rights_probe_none_when_no_rights():
 
 
 def test_default_rights_probe_lists_granted():
-    rights = SimpleNamespace(**{f: False for f in security_section._RIGHT_FIELDS})
+    rights = SimpleNamespace(**dict.fromkeys(security_section._RIGHT_FIELDS, False))
     object.__setattr__(rights, "can_delete_messages", True)
     object.__setattr__(rights, "can_invite_users", True)
     status, granted = asyncio.run(security_section._default_rights(_FakeBot(rights=rights)))

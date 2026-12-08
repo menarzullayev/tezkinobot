@@ -163,7 +163,7 @@ async def _backlog_counts() -> dict[str, int] | None:
             rows = (
                 await db.execute(select(NotificationJob.status, func.count()).group_by(NotificationJob.status))
             ).all()
-        return {status: count for status, count in rows}
+        return dict(rows)
     except Exception:
         logger.warning("fleet: notification-job backlog probe failed", exc_info=True)
         return None

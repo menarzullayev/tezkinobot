@@ -44,7 +44,7 @@ async def get_prefs(db: AsyncSession, telegram_id: int) -> dict[str, bool]:
         await db.execute(select(NotificationPref).where(NotificationPref.user_telegram_id == telegram_id))
     ).scalar_one_or_none()
     if row is None:
-        return {f: True for f in PREF_FIELDS}
+        return dict.fromkeys(PREF_FIELDS, True)
     return {f: bool(getattr(row, f)) for f in PREF_FIELDS}
 
 
