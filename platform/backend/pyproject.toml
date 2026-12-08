@@ -57,6 +57,7 @@ dependencies = [
 
     # Observability
     "prometheus_client==0.26.0",
+    "structlog==26.1.0",
 
     # AsilMedia catalog crawl/sync (scripts/crawl_asilmedia.py, sync_asilmedia.py)
     "beautifulsoup4==4.15.0",
@@ -77,6 +78,9 @@ dev = [
     "mypy==2.4.1",
     "httpx",
 ]
+
+[tool.tg-standard]
+logging = "app.logging_setup:configure_logging"
 
 [tool.uv]
 

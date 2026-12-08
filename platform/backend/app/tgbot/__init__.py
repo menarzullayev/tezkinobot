@@ -23,6 +23,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods import TelegramMethod
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
 
+from app.logging_aiogram import HandlerLogContext, UpdateLogContext
 from app.config import get_settings
 from .admin import build_admin_routers
 from .discovery import router as discovery_router
@@ -184,6 +185,8 @@ def build_bot() -> Bot | None:
 def build_dispatcher() -> Dispatcher:
     """Construct the Dispatcher with in-memory FSM storage and the funnel + File Manager + settings routers."""
     dp = Dispatcher(storage=MemoryStorage())
+    # Log context (0008.76): update_id/user_id/chat_id on every line of an update; the handler name inside.
+    dp.update.outer_middleware(UpdateLogContext())
     # Locale middleware (ADR-019): resolve the acting user's UI language into the i18n contextvar BEFORE any
     # handler or router-level middleware runs, so every t("key") renders in the user's language (default uz) with
     # no call-site change. Registered outer on each observer that carries a from_user (successful_payment is a
@@ -191,6 +194,8 @@ def build_dispatcher() -> Dispatcher:
     locale_mw = LocaleMiddleware()
     dp.message.outer_middleware(locale_mw)
     dp.callback_query.outer_middleware(locale_mw)
+    dp.message.middleware(HandlerLogContext())
+    dp.callback_query.middleware(HandlerLogContext())
     dp.pre_checkout_query.outer_middleware(locale_mw)
     # Funnel first: /start (login-code + promo deep-link) must win before generic handlers.
     dp.include_router(funnel_router)
