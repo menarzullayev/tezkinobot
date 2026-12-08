@@ -101,7 +101,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
 [tool.pytest.ini_options]
-pythonpath = [".", "../.."]
+pythonpath = [".", "../..", "tests"]  # "tests": sibling helper modules are imported by name
 testpaths = ["tests"]
 strict_markers = true
 

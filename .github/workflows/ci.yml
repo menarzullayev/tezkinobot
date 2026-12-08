@@ -15,7 +15,9 @@ jobs:
     uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
     with:
       working-directory: core
-      coverage-source: "."
+      coverage-source: "core"
+      # Tests need the repository root as working directory (migration files and the `core` package).
+      test-command: "cd .. && pytest core/tests -q"
       # shortcut: legacy code without a diff-coverage baseline; restored to 80 in PR2 with the L3 move (0007.7).
       diff-cover-min: 0
       # Fluent catalog is not used by core (0007.16 applies from PR3).
@@ -28,7 +30,8 @@ jobs:
     uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
     with:
       working-directory: platform/backend
-      coverage-source: "app"
+      coverage-source: "platform/backend/app"
+      test-command: "cd ../.. && pytest platform/backend/tests -q"
       # shortcut: legacy code without a diff-coverage baseline; restored to 80 in PR2 with the L3 move (0007.7).
       diff-cover-min: 0
       fluent-check: false
