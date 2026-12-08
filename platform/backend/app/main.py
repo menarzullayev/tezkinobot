@@ -14,31 +14,12 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 
-def configure_logging() -> None:
-    """Set up root logging so the app's INFO logs actually surface in production.
+from app.logging_asgi import RequestLogContext
+from app.logging_setup import configure_logging
 
-    Uvicorn configures only its own `uvicorn.*` loggers (propagate=False) and never the root
-    logger, so without this the `tezkino.access` access-log line and background-worker INFO logs
-    fall through to Python's last-resort handler (WARNING) and are silently dropped. Driven by
-    the LOG_LEVEL env var (default INFO). Idempotent: if the root logger already has handlers
-    (e.g. a prior config or a re-import) we only realign the level instead of stacking a second
-    handler, so log lines are never duplicated.
-    """
-    level_name = os.getenv("LOG_LEVEL", "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    root = logging.getLogger()
-    if root.handlers:
-        root.setLevel(level)
-    else:
-        logging.basicConfig(
-            level=level,
-            format="%(asctime)s %(levelname)s %(name)s %(message)s",
-        )
-    # Keep pyrogram chatty at INFO regardless of the root level (existing behavior).
-    logging.getLogger("pyrogram").setLevel(logging.INFO)
-
-
-configure_logging()
+configure_logging(os.getenv("LOG_LEVEL", "INFO"))
+# Keep pyrogram chatty at INFO regardless of the root level (existing behavior).
+logging.getLogger("pyrogram").setLevel(logging.INFO)
 
 # aiogram command bot — the single Telegram update consumer (funnel + File Manager). pyrotgfork (imported via
 # .telegram) runs no_updates and only serves MTProto calls (2GB forward/delete, streaming, entitlement).
@@ -320,6 +301,8 @@ async def add_security_headers(request: Request, call_next):
 
 # Request-id + access logging (observability). Registered as an HTTP middleware.
 app.middleware("http")(request_context_middleware)
+# Request context (structlog contextvars) for every log line of the request; outermost, so it binds first.
+app.add_middleware(RequestLogContext)
 
 
 # Include routers — /v1/* before SPA catch-all
