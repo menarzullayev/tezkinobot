@@ -27,7 +27,7 @@ from app.routers.catalog import (
 )
 
 
-async def _seed(db: AsyncSession):
+async def _seed(db: AsyncSession) -> tuple[Movie, Series, Movie]:
     movie = Movie(
         numeric_id=100,
         title="Avengers Endgame",

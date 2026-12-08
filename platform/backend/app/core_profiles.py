@@ -7,6 +7,7 @@ for cross-device sync. Caller commits.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from core.db.models.profile import ViewerProfile
 from sqlalchemy import func, select
@@ -38,7 +39,7 @@ def name_key(name: str) -> str:
     return normalize_name(name).casefold()
 
 
-def _serialize(p: ViewerProfile, *, active_id: int | None) -> dict:
+def _serialize(p: ViewerProfile, *, active_id: int | None) -> dict[str, Any]:
     return {
         "id": p.id,
         "name": p.name,
@@ -199,7 +200,7 @@ async def activate_profile(core_db: AsyncSession, telegram_id: int, profile_id: 
     return profile
 
 
-async def profiles_payload(core_db: AsyncSession, telegram_id: int) -> dict:
+async def profiles_payload(core_db: AsyncSession, telegram_id: int) -> dict[str, Any]:
     await ensure_default_profile(core_db, telegram_id)
     user = await get_core_user(core_db, telegram_id)
     active_id = user.active_profile_id if user else None

@@ -5,6 +5,7 @@ Pins the TV home (browse) and folder detail responses. Expected values come from
 """
 
 import asyncio
+from collections.abc import Awaitable, Callable
 
 import pytest
 from fastapi import HTTPException
@@ -16,7 +17,7 @@ from app.models import Folder, User
 from app.routers.tv import tv_browse, tv_folder_detail
 
 
-def _run_with_db(flow) -> None:
+def _run_with_db(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:
     engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 

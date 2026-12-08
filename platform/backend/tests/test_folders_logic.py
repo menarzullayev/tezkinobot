@@ -20,7 +20,7 @@ def _sessionmaker():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _file(user_id: int, folder_id, name: str, msg: int) -> File:
+def _file(user_id: int, folder_id: int | None, name: str, msg: int) -> File:
     return File(
         user_id=user_id,
         folder_id=folder_id,

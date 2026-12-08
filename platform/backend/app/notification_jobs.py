@@ -22,7 +22,7 @@ import logging
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .core_store import core_async_session
 from .database import async_session
@@ -89,7 +89,9 @@ async def _claim_next(db: AsyncSession, exclude_ids: set[int]) -> tuple[int, str
     return job.id, job.kind, job.params, job.attempts
 
 
-async def _execute(kind: str, params_str: str, db: AsyncSession, core_session_factory) -> dict[str, int]:
+async def _execute(
+    kind: str, params_str: str, db: AsyncSession, core_session_factory: async_sessionmaker[AsyncSession]
+) -> dict[str, int]:
     """Dispatch a claimed job to its `notifications.py` function on the platform session `db`. Reminders is
     cross-store, so it opens a core-store session for the resume scan."""
     params = json.loads(params_str or "{}")
@@ -125,7 +127,8 @@ async def _execute(kind: str, params_str: str, db: AsyncSession, core_session_fa
 
 
 async def drain_notification_jobs(
-    session_factory=async_session, core_session_factory=core_async_session
+    session_factory: async_sessionmaker[AsyncSession] = async_session,
+    core_session_factory: async_sessionmaker[AsyncSession] = core_async_session,
 ) -> dict[str, int]:
     """Reclaim crash-orphaned rows, then run every pending job to completion. Registered in `workers.DEFAULT_JOBS`
     (periodic). Returns {processed, failed} for the current pass. Each job runs in its own session so one bad job
