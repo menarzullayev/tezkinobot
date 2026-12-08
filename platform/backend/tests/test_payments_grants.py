@@ -48,7 +48,7 @@ async def _persist_tx(
     user_ref: int,
     scope: str,
     provider_ref: str,
-    content_id=None,
+    content_id: int | None = None,
     provider: str = "stars",
     amount_minor: int = 500,
     currency: str = "XTR",
@@ -172,6 +172,7 @@ def test_apply_paid_transaction_premium_dated_from_duration_and_expires_at():
             tx2 = await _persist_tx(db, user_ref=202, scope=SCOPE_PREMIUM, provider_ref="prem-2")
             fixed = utcnow() + timedelta(days=7)
             grant2 = await apply_paid_transaction(db, tx2, expires_at=fixed)
+            assert grant2.expires_at is not None
             assert abs((grant2.expires_at - fixed).total_seconds()) < 1  # explicit expiry honored
         await engine.dispose()
 

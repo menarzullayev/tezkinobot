@@ -9,12 +9,14 @@ retry wrapper + circuit breaker + pool-cooldown hook are all exercised end to en
 retry backoff sleep is stubbed so the tests stay fast.
 """
 
+from typing import Any
+import pytest
 import asyncio
 
 from pyrogram.enums import ChatMemberStatus
 from pyrogram.errors import FloodWait, UserNotParticipant
 
-from app import telegram, tg_resilience
+from app import telegram
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
@@ -52,7 +54,7 @@ class _FakeTgClient:
         return await self._handler(self.calls, channel_id, telegram_id)
 
 
-def _install(monkeypatch, handler) -> _FakeTgClient:
+def _install(monkeypatch: pytest.MonkeyPatch, handler: Any) -> _FakeTgClient:
     """Reset the shared breaker, stub the retry sleep, and patch in a fake tg_client. Returns the fake."""
     membership_breaker.record_success()  # isolate from other tests' breaker state
     fake = _FakeTgClient(handler)
@@ -61,7 +63,7 @@ def _install(monkeypatch, handler) -> _FakeTgClient:
     async def _no_sleep(*_a, **_k):
         return None
 
-    monkeypatch.setattr(tg_resilience.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
     return fake
 
 

@@ -47,7 +47,7 @@ def _sessionmaker():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _file(user_id: int, folder_id, name: str, msg: int) -> File:
+def _file(user_id: int, folder_id: int | None, name: str, msg: int) -> File:
     return File(
         user_id=user_id,
         folder_id=folder_id,
@@ -173,7 +173,7 @@ async def _flow_batch_move_foreign_folder_rejected_moves_nothing():
 # ── delete (must remove the Telegram storage message) ────────────────
 
 
-async def _flow_delete_removes_row_and_storage_message(recorder: _DeleteRecorder):
+async def _flow_delete_removes_row_and_storage_message(recorder: _DeleteRecorder) -> None:
     engine, Session = _sessionmaker()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -193,7 +193,7 @@ async def _flow_delete_removes_row_and_storage_message(recorder: _DeleteRecorder
     await engine.dispose()
 
 
-async def _flow_batch_delete_removes_rows_and_storage_messages(recorder: _DeleteRecorder):
+async def _flow_batch_delete_removes_rows_and_storage_messages(recorder: _DeleteRecorder) -> None:
     engine, Session = _sessionmaker()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

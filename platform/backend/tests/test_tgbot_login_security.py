@@ -11,6 +11,7 @@ Two invariants keep it closed, and both are asserted against the DB rather than 
      re-validates the row at press time (a prompt can sit open while the code expires or is claimed).
 """
 
+from typing import Any
 import asyncio
 from types import SimpleNamespace
 
@@ -55,7 +56,7 @@ class _FakeCallback:
     def __init__(self, data, user_id=VICTIM_ID):
         self.data = data
         self.from_user = SimpleNamespace(id=user_id, username="u", first_name="U", last_name=None)
-        self.answers: list[tuple] = []
+        self.answers: list[tuple[Any, ...]] = []
         self.message = SimpleNamespace(edit_text=self._edit)
         self.edits: list[str] = []
 

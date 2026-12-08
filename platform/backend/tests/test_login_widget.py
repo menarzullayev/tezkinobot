@@ -6,6 +6,7 @@ three ADR-025 conditions the verifier owns — a separate scheme with no fallbac
 window, and single use — plus the ordinary signature checks.
 """
 
+from typing import Any
 import hashlib
 import hmac
 import time
@@ -20,7 +21,7 @@ UID = 4242
 MAX_AGE = 60
 
 
-def _sign(payload: dict, token: str = TOKEN) -> dict:
+def _sign(payload: dict[str, Any], token: str = TOKEN) -> dict[str, Any]:
     """Build a payload signed the way Telegram signs a login widget: SHA256(token) as the key."""
     fields = {k: v for k, v in payload.items() if k != "hash"}
     data_check = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
@@ -29,7 +30,7 @@ def _sign(payload: dict, token: str = TOKEN) -> dict:
     return {**fields, "hash": sig}
 
 
-def _fresh(**overrides) -> dict:
+def _fresh(**overrides: Any) -> dict[str, Any]:
     base = {"id": UID, "auth_date": int(time.time()), "first_name": "Ali", "username": "ali"}
     base.update(overrides)
     return _sign(base)
