@@ -69,6 +69,9 @@ dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
+    "pytest-timeout==2.4.0",
+    "pytest-randomly==5.1.0",
+    "pytest-xdist==3.8.0",
     "diff-cover==12.0.0",
     "ruff==0.17.6",
     "mypy==2.4.1",
@@ -100,6 +103,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
 [tool.pytest.ini_options]
+timeout = 60
 pythonpath = [".", "../..", "tests"]  # "tests": sibling helper modules are imported by name
 testpaths = ["tests"]
 strict_markers = true

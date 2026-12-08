@@ -12,7 +12,7 @@ on:
 jobs:
   core:
     name: core · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.7
     with:
       working-directory: core
       coverage-source: "core"
@@ -27,7 +27,7 @@ jobs:
 
   backend:
     name: platform backend · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.7
     with:
       working-directory: platform/backend
       coverage-source: "platform/backend/app"
