@@ -17,7 +17,9 @@ from core.db.queries.media_queries import search_media_content_by_title
 
 
 async def _flow():
-    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -54,7 +56,9 @@ async def _flow():
         assert 3 not in {r.numeric_id for r in rows}
 
         # filter narrows: content_type=movie drops the series description-only hit
-        movie_only = await search_media_content_by_title(db, "action", content_type=MediaContentType.MOVIE)
+        movie_only = await search_media_content_by_title(
+            db, "action", content_type=MediaContentType.MOVIE
+        )
         assert [r.numeric_id for r in movie_only] == [1]
 
         # filter narrows: genre='drama' keeps only the drama (description-only) row

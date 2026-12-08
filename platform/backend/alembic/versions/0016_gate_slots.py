@@ -7,8 +7,9 @@ Create Date: 2026-07-20
 Revision ids stay <= 32 chars (Postgres ``alembic_version.version_num`` is VARCHAR(32); see 0008's rename).
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0016_gate_slots"
 down_revision = "0015_gate_intents"

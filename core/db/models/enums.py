@@ -6,7 +6,7 @@ FeedbackStatus, PermissionLevel, LogType, UserStatus) core'ga KIRMAYDI.
 
 import enum
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 
 class DisplayEnumMixin(Enum):
@@ -20,18 +20,18 @@ class DisplayEnumMixin(Enum):
         self.description = description
 
     @classmethod
-    def from_value(cls: type["DisplayEnumMixin"], value: Any) -> Optional["DisplayEnumMixin"]:
+    def from_value(cls: type[DisplayEnumMixin], value: Any) -> DisplayEnumMixin | None:
         for member in cls:
             if member.value == value:
                 return member
         return None
 
     @classmethod
-    def get_all_values(cls: type["DisplayEnumMixin"]) -> list[Any]:
+    def get_all_values(cls: type[DisplayEnumMixin]) -> list[Any]:
         return [member.value for member in cls]
 
     @classmethod
-    def get_all_display_names(cls: type["DisplayEnumMixin"]) -> list[str]:
+    def get_all_display_names(cls: type[DisplayEnumMixin]) -> list[str]:
         return [member.display_name for member in cls]
 
     @property

@@ -262,7 +262,7 @@ def health_verdict(signals: PanelData) -> str:
 
         if telegram_status().get("status") == "degraded":
             return t("getme.dash.health_callplane")
-    except Exception:  # noqa: BLE001, S110
+    except Exception:  # noqa: S110
         pass
     warns = warnings_lines(signals)
     if warns:

@@ -39,7 +39,7 @@ def pick_proxy_variants(stream_variants_json: str | None) -> dict[str, str]:
         return {}
     try:
         parsed = json.loads(stream_variants_json)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return {}
     if not isinstance(parsed, dict):
         return {}

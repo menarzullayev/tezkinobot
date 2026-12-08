@@ -23,10 +23,14 @@ async def resolve_code(db: AsyncSession, code: str) -> tuple[MediaContent, CodeP
     normalized = (code or "").strip()
     if not normalized:
         return None
-    row = (await db.execute(select(ContentCode).where(ContentCode.code == normalized))).scalar_one_or_none()
+    row = (
+        await db.execute(select(ContentCode).where(ContentCode.code == normalized))
+    ).scalar_one_or_none()
     if row is None:
         return None
-    content = (await db.execute(select(MediaContent).where(MediaContent.id == row.content_id))).scalar_one_or_none()
+    content = (
+        await db.execute(select(MediaContent).where(MediaContent.id == row.content_id))
+    ).scalar_one_or_none()
     if content is None:
         return None  # dangling code (film deleted without CASCADE running) — treat as not found
     platform = next((p for p in CodePlatform if p.value == row.platform), CodePlatform.DIRECT)
@@ -36,7 +40,9 @@ async def resolve_code(db: AsyncSession, code: str) -> tuple[MediaContent, CodeP
 async def codes_for_content(db: AsyncSession, content_id: int) -> list[ContentCode]:
     """Every code for a film — auto and custom, all platforms. For the admin panel and the app."""
     stmt = (
-        select(ContentCode).where(ContentCode.content_id == content_id).order_by(ContentCode.is_custom, ContentCode.id)
+        select(ContentCode)
+        .where(ContentCode.content_id == content_id)
+        .order_by(ContentCode.is_custom, ContentCode.id)
     )
     return list((await db.execute(stmt)).scalars().all())
 

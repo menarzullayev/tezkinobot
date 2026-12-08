@@ -14,7 +14,9 @@ from core.db.queries.media_queries import (
 
 
 def _sessionmaker():
-    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -23,7 +25,11 @@ async def _flow():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     async with Session() as db:
-        db.add(Movie(numeric_id=12345, title="Kalaxari tuzog'i", description="sahro", is_published=True))
+        db.add(
+            Movie(
+                numeric_id=12345, title="Kalaxari tuzog'i", description="sahro", is_published=True
+            )
+        )
         db.add(Movie(numeric_id=67890, title="Boshqa film", description="test", is_published=True))
         await db.commit()
 

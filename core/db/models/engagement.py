@@ -19,7 +19,9 @@ class ContentVote(Base, AuditMixin):
 
     __tablename__ = "content_votes"
     __table_args__ = (
-        UniqueConstraint("user_telegram_id", "mediacontent_id", name="uq_content_vote_user_content"),
+        UniqueConstraint(
+            "user_telegram_id", "mediacontent_id", name="uq_content_vote_user_content"
+        ),
         {"comment": "Tezkino user like/dislike per title"},
     )
 
@@ -67,7 +69,9 @@ class ContentComment(Base, AuditMixin):
         nullable=False,
         comment="Commented title.",
     )
-    body: Mapped[str] = mapped_column(Text, nullable=False, comment="Comment text (max 800 enforced in API).")
+    body: Mapped[str] = mapped_column(
+        Text, nullable=False, comment="Comment text (max 800 enforced in API)."
+    )
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,

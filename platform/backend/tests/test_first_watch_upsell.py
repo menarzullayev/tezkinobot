@@ -26,8 +26,8 @@ from app.models import NotificationJob, NotificationLog, User
 from app.notification_jobs import drain_notification_jobs
 from app.notifications import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
 
-ADMIN_TOKEN = "test-admin-token"
-BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
+ADMIN_TOKEN = "test-admin-token"  # noqa: S105
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
 
 _SENT: list = []
 
@@ -45,7 +45,7 @@ async def _db(base):
 
 
 class _DummyRequest:
-    headers: dict = {}  # noqa: RUF012
+    headers: dict = {}
 
     class url:
         scheme = "https"

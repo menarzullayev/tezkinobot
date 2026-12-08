@@ -22,7 +22,7 @@ from app.database import Base
 from app.hmac_sign import sign_play
 from app.models import PublicTitle
 
-SECRET = "test-secret"
+SECRET = "test-secret"  # noqa: S105
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -31,7 +31,7 @@ SECRET = "test-secret"
 class _DummyRequest:
     """Minimal Request stand-in — `play_title` only reads `request.headers.get('range')`."""
 
-    headers: dict = {}  # noqa: RUF012
+    headers: dict = {}
 
 
 async def _new_db():

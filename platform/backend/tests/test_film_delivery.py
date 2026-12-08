@@ -10,7 +10,7 @@ from app.database import Base
 from app.models import PublicTitle
 from app.tgbot import film_delivery as fd
 
-ADMIN_TOKEN = "unused"
+ADMIN_TOKEN = "unused"  # noqa: S105
 
 
 class _User:

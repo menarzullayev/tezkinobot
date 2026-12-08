@@ -5,8 +5,9 @@ Revises: 0017_gate_slot_joins
 Create Date: 2026-08-02
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0019_login_widget_replays"
 down_revision = "0018_viewer_appearance"

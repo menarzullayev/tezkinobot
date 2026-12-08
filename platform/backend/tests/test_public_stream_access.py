@@ -31,8 +31,8 @@ from app.entitlement import (
 )
 from app.public_titles import get_public_title
 
-ADMIN_TOKEN = "test-admin-token"
-BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"
+ADMIN_TOKEN = "test-admin-token"  # noqa: S105
+BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
 CHANNEL_URL = "https://t.me/tezkino_test"
 
 
@@ -42,7 +42,7 @@ CHANNEL_URL = "https://t.me/tezkino_test"
 class _DummyRequest:
     """Minimal Request stand-in; `public_base_url` returns early when `public_stream_base_url` is set."""
 
-    headers: dict = {}  # noqa: RUF012
+    headers: dict = {}
 
     class url:
         scheme = "https"

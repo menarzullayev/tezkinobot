@@ -36,7 +36,9 @@ def _hand_signed(claims: dict, *, secret: str | None = None, alg_header: str = "
     """Build a compact JWS byte-for-byte the way python-jose did (compact JSON, no PyJWT involved)."""
     header = {"alg": alg_header, "typ": "JWT"}
     signing_input = (
-        _b64(json.dumps(header, separators=(",", ":")).encode()) + "." + _b64(json.dumps(claims, separators=(",", ":")).encode())
+        _b64(json.dumps(header, separators=(",", ":")).encode())
+        + "."
+        + _b64(json.dumps(claims, separators=(",", ":")).encode())
     )
     key = (secret if secret is not None else settings.jwt_secret).encode()
     sig = hmac.new(key, signing_input.encode(), digest).digest()
@@ -97,7 +99,7 @@ def test_expired_token_rejected():
 
 
 def test_wrong_secret_rejected():
-    assert verify_token_payload(_hand_signed(_claims(), secret="another-secret-value"), "access") is None
+    assert verify_token_payload(_hand_signed(_claims(), secret="another-secret-value"), "access") is None  # noqa: S106
 
 
 def test_tampered_payload_rejected():

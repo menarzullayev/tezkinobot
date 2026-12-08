@@ -5,7 +5,6 @@ Identity is a VERIFIED Telegram id from Mini-App initData OR the browser Login W
 Favorites/resume are scoped to the active ViewerProfile.
 """
 
-
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
 from fastapi import APIRouter, Depends, Header, HTTPException, Request

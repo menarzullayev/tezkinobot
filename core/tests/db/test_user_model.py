@@ -25,5 +25,7 @@ def test_user_excludes_out_domain():
         "referrer_id",
         "error_link_complaint_unix",
     ):
-        assert not hasattr(User, forbidden), f"OUT field/relationship {forbidden} leaked into core User"
+        assert not hasattr(User, forbidden), (
+            f"OUT field/relationship {forbidden} leaked into core User"
+        )
     assert not hasattr(User, "get_localized_text")

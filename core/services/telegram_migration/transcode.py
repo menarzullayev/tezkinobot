@@ -40,7 +40,7 @@ def transcode_720p(src: Path, dest: Path) -> Path:
         "+faststart",
         str(dest),
     ]
-    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    subprocess.run(cmd, check=True, capture_output=True, text=True)  # noqa: S603
     if not dest.is_file():
         raise FileNotFoundError(f"transcode output missing: {dest}")
     return dest

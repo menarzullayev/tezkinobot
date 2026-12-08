@@ -15,7 +15,9 @@ async def get_episode(session: AsyncSession, episode_id: int) -> Episode | None:
     return await session.get(Episode, episode_id)
 
 
-async def get_all_episodes_for_series(session: AsyncSession, series_content_id: int) -> list[Episode]:
+async def get_all_episodes_for_series(
+    session: AsyncSession, series_content_id: int
+) -> list[Episode]:
     """Serial epizodlari — fasl/tartib bo'yicha saralangan (playable ro'yxat)."""
     stmt = (
         select(Episode)

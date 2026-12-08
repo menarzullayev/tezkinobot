@@ -15,7 +15,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def _alembic(args, db_url):
     env = {**os.environ, "DB_URL": db_url}
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "alembic", "-c", "core/alembic.ini", *args],
         check=False,
         capture_output=True,

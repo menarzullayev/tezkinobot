@@ -45,7 +45,9 @@ def _sample_meta(**overrides):
 
 
 def test_quoted_title_token():
-    assert format_token("title", "O'rgimchak odam: Yangi kun") == 'title:"O\'rgimchak odam: Yangi kun"'
+    assert (
+        format_token("title", "O'rgimchak odam: Yangi kun") == 'title:"O\'rgimchak odam: Yangi kun"'
+    )
 
 
 def test_v1_block_roundtrip():

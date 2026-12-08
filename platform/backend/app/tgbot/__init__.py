@@ -66,7 +66,7 @@ def _wants_html_markup(parse_mode: Any) -> bool:
 
 
 @functools.lru_cache(maxsize=1)
-def _leading_emoji_pattern() -> "re.Pattern[str] | None":
+def _leading_emoji_pattern() -> re.Pattern[str] | None:
     """A longest-first emoji alternation ANCHORED at string start (``^``), compiled once, or ``None`` on empty base.
 
     Mirrors :func:`app.tgbot.markup._emoji_pattern` but anchored so it only matches an emoji at the START of a button

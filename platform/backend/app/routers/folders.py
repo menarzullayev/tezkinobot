@@ -2,7 +2,6 @@
 Folder management API endpoints.
 """
 
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession

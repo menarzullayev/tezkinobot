@@ -15,7 +15,7 @@ from app.public_titles import upsert_public_title
 
 
 class _DummyRequest:
-    headers: dict = {}  # noqa: RUF012
+    headers: dict = {}
 
     class url:
         scheme = "https"
@@ -33,7 +33,7 @@ async def _db():
 
 
 def test_preview_hmac_variant_isolated():
-    secret = "s"
+    secret = "s"  # noqa: S105
     exp = str(int(time.time()) + 60)
     sig_pv = sign_play(secret, "as-1", exp, preview=True)
     sig_legacy = sign_play(secret, "as-1", exp)

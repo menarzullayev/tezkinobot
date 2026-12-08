@@ -12,4 +12,6 @@ def test_settings_excludes_transport_config():
 
     field_names = set(Settings.model_fields)
     for forbidden in ("BOT_TOKEN", "WEBHOOK_PATH", "SENTRY_DSN", "SCHEDULER_TIMEZONE", "ADMIN_IDS"):
-        assert forbidden not in field_names, f"transport config {forbidden} leaked into core settings"
+        assert forbidden not in field_names, (
+            f"transport config {forbidden} leaked into core settings"
+        )

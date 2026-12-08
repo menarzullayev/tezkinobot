@@ -143,7 +143,7 @@ async def start_one_client(i, c):
         me = await c.get_me()
         label = "Main" if i == 0 else "Helper"
         logger.info("Client %d (%s) started → @%s", i, label, me.username)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.error("Client %d failed to start: %s", i, e)
 
 
@@ -158,7 +158,7 @@ async def stop_one_client(c):
     try:
         if c.is_connected:
             await c.stop()
-    except Exception:  # noqa: BLE001, S110
+    except Exception:  # noqa: S110
         pass
 
 
@@ -294,5 +294,5 @@ async def delete_from_storage_channel(message_ids: int | list[int]) -> bool:
             message_ids,
         )
         return True
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False

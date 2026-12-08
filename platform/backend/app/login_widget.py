@@ -47,7 +47,7 @@ def _clamp_max_age(max_age_seconds: int) -> int:
     """SEC15: never honour a misconfigured window above ADR-025's 60s ceiling."""
     try:
         n = int(max_age_seconds)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 60
     return max(1, min(n, 60))
 
@@ -98,7 +98,7 @@ def _verify_crypto(payload: Mapping[str, Any], bot_token: str, max_age_seconds: 
     try:
         auth_date = int(fields["auth_date"])
         telegram_id = int(fields["id"])
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
     if telegram_id <= 0:
         return None

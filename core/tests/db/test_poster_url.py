@@ -21,7 +21,9 @@ _POSTER2 = "https://asilmedia.org/uploads/mini/shortstory/6c/poster2.webp"
 
 
 async def _flow():
-    engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -30,7 +32,12 @@ async def _flow():
         content = await create_content(
             db,
             MediaContentType.MOVIE,
-            {"numeric_id": 4242, "title": "Poster film", "poster_url": _POSTER, "is_published": True},
+            {
+                "numeric_id": 4242,
+                "title": "Poster film",
+                "poster_url": _POSTER,
+                "is_published": True,
+            },
         )
         await db.commit()
         assert content.poster_url == _POSTER

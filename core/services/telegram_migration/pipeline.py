@@ -83,7 +83,9 @@ def run_one(cfg: MigrationConfig, tezkino_id: str, store: StateStore | None = No
                 duration_sec=0,
                 variants={q: qr.url for q, qr in prev.qualities.items() if qr.url},
             )
-            qualities = tuple(q for q in cfg.qualities if q in prev.qualities and prev.qualities[q].message_id)
+            qualities = tuple(
+                q for q in cfg.qualities if q in prev.qualities and prev.qualities[q].message_id
+            )
             if not qualities:
                 qualities = tuple(q for q, qr in prev.qualities.items() if qr.message_id)
         else:
@@ -146,7 +148,7 @@ def run_one(cfg: MigrationConfig, tezkino_id: str, store: StateStore | None = No
 
         try:
             meta = probe_video(upload_path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("ffprobe failed %s: %s", upload_path, exc)
             meta = None
         duration = meta.duration if meta else (plan.duration_sec or 0)

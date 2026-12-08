@@ -74,7 +74,7 @@ async def parallel_stream_generator(
             else:
                 logger.warning("Bot %d: message %d has no media", idx, message_id)
                 return (idx, None)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.error("Bot %d: failed to fetch message: %s", idx, e)
             return (idx, None)
 
@@ -141,7 +141,7 @@ async def parallel_stream_generator(
                 if not results[chunk_idx].done():
                     results[chunk_idx].set_result(data)
                 return
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 secs = flood_wait_seconds(e)
                 if secs is not None and attempt < _STREAM_MAX_FLOOD_RETRIES:
                     # Cool this client so the next _pick_client migrates to a healthy peer, then retry.
@@ -186,7 +186,7 @@ async def stream_file(
     message,
     from_bytes: int,
     until_bytes: int,
-) -> AsyncGenerator[bytes, None]:
+) -> AsyncGenerator[bytes]:
     """Stream a file range using the multi-client pool."""
     CHUNK_SIZE = 1024 * 1024
 

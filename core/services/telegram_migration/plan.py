@@ -29,11 +29,11 @@ class FilmPlan:
 
 
 def http_json(url: str, *, timeout: int = 30) -> dict:
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310
         url,
         headers={"Accept": "application/json", "User-Agent": "tezkino-batch-migrate/1.0"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
         return json.loads(resp.read().decode())
 
 

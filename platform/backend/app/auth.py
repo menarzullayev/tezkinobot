@@ -81,18 +81,18 @@ def create_refresh_token(
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
-def verify_token_payload(token: str, token_type: str = "access") -> dict | None:
+def verify_token_payload(token: str, token_type: str = "access") -> dict | None:  # noqa: S107
     """Verify JWT token and return full payload if valid."""
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
         if payload.get("type") != token_type:
             return None
         return payload
-    except (jwt.PyJWTError, ValueError):
+    except jwt.PyJWTError, ValueError:
         return None
 
 
-def verify_token(token: str, token_type: str = "access") -> int | None:
+def verify_token(token: str, token_type: str = "access") -> int | None:  # noqa: S107
     """Verify JWT token and return telegram_id if valid."""
     payload = verify_token_payload(token, token_type)
     if not payload:
@@ -135,7 +135,7 @@ async def get_current_user(
         payload = verify_token_payload(token)
         telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
         token_version = payload.get("ver") if payload else None
-    except Exception:  # noqa: BLE001
+    except Exception:
         telegram_id = None
         token_version = None
 

@@ -35,7 +35,7 @@ def register_telegram_title(
     if chat_id is not None:
         body["chatId"] = chat_id
     data = json.dumps(body).encode()
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310
         f"{api_base.rstrip('/')}/v1/admin/register",
         data=data,
         method="POST",
@@ -47,7 +47,7 @@ def register_telegram_title(
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode()

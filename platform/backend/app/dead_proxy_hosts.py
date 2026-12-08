@@ -73,7 +73,7 @@ def proxy_urls_all_dead(stream_url: str | None, stream_variants_json: str | None
             parsed = json.loads(stream_variants_json)
             if isinstance(parsed, dict):
                 urls.extend(u for u in parsed.values() if isinstance(u, str) and u.strip())
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             pass
     if not urls:
         return True

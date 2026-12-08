@@ -23,7 +23,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.db.models.base import Base
@@ -40,7 +50,11 @@ class CodePlatform(StrEnumWithMeta):
     link that has no platform context. The rest are the paid/reel channels.
     """
 
-    DIRECT = ("direct", "To'g'ridan-to'g'ri", "Ilovada ko'rinadigan asosiy kod; organik/to'g'ridan havolalar.")
+    DIRECT = (
+        "direct",
+        "To'g'ridan-to'g'ri",
+        "Ilovada ko'rinadigan asosiy kod; organik/to'g'ridan havolalar.",
+    )
     INSTAGRAM = ("instagram", "Instagram", "Instagram reel.")
     TIKTOK = ("tiktok", "TikTok", "TikTok reel.")
     YOUTUBE = ("youtube", "YouTube", "YouTube Shorts/video.")
@@ -75,18 +89,29 @@ class ContentCode(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     content_id: Mapped[int] = mapped_column(
-        ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, nullable=False, comment="Qaysi film."
+        ForeignKey("mediacontent.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+        comment="Qaysi film.",
     )
-    code: Mapped[str] = mapped_column(String(64), nullable=False, comment="Terilib kiritiladigan kod (global noyob).")
+    code: Mapped[str] = mapped_column(
+        String(64), nullable=False, comment="Terilib kiritiladigan kod (global noyob)."
+    )
     # Stored as the enum's string value (CodePlatform IS a str). `Mapped[str]` is honest — a String column
     # yields a plain str on read; callers that want the member use `CodePlatform.from_value`.
     platform: Mapped[str] = mapped_column(
         String(16), nullable=False, comment="Attribution: kod qaysi platformada chop etilgan."
     )
     is_custom: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default="0", comment="Admin bergan vanity kod (kamida 1 harf)."
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="0",
+        comment="Admin bergan vanity kod (kamida 1 harf).",
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
 
     content: Mapped[MediaContent] = relationship("MediaContent")
 

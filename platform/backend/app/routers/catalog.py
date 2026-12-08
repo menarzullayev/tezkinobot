@@ -85,7 +85,7 @@ def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
         return None
     try:
         parsed = json.loads(stream_variants_json)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
     if not isinstance(parsed, dict) or not parsed:
         return None

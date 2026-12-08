@@ -16,14 +16,14 @@ shell. Two section builders never touch the same line → no merge conflict.
 ```python
 @dataclass(frozen=True, slots=True)
 class Section:
-    id: str                 # stable callback token: getme:nav:<id> navigates here; getme:sec:<id>:<action> is
-                            #   your action namespace. Lowercase [a-z_], unique across sections.
-    icon: str               # a premium-emoji glyph for the nav button (branded at the send boundary — pick a
-                            #   glyph the emoji base COVERS; see §7).
-    title_key: str          # i18n key of the localized section title: getme.sec.<id>.title (convention).
-    order: int              # ascending sort in the nav grid. Reserve blocks of 10 (overview=10, config=20, …).
-    render: RenderFn        # async (ctx: PanelContext) -> str  — the sub-panel BODY (markup-dialect text).
-    keyboard: KeyboardFn    # async (ctx) -> InlineKeyboardMarkup | None  — your action buttons (default: none).
+    id: str  # stable callback token: getme:nav:<id> navigates here; getme:sec:<id>:<action> is
+    #   your action namespace. Lowercase [a-z_], unique across sections.
+    icon: str  # a premium-emoji glyph for the nav button (branded at the send boundary — pick a
+    #   glyph the emoji base COVERS; see §7).
+    title_key: str  # i18n key of the localized section title: getme.sec.<id>.title (convention).
+    order: int  # ascending sort in the nav grid. Reserve blocks of 10 (overview=10, config=20, …).
+    render: RenderFn  # async (ctx: PanelContext) -> str  — the sub-panel BODY (markup-dialect text).
+    keyboard: KeyboardFn  # async (ctx) -> InlineKeyboardMarkup | None  — your action buttons (default: none).
 ```
 
 `render` returns the sub-panel **body**; the shell prepends the section's `icon + **title**` header and appends the
@@ -34,9 +34,9 @@ class Section:
 ```python
 @dataclass(frozen=True, slots=True)
 class PanelContext:
-    bot: Bot            # the live aiogram Bot (call it ONLY for section-specific data; shared probes are below)
-    admin_id: int       # the acting admin's telegram id == their DM chat id (the scope for menu-button read/write)
-    locale: str         # the acting admin's UI language (already the active i18n contextvar; t("k") just works)
+    bot: Bot  # the live aiogram Bot (call it ONLY for section-specific data; shared probes are below)
+    admin_id: int  # the acting admin's telegram id == their DM chat id (the scope for menu-button read/write)
+    locale: str  # the acting admin's UI language (already the active i18n contextvar; t("k") just works)
     signals: PanelData  # the SHARED probes from the ONE _gather the shell already ran — DO NOT re-fetch these
 ```
 
@@ -60,8 +60,10 @@ the same result to every section:
 ```python
 from .base import PanelContext, Section, register
 
+
 async def render(ctx: PanelContext) -> str:
-    return f"{t('some.line')}\n\n>>> {t('detail')}"   # markup-dialect body; see §6
+    return f"{t('some.line')}\n\n>>> {t('detail')}"  # markup-dialect body; see §6
+
 
 SECTION = register(
     Section(id="diagnostics", icon="🩺", title_key="getme.sec.diagnostics.title", order=30, render=render)
@@ -81,33 +83,36 @@ from aiogram import F, Router
 from aiogram.enums import ChatType
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
-_CB = "getme:sec:diagnostics:"          # your action namespace (getme:sec:<id>:<action>)
+_CB = "getme:sec:diagnostics:"  # your action namespace (getme:sec:<id>:<action>)
 _CB_PING = f"{_CB}ping"
+
 
 async def keyboard(ctx: PanelContext) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("getme.btn.something"), callback_data=_CB_PING))
-    return kb.as_markup()                # the shell adds the ⬅️ back row — you don't
+    return kb.as_markup()  # the shell adds the ⬅️ back row — you don't
 
-SECTION = register(Section(id="diagnostics", icon="🩺", title_key="...", order=30,
-                           render=render, keyboard=keyboard))
+
+SECTION = register(Section(id="diagnostics", icon="🩺", title_key="...", order=30, render=render, keyboard=keyboard))
 
 router = Router(name="admin.section.diagnostics")
-router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)   # SAME filter as the shell (DM-only)
+router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)  # SAME filter as the shell (DM-only)
 SECTION_ROUTERS.append(router)
+
 
 @router.callback_query(F.data == _CB_PING)
 async def ping(callback: CallbackQuery) -> None:
     # deferred import breaks the panel<->sections import cycle (import at CALL time, not module top)
     from ..panel import SECTIONS, audit, is_bot_admin, render_section_edit
-    if not is_bot_admin(callback.from_user.id):          # FAIL-CLOSED re-check — MANDATORY on EVERY callback
+
+    if not is_bot_admin(callback.from_user.id):  # FAIL-CLOSED re-check — MANDATORY on EVERY callback
         await callback.answer(t("admin.denied"), show_alert=True)
         return
     bot = callback.bot
     assert bot is not None
     # ... do the section-specific work (e.g. a probe / a mutation) ...
-    audit(callback.from_user.id, "ping", result="ok")    # audit EVERY mutation (see §5)
-    if await render_section_edit(callback, SECTIONS["diagnostics"]):   # re-render in place, crash-guarded
+    audit(callback.from_user.id, "ping", result="ok")  # audit EVERY mutation (see §5)
+    if await render_section_edit(callback, SECTIONS["diagnostics"]):  # re-render in place, crash-guarded
         await callback.answer(t("getme.toast.something_done"))
 ```
 

@@ -15,6 +15,10 @@ def test_queries_audit_decoupled():
     from core.db.utils import query_utils
 
     for mod in (media_queries, query_utils):
-        for forbidden in ("handle_query_exception", "add_audit_log_transactional", "add_audit_log_independent"):
+        for forbidden in (
+            "handle_query_exception",
+            "add_audit_log_transactional",
+            "add_audit_log_independent",
+        ):
             assert not hasattr(mod, forbidden), f"{forbidden} imported into {mod.__name__}"
     # aiogram/fastapi purity is enforced authoritatively by tests/test_import_purity.py (subprocess).

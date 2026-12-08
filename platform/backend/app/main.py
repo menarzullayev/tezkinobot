@@ -127,7 +127,7 @@ async def _supervised_polling(dp, bot) -> None:
             outcome = "returned without error"
         except asyncio.CancelledError:
             raise  # expected on shutdown — do not retry
-        except Exception as exc:  # noqa: BLE001 — any failure is an outage; the type does not change the plan
+        except Exception as exc:
             outcome = repr(exc)
 
         # A long healthy run followed by a blip is not the same as failing to start at all.
@@ -155,7 +155,7 @@ async def _supervised_polling(dp, bot) -> None:
         await asyncio.sleep(delay)
 
 
-def _log_polling_exit(task: "asyncio.Task") -> None:
+def _log_polling_exit(task: asyncio.Task) -> None:
     """Backstop: the supervisor itself should never die. Quiet on the expected shutdown cancellation."""
     if task.cancelled():
         return
@@ -193,13 +193,13 @@ async def lifespan(app: FastAPI):
         try:
             await start_telegram_client()
             logger.info("pyrotgfork MTProto pool started (no_updates — call-only)")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.error("pyrotgfork pool failed to start (play/forward unavailable): %s", e)
         # Warm the storage-channel readiness cache once (one get_chat) so /readyz reports it without a
         # per-request MTProto call. Best-effort — a failed probe just leaves storage=error/unknown.
         try:
             await probe_storage_channel(force=True)
-        except Exception:  # noqa: BLE001, S110
+        except Exception:  # noqa: S110
             pass
     else:
         logger.warning(
@@ -238,16 +238,16 @@ async def lifespan(app: FastAPI):
         aiogram_task.cancel()
         try:
             await aiogram_task
-        except (asyncio.CancelledError, Exception):  # noqa: BLE001, S110
+        except asyncio.CancelledError, Exception:  # noqa: S110
             pass
         try:
             await aiogram_bot.session.close()
-        except Exception:  # noqa: BLE001, S110
+        except Exception:  # noqa: S110
             pass
         logger.info("aiogram command bot stopped")
     try:
         await stop_telegram_client()
-    except Exception:  # noqa: BLE001, S110
+    except Exception:  # noqa: S110
         pass
     logger.info("pyrotgfork MTProto pool stopped")
 

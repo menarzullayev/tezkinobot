@@ -16,7 +16,7 @@ ALEMBIC_INI = REPO_ROOT / "platform" / "backend" / "alembic.ini"
 
 def _alembic(args, db_url):
     env = {**os.environ, "DATABASE_URL": db_url}
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "alembic", "-c", str(ALEMBIC_INI), *args],
         check=False,
         capture_output=True,

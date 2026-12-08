@@ -30,11 +30,25 @@ def _enum_types(is_postgres: bool):
     mft: sa.Enum
     if is_postgres:
         mct = postgresql.ENUM(
-            "movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", create_type=False
+            "movie",
+            "series",
+            "cartoon",
+            "mediacontent",
+            name="media_content_type_enum",
+            create_type=False,
         )
-        mft = postgresql.ENUM("video", "document", "photo", name="movie_file_type_enum", create_type=False)
+        mft = postgresql.ENUM(
+            "video", "document", "photo", name="movie_file_type_enum", create_type=False
+        )
     else:
-        mct = sa.Enum("movie", "series", "cartoon", "mediacontent", name="media_content_type_enum", native_enum=False)
+        mct = sa.Enum(
+            "movie",
+            "series",
+            "cartoon",
+            "mediacontent",
+            name="media_content_type_enum",
+            native_enum=False,
+        )
         mft = sa.Enum("video", "document", "photo", name="movie_file_type_enum", native_enum=False)
     return mct, mft
 
@@ -166,7 +180,10 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["series_content_id"], ["mediacontent.id"], ondelete="CASCADE"),
         *_audit_fks(),
         sa.UniqueConstraint(
-            "series_content_id", "season_number", "episode_number", name="uq_series_season_episode_number"
+            "series_content_id",
+            "season_number",
+            "episode_number",
+            name="uq_series_season_episode_number",
         ),
     )
     op.create_index("ix_episodes_series_content_id", "episodes", ["series_content_id"])
@@ -201,7 +218,12 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["mediacontent_id"], ["mediacontent.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["episode_id"], ["episodes.id"], ondelete="CASCADE"),
         *_audit_fks(),
-        sa.UniqueConstraint("user_telegram_id", "mediacontent_id", "episode_id", name="uq_resume_user_content_episode"),
+        sa.UniqueConstraint(
+            "user_telegram_id",
+            "mediacontent_id",
+            "episode_id",
+            name="uq_resume_user_content_episode",
+        ),
     )
     op.create_index("ix_resume_user_telegram_id", "resume", ["user_telegram_id"])
     op.create_index("ix_resume_mediacontent_id", "resume", ["mediacontent_id"])

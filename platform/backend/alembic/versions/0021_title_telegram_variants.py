@@ -5,8 +5,9 @@ Revises: 0020_refresh_sessions_lockout
 Create Date: 2026-08-25
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0021_title_telegram_variants"
 down_revision = "0020_refresh_sessions_lockout"

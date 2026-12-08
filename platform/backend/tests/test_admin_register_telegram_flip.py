@@ -10,7 +10,7 @@ from app.database import Base
 from app.models import PublicTitle
 from app.public_titles import get_public_title
 
-ADMIN_TOKEN = "test-admin-token"
+ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 
 
 async def _new_db():

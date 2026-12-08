@@ -82,7 +82,9 @@ def _apply_sort(stmt, sort_by: str | None, sort_order: str):
     # deterministik bo'lsin — aks holda infinite-scroll dublikat/o'tkazib yuborishga olib keladi.
     if sort_by == "release_year":
         # Shubhali yillar birinchi navbatda pastga — qolgan tartib o'zgarmaydi.
-        return stmt.order_by(_implausible_year_flag().asc(), ordering.nulls_last(), MediaContent.id.desc())
+        return stmt.order_by(
+            _implausible_year_flag().asc(), ordering.nulls_last(), MediaContent.id.desc()
+        )
     return stmt.order_by(ordering.nulls_last(), MediaContent.id.desc())
 
 
@@ -95,7 +97,9 @@ async def get_media_content_by_numeric_id(
     session: AsyncSession, numeric_id: int, *, include_unpublished: bool = False
 ) -> MediaContent | None:
     """Raqamli kod bo'yicha kontent (find — numeric-code seam). Default nashr etilgan."""
-    stmt = _published_guard(select(MediaContent).where(MediaContent.numeric_id == numeric_id), include_unpublished)
+    stmt = _published_guard(
+        select(MediaContent).where(MediaContent.numeric_id == numeric_id), include_unpublished
+    )
     return (await session.execute(stmt)).scalars().first()
 
 
@@ -103,7 +107,9 @@ async def get_media_content_by_custom_code(
     session: AsyncSession, custom_code: str, *, include_unpublished: bool = False
 ) -> MediaContent | None:
     """Matnli kod bo'yicha kontent (find). Default nashr etilgan."""
-    stmt = _published_guard(select(MediaContent).where(MediaContent.custom_code == custom_code), include_unpublished)
+    stmt = _published_guard(
+        select(MediaContent).where(MediaContent.custom_code == custom_code), include_unpublished
+    )
     return (await session.execute(stmt)).scalars().first()
 
 
@@ -126,7 +132,8 @@ async def get_media_content_by_id(
     """ID bo'yicha kontent (polimorfik, epizodlar bilan). Default nashr etilgan."""
     poly = with_polymorphic(MediaContent, [Movie, Series, Cartoon])
     stmt = _published_guard(
-        select(poly).where(MediaContent.id == content_id).options(selectinload(poly.episodes)), include_unpublished
+        select(poly).where(MediaContent.id == content_id).options(selectinload(poly.episodes)),
+        include_unpublished,
     )
     return (await session.execute(stmt)).scalars().first()
 
@@ -164,7 +171,15 @@ async def search_media_content_by_title(
         title_match | func.coalesce(MediaContent.description, "").ilike(like, escape="\\")
     )
     stmt = _apply_filters(
-        stmt, content_type, min_rating, min_views, genre, release_year, country, language, include_unpublished
+        stmt,
+        content_type,
+        min_rating,
+        min_views,
+        genre,
+        release_year,
+        country,
+        language,
+        include_unpublished,
     )
     # Relevance PRIMARY: title-substring (rank 0) description-only (rank 1) dan oldin — created_at DESC ustidan
     # hukmron (audit gap: title mosligi prioritetsiz edi). CASE — standart SQL, SQLite+Postgres bir xil rendered.
@@ -243,7 +258,7 @@ async def get_random_media_content(
     pub_sql = "" if include_unpublished else " WHERE is_published = true"
     if dialect == "postgresql":
         stmt = select(MediaContent).from_statement(
-            text(f"SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01){pub_sql} LIMIT 1")
+            text(f"SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01){pub_sql} LIMIT 1")  # noqa: S608
         )
         content = (await session.execute(stmt)).scalars().first()
         if content:

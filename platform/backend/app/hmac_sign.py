@@ -87,7 +87,7 @@ def verify_play_proof(secret: str, cookie_value: str | None, url_tid: str | int 
         return False
     try:
         exp_num = int(exp_str)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
     if exp_num < int(time.time()):
         return False
@@ -120,7 +120,7 @@ def verify_play(
         return False
     try:
         exp_num = int(exp)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
     if exp_num * 1000 < int(time.time() * 1000):
         return False

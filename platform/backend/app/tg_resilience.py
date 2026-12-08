@@ -53,7 +53,7 @@ def flood_wait_seconds(exc: BaseException) -> float | None:
     Imported lazily so this module stays importable without pyrogram (mirrors ``entitlement.py``)."""
     try:
         from pyrogram.errors import FloodWait  # type: ignore
-    except Exception:  # pragma: no cover - pyrogram missing  # noqa: BLE001
+    except Exception:  # pragma: no cover - pyrogram missing
         return None
     if isinstance(exc, FloodWait):
         # pyrogram stores the wait seconds on ``.value`` (older builds used ``.x``).
@@ -69,7 +69,7 @@ def is_definitive(exc: BaseException) -> bool:
     non-members would wedge it open and deny everyone)."""
     try:
         from pyrogram.errors import UserNotParticipant  # type: ignore
-    except Exception:  # pragma: no cover - pyrogram missing  # noqa: BLE001
+    except Exception:  # pragma: no cover - pyrogram missing
         return False
     return isinstance(exc, UserNotParticipant)
 

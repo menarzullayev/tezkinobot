@@ -25,13 +25,20 @@ class Favorite(Base, AuditMixin):
 
     __tablename__ = "favorites"
     __table_args__ = (
-        UniqueConstraint("user_telegram_id", "profile_id", "mediacontent_id", name="uq_favorite_user_profile_content"),
+        UniqueConstraint(
+            "user_telegram_id",
+            "profile_id",
+            "mediacontent_id",
+            name="uq_favorite_user_profile_content",
+        ),
         {"comment": "Foydalanuvchi sevimlilari"},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_telegram_id: Mapped[int] = mapped_column(
-        ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True, comment="Sevimlini qo'shgan foydalanuvchi."
+        ForeignKey("users.telegram_id", ondelete="CASCADE"),
+        index=True,
+        comment="Sevimlini qo'shgan foydalanuvchi.",
     )
     profile_id: Mapped[int] = mapped_column(
         ForeignKey("viewer_profiles.id", ondelete="CASCADE"),
@@ -43,7 +50,9 @@ class Favorite(Base, AuditMixin):
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Sevimli kontent."
     )
 
-    user: Mapped[User] = relationship("User", back_populates="favorites", foreign_keys=[user_telegram_id])
+    user: Mapped[User] = relationship(
+        "User", back_populates="favorites", foreign_keys=[user_telegram_id]
+    )
     profile: Mapped[ViewerProfile] = relationship("ViewerProfile", foreign_keys=[profile_id])
     mediacontent: Mapped[MediaContent] = relationship("MediaContent")
 
@@ -80,7 +89,9 @@ class ResumePosition(Base, AuditMixin):
         ForeignKey("mediacontent.id", ondelete="CASCADE"), index=True, comment="Kontent."
     )
     episode_id: Mapped[int | None] = mapped_column(
-        ForeignKey("episodes.id", ondelete="CASCADE"), nullable=True, comment="Epizod (serial bo'lsa)."
+        ForeignKey("episodes.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Epizod (serial bo'lsa).",
     )
     position_seconds: Mapped[int] = mapped_column(
         Integer, default=0, nullable=False, comment="To'xtatilgan pozitsiya (soniya)."
@@ -91,7 +102,9 @@ class ResumePosition(Base, AuditMixin):
         Integer, nullable=True, comment="Umumiy davomiylik (soniya) — progress bar uchun."
     )
 
-    user: Mapped[User] = relationship("User", back_populates="resume_positions", foreign_keys=[user_telegram_id])
+    user: Mapped[User] = relationship(
+        "User", back_populates="resume_positions", foreign_keys=[user_telegram_id]
+    )
     profile: Mapped[ViewerProfile] = relationship("ViewerProfile", foreign_keys=[profile_id])
     mediacontent: Mapped[MediaContent] = relationship("MediaContent")
     episode: Mapped[Episode | None] = relationship("Episode")

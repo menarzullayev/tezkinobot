@@ -180,7 +180,9 @@ async def hide_own_comment(session: AsyncSession, comment_id: int, user_id: int)
     return True
 
 
-async def report_comment(session: AsyncSession, comment_id: int, user_id: int) -> ContentComment | None:
+async def report_comment(
+    session: AsyncSession, comment_id: int, user_id: int
+) -> ContentComment | None:
     row = await session.get(ContentComment, comment_id)
     if row is None or row.status != "visible":
         return None

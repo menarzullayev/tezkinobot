@@ -20,6 +20,8 @@ def test_core_imports_without_transport():
         "print('IMPORT_PURE')"
     )
     env = {**os.environ, "DB_URL": "postgresql+asyncpg://t:t@localhost/t"}
-    result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True, env=env)
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], check=False, capture_output=True, text=True, env=env
+    )
     assert result.returncode == 0, f"core import failed:\n{result.stderr}"
     assert "IMPORT_PURE" in result.stdout
