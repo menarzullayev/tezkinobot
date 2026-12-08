@@ -44,7 +44,9 @@ async def _flow():
         # upsert updates
         await upsert_resume(db, 123, profile.id, movie.id, position_seconds=250)
         await db.commit()
-        assert (await get_resume(db, 123, profile.id, movie.id)).position_seconds == 250
+        resume = await get_resume(db, 123, profile.id, movie.id)
+        assert resume is not None
+        assert resume.position_seconds == 250
     await engine.dispose()
 
 

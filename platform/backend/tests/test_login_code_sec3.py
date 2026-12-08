@@ -36,7 +36,7 @@ async def _create_all(engine):
         await conn.run_sync(Base.metadata.create_all)
 
 
-def _request(ip: str):
+def _request(ip: str) -> SimpleNamespace:
     return SimpleNamespace(
         client=SimpleNamespace(host=ip),
         headers={},

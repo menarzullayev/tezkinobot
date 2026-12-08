@@ -33,7 +33,7 @@ async def _new_db():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _make_app(session_maker) -> FastAPI:
+def _make_app(session_maker: async_sessionmaker[AsyncSession]) -> FastAPI:
     app = FastAPI()
     app.include_router(promo_admin_router, prefix="/api")
 

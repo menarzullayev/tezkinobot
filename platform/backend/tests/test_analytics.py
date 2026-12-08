@@ -28,7 +28,7 @@ async def _db():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-async def _count(db) -> int:
+async def _count(db: AsyncSession) -> int:
     return len((await db.execute(select(AnalyticsEvent))).scalars().all())
 
 

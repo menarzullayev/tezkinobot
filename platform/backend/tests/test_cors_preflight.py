@@ -9,6 +9,7 @@ These tests pin the contract at the middleware, not at a route: a preflight is a
 missing header name fails with 400 no matter how healthy the endpoint behind it is.
 """
 
+import httpx
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -17,8 +18,8 @@ _ORIGIN = "https://tezkino.bugvector.uz"
 client = TestClient(app)
 
 
-def _preflight(path: str, method: str, request_headers: str):
-    return client.options(
+def _preflight(path: str, method: str, request_headers: str) -> httpx.Response:
+    response: httpx.Response = client.options(
         path,
         headers={
             "Origin": _ORIGIN,
@@ -26,6 +27,7 @@ def _preflight(path: str, method: str, request_headers: str):
             "Access-Control-Request-Headers": request_headers,
         },
     )
+    return response
 
 
 def test_preflight_allows_the_mini_app_viewer_header():

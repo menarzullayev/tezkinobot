@@ -196,7 +196,9 @@ def test_transform_record_empty_poster_is_none():
     # a record with no poster key at all is also None
     no_poster = dict(_series_record())
     del no_poster["poster"]
-    assert transform_record(no_poster).poster_url is None
+    record = transform_record(no_poster)
+    assert not isinstance(record, Skip)
+    assert record.poster_url is None
 
 
 def test_transform_record_skips():

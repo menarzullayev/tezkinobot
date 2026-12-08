@@ -5,6 +5,7 @@ without a live bot. Cross-store: prefs/follows/log live in the platform DB, resu
 """
 
 import asyncio
+from typing import Any
 from datetime import timedelta
 
 from core.db.models import Base as CoreBase
@@ -35,7 +36,7 @@ from app.notifications import (
 )
 from app.time_utils import utcnow
 
-_SENT: list = []
+_SENT: list[Any] = []
 
 
 async def _fake_send(telegram_id: int, text: str) -> bool:
