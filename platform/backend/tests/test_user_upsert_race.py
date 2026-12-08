@@ -93,11 +93,13 @@ async def _create_all(engine):
         await conn.run_sync(Base.metadata.create_all)
 
 
-async def _count_users(Session, telegram_id) -> int:
+async def _count_users(Session: async_sessionmaker[AsyncSession], telegram_id: int) -> int:
     async with Session() as db:
-        return (
-            await db.execute(select(func.count()).select_from(User).where(User.telegram_id == telegram_id))
-        ).scalar_one()
+        return int(
+            (
+                await db.execute(select(func.count()).select_from(User).where(User.telegram_id == telegram_id))
+            ).scalar_one()
+        )
 
 
 # --------------------------------------------------------------------------- idempotency (sequential)
