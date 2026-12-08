@@ -5,6 +5,7 @@ batch-move. Expected values come from the current code (characterization, not a 
 """
 
 import asyncio
+from collections.abc import Awaitable, Callable
 
 import pytest
 from fastapi import HTTPException
@@ -22,7 +23,7 @@ def _sessionmaker():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _run_with_db(flow) -> None:
+def _run_with_db(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:
     engine, session_factory = _sessionmaker()
 
     async def _main() -> None:

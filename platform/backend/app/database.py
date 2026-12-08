@@ -6,6 +6,7 @@ Supports both SQLite (for development) and PostgreSQL (for production).
 import asyncio
 import logging
 import os
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 from sqlalchemy.engine import make_url
@@ -45,7 +46,7 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_db():
+async def get_db() -> AsyncIterator[AsyncSession]:
     """Dependency for getting database session."""
     async with async_session() as session:
         try:
@@ -65,7 +66,7 @@ def _alembic_upgrade_platform() -> None:
     command.upgrade(cfg, "head")
 
 
-async def init_db():
+async def init_db() -> None:
     """Bring platform schema to alembic head (H4-f).
 
     Escape hatch for emergency/local experiments: ``TEZKINO_SCHEMA_MODE=create_all``.

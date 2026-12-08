@@ -23,6 +23,7 @@ from datetime import timedelta
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .dml_rowcount import dml_rowcount
 from .models import GateIntent
 from .time_utils import utcnow
 
@@ -57,7 +58,7 @@ async def remember(db: AsyncSession | None, telegram_id: int | None, content_ref
                 .where(GateIntent.telegram_id == telegram_id)
                 .values(content_ref=content_ref, created_at=utcnow())
             )
-            if not updated.rowcount:
+            if not dml_rowcount(updated):
                 db.add(GateIntent(telegram_id=telegram_id, content_ref=content_ref))
         await db.commit()
         return True
@@ -104,4 +105,4 @@ async def purge_expired(db: AsyncSession) -> int:
     cutoff = utcnow() - INTENT_TTL
     result = await db.execute(delete(GateIntent).where(GateIntent.created_at < cutoff))
     await db.commit()
-    return int(result.rowcount or 0)
+    return dml_rowcount(result)

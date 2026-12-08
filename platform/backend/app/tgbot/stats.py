@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import NamedTuple
+from typing import NamedTuple, TypedDict
 
 from sqlalchemy import func, select
 
@@ -42,7 +42,12 @@ class Headline(NamedTuple):
     viewers: int | None
 
 
-_cache: dict[str, object] = {"at": 0.0, "value": Headline(None, None)}
+class _Cache(TypedDict):
+    at: float
+    value: Headline
+
+
+_cache: _Cache = {"at": 0.0, "value": Headline(None, None)}
 
 
 async def _count_published_titles() -> int | None:
@@ -70,12 +75,12 @@ async def headline(*, force: bool = False) -> Headline:
     """Cached (titles, viewers). Either may be None when its probe failed — render it as absent, never as 0."""
     now = time.monotonic()
     if not force and now - float(_cache["at"]) < _TTL_SECONDS:
-        return _cache["value"]  # type: ignore[return-value]
+        return _cache["value"]
 
     value = Headline(await _count_published_titles(), await _count_viewers())
     # Keep the previous good value for any probe that just failed: a transient DB blip should not blank a
     # number that was correct 30 seconds ago.
-    previous: Headline = _cache["value"]  # type: ignore[assignment]
+    previous: Headline = _cache["value"]
     merged = Headline(
         value.titles if value.titles is not None else previous.titles,
         value.viewers if value.viewers is not None else previous.viewers,
