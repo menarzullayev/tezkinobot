@@ -12,9 +12,11 @@ on:
 jobs:
   core:
     name: core · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.7
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.8
     with:
       working-directory: core
+      # Lint-debt ratchet (0008.71-0008.74): the debt may not grow over the base.
+      lint-ratchet: true
       coverage-source: "core"
       # Tests need the repository root as working directory (migration files and the `core` package).
       test-command: "cd .. && pytest core/tests -q"
@@ -27,9 +29,11 @@ jobs:
 
   backend:
     name: platform backend · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.7
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.8
     with:
       working-directory: platform/backend
+      # Lint-debt ratchet (0008.71-0008.74): the debt may not grow over the base.
+      lint-ratchet: true
       coverage-source: "platform/backend/app"
       test-command: "cd ../.. && pytest platform/backend/tests -q"
       # shortcut: legacy code without a diff-coverage baseline; restored to 80 in PR2 with the L3 move (0007.7).
