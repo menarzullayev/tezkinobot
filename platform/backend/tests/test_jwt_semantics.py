@@ -108,7 +108,7 @@ def test_tampered_payload_rejected():
     assert verify_token_payload(f"{head}.{forged}.{sig}", "access") is None
 
 
-@pytest.mark.parametrize("alg_header,digest", [("HS512", hashlib.sha512), ("HS384", hashlib.sha384)])
+@pytest.mark.parametrize(("alg_header", "digest"), [("HS512", hashlib.sha512), ("HS384", hashlib.sha384)])
 def test_other_hmac_algorithms_rejected(alg_header, digest):
     token = _hand_signed(_claims(), alg_header=alg_header, digest=digest)
     assert verify_token_payload(token, "access") is None

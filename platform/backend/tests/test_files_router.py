@@ -372,7 +372,7 @@ def test_progress_unique_constraint_and_integrity_recovery():
 
 
 @pytest.mark.parametrize(
-    "header, size, expected",
+    ("header", "size", "expected"),
     [
         (None, 1000, (0, 999)),  # no header -> full range
         ("", 1000, (0, 999)),  # empty header -> full range
