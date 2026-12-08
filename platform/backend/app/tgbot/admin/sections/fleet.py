@@ -294,7 +294,8 @@ async def drain_confirm(callback: CallbackQuery) -> None:
     (this is the confirm step) and audited. The drain degrades gracefully: an error is caught, logged, audited as a
     failure, and toasted — it never crashes the panel.
     """
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -380,7 +381,8 @@ async def refresh_all_confirm(callback: CallbackQuery) -> None:
     Each token is refreshed independently (concurrently); a failed helper degrades to a ❌ in the audit + the toast
     count without aborting the rest. Confirm step (this callback) → mutates every bot's live Bot-API config.
     """
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)

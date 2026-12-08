@@ -143,7 +143,9 @@ async def _flow_profiles():
         with pytest.raises(HTTPException) as exc3:
             await post_profile(ProfileCreateBody(name="TooMany"), viewer=VIEWER, core_db=db)
         assert exc3.value.status_code == 409
-        assert exc3.value.detail["error"] == "profile_limit"
+        detail = exc3.value.detail
+        assert isinstance(detail, dict)
+        assert detail["error"] == "profile_limit"
     await engine.dispose()
 
 

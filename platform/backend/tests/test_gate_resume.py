@@ -17,6 +17,7 @@ These pin the properties that make it safe to send an unsolicited message:
 """
 
 import asyncio
+from typing import Any
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -149,7 +150,7 @@ def test_purge_removes_only_expired(Session):
 
 class _FakeBot:
     def __init__(self):
-        self.sent: list[tuple] = []
+        self.sent: list[tuple[Any, ...]] = []
 
     async def send_message(self, chat_id, text, **kwargs):
         self.sent.append((chat_id, text, kwargs.get("reply_markup")))

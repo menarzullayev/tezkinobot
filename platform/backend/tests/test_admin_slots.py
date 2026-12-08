@@ -15,6 +15,7 @@ These pin the properties that make this section safe to hand an operator:
 """
 
 import asyncio
+from typing import Any
 from types import SimpleNamespace
 
 import pytest
@@ -111,7 +112,7 @@ class _FakeCallback:
     def __init__(self, data, user_id=ADMIN):
         self.data = data
         self.from_user = SimpleNamespace(id=user_id)
-        self.answers: list[tuple] = []
+        self.answers: list[tuple[Any, ...]] = []
         self.message = _FakeMessage()
 
     async def answer(self, text=None, **kw):

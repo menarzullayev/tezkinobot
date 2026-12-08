@@ -133,7 +133,7 @@ def test_stream_single_client_floodwait_backs_off_and_retries(monkeypatch):
     async def _no_sleep(*_a, **_k):
         return None
 
-    monkeypatch.setattr(streaming.asyncio, "sleep", _no_sleep)  # skip the real back-off wait
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)  # skip the real back-off wait
 
     chunks = asyncio.run(_collect(streaming.parallel_stream_generator(_initial_message(), 0, 16, chunk_size=CHUNK)))
     assert chunks == [bytes([i]) * CHUNK for i in range(4)]  # all chunks delivered despite the flood

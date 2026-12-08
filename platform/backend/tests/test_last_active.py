@@ -53,10 +53,11 @@ def db(monkeypatch):
     asyncio.run(engine.dispose())
 
 
-def _read(Session) -> User:
-    async def _go():
+def _read(Session: async_sessionmaker[AsyncSession]) -> User:
+    async def _go() -> User:
         async with Session() as s:
-            return (await s.execute(select(User).where(User.telegram_id == UID))).scalar_one()
+            user: User = (await s.execute(select(User).where(User.telegram_id == UID))).scalar_one()
+            return user
 
     return asyncio.run(_go())
 

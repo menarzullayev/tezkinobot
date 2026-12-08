@@ -308,7 +308,8 @@ async def refund_arm(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith(_CB_REFUND_CONFIRM))
 async def refund_confirm(callback: CallbackQuery) -> None:
     """Step 2 of the guarded refund: move the Stars via ``refund_star_payment``, audit, re-render. Fully gated."""
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):  # FAIL-CLOSED admin re-check on the mutating step
         await callback.answer(t("admin.denied"), show_alert=True)

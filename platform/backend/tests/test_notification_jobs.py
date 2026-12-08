@@ -6,6 +6,7 @@ job that keeps erroring. Delivery (`send_to`) is patched to a capturing fake, so
 """
 
 import asyncio
+from typing import Any
 import json
 
 from core.db.models import Base as CoreBase
@@ -23,7 +24,7 @@ from app.models import NotificationJob, User
 from app.notification_jobs import MAX_ATTEMPTS, drain_notification_jobs, enqueue_job
 from app.time_utils import utcnow
 
-_SENT: list = []
+_SENT: list[Any] = []
 
 
 async def _fake_send(telegram_id: int, text: str) -> bool:

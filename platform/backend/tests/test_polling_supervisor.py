@@ -17,6 +17,7 @@ These tests pin the recovery contract:
 """
 
 import asyncio
+from typing import Any
 
 import pytest
 
@@ -36,7 +37,7 @@ class _FakeDispatcher:
 
     async def start_polling(self, bot, **kwargs):
         self.calls += 1
-        step = self.script.pop(0) if self.script else "hang"
+        step: Any = self.script.pop(0) if self.script else "hang"
         if step == "hang":
             await asyncio.Event().wait()
         if step == "clean":

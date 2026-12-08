@@ -74,9 +74,9 @@ def _run(coro_fn, monkeypatch):
     asyncio.run(main())
 
 
-async def _rows(Session) -> int:
+async def _rows(Session: async_sessionmaker[AsyncSession]) -> int:
     async with Session() as db:
-        return (await db.execute(select(func.count()).select_from(ViewerAppearance))).scalar_one()
+        return int((await db.execute(select(func.count()).select_from(ViewerAppearance))).scalar_one())
 
 
 def test_allowed_sets_match_contract():
