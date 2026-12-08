@@ -137,4 +137,4 @@ def test_write_is_throttled(db):
 
 def test_throttle_window_is_far_finer_than_the_metric_window(db):
     """The throttle may be coarse, but never coarse enough to blur a 24h 'active' bucket."""
-    assert bot_common._ACTIVITY_TOUCH_AFTER < timedelta(hours=1)
+    assert timedelta(hours=1) > bot_common._ACTIVITY_TOUCH_AFTER

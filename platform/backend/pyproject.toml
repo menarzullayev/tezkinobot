@@ -98,7 +98,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 # shortcut: the legacy codes below are ignored per file, not through `ignore`: ruff drops a global
 # `ignore` as soon as the CI command passes --extend-select. Each code is removed in PR2.
 [tool.ruff.lint.per-file-ignores]
-"*.py" = ["RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT006", "PT012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "C420", "DTZ001", "N818", "A003", "E711", "E712", "C416", "SIM300"]  # legacy debt, PR2
+"*.py" = ["RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT006", "PT012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E711", "E712"]  # legacy debt, PR2
 "tests/**" = ["S101"]
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
