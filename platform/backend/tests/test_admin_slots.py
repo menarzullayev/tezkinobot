@@ -263,7 +263,7 @@ def test_unbilled_slot_can_be_deleted(Session):
 
 
 @pytest.mark.parametrize(
-    "handler,payload",
+    ("handler", "payload"),
     [
         ("add_start", None),
         ("toggle", "1"),

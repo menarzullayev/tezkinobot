@@ -98,7 +98,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 # shortcut: the legacy codes below are ignored per file, not through `ignore`: ruff drops a global
 # `ignore` as soon as the CI command passes --extend-select. Each code is removed in PR2.
 [tool.ruff.lint.per-file-ignores]
-"*.py" = ["RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT006", "PT012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E711", "E712"]  # legacy debt, PR2
+"*.py" = ["RUF001", "RUF002", "A002", "UP042", "DTZ011", "ASYNC240", "N802", "RUF012", "PT012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E711", "E712"]  # legacy debt, PR2
 "tests/**" = ["S101"]
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
@@ -112,14 +112,146 @@ strict_markers = true
 python_version = "3.14"
 strict = true
 explicit_package_bases = true
-mypy_path = "."
+mypy_path = [".", "../..", "tests"]
 files = ["app", "tests"]
 plugins = ["pydantic.mypy"]
 
-# shortcut: legacy typing debt (PR1 tooling). Modules listed here are not type-checked yet; each is removed
-# from this list when it is typed (PR2 L3 move, module by module). The list must shrink, never grow.
+# third-party packages without type information (no py.typed, no stubs): the only ignore_missing_imports
 [[tool.mypy.overrides]]
-module = ["app.*", "tests.*", "alembic.*"]
+module = ["pyrogram", "pyrogram.*"]
+ignore_missing_imports = true
+
+# core/ is type-checked by its own project (core/pyproject.toml); here it is only imported
+[[tool.mypy.overrides]]
+module = ["core.*", "db.*", "services.*", "schemas.*", "constants.*", "config.*", "scripts.*"]
+follow_imports = "silent"
+
+# shortcut: legacy typing debt (PR2b-3, 2026-12-09). Each listed module still has strict-mypy errors; a module is
+# removed from this list when it is typed. The list must shrink, never grow.
+[[tool.mypy.overrides]]
+module = [
+    "app.analytics",
+    "app.appearance",
+    "app.auth",
+    "app.core_favorites",
+    "app.core_identity",
+    "app.core_profiles",
+    "app.core_store",
+    "app.database",
+    "app.dead_proxy_hosts",
+    "app.gate_intent",
+    "app.main",
+    "app.notification_jobs",
+    "app.notifications",
+    "app.observability",
+    "app.patch",
+    "app.promo",
+    "app.routers.admin_catalog",
+    "app.routers.admin_notify",
+    "app.routers.auth",
+    "app.routers.catalog",
+    "app.routers.engagement",
+    "app.routers.files",
+    "app.routers.folders",
+    "app.routers.me",
+    "app.routers.public_stream",
+    "app.routers.streaming",
+    "app.routers.tv",
+    "app.services",
+    "app.streaming",
+    "app.telegram",
+    "app.tg_resilience",
+    "app.tgbot.admin.sections.config",
+    "app.tgbot.admin.sections.diagnostics",
+    "app.tgbot.admin.sections.fleet",
+    "app.tgbot.admin.sections.ledger",
+    "app.tgbot.admin.sections.metrics",
+    "app.tgbot.admin.sections.slots",
+    "app.tgbot.discovery",
+    "app.tgbot.filemanager",
+    "app.tgbot.film_delivery",
+    "app.tgbot.funnel",
+    "app.tgbot.stats",
+    "app.tgbot.usersettings",
+    "app.workers",
+    "test_admin_catalog",
+    "test_admin_config",
+    "test_admin_diagnostics",
+    "test_admin_fleet",
+    "test_admin_ledger",
+    "test_admin_metrics",
+    "test_admin_register_telegram_flip",
+    "test_admin_security",
+    "test_admin_slots",
+    "test_admincmd",
+    "test_analytics",
+    "test_appearance_api",
+    "test_auth_session",
+    "test_bot_web_token",
+    "test_catalog",
+    "test_comment_moderation",
+    "test_complaints",
+    "test_core_identity",
+    "test_core_identity_h1",
+    "test_core_resume",
+    "test_core_store",
+    "test_cors_preflight",
+    "test_dead_proxy_hosts",
+    "test_discovery",
+    "test_emoji_convert",
+    "test_entitlement",
+    "test_entitlement_resilience",
+    "test_files_logic",
+    "test_files_router",
+    "test_film_code_funnel",
+    "test_film_delivery",
+    "test_first_screen",
+    "test_first_watch_upsell",
+    "test_folders_characterization",
+    "test_folders_logic",
+    "test_gate_resume",
+    "test_gate_slots",
+    "test_i18n_coverage",
+    "test_ingest_asilmedia",
+    "test_jwt_semantics",
+    "test_language_flow",
+    "test_last_active",
+    "test_login_code_race",
+    "test_login_code_sec3",
+    "test_login_widget",
+    "test_me",
+    "test_migration_roundtrip",
+    "test_notification_jobs",
+    "test_notifications",
+    "test_observability",
+    "test_payments_grants",
+    "test_polling_supervisor",
+    "test_pool_cooldown",
+    "test_preview_ticket",
+    "test_promo",
+    "test_promo_admin",
+    "test_public_stream_access",
+    "test_public_stream_serving",
+    "test_quality_variants",
+    "test_refresh_rotation",
+    "test_security_hardening",
+    "test_telegram_variants",
+    "test_tg_resilience",
+    "test_tgbot_filemanager_characterization",
+    "test_tgbot_funnel_speed",
+    "test_tgbot_i18n",
+    "test_tgbot_login_security",
+    "test_tgbot_markup",
+    "test_tgbot_onboarding",
+    "test_tgbot_payments",
+    "test_ticket_viewer_binding",
+    "test_ticket_web_session",
+    "test_time_utils",
+    "test_tv_characterization",
+    "test_user_upsert_race",
+    "test_webapp_auth",
+    "test_workers",
+]
 ignore_errors = true
 
 [build-system]
