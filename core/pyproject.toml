@@ -26,7 +26,6 @@ dev = [
 ]
 
 [tool.uv]
-package = false
 
 [tool.ruff]
 line-length = 100
@@ -62,3 +61,12 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["core.*", "tests.*", "alembic.*", "config.*", "constants.*", "db.*", "schemas.*", "services.*"]
 ignore_errors = true
+
+# shortcut: uv_build needs its module inside the project; core is the package folder itself, so PR1 builds an
+# empty distribution with setuptools. The L3 layout (src/<pkg>) in PR2 moves it to uv_build (0007.4).
+[build-system]
+requires = ["setuptools>=80,<81"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = []
