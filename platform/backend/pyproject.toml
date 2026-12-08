@@ -160,7 +160,6 @@ module = [
     "app.services",
     "app.streaming",
     "app.telegram",
-    "app.tg_resilience",
     "app.tgbot.admin.sections.config",
     "app.tgbot.admin.sections.diagnostics",
     "app.tgbot.admin.sections.fleet",

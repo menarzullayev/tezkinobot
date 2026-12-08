@@ -197,7 +197,7 @@ async def send_to(telegram_id: int, text: str) -> bool:
         logger.info("notify skip (bot offline) → %s", telegram_id)
         return False
     try:
-        from pyrogram.errors import FloodWait  # type: ignore
+        from pyrogram.errors import FloodWait
 
         for attempt in (1, 2):
             try:
