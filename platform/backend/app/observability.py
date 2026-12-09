@@ -9,12 +9,15 @@
   admin and seed still work without bot credentials).
 """
 
+from collections.abc import Awaitable, Callable
 import logging
 import time
 import uuid
 
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy import text
+from starlette.requests import Request
 from starlette.responses import Response
 
 from .core_store import core_async_session
@@ -31,7 +34,7 @@ _REQUESTS = Counter("tezkino_http_requests_total", "HTTP requests", ["method", "
 _LATENCY = Histogram("tezkino_http_request_duration_seconds", "HTTP request latency (s)", ["method", "path"])
 
 
-def _route_template(request) -> str:
+def _route_template(request: Request) -> str:
     route = request.scope.get("route")
     return getattr(route, "path", None) or "unmatched"
 
@@ -41,7 +44,7 @@ def metrics_response() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
-async def request_context_middleware(request, call_next):
+async def request_context_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     """Attach a request id, time the request, emit one access line, echo X-Request-ID."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
     request.state.request_id = request_id
@@ -68,7 +71,7 @@ async def request_context_middleware(request, call_next):
     return response
 
 
-def _record_metrics(request, status: int, elapsed_s: float) -> None:
+def _record_metrics(request: Request, status: int, elapsed_s: float) -> None:
     if request.url.path == "/metrics":  # don't count the scrape itself
         return
     tmpl = _route_template(request)
@@ -76,7 +79,7 @@ def _record_metrics(request, status: int, elapsed_s: float) -> None:
     _LATENCY.labels(request.method, tmpl).observe(elapsed_s)
 
 
-async def _ping(sessionmaker) -> bool:
+async def _ping(sessionmaker: async_sessionmaker[AsyncSession]) -> bool:
     try:
         async with sessionmaker() as session:
             await session.execute(text("SELECT 1"))
@@ -98,7 +101,10 @@ _TELEGRAM_UNKNOWN = {
 
 
 async def check_readiness(
-    db_sessionmaker=async_session, core_sessionmaker=core_async_session, telegram_probe=None, storage_probe=None
+    db_sessionmaker=async_session,
+    core_sessionmaker=core_async_session,
+    telegram_probe=None,
+    storage_probe=None,
 ):
     """Ping platform DB + core store; attach an informational Telegram snapshot.
 

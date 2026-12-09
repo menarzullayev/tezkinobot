@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from core.db.models.media import Series
 from app import admin_auth
 from app.routers.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
 
@@ -21,7 +22,7 @@ from app.routers.admin_catalog import admin_create, admin_delete, admin_list, ad
 def test_mass_assignment_defense():
     # unknown / privileged fields are rejected at the DTO boundary (extra="forbid")
     with pytest.raises(ValidationError):
-        MediaContentCreate(content_type="movie", numeric_id=1, title="X", created_by=999)
+        MediaContentCreate.model_validate({"content_type": "movie", "numeric_id": 1, "title": "X", "created_by": 999})
     # field bounds enforced (numeric_id >= 1)
     with pytest.raises(ValidationError):
         MediaContentCreate(content_type="movie", numeric_id=0, title="X")
@@ -81,7 +82,8 @@ async def _flow():
             core_db=db,
         )
         fetched = await get_media_content_by_id(db, series.id, include_unpublished=True)
-        assert type(fetched).__name__ == "Series" and fetched.season_count == 3
+        assert fetched is not None
+        assert isinstance(fetched, Series) and fetched.season_count == 3
 
         # duplicate numeric_id -> 409
         with pytest.raises(HTTPException) as dup:

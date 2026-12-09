@@ -11,6 +11,7 @@ Functional flows disable the shared rate limiter so token state can't leak acros
 test resets the limiter storage and exercises the 429.
 """
 
+from typing import cast
 import asyncio
 
 import httpx
@@ -21,6 +22,7 @@ from core.db.queries.media_queries import get_media_content_by_numeric_id
 from fastapi import FastAPI
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from starlette.types import ExceptionHandler
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -45,13 +47,16 @@ async def _new_engine(base):
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _make_app(platform_session, core_session) -> FastAPI:
+def _make_app(
+    platform_session: async_sessionmaker[AsyncSession], core_session: async_sessionmaker[AsyncSession]
+) -> FastAPI:
     app = FastAPI()
     app.include_router(router, prefix="/api")
     app.include_router(admin_router, prefix="/api")
     # Register the slowapi handler so an exceeded limit surfaces as 429 (not a 500) when the limiter is enabled.
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    # slowapi's handler is typed for RateLimitExceeded; Starlette's stub takes a generic Exception handler
+    app.add_exception_handler(RateLimitExceeded, cast(ExceptionHandler, _rate_limit_exceeded_handler))
 
     async def _override_get_db():
         async with platform_session() as session:
@@ -70,7 +75,9 @@ def _client(app: FastAPI) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
 
-async def _seed_movie(core_session, *, numeric_id: int, published: bool, custom_code=None) -> int:
+async def _seed_movie(
+    core_session: async_sessionmaker[AsyncSession], *, numeric_id: int, published: bool, custom_code: str | None = None
+) -> int:
     async with core_session() as db:
         movie = Movie(
             numeric_id=numeric_id, title=f"Film {numeric_id}", is_published=published, custom_code=custom_code
@@ -388,7 +395,7 @@ def test_dtos_forbid_extra_and_bound_reason():
     from app.routers.complaints import ComplaintActionRequest, ComplaintCreate
 
     with pytest.raises(Exception):  # noqa: B017
-        ComplaintCreate(numeric_id=1, reason="x", surprise=1)  # extra="forbid"
+        ComplaintCreate.model_validate({"numeric_id": 1, "reason": "x", "surprise": 1})  # extra="forbid"
     with pytest.raises(Exception):  # noqa: B017
         ComplaintCreate(numeric_id=1, reason="x" * 501)  # over the column bound
     with pytest.raises(Exception):  # noqa: B017
