@@ -16,7 +16,7 @@ from core.db.models.media import Movie, Series
 from core.db.queries.media_queries import search_media_content_by_title
 
 
-async def _flow():
+async def _flow() -> None:
     engine = create_async_engine(
         "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -71,5 +71,5 @@ async def _flow():
     await engine.dispose()
 
 
-def test_search_filters_and_relevance_on_sqlite():
+def test_search_filters_and_relevance_on_sqlite() -> None:
     asyncio.run(_flow())

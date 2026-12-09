@@ -11,7 +11,7 @@ import pathlib
 MIG = pathlib.Path("core/alembic/versions/0001_core_baseline.py")
 
 
-def test_migration_source_wellformed():
+def test_migration_source_wellformed() -> None:
     src = MIG.read_text(encoding="utf-8")
     for tbl in (
         "users",
@@ -38,8 +38,9 @@ def test_migration_source_wellformed():
     assert "to_tsvector" not in src
 
 
-def test_migration_module_callables():
+def test_migration_module_callables() -> None:
     spec = importlib.util.spec_from_file_location("core_baseline_0001", MIG)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert callable(mod.upgrade) and callable(mod.downgrade)

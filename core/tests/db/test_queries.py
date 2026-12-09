@@ -1,4 +1,4 @@
-def test_query_modules_import():
+def test_query_modules_import() -> None:
     from core.db.queries import episode_queries, media_file_queries, media_queries
     from core.db.utils.query_utils import normalize_search_query
 
@@ -9,7 +9,7 @@ def test_query_modules_import():
     assert normalize_search_query("  Hello   World ") == "hello world"
 
 
-def test_queries_audit_decoupled():
+def test_queries_audit_decoupled() -> None:
     """Audit helper'lari core query namespace'iga import qilinmaydi (import-level cut)."""
     from core.db.queries import media_queries
     from core.db.utils import query_utils

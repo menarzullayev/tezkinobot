@@ -9,9 +9,10 @@ delete) — OUT, bu yerda yo'q.
 from datetime import date
 from typing import Any
 
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import Select, case, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, with_polymorphic
+from sqlalchemy.sql.elements import ColumnElement
 
 from core.db.models.enums import MediaContentType
 from core.db.models.media import Cartoon, MediaContent, Movie, Series
@@ -22,8 +23,8 @@ def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _apply_filters(
-    stmt,
+def _apply_filters[R](
+    stmt: Select[R],
     content_type: MediaContentType | None,
     min_rating: float | None,
     min_views: int | None,
@@ -32,7 +33,7 @@ def _apply_filters(
     country: str | None,
     language: str | None,
     include_unpublished: bool = False,
-):
+) -> Select[R]:
     # Fail-safe: default FAQAT nashr etilgan kontent (domen qoidasi — nashr etilmagan draft'lar ommaga chiqmasin).
     # Admin yo'llari `include_unpublished=True` bilan opt-out qiladi.
     if not include_unpublished:
@@ -54,7 +55,7 @@ def _apply_filters(
     return stmt
 
 
-def _implausible_year_flag():
+def _implausible_year_flag() -> ColumnElement[int]:
     """Imkonsiz kelajak yili bo'lgan yozuvlarni belgilaydi (0 = normal, 1 = shubhali).
 
     Katalog yili crawler'da sarlavha/URL'dan regex bilan chiqariladi va ba'zan film nomidagi
@@ -65,7 +66,7 @@ def _implausible_year_flag():
     return case((MediaContent.release_year > date.today().year + 1, 1), else_=0)
 
 
-def _apply_sort(stmt, sort_by: str | None, sort_order: str):
+def _apply_sort[R](stmt: Select[R], sort_by: str | None, sort_order: str) -> Select[R]:
     col: Any
     if sort_by == "rating":
         col = MediaContent.rating
@@ -88,7 +89,7 @@ def _apply_sort(stmt, sort_by: str | None, sort_order: str):
     return stmt.order_by(ordering.nulls_last(), MediaContent.id.desc())
 
 
-def _published_guard(stmt, include_unpublished: bool):
+def _published_guard[R](stmt: Select[R], include_unpublished: bool) -> Select[R]:
     """Fail-safe: default faqat nashr etilgan kontent (admin `include_unpublished=True` bilan opt-out)."""
     return stmt if include_unpublished else stmt.where(MediaContent.is_published.is_(True))
 
@@ -250,7 +251,7 @@ async def get_random_media_content(
         .order_by(rand)
         .limit(1)
     )
-    content = (await session.execute(poster_stmt)).scalars().first()
+    content: MediaContent | None = (await session.execute(poster_stmt)).scalars().first()
     if content:
         return content
 
@@ -260,9 +261,9 @@ async def get_random_media_content(
         stmt = select(MediaContent).from_statement(
             text(f"SELECT * FROM mediacontent TABLESAMPLE BERNOULLI(0.01){pub_sql} LIMIT 1")  # noqa: S608
         )
-        content = (await session.execute(stmt)).scalars().first()
-        if content:
-            return content
+        pg_row: MediaContent | None = (await session.execute(stmt)).scalars().first()
+        if pg_row:
+            return pg_row
     stmt2 = _published_guard(select(MediaContent), include_unpublished).order_by(rand).limit(1)
     return (await session.execute(stmt2)).scalars().first()
 

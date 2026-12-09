@@ -10,7 +10,7 @@ from core.db.models.media import Movie
 from core.db.queries.media_queries import get_all_media_content, get_random_media_content
 
 
-async def _flow():
+async def _flow() -> None:
     engine = create_async_engine(
         "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -35,5 +35,5 @@ async def _flow():
     await engine.dispose()
 
 
-def test_random_and_rating_sort_on_sqlite():
+def test_random_and_rating_sort_on_sqlite() -> None:
     asyncio.run(_flow())

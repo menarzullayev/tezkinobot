@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 
-def test_core_imports_without_transport():
+def test_core_imports_without_transport() -> None:
     code = (
         "import core.config.settings, core.db.models, core.db.session, "
         "core.db.queries.media_queries, core.db.queries.episode_queries, "

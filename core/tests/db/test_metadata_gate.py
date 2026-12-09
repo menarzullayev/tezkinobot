@@ -18,7 +18,7 @@ IN_TABLES = {
 }
 
 
-def test_metadata_equals_in_tables():
+def test_metadata_equals_in_tables() -> None:
     import core.db.models  # noqa: F401  — full barrel import
     from core.db.models.base import Base
 
@@ -27,7 +27,7 @@ def test_metadata_equals_in_tables():
     )
 
 
-def test_configure_mappers_passes():
+def test_configure_mappers_passes() -> None:
     from sqlalchemy.orm import configure_mappers
 
     import core.db.models  # noqa: F401

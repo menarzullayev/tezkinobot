@@ -9,6 +9,7 @@ funksional FTS GIN indeks yo'q, shuning uchun sxema hech qanday Postgres-only xu
 import asyncio
 
 from sqlalchemy import inspect
+from sqlalchemy.engine.interfaces import ReflectedIndex
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from core.db.models import Base
@@ -26,17 +27,19 @@ IN_TABLES = {
 }
 
 
-async def _create_all_sqlite():
+async def _create_all_sqlite() -> tuple[set[str], set[str]]:
     engine = create_async_engine("sqlite+aiosqlite://")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         tables = set(await conn.run_sync(lambda c: inspect(c).get_table_names()))
-        indexes = await conn.run_sync(lambda c: inspect(c).get_indexes("mediacontent"))
+        indexes: list[ReflectedIndex] = await conn.run_sync(
+            lambda c: inspect(c).get_indexes("mediacontent")
+        )
     await engine.dispose()
-    return tables, {i["name"] for i in indexes}
+    return tables, {str(i["name"]) for i in indexes if i["name"] is not None}
 
 
-def test_core_schema_creates_on_sqlite():
+def test_core_schema_creates_on_sqlite() -> None:
     tables, idx = asyncio.run(_create_all_sqlite())
     assert tables >= IN_TABLES, f"missing tables on SQLite: {IN_TABLES - tables}"
     # ADR-007: funksional FTS GIN indeks umuman yo'q (substring ILIKE qidiruv)

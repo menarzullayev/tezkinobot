@@ -1,4 +1,4 @@
-def test_mediacontent_read_validates():
+def test_mediacontent_read_validates() -> None:
     from core.schemas.content import MediaContentRead
 
     data = {
@@ -18,7 +18,7 @@ def test_mediacontent_read_validates():
     assert dto.poster_url is None
 
 
-def test_mediacontent_read_exposes_poster_url_never_telegram_file_id():
+def test_mediacontent_read_exposes_poster_url_never_telegram_file_id() -> None:
     """poster_url is public display metadata (like thumbnail_file_id) → serialized. The raw watch-source
     telegram_file_id stays OUT of every public read DTO (security)."""
     from core.schemas.content import MediaContentRead
@@ -43,7 +43,7 @@ def test_mediacontent_read_exposes_poster_url_never_telegram_file_id():
     assert "telegram_file_id" not in dto.model_dump()
 
 
-def test_admin_dtos_accept_poster_url():
+def test_admin_dtos_accept_poster_url() -> None:
     from core.schemas.content import MediaContentCreate, MediaContentUpdate
 
     create = MediaContentCreate(

@@ -1,4 +1,4 @@
-def test_media_models_present():
+def test_media_models_present() -> None:
     from core.db.models.media import Cartoon, Episode, MediaContent, MediaFile, Movie, Series
 
     assert MediaContent.__tablename__ == "mediacontent"
@@ -9,14 +9,14 @@ def test_media_models_present():
     assert Episode.__tablename__ == "episodes"
 
 
-def test_out_classes_absent():
+def test_out_classes_absent() -> None:
     import core.db.models.media as m
 
     for forbidden in ("Rating", "SearchHistory", "Tag"):
         assert not hasattr(m, forbidden), f"OUT class {forbidden} leaked into core media"
 
 
-def test_mediacontent_out_relationships_stripped():
+def test_mediacontent_out_relationships_stripped() -> None:
     from core.db.models.media import MediaContent
 
     for forbidden in ("ratings", "search_history", "tags"):

@@ -1,4 +1,4 @@
-def test_settings_has_db_and_i18n():
+def test_settings_has_db_and_i18n() -> None:
     from core.config.settings import settings
 
     assert settings.DB_URL  # conftest env
@@ -7,7 +7,7 @@ def test_settings_has_db_and_i18n():
     assert settings.MAX_PAGE_LIMIT >= 1
 
 
-def test_settings_excludes_transport_config():
+def test_settings_excludes_transport_config() -> None:
     from core.config.settings import Settings
 
     field_names = set(Settings.model_fields)

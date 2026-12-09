@@ -19,7 +19,7 @@ from core.db.models.media import Cartoon, Movie, Series
 from core.db.queries.media_queries import get_media_content_by_id, search_media_content_by_title
 
 
-async def _flow():
+async def _flow() -> None:
     engine = create_async_engine(
         "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -47,13 +47,14 @@ async def _flow():
         await db.commit()
 
         # F1: content_type stored as the lowercase `.value`, NOT the member name — matches the migration/DTO
-        stored = dict(
+        stored: dict[int, str] = dict(
             (await db.execute(text("SELECT numeric_id, content_type FROM mediacontent"))).all()
         )
         assert stored == {1: "movie", 2: "series", 3: "cartoon"}, stored
 
         # polymorphic read-back maps the stored value back to the right subclass + enum member
         m = await get_media_content_by_id(db, 1)
+        assert m is not None
         assert type(m).__name__ == "Movie"
         assert m.content_type.value == "movie"
 
@@ -65,5 +66,5 @@ async def _flow():
     await engine.dispose()
 
 
-def test_orm_enum_value_and_search_roundtrip():
+def test_orm_enum_value_and_search_roundtrip() -> None:
     asyncio.run(_flow())

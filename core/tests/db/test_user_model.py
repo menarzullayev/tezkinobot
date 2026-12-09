@@ -1,13 +1,19 @@
-def test_user_table_and_pk():
+from typing import cast
+
+from sqlalchemy import Table
+
+
+def test_user_table_and_pk() -> None:
     from core.db.models.user import User
 
+    table = cast(Table, User.__table__)
     assert User.__tablename__ == "users"
-    assert list(User.__table__.primary_key.columns.keys()) == ["telegram_id"]
+    assert list(table.primary_key.columns.keys()) == ["telegram_id"]
     for col in ("first_name", "last_name", "username", "is_active", "last_activity_at"):
-        assert col in User.__table__.columns
+        assert col in table.columns
 
 
-def test_user_excludes_out_domain():
+def test_user_excludes_out_domain() -> None:
     from core.db.models.user import User
 
     for forbidden in (

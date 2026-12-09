@@ -13,7 +13,7 @@ import sys
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def _alembic(args, db_url):
+def _alembic(args: list[str], db_url: str) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "DB_URL": db_url}
     return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "alembic", "-c", "core/alembic.ini", *args],
@@ -25,7 +25,7 @@ def _alembic(args, db_url):
     )
 
 
-def test_alembic_roundtrip_sqlite(tmp_path):
+def test_alembic_roundtrip_sqlite(tmp_path: pathlib.Path) -> None:
     db_url = f"sqlite+aiosqlite:///{tmp_path / 'roundtrip.db'}"
     for args in (["upgrade", "head"], ["downgrade", "base"], ["upgrade", "head"]):
         result = _alembic(args, db_url)
