@@ -28,7 +28,7 @@ from app.modules.access_entitlement.domain.entitlement import (
 )
 from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
 from app.modules.access_entitlement.infrastructure.telegram_membership import default_membership_check
-from app.composition.access import default_gates
+from app.composition.access import default_gates, entitlement_service
 from app.modules.access_entitlement.domain.gate_slots import GateChannel
 from app.modules.access_entitlement.application.gate_channels import own_channel_link
 from app.infrastructure.models import PublicTitle
@@ -44,7 +44,6 @@ logger = logging.getLogger("tezkino.tgbot.film_delivery")
 router = Router(name="film_delivery")
 router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 settings = get_settings()
-from app.composition.access import entitlement_service
 
 # Live membership re-check on the join-resume path: bounded, so a slow Telegram call cannot hold the update
 # handler (and the intent it is about to consume) open for long.

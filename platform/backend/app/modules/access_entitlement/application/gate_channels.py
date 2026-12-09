@@ -3,8 +3,9 @@
 from __future__ import annotations
 import logging
 from collections.abc import Sequence
-from app.config import get_settings
 from typing import Protocol
+
+from app.config import get_settings
 from app.modules.access_entitlement.domain.gate_slots import GateChannel
 
 
