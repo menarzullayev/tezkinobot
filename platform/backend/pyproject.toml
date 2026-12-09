@@ -238,7 +238,6 @@ disallow_untyped_calls = false
 [[tool.mypy.overrides]]
 module = [
     "app.tgbot.filemanager",
-    "app.tgbot.funnel",
     "test_admin_fleet",
     "test_admin_ledger",
     "test_discovery",

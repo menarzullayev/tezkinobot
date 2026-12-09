@@ -13,11 +13,14 @@ Two invariants keep it closed, and both are asserted against the DB rather than 
 
 from typing import Any
 import asyncio
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
+
+from aiogram.types import Chat, Message
 
 from app.database import Base
 from app.models import LoginCode
@@ -57,7 +60,15 @@ class _FakeCallback:
         self.data = data
         self.from_user = SimpleNamespace(id=user_id, username="u", first_name="U", last_name=None)
         self.answers: list[tuple[Any, ...]] = []
-        self.message = SimpleNamespace(edit_text=self._edit)
+        # A real aiogram Message: the handler only edits when `callback.message` is a Message (InaccessibleMessage
+        # has no edit_text). The recording edit_text is set on the instance.
+        msg = Message.model_construct(
+            message_id=1,
+            date=datetime(2024, 1, 1, tzinfo=UTC),
+            chat=Chat.model_construct(id=VICTIM_ID, type="private"),
+        )
+        object.__setattr__(msg, "edit_text", self._edit)
+        self.message = msg
         self.edits: list[str] = []
 
     async def answer(self, text=None, **kwargs):
