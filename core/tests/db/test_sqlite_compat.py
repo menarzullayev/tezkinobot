@@ -17,7 +17,12 @@ import asyncio
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.pool import StaticPool
 
 from core.db.models import Base
@@ -26,7 +31,7 @@ from core.db.models.user import User
 from core.db.queries.media_queries import search_media_content_by_title
 
 
-async def _session_factory():
+async def _session_factory() -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
     # NOTE: deliberately NO `check_same_thread: False`. That flag disables SQLite's thread-affinity check and
     # hides the exact failure mode this module must get right — the first version of the fix touched the raw
     # sqlite3 handle from the wrong thread, and these tests still passed because the flag was set.
@@ -39,7 +44,7 @@ async def _session_factory():
 # ─────────────────────────── 1. foreign keys enforced ───────────────────────────
 
 
-async def _fk_flow():
+async def _fk_flow() -> None:
     engine, Session = await _session_factory()
     async with Session() as db:
         pragma = (await db.execute(text("PRAGMA foreign_keys"))).scalar()
@@ -67,14 +72,14 @@ async def _fk_flow():
     await engine.dispose()
 
 
-def test_sqlite_enforces_foreign_keys():
+def test_sqlite_enforces_foreign_keys() -> None:
     asyncio.run(_fk_flow())
 
 
 # ─────────────────────────── 2. unicode-aware case folding ───────────────────────────
 
 
-async def _cyrillic_flow():
+async def _cyrillic_flow() -> None:
     engine, Session = await _session_factory()
     async with Session() as db:
         db.add(Movie(numeric_id=42, title="Звёздные Войны 9: Скайуокер Восход", is_published=True))
@@ -94,11 +99,11 @@ async def _cyrillic_flow():
     await engine.dispose()
 
 
-def test_cyrillic_search_is_case_insensitive_on_sqlite():
+def test_cyrillic_search_is_case_insensitive_on_sqlite() -> None:
     asyncio.run(_cyrillic_flow())
 
 
-async def _lower_flow():
+async def _lower_flow() -> None:
     """The fix works by overriding SQLite's `lower()`; assert the SQL function itself, not just the query."""
     engine, Session = await _session_factory()
     async with Session() as db:
@@ -107,14 +112,16 @@ async def _lower_flow():
     await engine.dispose()
 
 
-def test_sqlite_lower_is_unicode_aware():
+def test_sqlite_lower_is_unicode_aware() -> None:
     asyncio.run(_lower_flow())
 
 
 # ─────────────────────────── 3. schema option is Postgres-only ───────────────────────────
 
 
-def test_schema_name_option_is_not_applied_to_non_postgres_urls(monkeypatch):
+def test_schema_name_option_is_not_applied_to_non_postgres_urls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """`options=-csearch_path=` is libpq syntax. Appending it to a SQLite/MySQL URL breaks the connection,
     so the setting must be a no-op off Postgres rather than a latent mine."""
     from core.config import settings as settings_module
@@ -136,10 +143,10 @@ def test_schema_name_option_is_not_applied_to_non_postgres_urls(monkeypatch):
     assert "search_path" in rendered and "tezkino" in rendered
 
 
-def test_select_still_works_after_compat_hooks():
+def test_select_still_works_after_compat_hooks() -> None:
     """Sanity: the connect hooks must not break ordinary querying."""
 
-    async def flow():
+    async def flow() -> None:
         engine, Session = await _session_factory()
         async with Session() as db:
             db.add(Movie(numeric_id=99, title="Oddiy", is_published=True))

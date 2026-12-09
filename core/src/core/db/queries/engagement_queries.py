@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +61,7 @@ async def engagement_summary(
     session: AsyncSession,
     content_id: int,
     viewer_id: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     likes, dislikes = await vote_counts(session, content_id)
     count = await comments_count(session, content_id)
     my_vote = await get_user_vote(session, content_id, viewer_id) if viewer_id else None

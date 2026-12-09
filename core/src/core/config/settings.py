@@ -61,4 +61,4 @@ class Settings(BaseSettings):
         return v
 
 
-settings = Settings()  # type: ignore[call-arg]
+settings = Settings()

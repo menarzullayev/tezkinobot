@@ -20,7 +20,7 @@ _POSTER = "https://asilmedia.org/uploads/mini/shortstory/31/poster.webp"
 _POSTER2 = "https://asilmedia.org/uploads/mini/shortstory/6c/poster2.webp"
 
 
-async def _flow():
+async def _flow() -> None:
     engine = create_async_engine(
         "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -55,5 +55,5 @@ async def _flow():
     await engine.dispose()
 
 
-def test_poster_url_roundtrip_create_read():
+def test_poster_url_roundtrip_create_read() -> None:
     asyncio.run(_flow())

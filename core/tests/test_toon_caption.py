@@ -1,5 +1,7 @@
 """TOON caption parser — v:1/v:2 rich storage format."""
 
+from pathlib import Path
+
 import pytest
 
 from core.services.toon_caption import (
@@ -40,6 +42,8 @@ def _sample_meta(**overrides):
         "duration_sec": 8641,
         "ts": 1724500800,
     }
+    # Hermetic: no platform core.db lookup (the default path is the local dev file, which varies by machine).
+    base.setdefault("core_db", Path("no-platform-core.db"))
     base.update(overrides)
     return build_caption_meta(**base)
 

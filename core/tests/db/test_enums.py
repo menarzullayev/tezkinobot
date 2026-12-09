@@ -1,4 +1,4 @@
-def test_media_enums_present():
+def test_media_enums_present() -> None:
     from core.db.models.enums import MediaContentType, MovieFileType
 
     assert MediaContentType.MOVIE.value == "movie"
@@ -8,7 +8,7 @@ def test_media_enums_present():
     assert MovieFileType.DOCUMENT.value == "document"
 
 
-def test_non_goal_enums_absent():
+def test_non_goal_enums_absent() -> None:
     import core.db.models.enums as e
 
     for forbidden in (

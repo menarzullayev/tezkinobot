@@ -75,10 +75,11 @@ mypy_path = "src"
 files = ["."]
 plugins = ["pydantic.mypy"]
 
-# shortcut: legacy typing debt (PR1 tooling). Modules listed here are not type-checked yet; each is removed
-# from this list when it is typed (PR2). The list must shrink, never grow.
+
+# shortcut: legacy typing debt left for core B-2 (services, alembic, and the four service test modules). Each module
+# leaves this list when it is typed; the list must shrink, never grow. The former core.* blanket is gone (B-1).
 [[tool.mypy.overrides]]
-module = ["core.*", "tests.*", "alembic.*", "config.*", "constants.*", "db.*", "schemas.*", "services.*"]
+module = ["core.services.*", "alembic.*", "tests.test_code_mint", "tests.test_backfill_content_codes", "tests.test_telegram_migration", "tests.test_toon_caption"]
 ignore_errors = true
 
 # Build: src layout (0007.4); the package is src/core, tests and alembic stay in core/.

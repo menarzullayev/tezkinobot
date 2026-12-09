@@ -46,7 +46,7 @@ class DisplayEnumMixin(Enum):
 class IntEnumWithMeta(DisplayEnumMixin, enum.IntEnum):
     """Butun sonli meta-enum."""
 
-    def __new__(cls, value: int, display_name: str, description: str | None = None):
+    def __new__(cls, value: int, display_name: str, description: str | None = None) -> Self:
         obj = int.__new__(cls, value)
         obj._value_ = value
         return obj
@@ -55,13 +55,13 @@ class IntEnumWithMeta(DisplayEnumMixin, enum.IntEnum):
 class StrEnumWithMeta(DisplayEnumMixin, str, Enum):  # type: ignore[misc]
     """Stringli meta-enum."""
 
-    def __new__(cls, value: str, display_name: str, description: str | None = None):
+    def __new__(cls, value: str, display_name: str, description: str | None = None) -> Self:
         obj = str.__new__(cls, value)
         obj._value_ = value
         return obj
 
     def __str__(self) -> str:
-        return self.value
+        return str(self.value)
 
 
 class MediaContentType(StrEnumWithMeta):
