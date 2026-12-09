@@ -35,7 +35,7 @@ _MAX_DRAWS = 40
 
 def _band_size(digits: int) -> int:
     """How many no-leading-zero codes a length has: 10^d − 10^(d−1) = 9·10^(d−1)."""
-    return 9 * 10 ** (digits - 1)
+    return int(9 * 10 ** (digits - 1))
 
 
 def _band_bounds(digits: int) -> tuple[int, int]:

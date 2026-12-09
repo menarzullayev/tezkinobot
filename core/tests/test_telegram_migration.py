@@ -10,19 +10,19 @@ from core.services.telegram_migration.proxy_urls import is_dead_proxy_url, pick_
 from core.services.telegram_migration.state import JobRecord, JobStatus, StateStore
 
 
-def test_dead_proxy_url():
+def test_dead_proxy_url() -> None:
     assert is_dead_proxy_url("https://vikingfile.com/foo.mp4")
     assert not is_dead_proxy_url("https://fayllar1.ru/foo.mp4")
 
 
-def test_pick_proxy_variants_skips_dead():
+def test_pick_proxy_variants_skips_dead() -> None:
     raw = json.dumps(
         {"720p-2": "https://vikingfile.com/x.mp4", "480p-2": "https://fayllar1.ru/y.mp4"}
     )
     assert pick_proxy_variants(raw) == {"480p": "https://fayllar1.ru/y.mp4"}
 
 
-def test_state_store_roundtrip():
+def test_state_store_roundtrip() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "state.jsonl"
         store = StateStore(path)
@@ -34,7 +34,7 @@ def test_state_store_roundtrip():
         assert store.summary()["done"] == 1
 
 
-def test_inventory_filters_proxy():
+def test_inventory_filters_proxy() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         db = Path(tmp) / "t.db"
         con = sqlite3.connect(db)
@@ -70,7 +70,7 @@ def test_inventory_filters_proxy():
         assert items[0].tezkino_id == "as-1"
 
 
-def test_cleanup_delete_file():
+def test_cleanup_delete_file() -> None:
     from core.services.telegram_migration.cleanup import delete_file
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -81,7 +81,7 @@ def test_cleanup_delete_file():
         delete_file(p)  # idempotent
 
 
-def test_inventory_without_telegram_variants_column():
+def test_inventory_without_telegram_variants_column() -> None:
     """Works on platform DB before alembic 0020."""
     with tempfile.TemporaryDirectory() as tmp:
         db = Path(tmp) / "legacy.db"

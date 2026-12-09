@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 _VALID_QUALITY = frozenset({"480p", "720p", "1080p"})
 _SCHEMA_VERSION = 2
@@ -324,7 +324,7 @@ def format_toon_block(
     return "\n".join(tokens) if layout == "stack" else " ".join(tokens)
 
 
-def format_toon_caption(*, tid: str, nid: int, q: str, code: str, **kwargs) -> str:
+def format_toon_caption(*, tid: str, nid: int, q: str, code: str, **kwargs: Any) -> str:
     """Backward-compatible alias — requires v:1 fields via kwargs or defaults."""
     defaults = {
         "cid": kwargs.get("cid", nid),
@@ -374,7 +374,7 @@ def _human_storage_lines(meta: ToonCaption) -> list[str]:
     return lines
 
 
-def _toon_kwargs(meta: ToonCaption) -> dict:
+def _toon_kwargs(meta: ToonCaption) -> dict[str, Any]:
     return {
         "tid": meta.tid,
         "nid": meta.nid,
@@ -410,7 +410,7 @@ def _toon_kwargs(meta: ToonCaption) -> dict:
 
 
 def format_storage_caption(
-    meta: ToonCaption | dict,
+    meta: ToonCaption | dict[str, Any],
     *,
     toon_block: str | None = None,
 ) -> str:

@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from core.constants.bridge_id import parse_bridge_numeric_id
 from core.services.telegram_migration.constants import CANONICAL_QUALITIES
@@ -28,22 +29,25 @@ class FilmPlan:
         return tuple(q for q in CANONICAL_QUALITIES if q in self.variants)
 
 
-def http_json(url: str, *, timeout: int = 30) -> dict:
+def http_json(url: str, *, timeout: int = 30) -> dict[str, Any]:
     req = urllib.request.Request(  # noqa: S310
         url,
         headers={"Accept": "application/json", "User-Agent": "tezkino-batch-migrate/1.0"},
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-        return json.loads(resp.read().decode())
+        payload: dict[str, Any] = json.loads(resp.read().decode())
+        return payload
 
 
-def fetch_film(api_base: str, tezkino_id: str) -> dict:
+def fetch_film(api_base: str, tezkino_id: str) -> dict[str, Any]:
     nid = parse_bridge_numeric_id(tezkino_id)
     if nid is not None:
         return http_json(f"{api_base.rstrip('/')}/api/catalog/code/{nid}")
     detail = http_json(f"{api_base.rstrip('/')}/api/catalog/search?q={tezkino_id}&limit=20")
     items = detail.get("items") or []
-    film = next((i for i in items if i.get("custom_code") == tezkino_id), None)
+    film: dict[str, Any] | None = next(
+        (i for i in items if i.get("custom_code") == tezkino_id), None
+    )
     if film is None:
         raise LookupError(f"film not found: {tezkino_id}")
     return film
@@ -68,7 +72,7 @@ def load_proxy_variants(platform_db: Path, tezkino_id: str) -> dict[str, str]:
     return variants
 
 
-def duration_from_film(film: dict) -> int:
+def duration_from_film(film: dict[str, Any]) -> int:
     props = film.get("properties") if isinstance(film.get("properties"), dict) else {}
     text = props.get("duration_text") if props else None
     if isinstance(text, str) and text.strip():
@@ -131,7 +135,7 @@ def build_plan(
 
 
 def build_caption(
-    film_api_payload: dict,
+    film_api_payload: dict[str, Any],
     *,
     quality: str,
     file_size: int,
