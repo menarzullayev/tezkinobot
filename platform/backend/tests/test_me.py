@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.routers.me import (
+from app.presentation.api.me import (
     FavoriteBody,
     ProfileCreateBody,
     ProfilePatchBody,
@@ -123,7 +123,7 @@ async def _flow_profiles():
 
         # Rename + duplicate name conflict
         renamed = await get_profiles(viewer=VIEWER, core_db=db)
-        from app.routers.me import patch_profile
+        from app.presentation.api.me import patch_profile
 
         await patch_profile(p2, ProfilePatchBody(name="Kids"), viewer=VIEWER, core_db=db)
         with pytest.raises(HTTPException) as exc:

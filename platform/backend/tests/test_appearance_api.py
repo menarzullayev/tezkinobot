@@ -22,7 +22,7 @@ from app.appearance import LAYOUTS, SKINS
 from app.database import Base as PlatformBase
 from app.database import get_db
 from app.models import ViewerAppearance
-from app.routers import me as me_module
+from app.presentation.api import me as me_module
 
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
 ALICE, BOB = 777_001, 777_002

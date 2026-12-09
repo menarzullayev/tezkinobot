@@ -1,4 +1,4 @@
-"""Characterization of app/tgbot/filemanager.py before it moves (0008.42, PR2a).
+"""Characterization of app/presentation/bot/filemanager.py before it moves (0008.42, PR2a).
 
 Pins the behaviour a user sees today: the pure helpers, the /myfiles command and the "my files" callback.
 Expected values were taken from the current code (characterization, not a spec). A later PR that changes the
@@ -17,8 +17,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import File, User
-from app.tgbot import filemanager as fm
-from app.tgbot.i18n import t
+from app.presentation.bot import filemanager as fm
+from app.presentation.bot.i18n import t
 
 
 def _sessionmaker() -> tuple[Any, Callable[[], AsyncSession]]:

@@ -28,8 +28,8 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.config import get_settings
-from app.tgbot.i18n import t as _t_real
-from app.tgbot.markup import md_escape
+from app.presentation.bot.i18n import t as _t_real
+from app.presentation.bot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 logger = logging.getLogger(__name__)
@@ -490,8 +490,8 @@ async def reprobe(callback: CallbackQuery) -> None:
     but audit-logged. Degrades gracefully: if the telegram module or the probe is unavailable the re-render still
     shows the current (unknown) state rather than crashing.
     """
-    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.presentation.bot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)

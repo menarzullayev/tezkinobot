@@ -1,4 +1,4 @@
-"""Characterization of app/routers/tv.py before it moves (0008.42, PR2a-2).
+"""Characterization of app/presentation/api/tv.py before it moves (0008.42, PR2a-2).
 
 Pins the TV home (browse) and folder detail responses. Expected values come from the current code
 (characterization, not a spec).
@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import Folder, User
-from app.routers.tv import tv_browse, tv_folder_detail
+from app.presentation.api.tv import tv_browse, tv_folder_detail
 
 
 def _run_with_db(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:

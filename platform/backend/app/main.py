@@ -37,7 +37,7 @@ from .core_store import init_core_schema
 from .database import async_session, get_db, init_db
 from .observability import check_readiness, metrics_response, request_context_middleware
 from .public_titles import seed_public_titles
-from .routers import (
+from .presentation.api import (
     admin_catalog_router,
     admin_complaints_router,
     auth_router,
@@ -50,12 +50,12 @@ from .routers import (
     streaming_router,
     tv_router,
 )
-from .routers.admin_notify import router as admin_notify_router
-from .routers.engagement import catalog_engagement_router, me_engagement_router
-from .routers.me import router as me_router
-from .routers.public_stream import public_health_payload
+from .presentation.api.admin_notify import router as admin_notify_router
+from .presentation.api.engagement import catalog_engagement_router, me_engagement_router
+from .presentation.api.me import router as me_router
+from .presentation.api.public_stream import public_health_payload
 from .telegram import probe_storage_channel, start_telegram_client, stop_telegram_client, telegram_status
-from .tgbot import build_bot, build_dispatcher
+from .presentation.bot import build_bot, build_dispatcher
 from .workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()

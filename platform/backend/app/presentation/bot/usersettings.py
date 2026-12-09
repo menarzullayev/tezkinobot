@@ -1,12 +1,12 @@
 """aiogram user-settings Router — the `/language` UI-locale picker (ADR-019 bot i18n).
 
 `/language` shows one inline button per supported locale (label = that language's own native name, so a new
-`.po` auto-appears in the menu — see :func:`app.tgbot.i18n.ordered_locales`). Tapping a button persists the choice
+`.po` auto-appears in the menu — see :func:`app.presentation.bot.i18n.ordered_locales`). Tapping a button persists the choice
 on ``User.language`` and confirms in the NEWLY chosen language. The picker prompt itself renders in the user's
-CURRENT locale (set by :class:`app.tgbot.middleware.LocaleMiddleware`).
+CURRENT locale (set by :class:`app.presentation.bot.middleware.LocaleMiddleware`).
 
 Module name is ``usersettings`` (not ``settings``) to avoid shadowing the ``settings = get_settings()`` config
-object bound in :mod:`app.tgbot`. Thin surface only: the DB write lives in
+object bound in :mod:`app.presentation.bot`. Thin surface only: the DB write lives in
 :func:`app.bot_common.set_user_language` (ADR-003).
 """
 

@@ -16,7 +16,7 @@ import warnings
 import pytest
 from babel.messages.pofile import read_po
 
-from app.tgbot import i18n
+from app.presentation.bot import i18n
 
 
 def _non_reference_locales():

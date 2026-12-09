@@ -24,7 +24,7 @@ from app.auth import verify_token_payload
 from app.auth_session import AuthSession  # noqa: F401 (registers auth_sessions table for get_auth_version)
 from app.database import Base
 from app.models import LoginCode, User
-from app.routers.auth import limiter, verify_login_code
+from app.presentation.api.auth import limiter, verify_login_code
 from app.schemas import VerifyCodeRequest
 from app.time_utils import utcnow
 

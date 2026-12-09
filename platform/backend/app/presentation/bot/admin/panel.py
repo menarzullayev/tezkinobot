@@ -1,7 +1,7 @@
 """Admin ``/getme`` console SHELL — the navigable, extensible dashboard (Phase 1 of the 24-feature build).
 
 ``/getme`` renders a compact **dashboard**: identity header, a rolled-up health verdict, the actionable warnings,
-and a navigation grid built dynamically from the section registry (:data:`app.tgbot.admin.sections.SECTIONS`). A
+and a navigation grid built dynamically from the section registry (:data:`app.presentation.bot.admin.sections.SECTIONS`). A
 ``getme:nav:<id>`` tap edits the panel in place to that section's sub-panel (its ``render`` + ``keyboard`` + a ⬅️
 back button); ``getme:nav:home`` returns to the dashboard. Sections are separate self-registering modules — the
 shell knows nothing about any specific section beyond the contract in ``sections/base.py``.
@@ -41,8 +41,8 @@ from sqlalchemy import text as sql_text
 
 from app.config import get_settings
 from app.database import async_session
-from app.tgbot.i18n import current_locale, ordered_locales, t
-from app.tgbot.markup import md_escape
+from app.presentation.bot.i18n import current_locale, ordered_locales, t
+from app.presentation.bot.markup import md_escape
 from .sections import SECTIONS
 from .sections.base import PanelContext, Section, ordered_sections
 
@@ -81,7 +81,7 @@ class PanelData(TypedDict):
     ``menu`` the ``MenuButton`` (its ``.type`` is a ``MenuButtonType`` StrEnum); ``webhook`` the ``WebhookInfo`` or
     ``None`` (endpoint degraded); ``stars`` the Stars balance amount or ``None`` (unavailable); ``db_ok`` the DB
     liveness flag. Optional endpoints degrade to ``None`` / ``False`` so one failure never blanks the panel. This is
-    the shape of :attr:`app.tgbot.admin.sections.base.PanelContext.signals` handed to every section.
+    the shape of :attr:`app.presentation.bot.admin.sections.base.PanelContext.signals` handed to every section.
     """
 
     me: Any

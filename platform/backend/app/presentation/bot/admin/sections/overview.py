@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Any
 
 from app.config import get_settings
-from app.tgbot.emoji_base import resolve_emoji_id
-from app.tgbot.i18n import t
-from app.tgbot.markup import custom_emoji
+from app.presentation.bot.emoji_base import resolve_emoji_id
+from app.presentation.bot.i18n import t
+from app.presentation.bot.markup import custom_emoji
 from .base import PanelContext, Section, register
 
 settings = get_settings()
@@ -44,7 +44,7 @@ def _flag_mark(ok: bool) -> str:
     """Render a ✅/❌ flag as a branded (premium) custom emoji when available, else plain.
 
     The glyph is resolved through the prioritized emoji base (:func:`resolve_emoji_id`) and
-    :func:`app.tgbot.markup.custom_emoji` emits the ``⟦emoji:<id>:glyph⟧`` sentinel the send path rewrites to a
+    :func:`app.presentation.bot.markup.custom_emoji` emits the ``⟦emoji:<id>:glyph⟧`` sentinel the send path rewrites to a
     ``<tg-emoji>``. The plain glyph is the mandatory Telegram fallback (non-premium viewers / lapsed Premium), so it
     degrades gracefully. ``BOT_USE_CUSTOM_EMOJI=false`` (or no pack carrying the glyph) ⇒ plain ✅/❌.
     """

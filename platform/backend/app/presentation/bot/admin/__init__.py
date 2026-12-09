@@ -1,6 +1,6 @@
 """Admin console package — the ``/getme`` navigable, extensible dashboard + its self-registering sections.
 
-Public surface for the dispatcher wiring (:func:`app.tgbot.build_dispatcher`):
+Public surface for the dispatcher wiring (:func:`app.presentation.bot.build_dispatcher`):
 
 * :data:`router` — the shell router (the ``/getme`` command + the nav/refresh callbacks). Kept as ``router`` so the
   legacy ``from .admincmd import router`` shim keeps working unchanged.
@@ -18,7 +18,7 @@ from .sections import SECTION_ROUTERS
 def build_admin_routers() -> list[Router]:
     """The shell router + every registered section router, in dispatcher-include order (shell first).
 
-    Importing :mod:`app.tgbot.admin.panel` above already imported the sections package (self-registration), so
+    Importing :mod:`app.presentation.bot.admin.panel` above already imported the sections package (self-registration), so
     :data:`SECTION_ROUTERS` is fully populated by the time this is called.
     """
     return [router, *SECTION_ROUTERS]

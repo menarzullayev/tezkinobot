@@ -38,13 +38,13 @@ from app.models import (
     User,
 )
 from app.promo import PromoCode, PromoRedemption
-from app.tgbot import i18n
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import metrics as metrics_section
-from app.tgbot.markup import md_to_html
+from app.presentation.bot import i18n
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import metrics as metrics_section
+from app.presentation.bot.markup import md_to_html
 from app.time_utils import utcnow
-from app.tgbot.admin.sections.base import PanelContext
+from app.presentation.bot.admin.sections.base import PanelContext
 from typing import Any, cast
 
 
@@ -57,7 +57,7 @@ def _panel_ctx(**kw: Any) -> PanelContext:
 # into the `.po`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
 # `.po` merge does — so ``t("getme.metrics.*")`` resolves (an unregistered key would otherwise raise KeyError, the
 # dev fail-loud). We install the `en` strings and pin the locale to `en` in render tests to assert English text.
-_I18N_JSON = Path(__file__).parent.parent / "app/tgbot/admin/sections/_i18n/metrics.json"
+_I18N_JSON = Path(__file__).parent.parent / "app/presentation/bot/admin/sections/_i18n/metrics.json"
 
 
 class _DictCatalog(_gettext.NullTranslations):

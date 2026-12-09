@@ -12,9 +12,9 @@ that made the redesign worth doing, not the wording:
 
 import asyncio
 
-from app.tgbot import i18n
-from app.tgbot import onboarding as onboarding_mod
-from app.tgbot.admin import panel as panel_mod
+from app.presentation.bot import i18n
+from app.presentation.bot import onboarding as onboarding_mod
+from app.presentation.bot.admin import panel as panel_mod
 
 ADMIN_ID = 1808327630
 PLAIN_ID = 555

@@ -25,12 +25,12 @@ from types import SimpleNamespace
 import pytest
 from aiogram.types import MenuButtonCommands, MenuButtonWebApp, Message, WebAppInfo
 
-from app.tgbot import i18n
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import SECTIONS
-from app.tgbot.admin.sections import diagnostics as diag
-from app.tgbot.markup import md_to_html
+from app.presentation.bot import i18n
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import SECTIONS
+from app.presentation.bot.admin.sections import diagnostics as diag
+from app.presentation.bot.markup import md_to_html
 
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 

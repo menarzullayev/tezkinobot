@@ -70,7 +70,7 @@ def _wants_html_markup(parse_mode: Any) -> bool:
 def _leading_emoji_pattern() -> re.Pattern[str] | None:
     """A longest-first emoji alternation ANCHORED at string start (``^``), compiled once, or ``None`` on empty base.
 
-    Mirrors :func:`app.tgbot.markup._emoji_pattern` but anchored so it only matches an emoji at the START of a button
+    Mirrors :func:`app.presentation.bot.markup._emoji_pattern` but anchored so it only matches an emoji at the START of a button
     label (a mid-label emoji is left alone — button icons brand the leading glyph only). Longest-first keeps a
     multi-codepoint leading cluster (⚠️, 👨‍👩‍👧) intact."""
     glyphs = base_glyphs()

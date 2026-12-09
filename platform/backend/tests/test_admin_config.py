@@ -22,10 +22,10 @@ from types import SimpleNamespace
 
 from aiogram.types import MenuButtonCommands, Message
 
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import config as config_section
-from app.tgbot.admin.sections.config import (
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import config as config_section
+from app.presentation.bot.admin.sections.config import (
     _CB_MENU_CINEMA,
     _CB_MENU_LIB,
     _CB_MENU_RESET,
@@ -41,8 +41,8 @@ from app.tgbot.admin.sections.config import (
     webhook_reset_confirm,
     webhook_reset_prompt,
 )
-from app.tgbot.markup import md_to_html
-from app.tgbot.admin.sections.base import PanelContext
+from app.presentation.bot.markup import md_to_html
+from app.presentation.bot.admin.sections.base import PanelContext
 from typing import cast
 
 
@@ -240,7 +240,7 @@ def test_keyboard_groups_all_actions():
     for cb in (_CB_WHRESET, _CB_SETPROFILE, _CB_MENU_CINEMA, _CB_MENU_LIB, _CB_MENU_RESET):
         assert cb in cbs
     # Phase-1 actions still present
-    from app.tgbot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU
+    from app.presentation.bot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU
 
     assert _CB_SETCMDS in cbs and _CB_SETMENU in cbs
 

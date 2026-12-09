@@ -1,7 +1,7 @@
 """System-wide branded-emoji conversion — the send-boundary text converter + button-icon branding.
 
 The bot renders EVERY emoji (message text + inline/reply-keyboard buttons) as a branded (premium) custom emoji,
-implemented at the ONE send boundary (``app.tgbot._HtmlMarkupBot.__call__``) so no per-call-site edits are needed:
+implemented at the ONE send boundary (``app.presentation.bot._HtmlMarkupBot.__call__``) so no per-call-site edits are needed:
 
   * ``markup.convert_emoji`` rewrites each covered glyph in outgoing text to the ``⟦emoji:<id>:<glyph>⟧`` sentinel
     that ``md_to_html`` turns into a balanced ``<tg-emoji>`` tag (the load-bearing HTML-balance invariant must hold);
@@ -23,9 +23,9 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from app.tgbot import _brand_button, _brand_markup
-from app.tgbot.emoji_base import base_glyphs, resolve_emoji_id
-from app.tgbot.markup import convert_emoji, custom_emoji, md_to_html
+from app.presentation.bot import _brand_button, _brand_markup
+from app.presentation.bot.emoji_base import base_glyphs, resolve_emoji_id
+from app.presentation.bot.markup import convert_emoji, custom_emoji, md_to_html
 
 # Tags the send-boundary converter may emit — balance must hold across all of them (a broken tag crashes the send).
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
@@ -156,7 +156,7 @@ def test_emoji_inside_blockquote_stays_balanced():
 
 def test_hostile_filename_with_emoji_stays_balanced():
     # A branded emoji sitting next to interpolated hostile user markup must not break balance.
-    from app.tgbot.markup import md_escape
+    from app.presentation.bot.markup import md_escape
 
     html = _send(f"✅ Renamed to **{md_escape('**`x`**')}**")
     _assert_balanced(html)

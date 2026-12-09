@@ -1,7 +1,7 @@
 # Admin console section contract (READ THIS before adding a section)
 
-The `/getme` admin console is a **dashboard shell** (`app/tgbot/admin/panel.py`) plus **self-registering section
-modules** (`app/tgbot/admin/sections/`). Phase 1 shipped the shell + the two reference sections (`overview`,
+The `/getme` admin console is a **dashboard shell** (`app/presentation/bot/admin/panel.py`) plus **self-registering section
+modules** (`app/presentation/bot/admin/sections/`). Phase 1 shipped the shell + the two reference sections (`overview`,
 `config`). This doc is the precise, example-driven spec for adding a Phase-2 section. Copy `overview.py` (read-only)
 or `config.py` (with actions) — they are the canonical examples.
 
@@ -163,12 +163,12 @@ Never write raw `<b>`/`<blockquote>`/`<tg-emoji>` tags — they'd be HTML-escape
 
 - Section title: `getme.sec.<id>.title`. Body/label lines: `getme.sec.<id>.<name>`. Toasts: reuse `getme.toast.*`
   or add `getme.toast.<name>`. Buttons: `getme.btn.<name>`.
-- Add every new key to **all four** locales (`uz`/`ru`/`en`/`kk`) in `app/tgbot/locales/<loc>/LC_MESSAGES/bot.po`
+- Add every new key to **all four** locales (`uz`/`ru`/`en`/`kk`) in `app/presentation/bot/locales/<loc>/LC_MESSAGES/bot.po`
   (uz is the reference — a missing key elsewhere renders the slug placeholder, not uz). Keep
   `python3 scripts/check_locales.py` at **4/4** (no drift). uz UI copy: sentence-case, short.
 - **Icon glyphs must be covered by the branded emoji base** or they render plain. Covered examples verified for the
   reserved Phase-2 sections below. Check with
-  `resolve_emoji_id("<glyph>")` (`app/tgbot/emoji_base.py`) — a `None` means pick another glyph.
+  `resolve_emoji_id("<glyph>")` (`app/presentation/bot/emoji_base.py`) — a `None` means pick another glyph.
 
 ## 8. Reserved Phase-2 sections (define these ids/icons/titles/order — they slot in cleanly)
 

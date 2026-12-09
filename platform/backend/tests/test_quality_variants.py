@@ -8,8 +8,8 @@ selector among a title's OWN authorized variants, so these are pure functions wi
 import json
 from types import SimpleNamespace
 
-from app.routers.catalog import _variant_labels
-from app.routers.public_stream import _valid_quality, resolve_proxy_url
+from app.presentation.api.catalog import _variant_labels
+from app.presentation.api.public_stream import _valid_quality, resolve_proxy_url
 
 V = {"1080p": "u1080", "720p": "u720", "480p": "u480"}
 

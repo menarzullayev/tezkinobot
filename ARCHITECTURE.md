@@ -31,16 +31,16 @@ Papka strukturasi inkremental yetiladi (ADR-006 §4) — modullar hozir asosan `
 
 | Modul | Joylashuv | Mas'uliyat |
 |---|---|---|
-| **Catalog** | `routers/catalog.py` + core queries | browse · filter · sort · search · random · by-code · detail (public, ADR-009; substring ILIKE, ADR-007) |
-| **Streaming** | `routers/streaming.py` · `public_stream.py` · `hmac_sign.py` · `telegram.py` | signed HMAC ticket → MTProto → HTTP Range |
+| **Catalog** | `presentation/api/catalog.py` + core queries | browse · filter · sort · search · random · by-code · detail (public, ADR-009; substring ILIKE, ADR-007) |
+| **Streaming** | `presentation/api/streaming.py` · `public_stream.py` · `hmac_sign.py` · `telegram.py` | signed HMAC ticket → MTProto → HTTP Range |
 | **Entitlement** | `entitlement.py` · `entitlement_grants.py` | watch-boundary per-title gate (ADR-011); FreePublic · ChannelMembership · Premium · pay-per-film |
-| **Payments** | `tgbot/payments.py` · migration `0011` | Telegram Stars invoice + grants (ADR-014/018) — **credential-free, deny-stub** |
-| **Telegram Bot** | `app/tgbot/` (funnel · filemanager · admin · payments · usersettings · i18n · fallback) | aiogram (updates) + pyrotgfork (`no_updates`, MTProto 2GB) **hybrid** |
+| **Payments** | `presentation/bot/payments.py` · migration `0011` | Telegram Stars invoice + grants (ADR-014/018) — **credential-free, deny-stub** |
+| **Telegram Bot** | `app/presentation/bot/` (funnel · filemanager · admin · payments · usersettings · i18n · fallback) | aiogram (updates) + pyrotgfork (`no_updates`, MTProto 2GB) **hybrid** |
 | **Mini App** | `platform/cinema` (Telegram-aware `initData`) | Telegram WebApp yuzasi |
 | **Web (Cinema)** | `platform/cinema` | public katalog + player |
 | **Web (Library)** | `platform/web` | File Manager kutubxonasi + MediaPlayer |
-| **File Manager** | `routers/files.py` · `folders.py` · `tgbot/filemanager.py` | papka/fayl CRUD · share · progress · stream |
-| **Admin** | `routers/admin_catalog.py` · `admin_notify.py` · `promo_admin.py` · `tgbot/admin/` | kontent/promo CRUD (`ADMIN_TOKEN`, fail-closed) · bot CONSOLE |
+| **File Manager** | `presentation/api/files.py` · `folders.py` · `presentation/bot/filemanager.py` | papka/fayl CRUD · share · progress · stream |
+| **Admin** | `presentation/api/admin_catalog.py` · `admin_notify.py` · `promo_admin.py` · `presentation/bot/admin/` | kontent/promo CRUD (`ADMIN_TOKEN`, fail-closed) · bot CONSOLE |
 | **Auth** | `auth.py` · `auth_session.py` · `webapp_auth.py` · `core_identity.py` | login-code → bot → JWT; version-bound tokenlar; global-logout |
 | **API / Observability** | `main.py` · `observability.py` · `workers.py` | `/livez` `/readyz` `/metrics` · request-id logging · sweeper |
 

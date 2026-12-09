@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 from app import analytics
-from app.tgbot import discovery
+from app.presentation.bot import discovery
 
 
 class _FakeMessage:
@@ -68,7 +68,7 @@ def wired(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 def _stub_promo(monkeypatch: pytest.MonkeyPatch, calls: dict[str, Any], *, handled: bool) -> None:
     """Patch the lazily-imported funnel.dispatch_promo_code at its source module."""
-    from app.tgbot import funnel
+    from app.presentation.bot import funnel
 
     async def _dispatch(message, code):
         calls["promo"].append(code)
@@ -220,7 +220,7 @@ def test_promo_store_outage_still_answers_with_a_search(wired, monkeypatch):
     adversarial reviewer raised this and a verifier refuted it; CI then proved the refutation wrong by
     failing on `no such table: promo_codes`.
     """
-    from app.tgbot import funnel
+    from app.presentation.bot import funnel
 
     async def _boom(message, code):
         raise RuntimeError("no such table: promo_codes")

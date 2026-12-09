@@ -12,7 +12,7 @@ import pytest
 from aiogram.enums import ChatType
 from aiogram.types import CallbackQuery, Chat, InaccessibleMessage
 
-from app.tgbot.admin.sections import slots
+from app.presentation.bot.admin.sections import slots
 
 
 class _FakeState:
@@ -45,7 +45,7 @@ def asked(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         sent.append(text)
 
     monkeypatch.setattr(InaccessibleMessage, "answer", _record)
-    monkeypatch.setattr("app.tgbot.admin.panel.is_bot_admin", lambda _uid: True)
+    monkeypatch.setattr("app.presentation.bot.admin.panel.is_bot_admin", lambda _uid: True)
     return sent
 
 

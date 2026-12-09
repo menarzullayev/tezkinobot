@@ -20,7 +20,7 @@ from sqlalchemy.pool import StaticPool
 from app import admin_auth
 from app.database import Base, get_db
 from app.promo import PromoCode, PromoStatus, create_promo_code, redeem
-from app.routers.promo_admin import router as promo_admin_router
+from app.presentation.api.promo_admin import router as promo_admin_router
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 AUTH = {"Authorization": f"Bearer {ADMIN_TOKEN}"}

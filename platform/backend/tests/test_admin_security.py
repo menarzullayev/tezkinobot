@@ -17,12 +17,12 @@ from typing import TYPE_CHECKING, Any
 import re
 from types import SimpleNamespace
 
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import SECTIONS
-from app.tgbot.admin.sections import security as security_section
-from app.tgbot.i18n import t as _real_t
-from app.tgbot.markup import md_to_html
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import SECTIONS
+from app.presentation.bot.admin.sections import security as security_section
+from app.presentation.bot.i18n import t as _real_t
+from app.presentation.bot.markup import md_to_html
 
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 
@@ -140,7 +140,7 @@ class _FakeCallback:
 # A real aiogram Message subclass so the shell's ``isinstance(callback.message, Message)`` crash-guard passes when we
 # navigate through ``getme_navigate`` (which re-renders via the shell's ``render_section_edit`` → ``_edit_in_place``).
 from aiogram.types import Message
-from app.tgbot.admin.sections.base import PanelContext
+from app.presentation.bot.admin.sections.base import PanelContext
 from typing import cast
 
 

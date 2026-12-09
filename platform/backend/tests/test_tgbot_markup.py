@@ -1,4 +1,4 @@
-"""Unit tests for ``app.tgbot.markup.md_to_html`` — the central Markdown→HTML converter.
+"""Unit tests for ``app.presentation.bot.markup.md_to_html`` — the central Markdown→HTML converter.
 
 Motivation: the bot ran in legacy ``Markdown`` parse mode, where command names like ``/logout_all`` /
 ``/newfolder`` (a literal ``_``) are read as an unclosed italic and rejected with ``can't parse entities``.
@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from app.tgbot.markup import custom_emoji, md_escape, md_to_html
+from app.presentation.bot.markup import custom_emoji, md_escape, md_to_html
 
 # Tags the send-boundary converter is allowed to emit — the balance invariant must hold across ALL of them
 # (a broken <blockquote>/<tg-emoji> crashes the send exactly like a broken <b>).

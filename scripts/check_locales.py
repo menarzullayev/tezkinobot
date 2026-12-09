@@ -21,7 +21,7 @@ for _p in (_BACKEND, _ROOT):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from app.tgbot import i18n  # noqa: E402
+from app.presentation.bot import i18n  # noqa: E402
 from babel.messages.pofile import read_po  # noqa: E402
 
 

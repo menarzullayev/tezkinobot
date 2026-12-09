@@ -3,10 +3,10 @@
 A :class:`Section` is a self-contained sub-panel of the ``/getme`` console (Diagnostics, Metrics, …). Each lives
 in its own ``admin/sections/<id>.py`` module, SELF-REGISTERS at import via :func:`register`, and (if it owns
 callbacks) appends its aiogram ``Router`` to :data:`SECTION_ROUTERS`. Adding a section is therefore a NEW FILE plus
-one line in :mod:`app.tgbot.admin.sections` ``__init__`` (the package importer) — never an edit to a central list,
+one line in :mod:`app.presentation.bot.admin.sections` ``__init__`` (the package importer) — never an edit to a central list,
 so two section-builder agents never touch the same line and never merge-conflict.
 
-The shell (:mod:`app.tgbot.admin.panel`) drives everything through this contract:
+The shell (:mod:`app.presentation.bot.admin.panel`) drives everything through this contract:
 
 * it runs the ONE shared :func:`_gather` (get_me / commands / menu / webhook / stars / db) once per interaction and
   hands the result to every section as :class:`PanelContext` ``signals`` — sections never re-fetch a shared probe;
@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # import-cycle-free typing: the shell imports this module, so
     from aiogram import Bot, Router
     from aiogram.types import InlineKeyboardMarkup
 
-    from app.tgbot.admin.panel import PanelData
+    from app.presentation.bot.admin.panel import PanelData
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +38,7 @@ class PanelContext:
     already in ``signals`` — do not re-fetch those). ``admin_id`` is the acting admin's telegram id (also their DM
     chat id — the scope for a menu-button read/write). ``locale`` is the acting admin's UI language (already the
     active i18n contextvar, so ``t("key")`` renders correctly without passing it; exposed here for explicit use).
-    ``signals`` is the shared :class:`~app.tgbot.panel.PanelData` from the ONE :func:`_gather` the shell ran — keys:
+    ``signals`` is the shared :class:`~app.presentation.bot.panel.PanelData` from the ONE :func:`_gather` the shell ran — keys:
     ``me`` · ``commands`` · ``menu`` · ``webhook`` · ``stars`` · ``db_ok`` (see ``_contract.md``).
     """
 
@@ -85,7 +85,7 @@ class Section:
 SECTIONS: dict[str, Section] = {}
 
 # Every section that owns callbacks appends its ``Router`` here at import; the dispatcher wiring
-# (:func:`app.tgbot.admin.build_admin_routers`) includes each one BEFORE the terminal fallback router.
+# (:func:`app.presentation.bot.admin.build_admin_routers`) includes each one BEFORE the terminal fallback router.
 SECTION_ROUTERS: list[Router] = []
 
 

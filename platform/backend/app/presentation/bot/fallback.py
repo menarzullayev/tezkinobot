@@ -1,6 +1,6 @@
 """Terminal callback fallback — dismiss a stale/unknown inline-keyboard tap so the client spinner stops.
 
-Registered LAST in :func:`app.tgbot.build_dispatcher`, after the funnel and File Manager routers. When an old
+Registered LAST in :func:`app.presentation.bot.build_dispatcher`, after the funnel and File Manager routers. When an old
 cached inline keyboard's callback scheme has since changed (a button whose ``callback_data`` no live handler
 matches any more), the Telegram client keeps a loading spinner on that button until *something* answers the
 callback. This router is that something: it answers every otherwise-unhandled callback and logs it, so a schema

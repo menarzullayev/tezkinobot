@@ -33,8 +33,8 @@ from app.database import Base as PlatformBase
 from app.database import get_db
 from app.models import Complaint, PublicTitle
 from app.public_titles import get_public_title
-from app.routers import complaints as complaints_module
-from app.routers.complaints import admin_router, limiter, router, submit_complaint
+from app.presentation.api import complaints as complaints_module
+from app.presentation.api.complaints import admin_router, limiter, router, submit_complaint
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 AUTH = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
@@ -392,7 +392,7 @@ def test_submit_rate_limit_present_and_enforced():
 
 
 def test_dtos_forbid_extra_and_bound_reason():
-    from app.routers.complaints import ComplaintActionRequest, ComplaintCreate
+    from app.presentation.api.complaints import ComplaintActionRequest, ComplaintCreate
 
     with pytest.raises(Exception):  # noqa: B017
         ComplaintCreate.model_validate({"numeric_id": 1, "reason": "x", "surprise": 1})  # extra="forbid"

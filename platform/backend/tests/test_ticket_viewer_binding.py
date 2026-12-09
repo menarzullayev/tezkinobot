@@ -29,7 +29,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.routers.public_stream as ps
+import app.presentation.api.public_stream as ps
 from app.database import Base
 from app.hmac_sign import PLAY_PROOF_COOKIE
 from app.entitlement import (

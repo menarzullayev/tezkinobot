@@ -30,8 +30,8 @@ from app.database import async_session
 from app.models import Complaint, EntitlementGrant, LoginCode, NotificationJob, PublicTitle, Transaction, User
 from app.promo import PromoRedemption
 from app.time_utils import utcnow
-from app.tgbot.i18n import t
-from app.tgbot.markup import md_escape
+from app.presentation.bot.i18n import t
+from app.presentation.bot.markup import md_escape
 from .base import PanelContext, Section, register
 
 logger = logging.getLogger("tezkino.tgbot.admin")

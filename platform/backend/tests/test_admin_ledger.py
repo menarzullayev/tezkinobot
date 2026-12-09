@@ -22,12 +22,12 @@ from types import SimpleNamespace
 # Reuse the shell test's fakes verbatim (a real Message subclass for the crash guard, the recording callback).
 from test_admincmd import _FakeBot, _FakeCallback
 
-from app.tgbot import i18n
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import SECTIONS
-from app.tgbot.admin.sections import ledger as ledger_section
-from app.tgbot.admin.sections.ledger import (
+from app.presentation.bot import i18n
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import SECTIONS
+from app.presentation.bot.admin.sections import ledger as ledger_section
+from app.presentation.bot.admin.sections.ledger import (
     _CB,
     _CB_REFUND_ARM,
     _CB_REFUND_CONFIRM,
@@ -35,7 +35,7 @@ from app.tgbot.admin.sections.ledger import (
     refund_confirm,
     refund_disabled,
 )
-from app.tgbot.markup import md_to_html
+from app.presentation.bot.markup import md_to_html
 
 
 def _frag(key: str) -> str:

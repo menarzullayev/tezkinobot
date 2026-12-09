@@ -1,10 +1,10 @@
 # Bot i18n — gettext/`.po` (ADR-019)
 
 Bot UI copy is a gettext catalog, one `.po` per language under
-`platform/backend/app/tgbot/locales/<code>/LC_MESSAGES/bot.po`. `uz` is the complete reference; ru/en/kk are fully
+`platform/backend/app/presentation/bot/locales/<code>/LC_MESSAGES/bot.po`. `uz` is the complete reference; ru/en/kk are fully
 translated. **No uz fallback** (PO 2026-07-19): a key untranslated in the selected locale renders the SLUG (the key
 itself) as a visible placeholder, NOT the uz text — so gaps are surfaced, not masked. Loader + `t()` live in
-`app/tgbot/i18n.py`.
+`app/presentation/bot/i18n.py`.
 
 ## The load-bearing details (non-obvious)
 
@@ -32,13 +32,13 @@ itself) as a visible placeholder, NOT the uz text — so gaps are surfaced, not 
 ## Per-user language
 
 `User.language` (String(8), **nullable, ORM-default `'uz'`, NO server_default** → `alembic check` clean; NULL
-reads as uz). Migration `0012_user_language`. `/language` command (`app/tgbot/usersettings.py`) shows one button
+reads as uz). Migration `0012_user_language`. `/language` command (`app/presentation/bot/usersettings.py`) shows one button
 per `SUPPORTED_LOCALES`; button label = `t("language.native_name", locale=<that locale>)` so a new `.po` that
 fills `language.native_name` auto-appears. `bot_common.resolve_user_locale` / `set_user_language` own the DB.
 
-Naming gotcha: the settings router file is `usersettings.py`, **not** `settings.py` — `app/tgbot/__init__.py`
+Naming gotcha: the settings router file is `usersettings.py`, **not** `settings.py` — `app/presentation/bot/__init__.py`
 binds a module-level `settings = get_settings()` (the config object), which would shadow a `settings` submodule so
-`from app.tgbot import settings` returns the config, not the router.
+`from app.presentation.bot import settings` returns the config, not the router.
 
 ## Adding a language
 
