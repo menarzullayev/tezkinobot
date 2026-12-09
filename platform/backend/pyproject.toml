@@ -238,7 +238,6 @@ disallow_untyped_calls = false
 [[tool.mypy.overrides]]
 module = [
     "app.main",
-    "app.observability",
     "app.patch",
     "app.routers.admin_catalog",
     "app.routers.admin_notify",

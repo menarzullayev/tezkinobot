@@ -9,10 +9,11 @@
   admin and seed still work without bot credentials).
 """
 
-from collections.abc import Awaitable, Callable
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any, Protocol
 
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -100,12 +101,18 @@ _TELEGRAM_UNKNOWN = {
 }
 
 
+class StorageProbe(Protocol):
+    """The storage-channel probe: `probe_storage_channel` (telegram.py) returns "ok" | "error" | "unknown"."""
+
+    def __call__(self, *, force: bool = ...) -> Awaitable[str]: ...
+
+
 async def check_readiness(
-    db_sessionmaker=async_session,
-    core_sessionmaker=core_async_session,
-    telegram_probe=None,
-    storage_probe=None,
-):
+    db_sessionmaker: async_sessionmaker[AsyncSession] = async_session,
+    core_sessionmaker: async_sessionmaker[AsyncSession] = core_async_session,
+    telegram_probe: Callable[[], dict[str, Any]] | None = None,
+    storage_probe: StorageProbe | None = None,
+) -> tuple[bool, dict[str, Any]]:
     """Ping platform DB + core store; attach an informational Telegram snapshot.
 
     Returns ``(all_ok: bool, deps: dict)``. `all_ok` — the value `/readyz` fails closed (503) on — is derived
@@ -125,9 +132,13 @@ async def check_readiness(
     core_ok = await _ping(core_sessionmaker)
 
     if telegram_probe is None:
-        from .telegram import telegram_status as telegram_probe  # lazy: avoid a pyrogram import at module load
+        from .telegram import telegram_status as _telegram_status  # lazy: avoid a pyrogram import at module load
+
+        telegram_probe = _telegram_status
     if storage_probe is None:
-        from .telegram import probe_storage_channel as storage_probe  # lazy: same reason
+        from .telegram import probe_storage_channel as _storage_probe  # lazy: same reason
+
+        storage_probe = _storage_probe
     try:
         await storage_probe()  # refresh the TTL-cached storage-channel status so the snapshot isn't frozen
     except Exception:  # defensive: probe_storage_channel is contractually non-raising, but stay fail-soft
