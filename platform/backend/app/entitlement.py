@@ -257,6 +257,10 @@ class MembershipRateLimiter:
         self._last[telegram_id] = now
         return None
 
+    def reset(self, telegram_id: int) -> None:
+        """The viewer's membership just changed (a join): their next check must be fresh, not throttled."""
+        self._last.pop(telegram_id, None)
+
     def _maybe_evict(self, now: float) -> None:
         """Lazy tozalash — faqat map max_entries'ga yetganda (odatiy yo'l O(1))."""
         if len(self._last) < self._max_entries:

@@ -32,6 +32,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app import gate_intent, gate_slots
 from app.bot_common import resolve_user_locale
 from app.config import get_settings
+from app.entitlement import membership_rate_limiter
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from .film_delivery import watch_membership
@@ -63,6 +64,16 @@ async def _title_url(content_ref: str) -> tuple[str, str | None]:
     return base, None
 
 
+async def _send_check_unavailable(bot: Bot, telegram_id: int) -> None:
+    token = set_locale(await resolve_user_locale(telegram_id))
+    try:
+        await bot.send_message(telegram_id, t("film.gate_check_unavailable"))
+    except Exception:
+        logger.info("gate_watch: could not send the retry text to %s", telegram_id, exc_info=True)
+    finally:
+        reset_locale(token)
+
+
 def _keyboard(url: str, label: str) -> InlineKeyboardMarkup:
     """WebApp button when the cinema is HTTPS, plain URL otherwise (Telegram rejects http:// WebApps)."""
     kb = InlineKeyboardBuilder()
@@ -85,6 +96,8 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     user = event.new_chat_member.user
     if user is None or user.is_bot:
         return
+    # The join changed what this viewer is a member of: a re-tap right after it must be a fresh check.
+    membership_rate_limiter.reset(user.id)
 
     # Order matters, and each step is the same rule the site uses (`required_gate_channels`).
     #
@@ -111,7 +124,14 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
                 continue  # this update is Telegram's own proof that the viewer is a member of this chat now
             if channel.is_slot and channel.chat_id in joined:
                 continue
-            if not await watch_membership(channel.chat_id, user.id):
+            try:
+                member = await watch_membership(channel.chat_id, user.id)
+            except Exception:
+                # Telegram could not answer: not "not a member". The intent stays; the viewer is told to retry.
+                logger.warning("gate_watch: live membership check failed for %s", user.id, exc_info=True)
+                await _send_check_unavailable(bot, user.id)
+                return
+            if not member:
                 return  # still owes at least one chat: the intent stays in place
 
         async with async_session() as db:

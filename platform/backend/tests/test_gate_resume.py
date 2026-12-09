@@ -282,6 +282,11 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
 
     monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
 
+    async def _not_yet(chat_id, telegram_id):
+        return False  # the configured channel is still owed: its live check says not a member
+
+    monkeypatch.setattr(gate_watch, "watch_membership", _not_yet)
+
     bot = _FakeBot()
     asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=-200), bot))
     assert bot.sent == [], "resumed after one of three joins — the gate would still refuse"

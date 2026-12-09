@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.infrastructure.database import Base
 from app.infrastructure.models import PublicTitle
 from app.presentation.bot import film_delivery as fd
+from app.presentation.bot.i18n import t
 
 ADMIN_TOKEN = "unused"  # noqa: S105
 
@@ -153,7 +154,6 @@ def test_film_copy_only_after_allowed_decision(monkeypatch):
     monkeypatch.setattr(fd, "copy_film_to_chat", copy)
 
     cases = {
-        "throttled": Decision.throttled(6),
         "premium": Decision.denied("premium_required", RequiredAction.PREMIUM_REQUIRED),
         "purchase": Decision.denied("purchase_required", RequiredAction.PURCHASE_REQUIRED),
         "unknown": Decision.denied("unknown_policy"),
@@ -163,6 +163,15 @@ def test_film_copy_only_after_allowed_decision(monkeypatch):
         monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, decision)))
         assert asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram")) is False, name
         copy.assert_not_called()
+
+    # A cooldown is not a cinema fallback: the viewer gets the wait text, and the copy does not run.
+    copy.reset_mock()
+    msg = _Msg()
+    msg.answer.reset_mock()
+    monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, Decision.throttled(6))))
+    assert asyncio.run(fd.deliver_film_copy(cast(Message, msg), "T", 1, "telegram")) is True
+    msg.answer.assert_awaited_once_with(t("film.gate_wait", seconds=6))
+    copy.assert_not_called()
 
     copy.reset_mock()
     monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, Decision.allowed())))
@@ -249,6 +258,9 @@ def test_channel_gated_copy_is_refused_without_membership(monkeypatch):
 
     first = asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram"))
     now[0] += 1.0
-    second = asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram"))
+    msg = _Msg()
+    second = asyncio.run(fd.deliver_film_copy(cast(Message, msg), "T", 1, "telegram"))
     copy.assert_not_called()
-    assert first is True and second is False
+    # Inside the cooldown the viewer gets the wait text (not the join prompt, not the cinema fallback).
+    assert first is True and second is True
+    assert msg.answer.await_args.args[0] == t("film.gate_wait", seconds=5)  # the last reply is the wait text

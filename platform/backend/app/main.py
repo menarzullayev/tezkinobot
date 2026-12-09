@@ -61,6 +61,7 @@ from app.infrastructure.telegram import (
     telegram_status,
 )
 from .presentation.bot import build_bot, build_dispatcher
+from .presentation.bot.gate_slot_health import check_rights_on_startup
 from app.infrastructure.workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()
@@ -97,6 +98,13 @@ def _request_process_exit() -> None:
     import signal
 
     os.kill(os.getpid(), signal.SIGTERM)
+
+
+async def _check_rights_safely(bot: Bot) -> None:
+    try:
+        await check_rights_on_startup(bot)
+    except Exception:
+        logger.warning("gate slot rights check at startup failed", exc_info=True)
 
 
 async def _supervised_polling(dp: Dispatcher, bot: Bot) -> None:
@@ -216,6 +224,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # aiogram command bot = the single update consumer (funnel + File Manager). Needs only the bot token.
     aiogram_bot = build_bot()  # None when no token
     aiogram_task: asyncio.Task[None] | None = None
+    rights_check: asyncio.Task[None] | None = None
     if aiogram_bot is not None:
         dp = build_dispatcher()
         # Supervised: a dead poller (bad token, `Conflict: terminated by other getUpdates`, or a network/DNS
@@ -225,10 +234,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             name="aiogram-polling",
         )
         aiogram_task.add_done_callback(_log_polling_exit)
+        # Slots whose rights were lost while the bot was offline are switched off once, at startup.
+        rights_check = asyncio.create_task(_check_rights_safely(aiogram_bot), name="gate-slot-rights")
         logger.info("aiogram command bot polling started (funnel + File Manager)")
 
     yield
 
+    if rights_check is not None:
+        rights_check.cancel()
     logger.info("Shutting down...")
     await background_workers.stop()
     if aiogram_task is not None and aiogram_bot is not None:

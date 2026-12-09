@@ -1397,6 +1397,18 @@ msgstr "🎬 «{title}»\n\nJoin the channel first to watch 👇"
 msgid "film.gate_join_many"
 msgstr "🎬 «{title}»\n\nTo watch, join all the channels below 👇"
 
+msgid "film.gate_check_unavailable"
+msgstr "⏳ We couldn't check your membership right now. Please try again in a little while."
+
+msgid "film.gate_wait"
+msgstr "⏳ Please try again in {seconds} seconds."
+
+msgid "gate.slot_lost"
+msgstr "⚠️ The bot lost its admin rights in «{title}». The slot was switched off for now. Make the bot an admin of the channel, then switch the slot back on in the admin panel."
+
+msgid "gate.own_channel_lost"
+msgstr "⚠️ The bot is not an admin of the main channel ({chat_id}). Viewers cannot be checked, so films are not delivered. Make the bot an admin of the channel."
+
 msgid "film.gate_required"
 msgstr "Join the channel first"
 

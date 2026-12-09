@@ -150,3 +150,13 @@ Ro'yxat `app/gate_slots.py::required_gate_channels` da yagona; bot va sayt shu f
   va admin diagnostikasi `url_configured=False` ko'rsatadi.
 
 Oldingi qoida ("sotilgan hamkor kanali sozlangan kanal o'rnini bosadi") bekor qilindi.
+
+Qo'shimcha qoidalar (2026-12-10, 0008.125):
+- Bot hamkor kanalda admin huquqini yo'qotsa (aniq javob: chiqarilgan, kanal yo'q, bot admin emas), slot
+  `is_active=False` bo'ladi va adminlarga bitta xabar boradi. Faqat aniq javobda; tarmoq xatosi, timeout yoki
+  FloodWait'da slot o'chirilmaydi. Hisob yozuvlari (`gate_slot_joins`, `joins_count`) tegilmaydi.
+- Telegram a'zolikni tekshira olmasa, film berilmaydi va tomoshabinga "qayta urinib ko'ring" matni yuboriladi;
+  "a'zo emassiz" deyilmaydi (`membership_check_failed`). Cooldown'da kutish matni yuboriladi.
+- Qo'shilish hodisasi tomoshabinning a'zolik holatini o'zgartiradi: shu zahoti qayta bosganda cooldown
+  qo'llanmaydi, yangi tekshiruv bo'ladi.
+- Ro'yxat har tekshiruvda qayta o'qiladi: tugagan slot talab qilinmaydi, yangi sotilgan slot darhol qo'shiladi.

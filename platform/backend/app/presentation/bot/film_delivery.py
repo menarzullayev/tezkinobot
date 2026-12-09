@@ -109,6 +109,15 @@ async def _evaluate_access(tezkino_id: str, telegram_id: int) -> tuple[PublicTit
     return entry, decision
 
 
+def _check_unavailable_text(decision: Decision) -> str | None:
+    """A non-answer from the gate is not \"not a member\": Telegram could not decide, or the viewer must wait."""
+    if decision.reason == "membership_check_failed":
+        return t("film.gate_check_unavailable")
+    if decision.retry_after:
+        return t("film.gate_wait", seconds=decision.retry_after)
+    return None
+
+
 def _gate_markup(channels: list[GateChannel]) -> InlineKeyboardBuilder:
     """One button per required chat. A single configured channel keeps the existing text and link."""
     kb = InlineKeyboardBuilder()
@@ -184,6 +193,10 @@ async def deliver_film_copy(
 
     _, decision = await _evaluate_access(tezkino_id, user.id)
     if decision is not None and not decision.allow:
+        wait_text = _check_unavailable_text(decision)
+        if wait_text is not None:
+            await message.answer(wait_text)
+            return True
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
             channels = await _gate_channels(parse_access_policy(getattr(entry, "access_policy", None)), user.id)
             try:
@@ -286,7 +299,8 @@ async def on_quality_pick(callback: CallbackQuery) -> None:
 
     _, decision = await _evaluate_access(tezkino_id, user.id)
     if decision is not None and not decision.allow:
-        await callback.answer(t("film.gate_required"), show_alert=True)
+        wait_text = _check_unavailable_text(decision)
+        await callback.answer(wait_text or t("film.gate_required"), show_alert=True)
         return
 
     if msg.bot is None or not await copy_film_to_chat(msg.bot, chat_id=msg.chat.id, entry=entry, quality=q):
