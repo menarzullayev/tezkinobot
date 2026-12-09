@@ -237,7 +237,6 @@ disallow_untyped_calls = false
 # removed from this list when it is typed. The list must shrink, never grow.
 [[tool.mypy.overrides]]
 module = [
-    "app.tgbot.filemanager",
     "test_admin_fleet",
     "test_admin_ledger",
     "test_discovery",

@@ -11,13 +11,14 @@ FSM instead of pyrogram's ``wait_for_message``.
 
 import logging
 import secrets
+from typing import Any
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.filters import Command, CommandObject, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
+from aiogram.types import Audio, CallbackQuery, Document, InlineKeyboardButton, Message, Video
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import func, select, update
 
@@ -49,13 +50,15 @@ def _type_label(file_type: str) -> str:
     return _TYPE_LABEL.get(file_type, file_type)
 
 
-def _cb_int(data: str, index: int = 1) -> int | None:
+def _cb_int(data: str | None, index: int = 1) -> int | None:
     """Parse the integer id at ``index`` of a colon-delimited ``callback_data``; None if malformed/stale.
 
     A cached inline keyboard from an older build can deliver ``callback_data`` whose id segment is missing or
     non-numeric (e.g. ``folder:abc``). Such a callback still matches the ``folder:`` prefix handler, so each
     handler validates its id here rather than letting ``int(...)`` raise. Mirrors the ``/file`` arg guard.
     """
+    if data is None:
+        return None
     parts = data.split(":")
     # .isdecimal() (not .isdigit()) — .isdigit() admits unicode digits like "²" that int() then rejects,
     # which would re-raise the very ValueError this guard exists to prevent.
@@ -83,10 +86,13 @@ _web_button = web_entry_button
 
 @router.message(Command("myfiles"))
 async def myfiles_command(message: Message) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     async with async_session() as db:
         result = await db.execute(
             select(File)
-            .where(File.user_id == select(User.id).where(User.telegram_id == message.from_user.id).scalar_subquery())
+            .where(File.user_id == select(User.id).where(User.telegram_id == sender.id).scalar_subquery())
             .order_by(File.created_at.desc())
             .limit(10)
         )
@@ -107,7 +113,7 @@ async def myfiles_command(message: Message) -> None:
 
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"))
-    kb.row(await _web_button(message.from_user.id, t("btn.open_web")))
+    kb.row(await _web_button(sender.id, t("btn.open_web")))
     await message.answer(text, reply_markup=kb.as_markup())
 
 
@@ -116,8 +122,11 @@ async def myfiles_command(message: Message) -> None:
 
 @router.message(Command("folders"))
 async def folders_command(message: Message) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await message.answer(t("common.start_first"))
             return
@@ -148,13 +157,16 @@ async def folders_command(message: Message) -> None:
 
 @router.message(Command("newfolder"))
 async def newfolder_command(message: Message, command: CommandObject) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     folder_name = (command.args or "").strip()
     if not folder_name:
         await message.answer(t("newfolder.usage"))
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await message.answer(t("common.start_first"))
             return
@@ -182,13 +194,17 @@ async def reject_photo(message: Message) -> None:
 @router.message(F.video | F.audio | F.document)
 async def handle_file(message: Message) -> None:
     """Save an uploaded file: copy it to the storage channel (pyrotgfork MTProto, 2GB) + record metadata."""
+    sender = message.from_user
+    if sender is None:
+        return
     user = await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
 
+    media: Video | Audio | Document
     if message.video:
         media, file_type = message.video, "video"
     elif message.audio:
@@ -205,7 +221,7 @@ async def handle_file(message: Message) -> None:
 
         raw_filename = getattr(media, "file_name", None) or f"{file_type}_{message.message_id}"
         thumb = getattr(media, "thumbnail", None)  # aiogram: single PhotoSize (largest)
-        file_info = {
+        file_info: dict[str, Any] = {
             "file_id": media.file_id,
             "file_unique_id": media.file_unique_id,
             "file_name": sanitize_filename(raw_filename),
@@ -253,7 +269,7 @@ async def handle_file(message: Message) -> None:
         )
         await status_msg.edit_text(response, reply_markup=kb.as_markup())
     except Exception as e:
-        logger.warning("file upload failed for %s: %s", message.from_user.id, e)
+        logger.warning("file upload failed for %s: %s", sender.id, e)
         await status_msg.edit_text(t("upload.failed", error=md_escape(str(e))))
 
 
@@ -262,6 +278,9 @@ async def handle_file(message: Message) -> None:
 
 @router.message(Command("file"))
 async def file_command(message: Message, command: CommandObject) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     arg = (command.args or "").strip()
     if not arg:
         await message.answer(t("file.usage"))
@@ -273,7 +292,7 @@ async def file_command(message: Message, command: CommandObject) -> None:
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await message.answer(t("common.start_first"))
             return
@@ -315,13 +334,16 @@ async def file_command(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("deletefolder"))
 async def deletefolder_command(message: Message, command: CommandObject) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     folder_name = (command.args or "").strip()
     if not folder_name:
         await message.answer(t("deletefolder.usage"))
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await message.answer(t("common.start_first"))
             return
@@ -346,6 +368,9 @@ async def deletefolder_command(message: Message, command: CommandObject) -> None
 
 @router.message(StateFilter(FileManagerStates.waiting_new_folder_name))
 async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
+    sender = message.from_user
+    if sender is None:
+        return
     if message.text and message.text.startswith("/cancel"):
         await state.clear()
         await message.answer(t("folder.create_cancelled"))
@@ -357,7 +382,7 @@ async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == message.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await message.answer(t("common.start_first"))
             return
@@ -425,15 +450,15 @@ async def receive_rename_folder(message: Message, state: FSMContext) -> None:
 
 @router.callback_query(F.data == "show_files")
 async def cb_show_files(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     async with async_session() as db:
         files = (
             (
                 await db.execute(
                     select(File)
-                    .where(
-                        File.user_id
-                        == select(User.id).where(User.telegram_id == callback.from_user.id).scalar_subquery()
-                    )
+                    .where(File.user_id == select(User.id).where(User.telegram_id == sender.id).scalar_subquery())
                     .order_by(File.created_at.desc())
                     .limit(10)
                 )
@@ -443,7 +468,8 @@ async def cb_show_files(callback: CallbackQuery) -> None:
         )
 
     if not files:
-        await callback.message.answer(t("files.empty"))
+        if callback.message is not None:
+            await callback.message.answer(t("files.empty"))
         await callback.answer()
         return
 
@@ -455,15 +481,17 @@ async def cb_show_files(callback: CallbackQuery) -> None:
 
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("btn.my_folders"), callback_data="back_folders"))
-    kb.row(await _web_button(callback.from_user.id, t("btn.open_web")))
-    await callback.message.answer(text, reply_markup=kb.as_markup())
+    kb.row(await _web_button(sender.id, t("btn.open_web")))
+    if callback.message is not None:
+        await callback.message.answer(text, reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data == "create_folder")
 async def cb_create_folder(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(FileManagerStates.waiting_new_folder_name)
-    await callback.message.answer(t("folder.create_prompt"))
+    if callback.message is not None:
+        await callback.message.answer(t("folder.create_prompt"))
     await callback.answer()
 
 
@@ -495,14 +523,18 @@ async def cb_open_folder(callback: CallbackQuery) -> None:
         InlineKeyboardButton(text=t("btn.delete"), callback_data=f"delfolder:{folder_id}"),
     )
     kb.row(InlineKeyboardButton(text=t("btn.back_folders"), callback_data="back_folders"))
-    await callback.message.edit_text(text, reply_markup=kb.as_markup())
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(text, reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data == "back_folders")
 async def cb_back_folders(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
@@ -519,23 +551,28 @@ async def cb_back_folders(callback: CallbackQuery) -> None:
     kb = InlineKeyboardBuilder()
     if not folders:
         kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
-        await callback.message.edit_text(t("folders.empty"), reply_markup=kb.as_markup())
+        if isinstance(callback.message, Message):
+            await callback.message.edit_text(t("folders.empty"), reply_markup=kb.as_markup())
     else:
         for f in folders:
             kb.row(InlineKeyboardButton(text=f"📂 {f.name}", callback_data=f"folder:{f.id}"))
         kb.row(InlineKeyboardButton(text=t("btn.create_folder"), callback_data="create_folder"))
-        await callback.message.edit_text(t("folders.header"), reply_markup=kb.as_markup())
+        if isinstance(callback.message, Message):
+            await callback.message.edit_text(t("folders.header"), reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("move:"))
 async def cb_move(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     file_id = _cb_int(callback.data)
     if file_id is None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
@@ -550,14 +587,15 @@ async def cb_move(callback: CallbackQuery) -> None:
     for f in folders:
         kb.row(InlineKeyboardButton(text=f"📂 {f.name}", callback_data=f"moveto:{file_id}:{f.id}"))
     kb.row(InlineKeyboardButton(text=t("btn.root"), callback_data=f"moveto:{file_id}:0"))
-    await callback.message.edit_reply_markup(reply_markup=kb.as_markup())
+    if isinstance(callback.message, Message):
+        await callback.message.edit_reply_markup(reply_markup=kb.as_markup())
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("moveto:"))
 async def cb_moveto(callback: CallbackQuery) -> None:
     # moveto:<file_id>:<folder_id> — a stale/malformed payload (wrong arity or non-numeric) is dismissed.
-    parts = callback.data.split(":")
+    parts = (callback.data or "").split(":")
     if len(parts) != 3 or not parts[1].isdecimal() or not parts[2].isdecimal():
         await callback.answer()
         return
@@ -587,7 +625,8 @@ async def cb_rename_file(callback: CallbackQuery, state: FSMContext) -> None:
         current_name = file.file_name
     await state.set_state(FileManagerStates.waiting_rename_file)
     await state.update_data(file_id=file_id)
-    await callback.message.answer(t("file.rename_prompt", name=md_escape(current_name)))
+    if callback.message is not None:
+        await callback.message.answer(t("file.rename_prompt", name=md_escape(current_name)))
     await callback.answer()
 
 
@@ -608,10 +647,11 @@ async def cb_del_file(callback: CallbackQuery) -> None:
         InlineKeyboardButton(text=t("btn.yes_delete"), callback_data=f"confirmdelfile:{file_id}"),
         InlineKeyboardButton(text=t("btn.cancel"), callback_data="canceldel"),
     )
-    await callback.message.edit_text(
-        t("file.delete_confirm", name=md_escape(file_name)),
-        reply_markup=kb.as_markup(),
-    )
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(
+            t("file.delete_confirm", name=md_escape(file_name)),
+            reply_markup=kb.as_markup(),
+        )
     await callback.answer()
 
 
@@ -631,7 +671,8 @@ async def cb_confirm_del_file(callback: CallbackQuery) -> None:
         await db.delete(file)
         await db.commit()
     await delete_from_storage_channel(channel_msg_id)  # pyrotgfork MTProto
-    await callback.message.edit_text(t("file.deleted", name=md_escape(file_name)))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("file.deleted", name=md_escape(file_name)))
     await callback.answer(t("toast.file_deleted"), show_alert=True)
 
 
@@ -649,7 +690,8 @@ async def cb_rename_folder(callback: CallbackQuery, state: FSMContext) -> None:
         current_name = folder.name
     await state.set_state(FileManagerStates.waiting_rename_folder)
     await state.update_data(folder_id=folder_id)
-    await callback.message.answer(t("folder.rename_prompt", name=md_escape(current_name)))
+    if callback.message is not None:
+        await callback.message.answer(t("folder.rename_prompt", name=md_escape(current_name)))
     await callback.answer()
 
 
@@ -675,7 +717,8 @@ async def cb_del_folder(callback: CallbackQuery) -> None:
         InlineKeyboardButton(text=t("btn.yes_delete"), callback_data=f"confirmdelfolder:{folder_id}"),
         InlineKeyboardButton(text=t("btn.cancel"), callback_data="back_folders"),
     )
-    await callback.message.edit_text(text, reply_markup=kb.as_markup())
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(text, reply_markup=kb.as_markup())
     await callback.answer()
 
 
@@ -694,18 +737,22 @@ async def cb_confirm_del_folder(callback: CallbackQuery) -> None:
         await db.execute(update(File).where(File.folder_id == folder_id).values(folder_id=None))
         await db.delete(folder)
         await db.commit()
-    await callback.message.edit_text(t("folder.deleted", name=md_escape(folder_name)))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("folder.deleted", name=md_escape(folder_name)))
     await callback.answer(t("toast.folder_deleted"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("sharefile:"))
 async def cb_share_file(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     file_id = _cb_int(callback.data)
     if file_id is None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
@@ -720,18 +767,22 @@ async def cb_share_file(callback: CallbackQuery) -> None:
 
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("btn.unshare"), callback_data=f"unsharefile:{file_id}"))
-    await callback.message.answer(t("share.generated", url=public_url), reply_markup=kb.as_markup())
+    if callback.message is not None:
+        await callback.message.answer(t("share.generated", url=public_url), reply_markup=kb.as_markup())
     await callback.answer(t("toast.share_created"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("unsharefile:"))
 async def cb_unshare_file(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     file_id = _cb_int(callback.data)
     if file_id is None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == callback.from_user.id))).scalar_one_or_none()
+        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
@@ -744,11 +795,13 @@ async def cb_unshare_file(callback: CallbackQuery) -> None:
 
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("btn.share"), callback_data=f"sharefile:{file_id}"))
-    await callback.message.answer(t("share.revoked"), reply_markup=kb.as_markup())
+    if callback.message is not None:
+        await callback.message.answer(t("share.revoked"), reply_markup=kb.as_markup())
     await callback.answer(t("toast.share_revoked"), show_alert=True)
 
 
 @router.callback_query(F.data == "canceldel")
 async def cb_cancel_del(callback: CallbackQuery) -> None:
-    await callback.message.edit_text(t("cancel.deletion"))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("cancel.deletion"))
     await callback.answer()
