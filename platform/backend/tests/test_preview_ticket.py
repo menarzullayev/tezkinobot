@@ -4,6 +4,8 @@ import asyncio
 import time
 from urllib.parse import parse_qs, urlparse
 
+from starlette.requests import Request
+from typing import cast
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -14,11 +16,19 @@ from app.hmac_sign import sign_play, verify_play
 from app.public_titles import upsert_public_title
 
 
-class _DummyRequest:
-    headers: dict = {}
-
-    class url:
-        scheme = "https"
+def _dummy_request() -> Request:
+    """A real request over https with no headers: create_ticket reads only the scheme and headers."""
+    return Request(
+        {
+            "type": "http",
+            "scheme": "https",
+            "method": "POST",
+            "path": "/",
+            "headers": [],
+            "query_string": b"",
+            "server": ("test", 443),
+        }
+    )
 
 
 async def _db():
@@ -62,7 +72,10 @@ async def _preview_ticket_flow(monkeypatch):
         )
 
         body = ps.TicketRequest(id="as-preview", preview=True)
-        resp = await ps.create_ticket(body, _DummyRequest(), db=db, core_db=None, x_telegram_init_data=None)
+        # no init data on this path, so create_ticket never reads core_db
+        resp = await ps.create_ticket(
+            body, _dummy_request(), db=db, core_db=cast(AsyncSession, None), x_telegram_init_data=None
+        )
         assert resp["preview"] is True
         assert resp["previewSeconds"] == 20
         assert "preview=1" in resp["playUrl"]
@@ -98,7 +111,9 @@ async def _paid_preview_denied(monkeypatch):
         )
         body = ps.TicketRequest(id="as-paid", preview=True)
         try:
-            await ps.create_ticket(body, _DummyRequest(), db=db, core_db=None, x_telegram_init_data=None)
+            await ps.create_ticket(
+                body, _dummy_request(), db=db, core_db=cast(AsyncSession, None), x_telegram_init_data=None
+            )
             raise AssertionError("paid preview must 403")
         except HTTPException as e:
             assert e.status_code == 403

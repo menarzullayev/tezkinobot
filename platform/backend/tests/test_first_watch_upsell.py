@@ -13,8 +13,10 @@ import hmac
 import json
 import time
 from urllib.parse import urlencode
+from typing import Any
 
 from core.db.models import Base as CoreBase
+from starlette.requests import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -29,7 +31,22 @@ from app.notifications import already_sent, compose_first_watch_upsell, notify_f
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
 
-_SENT: list = []
+_SENT: list[Any] = []
+
+
+def _dummy_request() -> Request:
+    """A real request over https with no headers: create_ticket reads only the scheme and headers."""
+    return Request(
+        {
+            "type": "http",
+            "scheme": "https",
+            "method": "POST",
+            "path": "/",
+            "headers": [],
+            "query_string": b"",
+            "server": ("test", 443),
+        }
+    )
 
 
 async def _fake_send(telegram_id: int, text: str) -> bool:
@@ -42,13 +59,6 @@ async def _db(base):
     async with engine.begin() as conn:
         await conn.run_sync(base.metadata.create_all)
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-
-
-class _DummyRequest:
-    headers: dict = {}
-
-    class url:
-        scheme = "https"
 
 
 def _sign_init_data(bot_token: str, user_id: int) -> str:
@@ -134,7 +144,9 @@ async def _ticket_flow():
 
     # first AUTHENTICATED watch → exactly one first_watch_upsell job enqueued (keyed by the verified telegram_id)
     async with PS() as db:
-        res = await ps.create_ticket(ps.TicketRequest(id="film-1"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        res = await ps.create_ticket(
+            ps.TicketRequest(id="film-1"), _dummy_request(), db, x_telegram_init_data=init_data
+        )
         assert res["id"] == "film-1" and "sig=" in res["playUrl"]
     async with PS() as db:
         jobs = (await db.execute(select(NotificationJob))).scalars().all()
@@ -153,7 +165,7 @@ async def _ticket_flow():
     # second watch (same viewer) → already_sent pre-check → NO new enqueue, and a drain re-sends nothing
     _SENT.clear()
     async with PS() as db:
-        await ps.create_ticket(ps.TicketRequest(id="film-1"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        await ps.create_ticket(ps.TicketRequest(id="film-1"), _dummy_request(), db, x_telegram_init_data=init_data)
     async with PS() as db:
         assert len((await db.execute(select(NotificationJob))).scalars().all()) == 1  # queue not spammed
     res = await drain_notification_jobs(session_factory=PS, core_session_factory=CS)
@@ -162,7 +174,7 @@ async def _ticket_flow():
 
     # anonymous ticket (no initData → viewer None) → never triggers an upsell
     async with PS() as db:
-        await ps.create_ticket(ps.TicketRequest(id="film-1"), _DummyRequest(), db)
+        await ps.create_ticket(ps.TicketRequest(id="film-1"), _dummy_request(), db)
     async with PS() as db:
         assert len((await db.execute(select(NotificationJob))).scalars().all()) == 1  # still just the one
 
