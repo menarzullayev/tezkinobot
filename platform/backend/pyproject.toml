@@ -255,7 +255,6 @@ module = [
     "test_public_stream_serving",
     "test_ticket_viewer_binding",
     "app.auth",
-    "app.routers.folders",
     "app.routers.public_stream",
     "app.routers.streaming",
     "app.tgbot.admin.sections.diagnostics",

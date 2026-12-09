@@ -2,6 +2,7 @@
 Folder management API endpoints.
 """
 
+from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,7 +40,7 @@ async def list_folders(
     parent_id: int | None = Query(None, description="Filter by parent folder ID"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> list[FolderResponse]:
     """List user's folders optimally."""
     # Select folder and count of files in one query
     stmt = (
@@ -76,7 +77,7 @@ async def list_folders(
 async def get_folder_tree(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> list[dict[str, Any]]:
     """Get the complete folder tree for the user optimally."""
     # Get all folders with counts in one query
     stmt = (
@@ -91,7 +92,7 @@ async def get_folder_tree(
     rows = result.all()
 
     # Build tree
-    folder_map = {}
+    folder_map: dict[int, dict[str, Any]] = {}
     for folder, file_count in rows:
         folder_map[folder.id] = {
             "id": folder.id,
@@ -105,7 +106,7 @@ async def get_folder_tree(
         }
 
     # Link parents and children
-    roots = []
+    roots: list[dict[str, Any]] = []
     for folder_data in folder_map.values():
         parent_id = folder_data["parent_id"]
         if parent_id and parent_id in folder_map:
@@ -121,7 +122,7 @@ async def get_folder(
     folder_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FolderResponse:
     """Get a specific folder by ID with file count."""
     stmt = (
         select(Folder, func.count(File.id).label("file_count"))
@@ -154,7 +155,7 @@ async def create_folder(
     folder_data: FolderCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FolderResponse:
     """Create a new folder."""
     # Validate parent exists if specified
     if folder_data.parent_id:
@@ -201,7 +202,7 @@ async def update_folder(
     update_data: FolderUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FolderResponse:
     """Update a folder (rename, move)."""
     result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
     folder = result.scalar_one_or_none()
@@ -249,13 +250,13 @@ async def update_folder(
     )
 
 
-@router.delete("/{folder_id}")
+@router.delete("/{folder_id}", response_model=None)
 async def delete_folder(
     folder_id: int,
     move_files_to: int | None = Query(None, description="Move files to this folder ID (null = root)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Delete a folder. Files can be moved to another folder or deleted."""
     result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
     folder = result.scalar_one_or_none()
@@ -297,13 +298,13 @@ async def delete_folder(
     return {"message": "Folder deleted successfully"}
 
 
-@router.post("/batch-delete")
+@router.post("/batch-delete", response_model=None)
 async def batch_delete_folders(
     folder_ids: list[int],
     move_files_to: int | None = Query(None, description="Move files to this folder ID (null = delete files)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Delete multiple folders. Files can be moved to another folder (0 = root) or deleted."""
     # Fetch all folders
     result = await db.execute(select(Folder).where(Folder.id.in_(folder_ids), Folder.user_id == current_user.id))
@@ -313,7 +314,7 @@ async def batch_delete_folders(
         return {"message": "No folders found to delete"}
 
     # All folder IDs in every subtree (roots + descendants) — files live here (DRY: same helper as delete_folder).
-    affected: set = set()
+    affected: set[int] = set()
     for folder in folders:
         affected.update(await _descendant_folder_ids(db, folder.id))
     ids = list(affected)
@@ -350,12 +351,12 @@ async def batch_delete_folders(
     return {"message": f"Deleted {len(folders)} folders and their content"}
 
 
-@router.post("/batch-move")
+@router.post("/batch-move", response_model=None)
 async def batch_move_folders(
-    move_data: dict,
+    move_data: dict[str, Any],
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Move multiple folders to another folder."""
     folder_ids = move_data.get("ids", [])
     target_id = move_data.get("folder_id")
