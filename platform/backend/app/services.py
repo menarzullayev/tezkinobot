@@ -2,6 +2,7 @@
 Shared business logic and database queries.
 """
 
+from typing import Any
 import re
 
 from sqlalchemy import desc, select
@@ -43,7 +44,7 @@ def sanitize_filename(name: str) -> str:
     return name if name else "unnamed_file"
 
 
-def add_urls_to_file(file: File) -> dict:
+def add_urls_to_file(file: File) -> dict[str, Any]:
     """Add stream and thumbnail URLs to file response."""
     data = {
         "id": file.id,
@@ -82,7 +83,7 @@ async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> list
         .limit(limit)
     )
     result = await db.execute(query)
-    return result.scalars().all()
+    return list(result.scalars().all())
 
 
 async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: int) -> list[File]:
@@ -101,4 +102,4 @@ async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: i
         .limit(limit)
     )
     result = await db.execute(query)
-    return result.scalars().unique().all()
+    return list(result.scalars().unique().all())
