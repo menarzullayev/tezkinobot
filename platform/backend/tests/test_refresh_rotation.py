@@ -45,11 +45,14 @@ async def _happy_rotate():
         assert resp.access_token and resp.refresh_token
         assert resp.refresh_token != first
         new_payload = verify_token_payload(resp.refresh_token, token_type="refresh")  # noqa: S106
+        assert new_payload is not None
         assert new_payload["jti"]
         assert new_payload["fid"]
 
         # Old jti marked replaced
-        old_jti = verify_token_payload(first, token_type="refresh")["jti"]  # noqa: S106
+        old_payload = verify_token_payload(first, token_type="refresh")  # noqa: S106
+        assert old_payload is not None
+        old_jti = old_payload["jti"]
         row = (await db.execute(select(RefreshSession).where(RefreshSession.jti == old_jti))).scalar_one()
         assert row.replaced_by_jti == new_payload["jti"]
         assert row.revoked_at is not None

@@ -11,7 +11,9 @@ import hmac
 import json
 import time
 from calendar import timegm
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 import jwt
 import pytest
@@ -32,7 +34,13 @@ def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def _hand_signed(claims: dict, *, secret: str | None = None, alg_header: str = "HS256", digest=hashlib.sha256) -> str:
+def _hand_signed(
+    claims: dict[str, Any],
+    *,
+    secret: str | None = None,
+    alg_header: str = "HS256",
+    digest: Callable[..., Any] = hashlib.sha256,
+) -> str:
     """Build a compact JWS byte-for-byte the way python-jose did (compact JSON, no PyJWT involved)."""
     header = {"alg": alg_header, "typ": "JWT"}
     signing_input = (
@@ -45,7 +53,7 @@ def _hand_signed(claims: dict, *, secret: str | None = None, alg_header: str = "
     return signing_input + "." + _b64(sig)
 
 
-def _claims(**over) -> dict:
+def _claims(**over: Any) -> dict[str, Any]:
     base = {"sub": "424242", "exp": int(time.time()) + 600, "type": "access", "ver": 3}
     base.update(over)
     return base

@@ -3,6 +3,7 @@ JWT authentication utilities.
 """
 
 from datetime import timedelta
+from typing import Any
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status
@@ -81,7 +82,7 @@ def create_refresh_token(
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
-def verify_token_payload(token: str, token_type: str = "access") -> dict | None:  # noqa: S107
+def verify_token_payload(token: str, token_type: str = "access") -> dict[str, Any] | None:  # noqa: S107
     """Verify JWT token and return full payload if valid."""
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
@@ -133,7 +134,8 @@ async def get_current_user(
     # Verify token
     try:
         payload = verify_token_payload(token)
-        telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
+        sub = payload.get("sub") if payload else None
+        telegram_id = int(sub) if sub else None
         token_version = payload.get("ver") if payload else None
     except Exception:
         telegram_id = None

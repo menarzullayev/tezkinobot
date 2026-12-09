@@ -317,7 +317,7 @@ async def render(ctx: PanelContext) -> str:
     queue_line, queue_detail, queue_ok = queue
     catalog_line, catalog_detail = catalog
 
-    headline = _headline(queue_ok)
+    headline = _headline(bool(queue_ok))
 
     # Primary (one-screen) block: the scannable verdict + one line per surface.
     primary: list[str] = [

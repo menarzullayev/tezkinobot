@@ -237,7 +237,6 @@ disallow_untyped_calls = false
 # removed from this list when it is typed. The list must shrink, never grow.
 [[tool.mypy.overrides]]
 module = [
-    "app.auth",
     "app.main",
     "app.observability",
     "app.patch",
@@ -257,7 +256,6 @@ module = [
     "app.telegram",
     "app.tgbot.admin.sections.config",
     "app.tgbot.admin.sections.diagnostics",
-    "app.tgbot.admin.sections.metrics",
     "app.tgbot.admin.sections.slots",
     "app.tgbot.discovery",
     "app.tgbot.filemanager",
@@ -274,8 +272,6 @@ module = [
     "test_admin_register_telegram_flip",
     "test_admin_security",
     "test_admincmd",
-    "test_auth_session",
-    "test_bot_web_token",
     "test_complaints",
     "test_core_identity",
     "test_discovery",
@@ -284,19 +280,20 @@ module = [
     "test_film_delivery",
     "test_first_watch_upsell",
     "test_gate_slots",
-    "test_jwt_semantics",
     "test_language_flow",
     "test_preview_ticket",
     "test_public_stream_access",
     "test_public_stream_serving",
-    "test_refresh_rotation",
-    "test_security_hardening",
     "test_tgbot_filemanager_characterization",
     "test_tgbot_funnel_speed",
     "test_tgbot_onboarding",
     "test_tgbot_payments",
     "test_ticket_viewer_binding",
     "test_ticket_web_session",
+    "app.auth",
+    "test_auth_session",
+    "test_bot_web_token",
+    "test_security_hardening",
 ]
 ignore_errors = true
 
