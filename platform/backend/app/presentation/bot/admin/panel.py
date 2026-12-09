@@ -40,7 +40,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import text as sql_text
 
 from app.config import get_settings
-from app.database import async_session
+from app.infrastructure.database import async_session
 from app.presentation.bot.i18n import current_locale, ordered_locales, t
 from app.presentation.bot.markup import md_escape
 from .sections import SECTIONS
@@ -258,7 +258,7 @@ def health_verdict(signals: PanelData) -> str:
     # (the "panel lies green" trap). ``telegram_status()`` is a cheap, synchronous, in-memory, never-raising snapshot
     # (same source the Diagnostika section uses); "degraded" = token set but no pool client connected.
     try:
-        from app.telegram import telegram_status
+        from app.infrastructure.telegram import telegram_status
 
         if telegram_status().get("status") == "degraded":
             return t("getme.dash.health_callplane")

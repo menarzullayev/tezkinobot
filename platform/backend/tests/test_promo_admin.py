@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import admin_auth
-from app.database import Base, get_db
+from app.infrastructure.database import Base, get_db
 from app.promo import PromoCode, PromoStatus, create_promo_code, redeem
 from app.presentation.api.promo_admin import router as promo_admin_router
 

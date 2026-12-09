@@ -17,8 +17,8 @@ from slowapi.errors import RateLimitExceeded
 from starlette.types import ExceptionHandler
 
 
-from app.logging_asgi import RequestLogContext
-from app.logging_setup import configure_logging
+from app.infrastructure.logging_asgi import RequestLogContext
+from app.infrastructure.logging_setup import configure_logging
 
 configure_logging(os.getenv("LOG_LEVEL", "INFO"))
 # Keep pyrogram chatty at INFO regardless of the root level (existing behavior).
@@ -33,9 +33,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .client_ip import client_ip_key
 from .config import get_settings
-from .core_store import init_core_schema
-from .database import async_session, get_db, init_db
-from .observability import check_readiness, metrics_response, request_context_middleware
+from app.infrastructure.core_store import init_core_schema
+from app.infrastructure.database import async_session, get_db, init_db
+from app.infrastructure.observability import check_readiness, metrics_response, request_context_middleware
 from .public_titles import seed_public_titles
 from .presentation.api import (
     admin_catalog_router,
@@ -54,9 +54,14 @@ from .presentation.api.admin_notify import router as admin_notify_router
 from .presentation.api.engagement import catalog_engagement_router, me_engagement_router
 from .presentation.api.me import router as me_router
 from .presentation.api.public_stream import public_health_payload
-from .telegram import probe_storage_channel, start_telegram_client, stop_telegram_client, telegram_status
+from app.infrastructure.telegram import (
+    probe_storage_channel,
+    start_telegram_client,
+    stop_telegram_client,
+    telegram_status,
+)
 from .presentation.bot import build_bot, build_dispatcher
-from .workers import DEFAULT_JOBS, BackgroundWorkers
+from app.infrastructure.workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()
 

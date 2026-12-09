@@ -13,8 +13,8 @@ from sqlalchemy.orm import selectinload
 
 from app.auth import get_current_user
 from app.config import get_settings
-from app.database import get_db
-from app.models import File, User, WatchProgress
+from app.infrastructure.database import get_db
+from app.infrastructure.models import File, User, WatchProgress
 from app.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
 from app.services import (
     add_urls_to_file,
@@ -23,7 +23,7 @@ from app.services import (
     fetch_recent_files,
     sanitize_filename,
 )
-from app.telegram import delete_from_storage_channel
+from app.infrastructure.telegram import delete_from_storage_channel
 
 router = APIRouter(prefix="/files", tags=["Files"])
 settings = get_settings()
@@ -165,7 +165,7 @@ async def update_file(
         # IDOR guard: verify the target folder belongs to current_user before moving into it
         # (mirrors batch_move_files). Without this a user could move a file into another user's folder.
         if target_folder_id is not None:
-            from app.models import Folder
+            from app.infrastructure.models import Folder
 
             folder_check = await db.execute(
                 select(Folder).where(Folder.id == target_folder_id, Folder.user_id == current_user.id)
@@ -387,7 +387,7 @@ async def batch_move_files(
 
     # Verify target folder belongs to user
     if folder_id is not None:
-        from app.models import Folder
+        from app.infrastructure.models import Folder
 
         folder_check = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
         if not folder_check.scalar_one_or_none():

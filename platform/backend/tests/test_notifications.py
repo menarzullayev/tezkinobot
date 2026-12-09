@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.notifications as notif
-from app.database import Base as PlatformBase
-from app.models import User
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.models import User
 from app.notifications import (
     add_follow,
     broadcast,

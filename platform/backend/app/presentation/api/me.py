@@ -26,8 +26,8 @@ from app.core_profiles import (
     update_profile,
 )
 from app.core_resume import list_resume, upsert_resume
-from app.core_store import get_core_db
-from app.database import get_db
+from app.infrastructure.core_store import get_core_db
+from app.infrastructure.database import get_db
 from app.notifications import add_follow, get_prefs, list_follows, remove_follow, set_prefs
 from app.viewer_resolve import resolve_verified_telegram_id
 

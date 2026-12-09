@@ -16,7 +16,7 @@ import asyncio
 from pyrogram.enums import ChatMemberStatus
 from pyrogram.errors import FloodWait, UserNotParticipant
 
-from app import telegram
+from app.infrastructure import telegram
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
@@ -24,7 +24,7 @@ from app.entitlement import (
     RequiredAction,
     ViewerIdentity,
 )
-from app.tg_resilience import membership_breaker
+from app.infrastructure.tg_resilience import membership_breaker
 
 CHANNEL_ID = -100123
 VIEWER = ViewerIdentity(telegram_id=777)

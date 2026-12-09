@@ -8,8 +8,8 @@ from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import PublicTitle
+from app.infrastructure.database import Base
+from app.infrastructure.models import PublicTitle
 from app.presentation.bot import film_delivery as fd
 
 ADMIN_TOKEN = "unused"  # noqa: S105

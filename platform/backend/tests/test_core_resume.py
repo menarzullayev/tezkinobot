@@ -56,7 +56,7 @@ def test_core_resume_seam_on_sqlite():
 
 def test_platform_watchprogress_still_present_unchanged():
     """Non-breaking guard: platform's WatchProgress model is untouched (FK to users.id retained)."""
-    from app.models import WatchProgress
+    from app.infrastructure.models import WatchProgress
 
     targets = {fk.target_fullname for c in WatchProgress.__table__.columns for fk in c.foreign_keys}
     assert "users.id" in targets  # platform resume still FK-s platform users.id (unchanged)

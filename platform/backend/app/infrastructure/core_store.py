@@ -19,7 +19,7 @@ from core.db.models import Base as CoreBase
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from .config import get_settings
+from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -51,16 +51,16 @@ def _alembic_upgrade_core() -> None:
 
     from alembic import command
 
-    # Repo checkout: <root>/platform/backend/app/core_store.py (root = parents[3]).
-    # Docker image: /app/app/core_store.py with core/ next to app/ (root = parents[1]).
+    # Repo checkout: <root>/platform/backend/app/infrastructure/core_store.py (root = parents[4]).
+    # Docker image: /app/app/infrastructure/core_store.py with core/ next to app/ (root = parents[2]).
     here = Path(__file__).resolve()
     repo_root = next(
         (
             r
-            for r in (here.parents[i] for i in (3, 1) if i < len(here.parents))
+            for r in (here.parents[i] for i in (4, 2) if i < len(here.parents))
             if (r / "core" / "alembic.ini").is_file()
         ),
-        here.parents[1],
+        here.parents[2],
     )
     cfg = Config(str(repo_root / "core" / "alembic.ini"))
     command.upgrade(cfg, "head")

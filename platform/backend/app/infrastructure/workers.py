@@ -13,12 +13,12 @@ from collections.abc import Awaitable, Callable, Iterable
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from . import analytics, gate_intent
+from app import analytics, gate_intent
 from .database import async_session
-from .dml_rowcount import dml_rowcount
+from app.dml_rowcount import dml_rowcount
 from .models import LoginCode
-from .notification_jobs import drain_notification_jobs
-from .time_utils import utcnow
+from app.notification_jobs import drain_notification_jobs
+from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.workers")
 

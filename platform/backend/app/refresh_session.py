@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .auth_session import bump_auth_version
 from .config import get_settings
-from .database import Base
+from app.infrastructure.database import Base
 from .time_utils import utcnow
 
 

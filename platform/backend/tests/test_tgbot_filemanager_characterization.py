@@ -15,8 +15,8 @@ from aiogram.types import InlineKeyboardButton
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import File, User
+from app.infrastructure.database import Base
+from app.infrastructure.models import File, User
 from app.presentation.bot import filemanager as fm
 from app.presentation.bot.i18n import t
 

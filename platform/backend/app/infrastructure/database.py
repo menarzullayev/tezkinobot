@@ -13,7 +13,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-from .config import get_settings
+from app.config import get_settings
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -61,7 +61,8 @@ def _alembic_upgrade_platform() -> None:
 
     from alembic import command
 
-    backend = Path(__file__).resolve().parent.parent
+    # app/infrastructure/database.py -> app/infrastructure -> app -> backend (or /app in the image).
+    backend = Path(__file__).resolve().parents[2]
     cfg = Config(str(backend / "alembic.ini"))
     command.upgrade(cfg, "head")
 

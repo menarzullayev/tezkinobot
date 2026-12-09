@@ -29,8 +29,8 @@ from sqlalchemy import select
 from app.auth_session import bump_auth_version
 from app.bot_common import build_web_auth_url, get_or_create_user, mint_web_login_token, redeem_promo, resolve_user
 from app.config import get_settings
-from app.database import async_session
-from app.models import LoginCode, User
+from app.infrastructure.database import async_session
+from app.infrastructure.models import LoginCode, User
 from app.promo import PromoStatus
 from app.time_utils import utcnow
 from . import onboarding

@@ -27,8 +27,8 @@ from sqlalchemy.pool import StaticPool
 from test_admincmd import _FakeBot, _FakeCallback
 
 from app import analytics
-from app.database import Base
-from app.models import (
+from app.infrastructure.database import Base
+from app.infrastructure.models import (
     Complaint,
     EntitlementGrant,
     LoginCode,

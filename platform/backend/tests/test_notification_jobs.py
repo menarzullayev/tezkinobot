@@ -19,8 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.notifications as notif
-from app.database import Base as PlatformBase
-from app.models import NotificationJob, User
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.models import NotificationJob, User
 from app.notification_jobs import MAX_ATTEMPTS, drain_notification_jobs, enqueue_job
 from app.time_utils import utcnow
 

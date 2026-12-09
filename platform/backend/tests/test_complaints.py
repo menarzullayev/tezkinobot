@@ -28,10 +28,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import admin_auth
-from app.core_store import get_core_db
-from app.database import Base as PlatformBase
-from app.database import get_db
-from app.models import Complaint, PublicTitle
+from app.infrastructure.core_store import get_core_db
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.database import get_db
+from app.infrastructure.models import Complaint, PublicTitle
 from app.public_titles import get_public_title
 from app.presentation.api import complaints as complaints_module
 from app.presentation.api.complaints import admin_router, limiter, router, submit_complaint

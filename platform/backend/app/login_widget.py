@@ -142,7 +142,7 @@ async def claim_replay_async(db: AsyncSession, received_hash: str, max_age_secon
     """
     from datetime import timedelta
 
-    from .models import LoginWidgetReplay
+    from app.infrastructure.models import LoginWidgetReplay
     from .time_utils import utcnow
 
     max_age_seconds = _clamp_max_age(max_age_seconds)

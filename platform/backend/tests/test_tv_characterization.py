@@ -12,8 +12,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import Folder, User
+from app.infrastructure.database import Base
+from app.infrastructure.models import Folder, User
 from app.presentation.api.tv import tv_browse, tv_folder_detail
 
 

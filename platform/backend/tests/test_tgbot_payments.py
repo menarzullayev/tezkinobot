@@ -18,11 +18,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.database as database_mod
-from app.database import Base
+import app.infrastructure.database as database_mod
+from app.infrastructure.database import Base
 from app.entitlement import _default_grant_reader
 from app.entitlement_grants import SCOPE_FILM, SCOPE_PREMIUM, has_active_grant
-from app.models import EntitlementGrant, Transaction
+from app.infrastructure.models import EntitlementGrant, Transaction
 from app.presentation.bot import build_dispatcher
 from app.presentation.bot.payments import (
     STARS_CURRENCY,
@@ -367,7 +367,9 @@ def test_purchased_film_grants_gate_access_via_default_reader():
     async def _flow():
         engine, Session = await _new_db()
         original = database_mod.async_session
-        database_mod.async_session = Session  # _default_grant_reader lazy-imports app.database.async_session
+        database_mod.async_session = (
+            Session  # _default_grant_reader lazy-imports app.infrastructure.database.async_session
+        )
         try:
             async with Session() as db:
                 invoice = await start_star_purchase(db, telegram_id=600, scope=SCOPE_FILM, content_id=42, price=30)

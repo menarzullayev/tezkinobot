@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 from pyrogram.client import Client
 from pyrogram.types import DraftMessage, Message
 
-from .config import get_settings
+from app.config import get_settings
 from .telegram import available_clients, client_cooldown_remaining, clients, mark_flood_wait
 from .tg_resilience import flood_wait_seconds
 

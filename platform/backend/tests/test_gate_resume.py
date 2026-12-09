@@ -27,8 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import gate_intent
-from app.database import Base
-from app.models import GateIntent
+from app.infrastructure.database import Base
+from app.infrastructure.models import GateIntent
 from app.presentation.bot import gate_watch
 from app.time_utils import utcnow
 
@@ -265,7 +265,7 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
     it teaches them the bot lies. Found by adversarial review; the original code consumed on the first join.
     """
     from app import gate_slots
-    from app.models import GateSlot
+    from app.infrastructure.models import GateSlot
 
     async def _seed():
         async with wired() as s:
@@ -290,7 +290,7 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
 
 def test_last_of_three_joins_resumes(wired, monkeypatch):
     from app import gate_slots
-    from app.models import GateSlot
+    from app.infrastructure.models import GateSlot
 
     async def _seed():
         async with wired() as s:

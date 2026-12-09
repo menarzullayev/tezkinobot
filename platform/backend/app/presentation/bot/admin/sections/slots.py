@@ -34,8 +34,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import delete, func, select, update
 
 from app import gate_slots
-from app.database import async_session
-from app.models import GateSlot, GateSlotJoin
+from app.infrastructure.database import async_session
+from app.infrastructure.models import GateSlot, GateSlotJoin
 from app.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape

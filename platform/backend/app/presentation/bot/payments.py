@@ -43,9 +43,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.database import async_session
+from app.infrastructure.database import async_session
 from app.entitlement_grants import SCOPE_FILM, SCOPE_PREMIUM, apply_paid_transaction
-from app.models import EntitlementGrant, Transaction
+from app.infrastructure.models import EntitlementGrant, Transaction
 from .i18n import t
 
 logger = logging.getLogger("tezkino.tgbot.payments")

@@ -28,7 +28,7 @@ for _p in (str(_ROOT), str(_BACKEND)):
     if f"{_p}/core/src" not in sys.path:
         sys.path.insert(0, f"{_p}/core/src")
 
-from app.dead_proxy_hosts import DEAD_PROXY_HOSTS  # noqa: E402
+from app.infrastructure.dead_proxy_hosts import DEAD_PROXY_HOSTS  # noqa: E402
 
 DEFAULT_DB = _ROOT / "platform" / "backend" / "data" / "tezkino.db"
 

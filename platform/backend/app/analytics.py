@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .dml_rowcount import dml_rowcount
-from .models import AnalyticsEvent
+from app.infrastructure.models import AnalyticsEvent
 from .time_utils import utcnow
 
 logger = logging.getLogger(__name__)

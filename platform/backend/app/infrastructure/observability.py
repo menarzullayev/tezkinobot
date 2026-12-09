@@ -117,11 +117,11 @@ async def check_readiness(
 
     Returns ``(all_ok: bool, deps: dict)``. `all_ok` — the value `/readyz` fails closed (503) on — is derived
     from the DB + core store ONLY. The `deps["telegram"]` section is a structured, FAIL-SOFT status (see
-    :func:`app.telegram.telegram_status`): a disconnected/absent Telegram side is surfaced as degraded but is
+    :func:`app.infrastructure.telegram.telegram_status`): a disconnected/absent Telegram side is surfaced as degraded but is
     deliberately NOT part of `all_ok`, because booting without Telegram is supported (tickets/admin/seed work).
 
     Before reading the snapshot we refresh the storage-channel status via `storage_probe`
-    (:func:`app.telegram.probe_storage_channel`, non-force) so `storage_channel` reflects reality within the TTL
+    (:func:`app.infrastructure.telegram.probe_storage_channel`, non-force) so `storage_channel` reflects reality within the TTL
     (300s) rather than a frozen startup value. That refresh is FAIL-SOFT and TTL-gated (at most one ``get_chat``
     per 300s → no per-request MTProto call), never raises, and never feeds `all_ok`/503.
 

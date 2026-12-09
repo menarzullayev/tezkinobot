@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from pyrogram.client import Client as PyroClient
 
-from app.patch import PatchedClient
+from app.infrastructure.patch import PatchedClient
 
 
 def _names(fn: Callable[..., object]) -> list[str]:

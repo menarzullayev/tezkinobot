@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
-    from .models import User
+    from app.infrastructure.models import User
 
 logger = logging.getLogger("tezkino.core_identity")
 
@@ -69,7 +69,7 @@ async def overlay_platform_user_from_core(platform_user: User) -> None:
     Does not change ``id`` / ``telegram_id``. If core has no row yet, mirrors platform → core.
     Failures are logged and swallowed so auth continues when the core store is down.
     """
-    from .core_store import core_async_session
+    from app.infrastructure.core_store import core_async_session
 
     try:
         async with core_async_session() as core_db:
@@ -101,9 +101,9 @@ async def overlay_platform_user_from_core(platform_user: User) -> None:
 
 async def backfill_platform_users_to_core() -> int:
     """Ensure every platform ``users`` row has a core.users mirror. Returns rows touched."""
-    from .core_store import core_async_session
-    from .database import async_session
-    from .models import User as PlatformUser
+    from app.infrastructure.core_store import core_async_session
+    from app.infrastructure.database import async_session
+    from app.infrastructure.models import User as PlatformUser
 
     async with async_session() as db:
         rows = (await db.execute(select(PlatformUser))).scalars().all()

@@ -19,8 +19,8 @@ from sqlalchemy.pool import StaticPool
 from app.auth import get_current_user
 from app.auth_session import AuthSession, bump_auth_version  # noqa: F401 (registers table)
 from app.bot_common import mint_web_login_token
-from app.database import Base
-from app.models import User
+from app.infrastructure.database import Base
+from app.infrastructure.models import User
 
 
 def _no_query_request() -> Request:

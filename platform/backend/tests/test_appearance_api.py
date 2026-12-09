@@ -19,9 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.appearance import LAYOUTS, SKINS
-from app.database import Base as PlatformBase
-from app.database import get_db
-from app.models import ViewerAppearance
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.database import get_db
+from app.infrastructure.models import ViewerAppearance
 from app.presentation.api import me as me_module
 
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105

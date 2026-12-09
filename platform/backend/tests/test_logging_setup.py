@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 import structlog
-from app.logging_aiogram import HandlerLogContext, UpdateLogContext
-from app.logging_asgi import RequestLogContext
-from app.logging_setup import MASK, configure_logging
+from app.infrastructure.logging_aiogram import HandlerLogContext, UpdateLogContext
+from app.infrastructure.logging_asgi import RequestLogContext
+from app.infrastructure.logging_setup import MASK, configure_logging
 
 # Built at run time so no token-shaped literal sits in the source (secret scanners).
 FAKE_BOT_TOKEN = "12345678" + ":" + "fake" * 9

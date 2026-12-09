@@ -20,8 +20,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.database as database_mod
-from app.database import Base
+import app.infrastructure.database as database_mod
+from app.infrastructure.database import Base
 from app.entitlement import _default_grant_reader, _numeric_content_ref
 from app.entitlement_grants import (
     SCOPE_FILM,
@@ -29,7 +29,7 @@ from app.entitlement_grants import (
     apply_paid_transaction,
     has_active_grant,
 )
-from app.models import EntitlementGrant, Transaction
+from app.infrastructure.models import EntitlementGrant, Transaction
 from app.time_utils import utcnow
 
 # ----------------------------------------------------------------------------- harness
@@ -278,7 +278,9 @@ def test_default_grant_reader_reads_live_grant():
     async def _flow():
         engine, Session = await _new_db()
         original = database_mod.async_session
-        database_mod.async_session = Session  # the reader lazy-imports app.database.async_session at call time
+        database_mod.async_session = (
+            Session  # the reader lazy-imports app.infrastructure.database.async_session at call time
+        )
         try:
             async with Session() as db:
                 tx = await _persist_tx(db, user_ref=600, scope=SCOPE_FILM, content_id=42, provider_ref="live-42")

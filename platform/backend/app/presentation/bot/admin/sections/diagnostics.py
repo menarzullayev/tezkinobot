@@ -77,7 +77,7 @@ def _probe_pool() -> dict[str, Any]:
     Degrades to an ``"unknown"`` verdict if the telegram module can't be imported (boot-without-pyrogram).
     """
     try:
-        from app.telegram import telegram_status
+        from app.infrastructure.telegram import telegram_status
 
         snap = telegram_status()
         return {
@@ -105,7 +105,13 @@ def _probe_breakers() -> list[dict[str, Any]]:
     default registry ``/metrics`` scrapes — no Telegram call. Degrades to an empty list if unavailable.
     """
     try:
-        from app.tg_resilience import _CIRCUIT_OPENS, _RETRIES, forward_breaker, membership_breaker, messages_breaker
+        from app.infrastructure.tg_resilience import (
+            _CIRCUIT_OPENS,
+            _RETRIES,
+            forward_breaker,
+            membership_breaker,
+            messages_breaker,
+        )
 
         def _total(counter: Any, call_class: str) -> int:
             try:
@@ -146,7 +152,7 @@ async def _probe_entitlement_gate(bot_id: int) -> dict[str, Any]:
     if not channel_id:
         return result
     try:
-        from app.telegram import tg_client
+        from app.infrastructure.telegram import tg_client
 
         if not getattr(tg_client, "is_connected", False):
             result["resolve"] = "disconnected"
@@ -176,7 +182,7 @@ async def _probe_storage_admin(bot_id: int) -> dict[str, Any]:
         result["status"] = "unconfigured"
         return result
     try:
-        from app.telegram import tg_client
+        from app.infrastructure.telegram import tg_client
 
         if not getattr(tg_client, "is_connected", False):
             result["status"] = "disconnected"
@@ -214,7 +220,7 @@ async def _probe_readiness() -> dict[str, str]:
     """
     result = {"database": "unknown", "core_store": "unknown"}
     try:
-        from app.observability import check_readiness
+        from app.infrastructure.observability import check_readiness
 
         _all_ok, deps = await check_readiness()
         result["database"] = str(deps.get("database", "unknown"))
@@ -499,7 +505,7 @@ async def reprobe(callback: CallbackQuery) -> None:
 
     result = "ok"
     try:
-        from app.telegram import probe_storage_channel
+        from app.infrastructure.telegram import probe_storage_channel
 
         status = await probe_storage_channel(force=True)
         result = str(status)

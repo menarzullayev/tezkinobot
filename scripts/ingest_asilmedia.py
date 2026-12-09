@@ -195,11 +195,11 @@ def _is_http(url: Any) -> bool:
 
 
 def _is_usable_stream(url: Any) -> bool:
-    """http(s) and not on the known-dead proxy host denylist (`app.dead_proxy_hosts`)."""
+    """http(s) and not on the known-dead proxy host denylist (`app.infrastructure.dead_proxy_hosts`)."""
     if not _is_http(url):
         return False
     try:
-        from app.dead_proxy_hosts import is_dead_proxy_url
+        from app.infrastructure.dead_proxy_hosts import is_dead_proxy_url
     except ImportError:  # pragma: no cover — bootstrap always adds platform/backend
         return True
     return not is_dead_proxy_url(url)
@@ -520,7 +520,7 @@ async def _upsert_proxy_title(platform_session: Any, draft: ContentDraft) -> Non
     """Upsert the platform `PublicTitle` (proxy source) by `tezkino_id == draft.custom_code`. Caller commits."""
     from sqlalchemy import select
 
-    from app.models import PublicTitle
+    from app.infrastructure.models import PublicTitle
 
     result = await platform_session.execute(
         select(PublicTitle).where(PublicTitle.tezkino_id == draft.custom_code)
@@ -711,7 +711,7 @@ def load_catalog(path: Path) -> list[dict[str, Any]]:
 
 
 def _make_async_engine(db_url: str):
-    """Convert a sync-style DB URL to its async driver and build an engine (mirrors app.database)."""
+    """Convert a sync-style DB URL to its async driver and build an engine (mirrors app.infrastructure.database)."""
     from sqlalchemy.engine import make_url
     from sqlalchemy.ext.asyncio import create_async_engine
 

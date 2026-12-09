@@ -1,6 +1,6 @@
 """telegram_variants helpers."""
 
-from app.telegram_variants import (
+from app.infrastructure.telegram_variants import (
     dump_telegram_variants,
     list_telegram_qualities,
     normalize_telegram_variants,

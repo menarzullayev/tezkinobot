@@ -26,7 +26,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import GateSlot, GateSlotJoin
+from app.infrastructure.models import GateSlot, GateSlotJoin
 from .time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_slots")

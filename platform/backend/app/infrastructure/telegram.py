@@ -15,14 +15,15 @@ from typing import Any, NoReturn, cast
 
 from pyrogram.types import Message
 
-from .config import get_settings
+from app.config import get_settings
 from .patch import Client
 from .tg_resilience import forward_breaker, messages_breaker, resilient_call
 
 settings = get_settings()
 
 # Absolute path for session files
-BASE_DIR = Path(__file__).resolve().parent.parent
+# app/infrastructure/telegram.py -> app/infrastructure -> app -> backend (session files live beside it).
+BASE_DIR = Path(__file__).resolve().parents[2]
 SESSION_DIR = BASE_DIR / "session"
 
 

@@ -23,9 +23,9 @@ from .auth import create_access_token
 from .auth_session import get_auth_version
 from .config import get_settings
 from .core_identity import upsert_core_user
-from .core_store import core_async_session
-from .database import async_session
-from .models import User
+from app.infrastructure.core_store import core_async_session
+from app.infrastructure.database import async_session
+from app.infrastructure.models import User
 from .promo import PromoStatus
 from .promo import redeem as promo_redeem
 from .time_utils import utcnow
