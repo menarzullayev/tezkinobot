@@ -152,6 +152,7 @@ async def deliver_film_copy(
         if decision.required_action == RequiredAction.LOGIN:
             await message.answer(t("film.login_required"))
             return True
+        return False  # any other non-allowed decision: back to the cinema button
 
     q = normalize_quality_label(quality or "") or "720p"
     if message.bot is None or not await copy_film_to_chat(message.bot, chat_id=message.chat.id, entry=entry, quality=q):
