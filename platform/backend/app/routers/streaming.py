@@ -139,7 +139,7 @@ async def get_thumbnail(
         elif message.audio and message.audio.thumbs:
             thumbnail = message.audio.thumbs[0]
         elif message.photo:
-            thumbnail = message.photo[-1]  # Use best quality photo
+            thumbnail = message.photo  # pyrogram Photo: file_id is its best size
 
         if not thumbnail:
             # Try using the file_id directly if stored (fallback)
