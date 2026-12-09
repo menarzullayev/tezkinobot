@@ -10,7 +10,9 @@ Business logic is imported from ``app.bot_common`` — this module only maps it 
 import logging
 import secrets
 import string
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from typing import Any
 
 from aiogram import BaseMiddleware, F, Router
 from aiogram.enums import ChatType
@@ -66,7 +68,12 @@ class AuthMiddleware(BaseMiddleware):
     user's id; any other unauthorized update is dropped silently (handler is never called).
     """
 
-    async def __call__(self, handler, event: TelegramObject, data: dict):
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
         auth_users = settings.auth_users
         if not auth_users:
             return await handler(event, data)
@@ -95,16 +102,20 @@ router.callback_query.middleware(AuthMiddleware())
 @router.message(CommandStart(deep_link=True))
 async def start_deep_link(message: Message, command: CommandObject) -> None:
     """/start <payload> — a login code (claim it) OR a reel→promo funnel code (redeem it)."""
+    sender = message.from_user
+    if sender is None:
+        return
     await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
 
     code_input = (command.args or "").strip().upper()
     if not code_input:
-        return await start_plain(message)
+        await start_plain(message)
+        return
 
     # ADR-022: a deep link NEVER claims a login code. `/auth/generate-code` is unauthenticated, so anyone
     # could mint a code and send `t.me/<bot>?start=CODE` to a victim — one tap used to hand the attacker a
@@ -134,16 +145,19 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
 @router.message(CommandStart(deep_link=False))
 async def start_plain(message: Message) -> None:
     """/start with no payload — welcome + Mini-App entry."""
+    sender = message.from_user
+    if sender is None:
+        return
     # ADR-022: three segments. `resolve_user` reports whether THIS call created the row — the only
     # trustworthy first-contact signal (a timestamp cannot tell "first ever" from "first today").
     _user, is_new = await resolve_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
 
-    text, markup = await onboarding.build(message.from_user.id, is_new=is_new, name=message.from_user.first_name)
+    text, markup = await onboarding.build(sender.id, is_new=is_new, name=sender.first_name)
     await message.answer(text, reply_markup=markup)
 
     # ADR-023 #14: install the persistent navigation menu. Telegram allows ONE markup per message, so this
@@ -162,14 +176,17 @@ async def dispatch_promo_code(message: Message, code_input: str) -> bool:
     spent or expired returns True — the viewer gets that specific answer, because searching instead would hide
     it behind an unrelated result list.
     """
-    outcome = await redeem_promo(code_input, user_ref=message.from_user.id)
+    sender = message.from_user
+    if sender is None:
+        return False
+    outcome = await redeem_promo(code_input, user_ref=sender.id)
 
     if not outcome.ok and outcome.status in (PromoStatus.NOT_FOUND, PromoStatus.INACTIVE):
         return False  # not a code — the caller decides what else to try
 
     if outcome.ok:
         kb = InlineKeyboardBuilder()
-        kb.row(await _web_app_button(message.from_user.id, t("btn.watch")))
+        kb.row(await _web_app_button(sender.id, t("btn.watch")))
         await message.answer(outcome.message, reply_markup=kb.as_markup())
     else:
         await message.answer(outcome.message)
@@ -192,11 +209,14 @@ async def _dispatch_promo(message: Message, code_input: str) -> None:
 @router.message(Command("promo"))
 async def promo_command(message: Message, command: CommandObject) -> None:
     """/promo <code> — unambiguous funnel entry that can't hijack login/file handlers."""
+    sender = message.from_user
+    if sender is None:
+        return
     await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
     code_input = (command.args or "").strip().upper()
     if not code_input:
@@ -220,13 +240,16 @@ async def help_command(message: Message) -> None:
 @router.message(Command("web"))
 async def web_command(message: Message) -> None:
     """Authenticated web/mini-app link."""
+    sender = message.from_user
+    if sender is None:
+        return
     await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
-    web_url = await build_web_auth_url(message.from_user.id)
+    web_url = await build_web_auth_url(sender.id)
     await message.answer(t("web.link", url=md_escape(web_url)))
 
 
@@ -236,11 +259,14 @@ async def web_command(message: Message) -> None:
 @router.message(Command("login"))
 async def login_command(message: Message, command: CommandObject) -> None:
     """/login <CODE> links a TV/Web session; bare /login generates a code to enter on the device."""
+    sender = message.from_user
+    if sender is None:
+        return
     await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
 
     code_arg = (command.args or "").strip()
@@ -285,7 +311,7 @@ async def login_command(message: Message, command: CommandObject) -> None:
         db.add(
             LoginCode(
                 code=code,
-                telegram_id=message.from_user.id,
+                telegram_id=sender.id,
                 expires_at=utcnow() + timedelta(minutes=5),
             )
         )
@@ -306,6 +332,9 @@ async def login_confirm(callback: CallbackQuery) -> None:
     row is re-read and re-checked (exists / not expired / not already claimed) before binding. The binding
     uses `callback.from_user.id` — the person who pressed — never anything carried in the payload.
     """
+    sender = callback.from_user
+    if sender is None:
+        return
     code_input = (callback.data or "")[len(_CB_LOGIN_OK) :].strip().upper()
     async with async_session() as db:
         result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
@@ -319,17 +348,19 @@ async def login_confirm(callback: CallbackQuery) -> None:
         if login_code.telegram_id:  # claimed while the prompt sat open
             await callback.answer(t("login.already_used"), show_alert=True)
             return
-        login_code.telegram_id = callback.from_user.id
+        login_code.telegram_id = sender.id
         await db.commit()
     await callback.answer()
-    await callback.message.edit_text(t("login.success_tv"))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("login.success_tv"))
 
 
 @router.callback_query(F.data == _CB_LOGIN_NO)
 async def login_cancel(callback: CallbackQuery) -> None:
     """Decline the sign-in. The code stays unclaimed and simply expires."""
     await callback.answer()
-    await callback.message.edit_text(t("login.declined"))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("login.declined"))
 
 
 # ─────────────────────────────── /logout_all ───────────────────────────────
@@ -338,11 +369,14 @@ async def login_cancel(callback: CallbackQuery) -> None:
 @router.message(Command("logout_all"))
 async def logout_all_command(message: Message) -> None:
     """Ask to confirm a global (all-device) logout."""
+    sender = message.from_user
+    if sender is None:
+        return
     await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
+        sender.id,
+        sender.username,
+        sender.first_name,
+        sender.last_name,
     )
     kb = InlineKeyboardBuilder()
     kb.row(
@@ -357,13 +391,17 @@ async def logout_all_command(message: Message) -> None:
 
 @router.callback_query(lambda c: c.data == "logout_all_confirm")
 async def logout_all_confirm(callback: CallbackQuery) -> None:
+    sender = callback.from_user
+    if sender is None:
+        return
     async with async_session() as db:
-        result = await db.execute(select(User).where(User.telegram_id == callback.from_user.id))
+        result = await db.execute(select(User).where(User.telegram_id == sender.id))
         user = result.scalar_one_or_none()
         if user:
             await bump_auth_version(db, user.telegram_id)
             await db.commit()
-            await callback.message.edit_text(t("logout.done"))
+            if isinstance(callback.message, Message):
+                await callback.message.edit_text(t("logout.done"))
         else:
             await callback.answer(t("logout.user_not_found"), show_alert=True)
             return
@@ -372,17 +410,22 @@ async def logout_all_confirm(callback: CallbackQuery) -> None:
 
 @router.callback_query(lambda c: c.data == "logout_all_cancel")
 async def logout_all_cancel(callback: CallbackQuery) -> None:
-    await callback.message.edit_text(t("logout.cancelled"))
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t("logout.cancelled"))
     await callback.answer()
 
 
 @router.callback_query(lambda c: c.data == "get_web_link")
 async def get_web_link(callback: CallbackQuery) -> None:
     """Fallback for old messages — show the link and a Mini-App button."""
+    sender = callback.from_user
+    if sender is None:
+        return
     async with async_session() as db:
-        token = await mint_web_login_token(db, callback.from_user.id)
+        token = await mint_web_login_token(db, sender.id)
     web_url = f"{settings.web_base_url}/auth?token={token}"
     kb = InlineKeyboardBuilder()
-    kb.row(await _web_app_button(callback.from_user.id, t("btn.open_miniapp")))
-    await callback.message.answer(t("web.link_fallback", url=md_escape(web_url)), reply_markup=kb.as_markup())
+    kb.row(await _web_app_button(sender.id, t("btn.open_miniapp")))
+    if callback.message is not None:
+        await callback.message.answer(t("web.link_fallback", url=md_escape(web_url)), reply_markup=kb.as_markup())
     await callback.answer()
