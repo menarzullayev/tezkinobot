@@ -255,7 +255,6 @@ module = [
     "test_public_stream_serving",
     "test_ticket_viewer_binding",
     "app.auth",
-    "app.routers.public_stream",
 ]
 ignore_errors = true
 
