@@ -160,7 +160,7 @@ async def add_start(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(SlotStates.waiting_channel)
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("getme.btn.cancel"), callback_data=_CB_CANCEL))
-    if isinstance(callback.message, Message):
+    if callback.message is not None:
         await callback.message.answer(t("getme.slots.add_prompt"), reply_markup=kb.as_markup())
     await callback.answer()
 
@@ -330,6 +330,6 @@ async def drop_ask(callback: CallbackQuery) -> None:
         InlineKeyboardButton(text=t("getme.btn.slot_drop_yes"), callback_data=f"{_CB_DROP_OK}{slot_id}"),
         InlineKeyboardButton(text=t("getme.btn.cancel"), callback_data=_CB_CANCEL),
     )
-    if isinstance(callback.message, Message):
+    if callback.message is not None:
         await callback.message.answer(t("getme.slots.drop_confirm"), reply_markup=kb.as_markup())
     await callback.answer()
