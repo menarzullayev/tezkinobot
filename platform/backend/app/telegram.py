@@ -228,12 +228,12 @@ def telegram_status() -> dict:
     }
 
 
-async def start_telegram_client():
+async def start_telegram_client() -> None:
     """Called from app lifespan — starts the full pool."""
     await start_all_clients()
 
 
-async def stop_telegram_client():
+async def stop_telegram_client() -> None:
     """Called from app lifespan — stops the full pool."""
     await stop_all_clients()
 

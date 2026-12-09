@@ -17,11 +17,18 @@ These tests pin the recovery contract:
 """
 
 import asyncio
-from typing import Any
+from collections.abc import Coroutine
+from typing import Any, cast
 
 import pytest
+from aiogram import Bot, Dispatcher
 
 from app import main as main_mod
+
+
+def _supervise(dp: _FakeDispatcher) -> Coroutine[Any, Any, None]:
+    """Hand the scripted fake to the production coroutine; the fake stands in for aiogram's Dispatcher and Bot."""
+    return main_mod._supervised_polling(cast(Dispatcher, dp), cast(Bot, object()))
 
 
 class _FakeDispatcher:
@@ -74,7 +81,7 @@ def test_transient_failure_is_retried_not_fatal(no_backoff, exits):
     dp = _FakeDispatcher([OSError("Temporary failure in name resolution"), "hang"])
 
     async def _go():
-        task = asyncio.create_task(main_mod._supervised_polling(dp, object()))
+        task = asyncio.create_task(_supervise(dp))
         await asyncio.sleep(0.05)  # let it fail, back off, and re-enter polling
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -90,7 +97,7 @@ def test_clean_return_counts_as_an_outage(no_backoff, exits):
     dp = _FakeDispatcher(["clean", "hang"])
 
     async def _go():
-        task = asyncio.create_task(main_mod._supervised_polling(dp, object()))
+        task = asyncio.create_task(_supervise(dp))
         await asyncio.sleep(0.05)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -106,7 +113,7 @@ def test_clean_return_counts_as_an_outage(no_backoff, exits):
 def test_persistent_failure_escalates_to_systemd(no_backoff, exits):
     """Once the budget is spent the process must exit — an `active` unit with a dead bot is the bug."""
     dp = _FakeDispatcher([RuntimeError("Unauthorized")] * main_mod._POLL_MAX_ATTEMPTS)
-    _run(main_mod._supervised_polling(dp, object()))
+    _run(_supervise(dp))
 
     assert exits == ["exit"], "polling failed its whole budget without handing over to systemd"
     assert dp.calls == main_mod._POLL_MAX_ATTEMPTS
@@ -121,7 +128,7 @@ def test_budget_is_not_spent_by_one_blip_after_a_healthy_run(monkeypatch, no_bac
     dp = _FakeDispatcher([OSError("blip")] * (main_mod._POLL_MAX_ATTEMPTS + 3) + ["hang"])
 
     async def _go():
-        task = asyncio.create_task(main_mod._supervised_polling(dp, object()))
+        task = asyncio.create_task(_supervise(dp))
         await asyncio.sleep(0.1)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -140,7 +147,7 @@ def test_shutdown_cancellation_is_not_an_outage(no_backoff, exits):
     dp = _FakeDispatcher(["hang"])
 
     async def _go():
-        task = asyncio.create_task(main_mod._supervised_polling(dp, object()))
+        task = asyncio.create_task(_supervise(dp))
         await asyncio.sleep(0.01)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):

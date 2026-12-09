@@ -3,6 +3,7 @@ File management API endpoints.
 """
 
 import secrets
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -37,7 +38,7 @@ async def list_files(
     per_page: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileListResponse:
     """List user's files with optional filtering."""
     query = select(File).where(File.user_id == current_user.id).options(selectinload(File.watch_progress))
 
@@ -77,7 +78,7 @@ async def get_recent_files(
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileListResponse:
     """Get recently added files across all folders."""
     files = await fetch_recent_files(db, current_user.id, limit)
 
@@ -94,7 +95,7 @@ async def get_continue_watching(
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileListResponse:
     """Get files with watch progress."""
     files = await fetch_continue_watching_files(db, current_user.id, limit)
 
@@ -110,7 +111,7 @@ async def get_continue_watching(
 async def get_storage_stats(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, Any]:
     """Get total storage usage."""
     query = select(func.sum(File.file_size)).where(File.user_id == current_user.id)
     result = await db.execute(query)
@@ -127,7 +128,7 @@ async def get_file(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileResponse:
     """Get a specific file by ID."""
     result = await db.execute(
         select(File)
@@ -148,7 +149,7 @@ async def update_file(
     update_data: FileUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileResponse:
     """Update file metadata (rename, move to folder)."""
     result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
     file = result.scalar_one_or_none()
@@ -182,12 +183,12 @@ async def update_file(
     return FileResponse(**add_urls_to_file(file))
 
 
-@router.delete("/{file_id}")
+@router.delete("/{file_id}", response_model=None)
 async def delete_file(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Delete a file from database and Telegram channel."""
     result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
     file = result.scalar_one_or_none()
@@ -205,12 +206,12 @@ async def delete_file(
     return {"message": "File deleted successfully"}
 
 
-@router.post("/batch-delete")
+@router.post("/batch-delete", response_model=None)
 async def batch_delete_files(
     file_ids: list[int],
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Delete multiple files."""
     # Fetch all files
     result = await db.execute(select(File).where(File.id.in_(file_ids), File.user_id == current_user.id))
@@ -235,14 +236,14 @@ async def batch_delete_files(
     return {"message": f"Deleted {len(files)} files"}
 
 
-@router.post("/{file_id}/progress")
-@router.put("/{file_id}/progress")
+@router.post("/{file_id}/progress", response_model=None)
+@router.put("/{file_id}/progress", response_model=None)
 async def update_progress(
     file_id: int,
     progress: WatchProgressUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> WatchProgress:
     """Update watch progress. Supports both POST and PUT."""
     # Check file exists
     result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
@@ -251,10 +252,10 @@ async def update_progress(
         raise HTTPException(status_code=404, detail="File not found")
 
     # Get or create progress
-    result = await db.execute(
+    progress_result = await db.execute(
         select(WatchProgress).where(WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id)
     )
-    watch_progress = result.scalar_one_or_none()
+    watch_progress = progress_result.scalar_one_or_none()
 
     if watch_progress:
         watch_progress.position = progress.position
@@ -291,12 +292,12 @@ async def update_progress(
     return watch_progress
 
 
-@router.get("/{file_id}/progress")
+@router.get("/{file_id}/progress", response_model=None)
 async def get_progress(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, Any]:
     """Get watch progress for a file."""
     result = await db.execute(
         select(WatchProgress).where(WatchProgress.file_id == file_id, WatchProgress.user_id == current_user.id)
@@ -318,7 +319,7 @@ async def share_file(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileResponse:
     """Generate a permanent public link for the file."""
     result = await db.execute(
         select(File)
@@ -348,7 +349,7 @@ async def revoke_share(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> FileResponse:
     """Revoke the public link for the file."""
     result = await db.execute(
         select(File)
@@ -371,12 +372,12 @@ async def revoke_share(
     return FileResponse(**add_urls_to_file(file))
 
 
-@router.post("/batch-move")
+@router.post("/batch-move", response_model=None)
 async def batch_move_files(
-    move_data: dict,
+    move_data: dict[str, Any],
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, str]:
     """Move multiple files to a folder."""
     file_ids = move_data.get("ids", [])
     folder_id = move_data.get("folder_id")

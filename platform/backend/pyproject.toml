@@ -237,12 +237,7 @@ disallow_untyped_calls = false
 # removed from this list when it is typed. The list must shrink, never grow.
 [[tool.mypy.overrides]]
 module = [
-    "app.main",
     "app.patch",
-    "app.routers.auth",
-    "app.routers.files",
-    "app.routers.me",
-    "app.streaming",
     "app.telegram",
     "app.tgbot.admin.sections.slots",
     "app.tgbot.filemanager",

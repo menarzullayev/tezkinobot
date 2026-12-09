@@ -131,7 +131,7 @@ class BackgroundWorkers:
 
 
 # The platform's registered periodic jobs. (name, job, interval_seconds)
-DEFAULT_JOBS = [
+DEFAULT_JOBS: list[tuple[str, Callable[[], Awaitable[object]], float]] = [
     ("login_code_cleanup", cleanup_expired_login_codes, 300.0),  # every 5 minutes
     ("notification_jobs", drain_notification_jobs, 10.0),  # drain the durable notify/broadcast queue every 10s
     # Hourly is plenty: the window is measured in days, and a sweep that runs too often just burns I/O.
