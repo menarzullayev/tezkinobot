@@ -5,10 +5,14 @@ Multi-client parallel streaming for maximum download speed.
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
+from typing import cast
 
 logger = logging.getLogger(__name__)
 
+
+from pyrogram.client import Client
+from pyrogram.types import DraftMessage, Message
 
 from .config import get_settings
 from .telegram import available_clients, client_cooldown_remaining, clients, mark_flood_wait
@@ -21,7 +25,7 @@ logger.setLevel(logging.INFO)
 
 
 # Global semaphores to limit concurrency per client across all streams
-_client_semaphores = {}
+_client_semaphores: dict[int, asyncio.Semaphore] = {}
 
 # FloodWait handling on the streaming hot path (Quick-win #3a).
 _STREAM_MAX_FLOOD_RETRIES = 2  # per-chunk FloodWait requeues before the chunk is failed
@@ -36,12 +40,12 @@ def get_client_semaphore(client_index: int) -> asyncio.Semaphore:
 
 
 async def parallel_stream_generator(
-    initial_message,
+    initial_message: Message,
     offset: int,
     length: int,
     chunk_size: int = 1024 * 1024,
     concurrency: int | None = None,
-):
+) -> AsyncGenerator[bytes]:
     """
     Fetch file chunks in parallel using the client pool.
     Each worker uses its own client and fetches its own Message object
@@ -65,10 +69,12 @@ async def parallel_stream_generator(
     message_id = initial_message.id
 
     # ── Pre-fetch messages for ALL usable clients in parallel (eliminates lag) ──
-    async def fetch_msg(client, idx):
+    async def fetch_msg(client: Client, idx: int) -> tuple[int, Message | None]:
         try:
+            # A single message id returns one Message (the stub also allows lists, which this id never yields).
+            # One id yields one message; a list or a draft has no media attributes and counts as no media.
             msg = await client.get_messages(chat_id, message_id)
-            if msg and (msg.document or msg.video or msg.audio):
+            if msg and not isinstance(msg, list | DraftMessage) and (msg.document or msg.video or msg.audio):
                 return (idx, msg)
             else:
                 logger.warning("Bot %d: message %d has no media", idx, message_id)
@@ -92,7 +98,7 @@ async def parallel_stream_generator(
         return
 
     # Task queue
-    task_queue = asyncio.Queue()
+    task_queue: asyncio.Queue[int] = asyncio.Queue()
     for i in range(total_chunks):
         task_queue.put_nowait(start_chunk + i)
 
@@ -100,25 +106,25 @@ async def parallel_stream_generator(
     loop = asyncio.get_running_loop()
     results = {(start_chunk + i): loop.create_future() for i in range(total_chunks)}
 
-    def _pick_client(default_client):
+    def _pick_client(default_client: Client) -> tuple[Client, int | None, Message | None]:
         """Pick a (client, pool_index, msg) to serve the next chunk, skipping FloodWait-cooled clients.
 
         Prefers the worker's own client, then any other usable client we hold a message handle for. If every
         candidate is cooling, returns the default anyway so the worker can back off (rather than loop tight)."""
         for c in (default_client, *usable):
             c_idx = getattr(c, "pool_index", None)
-            if client_cooldown_remaining(c) <= 0.0 and client_messages.get(c_idx) is not None:
+            if client_cooldown_remaining(c) <= 0.0 and c_idx is not None and client_messages.get(c_idx) is not None:
                 return c, c_idx, client_messages[c_idx]
         d_idx = getattr(default_client, "pool_index", None)
-        return default_client, d_idx, client_messages.get(d_idx)
+        return default_client, d_idx, (client_messages.get(d_idx) if d_idx is not None else None)
 
-    async def _serve_chunk(default_client, chunk_idx):
+    async def _serve_chunk(default_client: Client, chunk_idx: int) -> None:
         """Resolve EXACTLY ONE chunk's future before returning — no requeue, so a chunk is never orphaned
         (which would deadlock the ordered yield below). Migrates off cooled-down clients and retries a bounded
         number of FloodWaits; on exhaustion it fails the chunk (bounded failure, never a hang)."""
         for attempt in range(_STREAM_MAX_FLOOD_RETRIES + 1):
             client, c_idx, msg = _pick_client(default_client)
-            if msg is None:
+            if c_idx is None or msg is None:
                 if not results[chunk_idx].done():
                     results[chunk_idx].set_exception(RuntimeError("no client could access the file"))
                 return
@@ -129,13 +135,19 @@ async def parallel_stream_generator(
                 # (hopefully recovered) client. Prevents a tight FloodWait loop on single-client pools.
                 await asyncio.sleep(min(remaining, _STREAM_COOLDOWN_CAP_SEC))
                 client, c_idx, msg = _pick_client(default_client)
+                if c_idx is None or msg is None:
+                    if not results[chunk_idx].done():
+                        results[chunk_idx].set_exception(RuntimeError("no client could access the file"))
+                    return
 
             try:
                 # Semaphore keeps us under the client's max_concurrent_transmissions (avoids "Request refused").
                 semaphore = get_client_semaphore(c_idx)
                 async with semaphore:
                     data = b""
-                    async for part in client.stream_media(msg, limit=1, offset=chunk_idx):
+                    # stream_media returns an async iterator for a single-chunk read; the stub's union is wider.
+                    parts = cast(AsyncIterator[bytes], client.stream_media(msg, limit=1, offset=chunk_idx))
+                    async for part in parts:
                         data += part
                 if not results[chunk_idx].done():
                     results[chunk_idx].set_result(data)
@@ -151,7 +163,7 @@ async def parallel_stream_generator(
                     results[chunk_idx].set_exception(e)
                 return
 
-    async def worker(worker_id: int):
+    async def worker(worker_id: int) -> None:
         default_client = usable[worker_id % usable_size]
 
         while not task_queue.empty():
@@ -182,7 +194,7 @@ async def parallel_stream_generator(
 
 async def stream_file(
     client: object,  # kept for API compat; pool is used instead
-    message,
+    message: Message,
     from_bytes: int,
     until_bytes: int,
 ) -> AsyncGenerator[bytes]:

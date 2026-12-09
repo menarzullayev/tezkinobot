@@ -242,7 +242,6 @@ module = [
     "app.routers.auth",
     "app.routers.files",
     "app.routers.me",
-    "app.streaming",
     "app.telegram",
     "app.tgbot.admin.sections.slots",
     "app.tgbot.filemanager",
