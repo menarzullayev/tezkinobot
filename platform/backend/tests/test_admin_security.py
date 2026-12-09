@@ -12,6 +12,7 @@ HTML, plus unit-test the pure posture/sentinel/rights helpers. The load-bearing 
 """
 
 import asyncio
+import pytest
 from typing import TYPE_CHECKING, Any
 import re
 from types import SimpleNamespace
@@ -113,19 +114,24 @@ class _FakeBot:
 
 class _FakeCallbackMessage:
     def __init__(self):
-        self.edits: list[dict] = []
+        self.edits: list[dict[str, Any]] = []
 
-    async def edit_text(self, text, **kwargs):
+    def edit_text(self, text: str | None = None, *args: Any, **kwargs: Any) -> Any:
+        # sync method returning the awaitable: aiogram's stub is sync too (it returns an EditMessageText method)
+        return self._record_edit(text, **kwargs)
+
+    async def _record_edit(self, text: str | None, **kwargs: Any) -> bool:
         self.edits.append({"text": text, **kwargs})
+        return True
 
 
 class _FakeCallback:
-    def __init__(self, user_id: int, bot: _FakeBot, *, data=""):
+    def __init__(self, user_id: int, bot: _FakeBot, *, data: str = "") -> None:
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
         self.message = _FakeCallbackMessage()
         self.data = data
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append({"text": text, **kwargs})
@@ -134,6 +140,13 @@ class _FakeCallback:
 # A real aiogram Message subclass so the shell's ``isinstance(callback.message, Message)`` crash-guard passes when we
 # navigate through ``getme_navigate`` (which re-renders via the shell's ``render_section_edit`` → ``_edit_in_place``).
 from aiogram.types import Message
+from app.tgbot.admin.sections.base import PanelContext
+from typing import cast
+
+
+def _panel_ctx(**kw: Any) -> PanelContext:
+    """A duck-typed PanelContext: the sections read only the attributes the test sets."""
+    return cast(PanelContext, SimpleNamespace(**kw))  # the fake carries the attributes the section reads
 
 
 class _RealCallbackMessage(Message):
@@ -141,22 +154,29 @@ class _RealCallbackMessage(Message):
         edits: list[dict[str, Any]]
 
     def __init__(self):
-        super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})
+        # pydantic validates these kwargs exactly as Message.model_validate would (int date, dict chat)
+        fields: dict[str, Any] = {"message_id": 1, "date": 0, "chat": {"id": 1, "type": "private"}}
+        super().__init__(**fields)
         object.__setattr__(self, "edits", [])
 
-    async def edit_text(self, text, **kwargs):
+    def edit_text(self, text: str | None = None, *args: Any, **kwargs: Any) -> Any:
+        # sync method returning the awaitable: aiogram's stub is sync too (it returns an EditMessageText method)
+        return self._record_edit(text, **kwargs)
+
+    async def _record_edit(self, text: str | None, **kwargs: Any) -> bool:
         self.edits.append({"text": text, **kwargs})
+        return True
 
 
 class _NavCallback:
     """A callback whose ``.message`` is a real Message (so the shell crash-guard clears) for nav-through tests."""
 
-    def __init__(self, user_id: int, bot: _FakeBot, *, data=""):
+    def __init__(self, user_id: int, bot: _FakeBot, *, data: str = "") -> None:
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
         self.message = _RealCallbackMessage()
         self.data = data
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append({"text": text, **kwargs})
@@ -181,7 +201,7 @@ def test_security_section_registered_at_order_50():
 _SECRET_FIELDS = ("jwt_secret", "stream_signing_secret", "admin_token", "telegram_api_id", "telegram_api_hash")
 
 
-def _pin_secrets(monkeypatch, *, configured: bool) -> None:
+def _pin_secrets(monkeypatch: pytest.MonkeyPatch, *, configured: bool) -> None:
     values = {
         "jwt_secret": "a-real-jwt-secret-not-the-repo-default",
         "stream_signing_secret": "a-real-signing-secret",
@@ -232,7 +252,7 @@ def test_render_never_leaks_a_secret_value(monkeypatch):
     monkeypatch.setattr(security_section.settings, "admin_token", "admin-tok-qqq")
     monkeypatch.setattr(security_section.settings, "telegram_api_hash", "deadbeefhash")
     monkeypatch.setattr(security_section.settings, "bot_use_custom_emoji", False)
-    ctx = SimpleNamespace(bot=_FakeBot(), admin_id=777)
+    ctx = _panel_ctx(bot=_FakeBot(), admin_id=777)
     body = asyncio.run(security_section.render(ctx))
     for secret in ("super-secret-jwt-abc123", "stream-sign-xyz789", "admin-tok-qqq", "deadbeefhash"):
         assert secret not in body, f"secret value {secret!r} leaked into the render"
@@ -342,7 +362,9 @@ def test_admin_boundary_count_and_acting_admin_and_helpers(monkeypatch):
 
 
 def test_default_rights_probe_none_when_no_rights():
-    status, granted = asyncio.run(security_section._default_rights(_FakeBot(rights="none")))
+    probed = asyncio.run(security_section._default_rights(_FakeBot(rights="none")))
+    assert probed is not None
+    status, granted = probed
     assert status == "none" and granted == []
 
 
@@ -350,7 +372,9 @@ def test_default_rights_probe_lists_granted():
     rights = SimpleNamespace(**dict.fromkeys(security_section._RIGHT_FIELDS, False))
     object.__setattr__(rights, "can_delete_messages", True)
     object.__setattr__(rights, "can_invite_users", True)
-    status, granted = asyncio.run(security_section._default_rights(_FakeBot(rights=rights)))
+    probed = asyncio.run(security_section._default_rights(_FakeBot(rights=rights)))
+    assert probed is not None
+    status, granted = probed
     assert status == "set"
     assert "can_delete_messages" in granted and "can_invite_users" in granted
 
@@ -398,7 +422,7 @@ def test_branded_emoji_when_toggle_on(monkeypatch):
     monkeypatch.setattr(security_section.settings, "bot_use_custom_emoji", True)
     ids = {"✅": "5776375003280838798", "⚠️": "5881702736843511327", "❌": "5778527486270770928"}
     monkeypatch.setattr(security_section, "resolve_emoji_id", lambda glyph: ids.get(glyph))
-    ctx = SimpleNamespace(bot=_FakeBot(), admin_id=777)
+    ctx = _panel_ctx(bot=_FakeBot(), admin_id=777)
     body = asyncio.run(security_section.render(ctx))
     html = md_to_html(body)
     _assert_balanced(html)

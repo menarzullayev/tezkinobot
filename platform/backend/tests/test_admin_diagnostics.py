@@ -103,11 +103,18 @@ class _FakeCallbackMessage(Message):
         edits: list[dict[str, Any]]
 
     def __init__(self, _bot):
-        super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})
+        # pydantic validates these kwargs exactly as Message.model_validate would (int date, dict chat)
+        fields: dict[str, Any] = {"message_id": 1, "date": 0, "chat": {"id": 1, "type": "private"}}
+        super().__init__(**fields)
         object.__setattr__(self, "edits", [])
 
-    async def edit_text(self, text, **kwargs):
+    def edit_text(self, text: str | None = None, *args: Any, **kwargs: Any) -> Any:
+        # sync method returning the awaitable: aiogram's stub is sync too (it returns an EditMessageText method)
+        return self._record_edit(text, **kwargs)
+
+    async def _record_edit(self, text: str | None, **kwargs: Any) -> bool:
         self.edits.append({"text": text, **kwargs})
+        return True
 
 
 class _FakeCallback:
@@ -116,7 +123,7 @@ class _FakeCallback:
         self.bot = bot
         self.message = _FakeCallbackMessage(bot)
         self.data = data
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append({"text": text, **kwargs})

@@ -44,6 +44,14 @@ from app.tgbot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
 from app.tgbot.admin.sections import metrics as metrics_section
 from app.tgbot.markup import md_to_html
 from app.time_utils import utcnow
+from app.tgbot.admin.sections.base import PanelContext
+from typing import Any, cast
+
+
+def _panel_ctx(**kw: Any) -> PanelContext:
+    """A duck-typed PanelContext: the sections read only the attributes the test sets."""
+    return cast(PanelContext, SimpleNamespace(**kw))  # the fake carries the attributes the section reads
+
 
 # The section's i18n keys live in its ``_i18n/metrics.json`` (uz/ru/en/kk) until the integrate phase merges them
 # into the `.po`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
@@ -195,7 +203,7 @@ async def _render_en(ctx=None):
     """Render the metrics body with the active locale pinned to ``en`` (so English assertions match)."""
     token = i18n.set_locale("en")
     try:
-        return await metrics_section.render(ctx or SimpleNamespace(signals={}))
+        return await metrics_section.render(ctx or _panel_ctx(signals={}))
     finally:
         i18n.reset_locale(token)
 
