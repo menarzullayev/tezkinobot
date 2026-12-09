@@ -40,7 +40,7 @@ class BroadcastBody(BaseModel):
     dry_run: bool = False
 
 
-@router.post("/new-content/{content_id}")
+@router.post("/new-content/{content_id}", response_model=None)
 async def admin_notify_new_content(
     content_id: int = Path(..., ge=1),
     dry_run: bool = False,
@@ -75,7 +75,7 @@ async def admin_notify_new_content(
     return {"status": "enqueued", "job_id": job_id, "kind": "new_content"}
 
 
-@router.post("/broadcast")
+@router.post("/broadcast", response_model=None)
 async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 
     if body.category not in PREF_FIELDS:
@@ -86,7 +86,7 @@ async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db
     return {"status": "enqueued", "job_id": job_id, "kind": "broadcast"}
 
 
-@router.post("/run-reminders")
+@router.post("/run-reminders", response_model=None)
 async def admin_run_reminders(
     stale_days: int = 3,
     dry_run: bool = False,

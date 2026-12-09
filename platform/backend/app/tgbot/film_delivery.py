@@ -14,7 +14,15 @@ from app import analytics, gate_intent
 from app.config import get_settings
 from app.core_store import core_async_session
 from app.database import async_session
-from app.entitlement import EntitlementContext, EntitlementService, RequiredAction, ViewerIdentity, parse_access_policy
+from app.entitlement import (
+    Decision,
+    EntitlementContext,
+    EntitlementService,
+    RequiredAction,
+    ViewerIdentity,
+    parse_access_policy,
+)
+from app.models import PublicTitle
 from app.public_titles import get_public_title, get_watchable_public_title
 from app.telegram_variants import list_telegram_qualities, normalize_quality_label, pick_telegram_message_id
 from .i18n import t
@@ -45,12 +53,15 @@ async def resolve_tezkino_id(numeric_id: int) -> str:
     return format_bridge_id(numeric_id)
 
 
-async def _evaluate_access(tezkino_id: str, telegram_id: int):
+async def _evaluate_access(tezkino_id: str, telegram_id: int) -> tuple[PublicTitle | None, Decision | None]:
     async with async_session() as db:
         entry = await get_public_title(db, tezkino_id)
     if not entry:
         return None, None
     policy = parse_access_policy(entry.access_policy)
+    if policy is None:
+        logger.warning("unknown access_policy on title %s: %r", tezkino_id, entry.access_policy)
+        return entry, Decision.denied("unknown_policy")
     ctx = EntitlementContext(
         content_id=tezkino_id,
         access_policy=policy,
@@ -143,7 +154,7 @@ async def deliver_film_copy(
             return True
 
     q = normalize_quality_label(quality or "") or "720p"
-    if not await copy_film_to_chat(message.bot, chat_id=message.chat.id, entry=entry, quality=q):
+    if message.bot is None or not await copy_film_to_chat(message.bot, chat_id=message.chat.id, entry=entry, quality=q):
         return False
 
     try:
@@ -210,7 +221,7 @@ async def on_quality_pick(callback: CallbackQuery) -> None:
         await callback.answer(t("film.gate_required"), show_alert=True)
         return
 
-    if not await copy_film_to_chat(msg.bot, chat_id=msg.chat.id, entry=entry, quality=q):
+    if msg.bot is None or not await copy_film_to_chat(msg.bot, chat_id=msg.chat.id, entry=entry, quality=q):
         await callback.answer(t("film.copy_failed"), show_alert=True)
         return
 
@@ -218,7 +229,8 @@ async def on_quality_pick(callback: CallbackQuery) -> None:
     markup = _quality_markup(tezkino_id, qualities, q)
     await callback.answer(t("film.quality_switched", quality=q))
     try:
-        await msg.edit_reply_markup(reply_markup=markup)
+        if isinstance(msg, Message):  # an inaccessible message cannot be edited; nothing to do
+            await msg.edit_reply_markup(reply_markup=markup)
     except Exception:  # noqa: S110
         pass
 

@@ -95,3 +95,41 @@ async def _delivery_flow():
 def test_deliver_film_copy_telegram(monkeypatch):
     monkeypatch.setattr(fd.settings, "telegram_storage_channel_id", -1003925522438)
     asyncio.run(_delivery_flow())
+
+
+def test_unknown_access_policy_is_denied_before_any_context(monkeypatch):
+    """A title whose access_policy is not a known value is denied with reason unknown_policy (fail-closed)."""
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def _session_ctx(session_factory):
+        async with session_factory() as session:
+            yield session
+
+    async def _flow():
+        engine, Session = await _new_db()
+        async with Session() as db:
+            db.add(
+                PublicTitle(
+                    tezkino_id="as-99999",
+                    source_type="telegram",
+                    channel_message_id=5,
+                    telegram_variants='{"720p":6}',
+                    access_policy="no_such_policy",
+                )
+            )
+            await db.commit()
+        original = vars(fd)["async_session"]
+        vars(fd)["async_session"] = lambda: _session_ctx(Session)
+        try:
+            entry, decision = await fd._evaluate_access("as-99999", 777)
+        finally:
+            vars(fd)["async_session"] = original
+        await engine.dispose()
+        return entry, decision
+
+    entry, decision = asyncio.run(_flow())
+    assert entry is not None and entry.tezkino_id == "as-99999"
+    assert decision is not None
+    assert decision.allow is False
+    assert decision.reason == "unknown_policy"

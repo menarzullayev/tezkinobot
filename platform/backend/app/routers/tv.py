@@ -19,7 +19,7 @@ router = APIRouter(prefix="/tv", tags=["TV"])
 settings = get_settings()
 
 
-@router.get("/browse")
+@router.get("/browse", response_model=None)
 async def tv_browse(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -57,7 +57,7 @@ async def tv_browse(
     }
 
 
-@router.get("/continue")
+@router.get("/continue", response_model=None)
 async def tv_continue_watching(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
@@ -68,7 +68,7 @@ async def tv_continue_watching(
     return [add_urls_to_file(f) for f in files]
 
 
-@router.get("/recent")
+@router.get("/recent", response_model=None)
 async def tv_recent_files(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
@@ -79,7 +79,7 @@ async def tv_recent_files(
     return [add_urls_to_file(f) for f in files]
 
 
-@router.get("/search")
+@router.get("/search", response_model=None)
 async def tv_search(
     q: str = Query(..., min_length=1),
     limit: int = Query(30, ge=1, le=100),
@@ -120,7 +120,7 @@ async def tv_search(
     }
 
 
-@router.get("/folder/{folder_id}")
+@router.get("/folder/{folder_id}", response_model=None)
 async def tv_folder_detail(
     folder_id: int,
     db: AsyncSession = Depends(get_db),
