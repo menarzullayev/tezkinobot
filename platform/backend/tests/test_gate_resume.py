@@ -180,11 +180,12 @@ def wired(monkeypatch, Session):
 
     monkeypatch.setattr(gate_watch, "_title_url", _url)
 
-    # The resume re-checks admission live (ADR-023); Telegram is not reachable here, so the check is stubbed as "member".
-    async def _admitted(chat_id, telegram_id):
-        return True
+    # The resume's own admission and copy need the real database and Telegram: out of scope here. These tests cover
+    # the join; the resume answers LINK_ONLY, which is the cinema-link message they assert.
+    async def _link_only(bot, telegram_id, ref):
+        return film_delivery.ResumeOutcome.LINK_ONLY
 
-    monkeypatch.setattr(film_delivery, "watch_membership", _admitted)
+    monkeypatch.setattr(film_delivery, "resume_film_after_gate", _link_only)
     return Session
 
 
