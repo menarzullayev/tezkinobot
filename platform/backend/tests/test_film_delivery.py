@@ -133,3 +133,122 @@ def test_unknown_access_policy_is_denied_before_any_context(monkeypatch):
     assert decision is not None
     assert decision.allow is False
     assert decision.reason == "unknown_policy"
+
+
+def test_film_copy_only_after_allowed_decision(monkeypatch):
+    """Any non-allowed decision returns to the cinema button; the copy runs only for an allowed decision."""
+    from app.entitlement import Decision, RequiredAction
+
+    class _Msg:
+        bot = MagicMock()
+        chat = MagicMock(id=1)
+        from_user = MagicMock(id=2)
+        answer = AsyncMock()
+
+    entry = MagicMock(source_type="telegram", access_policy="free_public", title="t")
+    monkeypatch.setattr(fd, "get_watchable_public_title", AsyncMock(return_value=entry))
+    monkeypatch.setattr(fd, "resolve_tezkino_id", AsyncMock(return_value="as-1"))
+    monkeypatch.setattr(fd, "normalize_quality_label", lambda q: "720p")
+    copy = AsyncMock(return_value=True)
+    monkeypatch.setattr(fd, "copy_film_to_chat", copy)
+
+    cases = {
+        "throttled": Decision.throttled(6),
+        "premium": Decision.denied("premium_required", RequiredAction.PREMIUM_REQUIRED),
+        "purchase": Decision.denied("purchase_required", RequiredAction.PURCHASE_REQUIRED),
+        "unknown": Decision.denied("unknown_policy"),
+    }
+    for name, decision in cases.items():
+        copy.reset_mock()
+        monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, decision)))
+        assert asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram")) is False, name
+        copy.assert_not_called()
+
+    copy.reset_mock()
+    monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, Decision.allowed())))
+    assert asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram")) is True
+    copy.assert_awaited_once()
+
+
+def test_join_and_login_replies_are_unchanged(monkeypatch):
+    from app.entitlement import Decision, RequiredAction
+
+    answers: list[str] = []
+
+    class _Msg:
+        bot = MagicMock()
+        chat = MagicMock(id=1)
+        from_user = MagicMock(id=2)
+
+        async def answer(self, text, **kwargs):
+            answers.append(text)
+
+    entry = MagicMock(source_type="telegram", access_policy="free_public", title="t")
+    monkeypatch.setattr(fd, "get_watchable_public_title", AsyncMock(return_value=entry))
+    monkeypatch.setattr(fd, "resolve_tezkino_id", AsyncMock(return_value="as-1"))
+    monkeypatch.setattr(fd, "normalize_quality_label", lambda q: "720p")
+    copy = AsyncMock(return_value=True)
+    monkeypatch.setattr(fd, "copy_film_to_chat", copy)
+    monkeypatch.setattr(fd, "gate_intent", MagicMock(remember=AsyncMock()))
+
+    monkeypatch.setattr(
+        fd, "_evaluate_access", AsyncMock(return_value=(entry, Decision.denied("join", RequiredAction.JOIN_CHANNEL)))
+    )
+    assert asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram")) is True
+    monkeypatch.setattr(
+        fd, "_evaluate_access", AsyncMock(return_value=(entry, Decision.denied("login", RequiredAction.LOGIN)))
+    )
+    assert asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram")) is True
+    assert len(answers) == 2
+    copy.assert_not_called()
+
+
+def test_channel_gated_copy_is_refused_without_membership(monkeypatch):
+    """Real channel gate and rate limiter (clock injected): a title behind the channel gate is not copied to a non-member."""
+    from app.entitlement import (
+        AccessPolicy,
+        ChannelMembershipGate,
+        EntitlementService,
+        FreePublicGate,
+        MembershipRateLimiter,
+    )
+
+    now = [1000.0]
+    is_member = AsyncMock(return_value=False)
+    gate = ChannelMembershipGate(
+        channel_id=-1001,
+        is_member=is_member,
+        rate_limiter=MembershipRateLimiter(min_interval=6, clock=lambda: now[0]),
+    )
+    service = EntitlementService(gates={AccessPolicy.CHANNEL_GATED: gate, AccessPolicy.FREE_PUBLIC: FreePublicGate()})
+
+    class _Msg:
+        bot = MagicMock()
+        chat = MagicMock(id=1)
+        from_user = MagicMock(id=2)
+        answer = AsyncMock()
+
+    entry = MagicMock(source_type="telegram", access_policy="channel_gated", title="t")
+    copy = AsyncMock(return_value=True)
+
+    class _Ctx:
+        async def __aenter__(self):
+            return None
+
+        async def __aexit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(fd, "entitlement_service", service)
+    monkeypatch.setattr(fd, "get_public_title", AsyncMock(return_value=entry))
+    monkeypatch.setattr(fd, "get_watchable_public_title", AsyncMock(return_value=entry))
+    monkeypatch.setattr(fd, "resolve_tezkino_id", AsyncMock(return_value="as-1"))
+    monkeypatch.setattr(fd, "normalize_quality_label", lambda q: "720p")
+    monkeypatch.setattr(fd, "copy_film_to_chat", copy)
+    monkeypatch.setattr(fd, "gate_intent", MagicMock(remember=AsyncMock()))
+    monkeypatch.setattr(fd, "async_session", lambda: _Ctx())
+
+    first = asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram"))
+    now[0] += 1.0
+    second = asyncio.run(fd.deliver_film_copy(cast(Message, _Msg()), "T", 1, "telegram"))
+    copy.assert_not_called()
+    assert first is True and second is False
