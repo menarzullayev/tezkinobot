@@ -12,25 +12,32 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from core.constants.bridge_id import format_bridge_id
 
-from app import analytics, gate_intent
+from app import analytics
+from app.modules.access_entitlement.infrastructure import gate_intent
 from app.config import get_settings
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
-from app.entitlement import (
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
-    ChannelMembershipGate,
     Decision,
     EntitlementContext,
-    EntitlementService,
     RequiredAction,
     ViewerIdentity,
-    default_membership_check,
-    default_gates,
     parse_access_policy,
 )
-from app.gate_slots import GateChannel, own_channel_link, required_gate_channels
+from app.modules.access_entitlement.infrastructure.entitlement import (
+    ChannelMembershipGate,
+    EntitlementService,
+    default_membership_check,
+    default_gates,
+)
+from app.modules.access_entitlement.infrastructure.gate_slots import (
+    GateChannel,
+    own_channel_link,
+    required_gate_channels,
+)
 from app.infrastructure.models import PublicTitle
-from app.public_titles import get_public_title, get_watchable_public_title
+from app.modules.access_entitlement.infrastructure.public_titles import get_public_title, get_watchable_public_title
 from app.infrastructure.telegram_variants import (
     list_telegram_qualities,
     normalize_quality_label,

@@ -273,7 +273,7 @@ async def _integration_flow():
 
     from app.infrastructure.database import Base as PlatformBase
     from app.infrastructure.models import PublicTitle
-    from app.public_titles import get_watchable_public_title
+    from app.modules.access_entitlement.infrastructure.public_titles import get_watchable_public_title
 
     core_engine, core_sm = await _new_engine(CoreBase)
     plat_engine, plat_sm = await _new_engine(PlatformBase)

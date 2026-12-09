@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.models import EntitlementGrant, Transaction
-from .time_utils import as_naive_utc, utcnow
+from app.time_utils import as_naive_utc, utcnow
 
 # Grant / transaction scope vocabulary (stored as plain strings). `entitlement.py`'s paid gates mirror these
 # literals — keep the two in sync.

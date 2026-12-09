@@ -14,16 +14,11 @@ from fastapi import HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import gate_intent, gate_slots
+from app.modules.access_entitlement.infrastructure import gate_intent
+from app.modules.access_entitlement.infrastructure import gate_slots
 from app.config import get_settings
-from app.entitlement import (
-    AccessPolicy,
-    ChannelMembershipGate,
-    Decision,
-    EntitlementService,
-    FreePublicGate,
-    RequiredAction,
-)
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy, Decision, FreePublicGate, RequiredAction
+from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot, PublicTitle
 from app.presentation.api import public_stream as ps

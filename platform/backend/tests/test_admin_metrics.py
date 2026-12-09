@@ -37,7 +37,7 @@ from app.infrastructure.models import (
     Transaction,
     User,
 )
-from app.promo import PromoCode, PromoRedemption
+from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoRedemption
 from app.presentation.bot import i18n
 from app.presentation.bot.admin import panel
 from app.presentation.bot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate

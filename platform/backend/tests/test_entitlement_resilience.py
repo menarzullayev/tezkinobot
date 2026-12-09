@@ -17,13 +17,13 @@ from pyrogram.enums import ChatMemberStatus
 from pyrogram.errors import FloodWait, UserNotParticipant
 
 from app.infrastructure import telegram
-from app.entitlement import (
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
-    ChannelMembershipGate,
     EntitlementContext,
     RequiredAction,
     ViewerIdentity,
 )
+from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 from app.infrastructure.tg_resilience import membership_breaker
 
 CHANNEL_ID = -100123

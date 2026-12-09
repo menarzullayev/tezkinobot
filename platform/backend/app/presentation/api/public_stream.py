@@ -25,15 +25,15 @@ from pydantic import BaseModel, Field
 from pydantic.config import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import analytics, gate_intent
-from app.gate_slots import GateChannel, required_gate_channels
+from app import analytics
+from app.modules.access_entitlement.infrastructure import gate_intent
+from app.modules.access_entitlement.infrastructure.gate_slots import GateChannel, required_gate_channels
 from app.config import get_settings
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
-from app.entitlement import (
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
     EntitlementContext,
-    EntitlementService,
     RequiredAction,
     ViewerIdentity,
     is_paid,
@@ -41,6 +41,7 @@ from app.entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
+from app.modules.access_entitlement.infrastructure.entitlement import EntitlementService
 from app.modules.identity_auth.domain.hmac_sign import (
     PLAY_PROOF_COOKIE,
     sign_play,
@@ -50,7 +51,7 @@ from app.modules.identity_auth.domain.hmac_sign import (
 )
 from app.notification_jobs import enqueue_job
 from app.notifications import already_sent
-from app.public_titles import (
+from app.modules.access_entitlement.infrastructure.public_titles import (
     entry_to_fields,
     get_public_title,
     get_public_title_for_admin,

@@ -36,7 +36,7 @@ from app.infrastructure.models import (
     Transaction,
     User,
 )
-from app.promo import PromoRedemption
+from app.modules.access_entitlement.infrastructure.promo import PromoRedemption
 from app.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape

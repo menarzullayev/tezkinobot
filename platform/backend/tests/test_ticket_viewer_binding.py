@@ -32,15 +32,11 @@ from sqlalchemy.pool import StaticPool
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
 from app.modules.identity_auth.domain.hmac_sign import PLAY_PROOF_COOKIE
-from app.entitlement import (
-    AccessPolicy,
-    ChannelMembershipGate,
-    EntitlementService,
-    FreePublicGate,
-)
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate
+from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
 from app.modules.identity_auth.domain.hmac_sign import sign_play, sign_play_proof, verify_play
 from app.infrastructure.models import PublicTitle
-from app.public_titles import get_public_title, get_public_title_for_admin
+from app.modules.access_entitlement.infrastructure.public_titles import get_public_title, get_public_title_for_admin
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105

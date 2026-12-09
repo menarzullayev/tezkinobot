@@ -29,10 +29,11 @@ from aiogram.filters.chat_member_updated import JOIN_TRANSITION, ChatMemberUpdat
 from aiogram.types import ChatMemberUpdated, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from app import gate_intent, gate_slots
+from app.modules.access_entitlement.infrastructure import gate_intent
+from app.modules.access_entitlement.infrastructure import gate_slots
 from app.bot_common import resolve_user_locale
 from app.config import get_settings
-from app.entitlement import membership_rate_limiter
+from app.modules.access_entitlement.domain.entitlement import membership_rate_limiter
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from .film_delivery import watch_membership
