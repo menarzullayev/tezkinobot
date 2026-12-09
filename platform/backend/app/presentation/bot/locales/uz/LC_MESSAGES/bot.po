@@ -1407,7 +1407,7 @@ msgid "gate.slot_lost"
 msgstr "⚠️ «{title}» kanalida bot admin huquqini yo'qotdi. Slot vaqtincha o'chirildi. Botni kanalga admin qilib qo'shing, so'ng admin paneldan slotni qayta yoqing."
 
 msgid "gate.own_channel_lost"
-msgstr "⚠️ Asosiy kanal ({chat_id}) da bot admin emas. Tomoshabinlar a'zolikni tekshira olmaydi, shuning uchun filmlar berilmaydi. Botni kanalga admin qilib qo'shing."
+msgstr "⚠️ Bot asosiy kanalda ({chat_id}) admin emas. A'zolikni tekshira olmayapti, shuning uchun filmlar berilmayapti. Botni kanalga admin qilib qo'shing."
 
 msgid "film.login_required"
 msgstr "Avval bot orqali kirishingiz kerak."

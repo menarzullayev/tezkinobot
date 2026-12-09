@@ -1407,7 +1407,7 @@ msgid "gate.slot_lost"
 msgstr "⚠️ The bot lost its admin rights in «{title}». The slot was switched off for now. Make the bot an admin of the channel, then switch the slot back on in the admin panel."
 
 msgid "gate.own_channel_lost"
-msgstr "⚠️ The bot is not an admin of the main channel ({chat_id}). Viewers cannot be checked, so films are not delivered. Make the bot an admin of the channel."
+msgstr "⚠️ The bot is not an admin of the main channel ({chat_id}). It cannot check memberships, so films are not delivered. Make the bot an admin of the channel."
 
 msgid "film.gate_required"
 msgstr "Join the channel first"
