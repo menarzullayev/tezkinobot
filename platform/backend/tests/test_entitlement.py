@@ -17,21 +17,23 @@ from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
-from app.entitlement import (
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
-    ChannelMembershipGate,
     Decision,
     EntitlementContext,
-    EntitlementService,
     FreePublicGate,
     Gate,
     MembershipRateLimiter,
-    PayPerFilmGate,
-    PremiumGate,
     RequiredAction,
     ViewerIdentity,
-    default_gates,
     parse_access_policy,
+)
+from app.modules.access_entitlement.infrastructure.entitlement import (
+    ChannelMembershipGate,
+    EntitlementService,
+    PayPerFilmGate,
+    PremiumGate,
+    default_gates,
 )
 from app.infrastructure.models import PublicTitle
 

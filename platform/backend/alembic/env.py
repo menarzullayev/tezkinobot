@@ -29,7 +29,7 @@ for _p in (_BACKEND, _ROOT):
 
 import app.modules.identity_auth.infrastructure.auth_session
 import app.infrastructure.models
-import app.promo
+import app.modules.access_entitlement.infrastructure.promo
 import app.modules.identity_auth.infrastructure.refresh_session  # noqa: F401  — refresh_sessions (SEC6)
 from app.config import get_settings
 from app.infrastructure.database import Base

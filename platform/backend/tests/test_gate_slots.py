@@ -25,7 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import gate_slots
+from app.modules.access_entitlement.infrastructure import gate_slots
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot
 from app.time_utils import utcnow
@@ -269,7 +269,8 @@ def test_expired_slot_still_credits(Session):
 
 def test_gate_requires_every_assigned_channel():
     """All three sold slots are mandatory — that is what makes the placement worth buying."""
-    from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 
     joined = {-1, -2}  # member of two of three
 
@@ -295,7 +296,8 @@ def test_gate_short_circuits_on_the_first_miss():
     Without this the sold inventory would multiply MTProto load on the busiest path and push the shared
     membership breaker toward opening — a self-inflicted outage on the money path.
     """
-    from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 
     calls: list[int] = []
 
@@ -316,7 +318,8 @@ def test_gate_short_circuits_on_the_first_miss():
 
 def test_gate_falls_back_to_the_configured_channel_when_nothing_is_sold():
     """Zero inventory must behave exactly as before ADR-023 — the change is additive."""
-    from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 
     seen: list[int] = []
 
@@ -336,7 +339,8 @@ def test_gate_falls_back_to_the_configured_channel_when_nothing_is_sold():
 
 def test_gate_stays_fail_closed_when_a_check_raises():
     """A transport error on ANY assigned channel denies — never allow on uncertainty."""
-    from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
+    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 
     async def _check(channel_id, telegram_id):
         if channel_id == -2:

@@ -4,7 +4,7 @@ Mounts ONLY the ``promo_admin`` router on a throwaway FastAPI app, overrides ``g
 (StaticPool, one shared connection) and sets a known ADMIN_TOKEN, then drives the endpoints via ``httpx``
 ``AsyncClient`` (ASGI transport). This exercises the full wiring — ``require_admin`` gating + real status codes
 (200/400/403/404/409/422) — WITHOUT importing the heavy ``app.main`` (Telegram/bot). Redemptions are seeded
-through the DOMAIN (``app.promo.redeem``) so the attribution counts assert real rows, not fixtures.
+through the DOMAIN (``app.modules.access_entitlement.infrastructure.promo.redeem``) so the attribution counts assert real rows, not fixtures.
 
 Style follows the platform tests: ``async def _flow()`` helpers + sync ``def test_*(): asyncio.run(_flow())``.
 """
@@ -19,7 +19,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.presentation.api.deps import admin_auth
 from app.infrastructure.database import Base, get_db
-from app.promo import PromoCode, PromoStatus, create_promo_code, redeem
+from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoStatus, create_promo_code, redeem
 from app.presentation.api.promo_admin import router as promo_admin_router
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105

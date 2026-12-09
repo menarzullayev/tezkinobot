@@ -21,18 +21,21 @@ from app.infrastructure.telegram_variants import dump_telegram_variants, normali
 logger = logging.getLogger(__name__)
 
 
-def _seed_candidates() -> list[Path]:
-    """Candidate seed locations, computed lazily + depth-guarded.
+def _seed_candidates(here: Path | None = None) -> list[Path]:
+    """Candidate seed locations, computed lazily and depth-guarded.
 
-    In the container the app lives at /app/app, so the repo-relative `parents[2]`/`parents[3]` ancestors
-    don't exist — accessing them eagerly at import time raised IndexError and crashed startup. The first
-    candidate (`<app_parent>/data/public_titles.json` = /app/data in the image) is what the Dockerfile ships.
+    This file is app/modules/access_entitlement/infrastructure/public_titles.py, so from it: parents[3] is the
+    `app` package, parents[4] is the backend folder (/app in the container image: the Dockerfile ships /app/data)
+    and parents[5] is the platform folder (repo layout only). A shallower location yields no candidates instead of
+    an IndexError, so a missing seed is reported as "no seed" and never crashes startup.
     """
-    here = Path(__file__).resolve()
-    parents = here.parents
-    candidates = [here.parent.parent / "data" / "public_titles.json"]  # backend/data (== /app/data in image)
-    if len(parents) > 2:
-        candidates.append(parents[2] / "data" / "public_titles.json")  # platform/data (repo layout)
+    location = Path(__file__).resolve() if here is None else here
+    parents = location.parents
+    if len(parents) <= 4:
+        return []
+    candidates = [parents[4] / "data" / "public_titles.json"]  # backend/data (== /app/data in the image)
+    if len(parents) > 5:
+        candidates.append(parents[5] / "data" / "public_titles.json")  # platform/data (repo layout)
     return candidates
 
 

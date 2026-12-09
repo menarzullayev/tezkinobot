@@ -23,9 +23,9 @@ from datetime import timedelta
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .dml_rowcount import dml_rowcount
+from app.dml_rowcount import dml_rowcount
 from app.infrastructure.models import GateIntent
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_intent")
 
