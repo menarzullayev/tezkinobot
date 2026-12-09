@@ -95,7 +95,6 @@ logging = "app.logging_setup:configure_logging"
 line-length = 120
 target-version = "py314"
 src = [".", "tests"]
-extend-exclude = ["app/patch.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
@@ -232,7 +231,6 @@ module = [
 ]
 disallow_untyped_defs = false
 disallow_untyped_calls = false
-
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
