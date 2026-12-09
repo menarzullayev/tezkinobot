@@ -26,8 +26,9 @@ from pydantic.config import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import analytics
+from app.composition.access import gate_channels_for
 from app.modules.access_entitlement.infrastructure import gate_intent
-from app.modules.access_entitlement.infrastructure.gate_slots import GateChannel, required_gate_channels
+from app.modules.access_entitlement.domain.gate_slots import GateChannel
 from app.config import get_settings
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
@@ -41,7 +42,6 @@ from app.modules.access_entitlement.domain.entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
-from app.modules.access_entitlement.infrastructure.entitlement import EntitlementService
 from app.modules.identity_auth.domain.hmac_sign import (
     PLAY_PROOF_COOKIE,
     sign_play,
@@ -67,7 +67,7 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 # Stateless gate composition (ADR-011). Channel-id + membership check resolve lazily at evaluate-time.
-entitlement_service = EntitlementService()
+from app.composition.access import entitlement_service
 
 router = APIRouter(tags=["Public Cinema"])
 
@@ -265,7 +265,7 @@ async def create_ticket(
     # The configured channel plus the viewer's sold slots (`required_gate_channels`, shared with the bot).
     gate_channels: list[GateChannel] = []
     if policy == AccessPolicy.CHANNEL_GATED:
-        gate_channels = await required_gate_channels(db, viewer.telegram_id if viewer else None)
+        gate_channels = await gate_channels_for(db, viewer.telegram_id if viewer else None)
 
     ctx = EntitlementContext(
         content_id=tezkino_id,

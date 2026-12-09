@@ -25,6 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.modules.access_entitlement.domain.gate_slots import MAX_VISIBLE, assign
 from app.modules.access_entitlement.infrastructure import gate_slots
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot
@@ -75,7 +76,7 @@ def _for(Session, telegram_id):
 def test_never_shows_more_than_three(Session):
     """THE guard. Twenty sold slots must not become a twenty-button wall."""
     _seed(Session, n=20)
-    assert len(_for(Session, 12345)) == gate_slots.MAX_VISIBLE == 3
+    assert len(_for(Session, 12345)) == MAX_VISIBLE == 3
 
 
 def test_small_inventory_is_shown_whole(Session):
@@ -111,7 +112,7 @@ def test_different_viewers_spread_across_inventory(Session):
             slots = await gate_slots.active_slots(s)
             seen: set[int] = set()
             for viewer in range(200):
-                seen.update(x.chat_id for x in gate_slots.assign(slots, viewer))
+                seen.update(x.chat_id for x in assign(slots, viewer))
             return seen, {x.chat_id for x in slots}
 
     seen, all_ids = asyncio.run(_go())
@@ -121,10 +122,8 @@ def test_different_viewers_spread_across_inventory(Session):
 def test_assign_is_pure_and_needs_no_database():
     """Deliberately a pure function: anything stored between render and verify could drift."""
     slots = [f"s{i}" for i in range(5)]
-    assert gate_slots.assign(cast(Sequence[GateSlot], slots), 3, limit=2) == gate_slots.assign(
-        cast(Sequence[GateSlot], slots), 3, limit=2
-    )
-    assert len(gate_slots.assign(cast(Sequence[GateSlot], slots), 3, limit=2)) == 2
+    assert assign(cast(Sequence[GateSlot], slots), 3, limit=2) == assign(cast(Sequence[GateSlot], slots), 3, limit=2)
+    assert len(assign(cast(Sequence[GateSlot], slots), 3, limit=2)) == 2
 
 
 # ─────────────────────────────── eligibility ───────────────────────────────
@@ -270,7 +269,7 @@ def test_expired_slot_still_credits(Session):
 def test_gate_requires_every_assigned_channel():
     """All three sold slots are mandatory — that is what makes the placement worth buying."""
     from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
-    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+    from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
 
     joined = {-1, -2}  # member of two of three
 
@@ -297,7 +296,7 @@ def test_gate_short_circuits_on_the_first_miss():
     membership breaker toward opening — a self-inflicted outage on the money path.
     """
     from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
-    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+    from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
 
     calls: list[int] = []
 
@@ -319,7 +318,7 @@ def test_gate_short_circuits_on_the_first_miss():
 def test_gate_falls_back_to_the_configured_channel_when_nothing_is_sold():
     """Zero inventory must behave exactly as before ADR-023 — the change is additive."""
     from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
-    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+    from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
 
     seen: list[int] = []
 
@@ -340,7 +339,7 @@ def test_gate_falls_back_to_the_configured_channel_when_nothing_is_sold():
 def test_gate_stays_fail_closed_when_a_check_raises():
     """A transport error on ANY assigned channel denies — never allow on uncertainty."""
     from app.modules.access_entitlement.domain.entitlement import AccessPolicy, EntitlementContext, ViewerIdentity
-    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+    from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
 
     async def _check(channel_id, telegram_id):
         if channel_id == -2:

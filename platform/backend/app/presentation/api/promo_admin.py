@@ -21,14 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.database import get_db
-from app.modules.access_entitlement.infrastructure.promo import (
-    DuplicatePromoCodeError,
-    PromoCode,
-    PromoCodeError,
-    PromoRedemption,
-    _normalize_code,
-    create_promo_code,
-)
+from app.modules.access_entitlement.domain.promo import DuplicatePromoCodeError, PromoCodeError, _normalize_code
+from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoRedemption, create_promo_code
 
 router = APIRouter(prefix="/admin/promo", tags=["Admin"], dependencies=[Depends(require_admin)])
 

@@ -1,34 +1,53 @@
-"""Platform-owned PromoCode domain — funnel discovery + attribution + film-routing (ADR-010 §18.1).
-
-Promo kodlar (masalan Instagram reel'dagi `38124`) funnel'ning kirish nuqtasi: discovery + attribution +
-filmga yo'naltirish. ADR-010 §18.1 qarori bo'yicha bu ALOHIDA `PromoCode` domeni (katalog `numeric_id`ni
-qayta ishlatish EMAS) — attribution + kampaniya + muddat + per-kod analytics kod-metadatasini talab qiladi.
-
-Bu PLATFORM store'ga tegishli (ADR-003: core payment/promo-agnostic qoladi). `user_ref` = `telegram_id`
-(platform bo'ylab foydalanuvchi identifikatori, `auth_sessions`/`login_codes` bilan bir xil — cross-store FK
-qo'yilmaydi, core alohida store). `content_id` = katalog `numeric_id` (public routing kodi, by-code endpoint
-resolve qiladigan qiymat).
-
-Legacy pattern: standalone async funksiyalar + session inject. Farq: `create_promo_code`/`redeem` o'z
-tranzaksiyasini yopadi (commit qiladi) — atomiklik va idempotentlik kafolati uchun; `lookup` faqat o'qiydi.
-"""
+"""Promo code storage and redemption."""
 
 from __future__ import annotations
-
-import enum
 from dataclasses import dataclass
 from datetime import datetime
-
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from app.infrastructure.database import Base
 from app.dml_rowcount import dml_rowcount
 from app.time_utils import as_naive_utc, utcnow
+from app.modules.access_entitlement.domain.promo import (
+    DuplicatePromoCodeError,
+    PromoCodeError,
+    PromoStatus,
+    _normalize_code,
+)
 
-# ----------------------------------------------------------------------------- models
+
+@dataclass
+class RedeemResult:
+    """`redeem` natijasi."""
+
+    status: PromoStatus
+    promo_code: PromoCode | None = None
+    redemption: PromoRedemption | None = None
+
+    @property
+    def ok(self) -> bool:
+        """Access berildimi? (yangi yoki avvalgi idempotent redemption)."""
+        return self.status in (PromoStatus.REDEEMED, PromoStatus.ALREADY_REDEEMED)
+
+
+@dataclass
+class LookupResult:
+    """`lookup` natijasi — redeem qilmasdan validlik + routing (preview/yo'naltirish uchun)."""
+
+    status: PromoStatus
+    promo_code: PromoCode | None = None
+
+    @property
+    def valid(self) -> bool:
+        """Kod hozir ishlatishga yaroqlimi (aktiv, muddati o'tmagan, to'lmagan)?"""
+        return self.status == PromoStatus.VALID
+
+    @property
+    def content_id(self) -> int | None:
+        """Kod yo'naltiradigan katalog `numeric_id` (bo'lsa)."""
+        return self.promo_code.content_id if self.promo_code is not None else None
 
 
 class PromoCode(Base):
@@ -73,72 +92,6 @@ class PromoRedemption(Base):
     __table_args__ = (UniqueConstraint("promo_code_id", "user_ref", name="uq_promo_redemption_code_user"),)
 
 
-# ----------------------------------------------------------------------------- result types
-
-
-class PromoStatus(str, enum.Enum):
-    """Kod holati — `redeem` va `lookup` uchun umumiy natija vokabulyari (DB'da saqlanmaydi)."""
-
-    VALID = "valid"  # faqat lookup: ishlatishga tayyor
-    REDEEMED = "redeemed"  # redeem: hozir muvaffaqiyatli ishlatildi
-    ALREADY_REDEEMED = "already_redeemed"  # redeem: bu foydalanuvchi allaqachon ishlatgan (idempotent)
-    EXPIRED = "expired"
-    EXHAUSTED = "exhausted"  # max_uses to'ldi
-    NOT_FOUND = "not_found"
-    INACTIVE = "inactive"
-
-
-@dataclass
-class RedeemResult:
-    """`redeem` natijasi."""
-
-    status: PromoStatus
-    promo_code: PromoCode | None = None
-    redemption: PromoRedemption | None = None
-
-    @property
-    def ok(self) -> bool:
-        """Access berildimi? (yangi yoki avvalgi idempotent redemption)."""
-        return self.status in (PromoStatus.REDEEMED, PromoStatus.ALREADY_REDEEMED)
-
-
-@dataclass
-class LookupResult:
-    """`lookup` natijasi — redeem qilmasdan validlik + routing (preview/yo'naltirish uchun)."""
-
-    status: PromoStatus
-    promo_code: PromoCode | None = None
-
-    @property
-    def valid(self) -> bool:
-        """Kod hozir ishlatishga yaroqlimi (aktiv, muddati o'tmagan, to'lmagan)?"""
-        return self.status == PromoStatus.VALID
-
-    @property
-    def content_id(self) -> int | None:
-        """Kod yo'naltiradigan katalog `numeric_id` (bo'lsa)."""
-        return self.promo_code.content_id if self.promo_code is not None else None
-
-
-# ----------------------------------------------------------------------------- errors
-
-
-class PromoCodeError(Exception):
-    """PromoCode domeni bazaviy xatosi."""
-
-
-class DuplicatePromoCodeError(PromoCodeError):
-    """Bunday `code` allaqachon mavjud (unique buzilishi)."""
-
-
-# ----------------------------------------------------------------------------- helpers
-
-
-def _normalize_code(code: str) -> str:
-    """Kodni normalizatsiya qiladi: trim + UPPERCASE — qidiruv/saqlash case-insensitive bo'lishi uchun."""
-    return code.strip().upper()
-
-
 async def _find_redemption(db: AsyncSession, promo_code_id: int, user_ref: int) -> PromoRedemption | None:
     return (
         await db.execute(
@@ -148,9 +101,6 @@ async def _find_redemption(db: AsyncSession, promo_code_id: int, user_ref: int) 
             )
         )
     ).scalar_one_or_none()
-
-
-# ----------------------------------------------------------------------------- service
 
 
 async def create_promo_code(

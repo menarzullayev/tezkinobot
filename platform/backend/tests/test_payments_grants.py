@@ -22,7 +22,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.infrastructure.database as database_mod
 from app.infrastructure.database import Base
-from app.modules.access_entitlement.infrastructure.entitlement import _default_grant_reader, _numeric_content_ref
+from app.modules.access_entitlement.infrastructure.grant_reader import _default_grant_reader, _numeric_content_ref
 from app.modules.access_entitlement.infrastructure.entitlement_grants import (
     SCOPE_FILM,
     SCOPE_PREMIUM,

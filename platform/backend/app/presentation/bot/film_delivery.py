@@ -13,6 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from core.constants.bridge_id import format_bridge_id
 
 from app import analytics
+from app.composition.access import gate_channels_for
 from app.modules.access_entitlement.infrastructure import gate_intent
 from app.config import get_settings
 from app.infrastructure.core_store import core_async_session
@@ -25,17 +26,11 @@ from app.modules.access_entitlement.domain.entitlement import (
     ViewerIdentity,
     parse_access_policy,
 )
-from app.modules.access_entitlement.infrastructure.entitlement import (
-    ChannelMembershipGate,
-    EntitlementService,
-    default_membership_check,
-    default_gates,
-)
-from app.modules.access_entitlement.infrastructure.gate_slots import (
-    GateChannel,
-    own_channel_link,
-    required_gate_channels,
-)
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
+from app.modules.access_entitlement.infrastructure.telegram_membership import default_membership_check
+from app.composition.access import default_gates, entitlement_service
+from app.modules.access_entitlement.domain.gate_slots import GateChannel
+from app.modules.access_entitlement.application.gate_channels import own_channel_link
 from app.infrastructure.models import PublicTitle
 from app.modules.access_entitlement.infrastructure.public_titles import get_public_title, get_watchable_public_title
 from app.infrastructure.telegram_variants import (
@@ -49,7 +44,6 @@ logger = logging.getLogger("tezkino.tgbot.film_delivery")
 router = Router(name="film_delivery")
 router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 settings = get_settings()
-entitlement_service = EntitlementService()
 
 # Live membership re-check on the join-resume path: bounded, so a slow Telegram call cannot hold the update
 # handler (and the intent it is about to consume) open for long.
@@ -94,7 +88,7 @@ async def _gate_channels(policy: AccessPolicy | None, telegram_id: int) -> list[
     if policy != AccessPolicy.CHANNEL_GATED:
         return []
     async with async_session() as db:
-        return await required_gate_channels(db, telegram_id)
+        return await gate_channels_for(db, telegram_id)
 
 
 async def _evaluate_access(tezkino_id: str, telegram_id: int) -> tuple[PublicTitle | None, Decision | None]:
@@ -267,7 +261,7 @@ async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) ->
     if ctx_policy is None:
         return ResumeOutcome.DENIED
     async with async_session() as db:
-        channels = await required_gate_channels(db, telegram_id) if ctx_policy == AccessPolicy.CHANNEL_GATED else []
+        channels = await gate_channels_for(db, telegram_id) if ctx_policy == AccessPolicy.CHANNEL_GATED else []
     decision = await _watch_service().evaluate(
         EntitlementContext(
             content_id=tezkino_id,

@@ -1,70 +1,112 @@
-"""Access adapters: Telegram membership check, DB grant reader, gate wiring and the entitlement service."""
+"""Gate classes and the entitlement service. Ports are injected; no I/O here."""
 
 from __future__ import annotations
-
+import abc
 import logging
-
+import math
+import time
+from collections.abc import Callable
 from app.config import get_settings
 from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
     Decision,
     EntitlementContext,
-    FreePublicGate,
-    Gate,
     GrantReader,
     MembershipChecker,
-    MembershipRateLimiter,
     RequiredAction,
-    membership_rate_limiter,
 )
 
 
 logger = logging.getLogger(__name__)
 
 
-def _is_active_member(member: object) -> bool:
-    """Pyrogram `ChatMember`'ni "hozir a'zo" bool'iga o'giradi. LEFT/BANNED/noma'lum → a'zo emas."""
-    from pyrogram.enums import ChatMemberStatus  # lazy: pyrogram'ni import paytida talab qilmaslik
-
-    status = getattr(member, "status", None)
-    if status in (ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.MEMBER):
-        return True
-    if status == ChatMemberStatus.RESTRICTED:
-        return bool(getattr(member, "is_member", False))
-    return False
+_MEMBERSHIP_RECHECK_MIN_INTERVAL = 6.0  # seconds — cooldown between two membership re-checks for one viewer
 
 
-async def default_membership_check(channel_id: int, telegram_id: int) -> bool:
-    """Standart a'zolik tekshiruvi — `tg_client.get_chat_member` orqali. Fail-closed:
+class MembershipRateLimiter:
+    """Per-`telegram_id` minimum-interval guard on the CHANNEL_GATED membership re-check (ADR-016).
 
-    client uzilgan → RuntimeError (gate JOIN_CHANNEL'ga o'giradi); a'zo bo'lmagan foydalanuvchi pyrogram
-    `UserNotParticipant` raise qiladi (gate ushlaydi → a'zo emas). Bu funksiya faqat interpretatsiya qiladi;
-    fail-closed qaror gate'da (`ChannelMembershipGate.evaluate`).
+    Mini-App "Tekshirish" (verify) tugmasi `POST /v1/ticket`ni qayta chaqiradi va har CHANNEL_GATED miss
+    `get_chat_member`ga uradi — u esa MODULE-LEVEL circuit breaker'ni (`tg_resilience.membership_breaker`)
+    baham ko'radi. 5 ketma-ket FloodWait o'sha breaker'ni ochadi va BARCHA foydalanuvchilar uchun 30s
+    fail-close qiladi (self-DoS). Bitta spammer verify'ni bosishi shu shared breaker'ni ocholmasin uchun bu
+    pre-guard bir xil `telegram_id`ning qisqa cooldown ichidagi qayta-tekshiruvini `get_chat_member`GA
+    YETGUNCHA rad etadi.
 
-    Chaqiruv `resilient_call` bilan o'raladi (Quick-win #3b): O'TKINCHI xato (tarmoq/vaqtinchalik RPC) qisqa
-    backoff bilan qayta uriniladi. Bu XAVFSIZLIKNI ZAIFLASHTIRMAYDI — `UserNotParticipant` (aniq "a'zo emas")
-    qayta urinilmaydi va breaker'ni ochmaydi; barcha urinishlar tugasa yoki breaker ochiq bo'lsa xato ko'tariladi
-    → gate DENY qiladi (fail-closed). Qayta urinish faqat o'tkinchi noto'g'ri-deny'ni yumshatadi, allow'ga aylantirmaydi.
+    Deny'ni HECH QACHON allow'ga aylantirmaydi: `check` faqat "davom et" yoki "N soniya kut" deydi — bu
+    fail-closed gate oldidagi pre-guard, throttled javob baribir hech qanday ticket bermaydi.
+
+    SINGLE-REPLICA farazi: timestamp map SHU process xotirasida yashaydi. Platforma bitta backend process
+    ishlatadi — u MTProto pool + shared breaker'ga egalik qiladi (ADR-006), shuning uchun shared store (Redis)
+    shart emas. N replika bo'lsa bu guard per-replica bo'ladi (attacker N× budjet oladi), lekin breaker ham
+    per-replica — bog'lanish saqlanadi; o'shanda guard shared store'ga ko'chirilishi kerak.
+
+    Chegaralangan: monotonic timestamplar, map `max_entries`dan oshsa lazy tozalanadi (avval cooldown o'tgan
+    stale yozuvlar, keyin eng eskilari) — shuning uchun distinct id'lar toshqini uni cheksiz o'stira olmaydi.
     """
-    from app.infrastructure.telegram import (
-        mark_flood_wait,
-        tg_client,
-    )  # lazy: gate'ni import qilish uchun client pool qurish shart emas
-    from app.infrastructure.tg_resilience import membership_breaker, resilient_call
 
-    if not getattr(tg_client, "is_connected", False):
-        raise RuntimeError("telegram client not connected")
+    def __init__(
+        self,
+        *,
+        min_interval: float = _MEMBERSHIP_RECHECK_MIN_INTERVAL,
+        max_entries: int = 10_000,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._min_interval = min_interval
+        self._max_entries = max_entries
+        self._clock = clock  # inject qilinadi → real sleep'siz deterministik test
+        self._last: dict[int, float] = {}
 
-    async def _call() -> object:
-        return await tg_client.get_chat_member(channel_id, telegram_id)
+    def check(self, telegram_id: int) -> int | None:
+        """`None` → bu viewer `get_chat_member`ga davom etsin (urinish qayd etiladi); aks holda qayta urinishdan
+        oldin kutiladigan butun soniya. Monotonic soat — devor-soati sakrashlaridan himoyalangan.
 
-    member = await resilient_call(
-        _call,
-        call_class="get_chat_member",
-        breaker=membership_breaker,
-        on_flood=lambda secs: mark_flood_wait(tg_client, secs),
-    )
-    return _is_active_member(member)
+        Faqat DAVOM etilganda timestamp yoziladi: cooldown oynasi oxirgi HAQIQIY tekshiruvdan o'lchanadi, shuning
+        uchun throttled urinishlar cooldown'ni cheksiz uzaytirmaydi (legitim ikki-bosishni ochlantirmaydi)."""
+        now = self._clock()
+        last = self._last.get(telegram_id)
+        if last is not None:
+            elapsed = now - last
+            if elapsed < self._min_interval:
+                return max(1, math.ceil(self._min_interval - elapsed))
+        self._maybe_evict(now)
+        self._last[telegram_id] = now
+        return None
+
+    def reset(self, telegram_id: int) -> None:
+        """The viewer's membership just changed (a join): their next check must be fresh, not throttled."""
+        self._last.pop(telegram_id, None)
+
+    def _maybe_evict(self, now: float) -> None:
+        """Lazy tozalash — faqat map max_entries'ga yetganda (odatiy yo'l O(1))."""
+        if len(self._last) < self._max_entries:
+            return
+        cutoff = now - self._min_interval
+        for tid in [t for t, ts in self._last.items() if ts <= cutoff]:
+            del self._last[tid]  # cooldown o'tgan → endi hech kimni throttle qilmaydi
+        if len(self._last) >= self._max_entries:  # hali fresh distinct id toshqini → eng eskilarini tashla
+            overflow = len(self._last) - self._max_entries + 1
+            for tid, _ts in sorted(self._last.items(), key=lambda kv: kv[1])[:overflow]:
+                del self._last[tid]
+
+
+# Shared limiter for the production gate (module-level singleton — state persists across requests, mirrors the
+# shared breaker). Bare gates in unit tests omit it (throttle disabled) or inject a fresh one.
+membership_rate_limiter = MembershipRateLimiter()
+
+
+class Gate(abc.ABC):
+    """Bitta access-policy uchun qaror qatlami. `evaluate` doim `Decision` qaytaradi (raise emas)."""
+
+    @abc.abstractmethod
+    async def evaluate(self, ctx: EntitlementContext) -> Decision: ...
+
+
+class FreePublicGate(Gate):
+    """Doim allow — anonim ham OK. ADR-009 (public katalog/tomosha) shu bilan saqlanadi."""
+
+    async def evaluate(self, ctx: EntitlementContext) -> Decision:
+        return Decision.allowed()
 
 
 class ChannelMembershipGate(Gate):
@@ -79,12 +121,12 @@ class ChannelMembershipGate(Gate):
         self,
         *,
         channel_id: int | None = None,
-        is_member: MembershipChecker | None = None,
+        is_member: MembershipChecker,
         rate_limiter: MembershipRateLimiter | None = None,
     ) -> None:
         # channel_id None → evaluate paytida settings'dan o'qiladi (deploy config, ADR-011 §18.3).
         self._channel_id = channel_id
-        self._is_member = is_member or default_membership_check
+        self._is_member = is_member
         # None → per-viewer throttle o'chirilgan (unit-test uchun yalang'och gate). `default_gates()` shared
         # singleton'ni ulaydi → production gate himoyalangan; inject qilish testga cooldown'ni deterministik
         # boshqarish imkonini beradi (ADR-016).
@@ -135,31 +177,6 @@ class ChannelMembershipGate(Gate):
                 decision.blocking_channel = channel_id
                 return decision
         return Decision.allowed()
-
-
-def _numeric_content_ref(content_id: str) -> int | None:
-    """Ticket kontekstining public content id'sini (tezkino_id) ledger'ning numeric katalog id'siga best-effort
-    o'giradi. SP3: faqat decimal tezkino_id o'giriladi; to'liq custom_code→numeric_id katalog resolve'i Stars
-    webhook (SP4) bilan keladi — u grant'ni to'lagan aniq numeric_id'ga bog'laydi. Numeric bo'lmagan id → None →
-    PayPerFilmGate fail-closed (filmni identifikatsiya qila olmasa grant tekshirib bo'lmaydi)."""
-    try:
-        return int(content_id)
-    except TypeError, ValueError:
-        return None
-
-
-async def _default_grant_reader(telegram_id: int, scope: str, content_ref: str) -> bool:
-    """Production grant-reader — O'Z platforma sessiyasini ochadi (`notification_jobs` kabi) va JONLI grant o'qiydi.
-    `default_gates()` paid gate'larga ulaydi. Fail-closed qaror CHAQIRUVCHIda (gate har qanday xatoda deny qiladi).
-    Lazy import gate modulini import paytida DB'siz saqlaydi (sof/unit-testable, `default_membership_check` kabi)."""
-    from app.infrastructure.database import async_session  # lazy: gate importida engine qurish shart emas
-    from .entitlement_grants import SCOPE_FILM, has_active_grant
-
-    content_id = _numeric_content_ref(content_ref) if scope == SCOPE_FILM else None
-    if scope == SCOPE_FILM and content_id is None:
-        return False  # resolve bo'lmaydigan film id → grant mos kelmaydi (fail closed)
-    async with async_session() as db:
-        return await has_active_grant(db, telegram_id, scope, content_id)
 
 
 class _GrantGate(Gate):
@@ -217,22 +234,6 @@ class PayPerFilmGate(_GrantGate):
     _deny_action = RequiredAction.PURCHASE_REQUIRED
 
 
-def default_gates() -> dict[AccessPolicy, Gate]:
-    """Standart policy → gate map. Yangi policy qo'shish = shu map'ga bitta yozuv."""
-    return {
-        AccessPolicy.FREE_PUBLIC: FreePublicGate(),
-        # Shared limiter (ADR-016) → verify-spam bitta spammer'dan shared breaker'ni himoya qiladi.
-        AccessPolicy.CHANNEL_GATED: ChannelMembershipGate(rate_limiter=membership_rate_limiter),
-        # ADR-018 step 3: paid gate'lar JONLI grant ledger'ini o'qiydi. HOZIR ulash XAVFSIZ — grant faqat
-        # entitlement_grants.apply_paid_transaction orqali paydo bo'ladi (uni faqat SP4 credential-gated Stars
-        # webhook chaqiradi), shu sababli u paytgacha has_active_grant hamma uchun False → deny. Read-path'ni
-        # ulash paid content'ni JONLI qilmaydi: SP4 + real credential'lardan oldin hech qanday paid ticket mint
-        # qilinmaydi (grant yo'q → deny).
-        AccessPolicy.PREMIUM: PremiumGate(grant_reader=_default_grant_reader),
-        AccessPolicy.PAY_PER_FILM: PayPerFilmGate(grant_reader=_default_grant_reader),
-    }
-
-
 class EntitlementService:
     """Access-policy bo'yicha mos gate'ga dispatch qiladi (ADR-003 seam realized).
 
@@ -240,8 +241,8 @@ class EntitlementService:
     policy → fail-closed deny. Gate'lar konstruktordan inject qilinishi mumkin (test/config uchun).
     """
 
-    def __init__(self, gates: dict[AccessPolicy, Gate] | None = None) -> None:
-        self._gates = gates if gates is not None else default_gates()
+    def __init__(self, gates: dict[AccessPolicy, Gate]) -> None:
+        self._gates = gates
 
     async def evaluate(self, ctx: EntitlementContext) -> Decision:
         gate = self._gates.get(ctx.access_policy)

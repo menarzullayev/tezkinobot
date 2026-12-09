@@ -28,7 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.modules.access_entitlement.infrastructure.promo import PromoStatus
+from app.modules.access_entitlement.domain.promo import PromoStatus
 from aiogram.types import Message
 from typing import Any, cast
 from app.presentation.bot import funnel as funnel_mod
