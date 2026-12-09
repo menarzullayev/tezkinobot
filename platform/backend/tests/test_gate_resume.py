@@ -29,7 +29,7 @@ from sqlalchemy.pool import StaticPool
 from app import gate_intent
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateIntent
-from app.presentation.bot import gate_watch
+from app.presentation.bot import film_delivery, gate_watch
 from app.time_utils import utcnow
 
 VIEWER = 5551234
@@ -179,6 +179,12 @@ def wired(monkeypatch, Session):
         return "https://cinema.example/code/42", "Merlin"
 
     monkeypatch.setattr(gate_watch, "_title_url", _url)
+
+    # The resume re-checks admission live (ADR-023); Telegram is not reachable here, so the check is stubbed as "member".
+    async def _admitted(chat_id, telegram_id):
+        return True
+
+    monkeypatch.setattr(film_delivery, "watch_membership", _admitted)
     return Session
 
 
