@@ -26,9 +26,23 @@ dev = [
   "diff-cover==12.0.0",
   "ruff==0.17.6",
   "mypy==2.4.1",
+  # Test rules v1.10 (0008.83-0008.85): property tests, no network, frozen time.
+  "hypothesis==6.170.34",
+  "pytest-socket==0.8.1",
+  "time-machine==3.6.0",
 ]
 
 [tool.uv]
+
+[tool.deptry]
+known_first_party = ["core"]
+
+# Each entry has a reason (0008.90). asyncpg and aiosqlite are loaded by name from DATABASE_URL (0008.43).
+# pyrogram and accounts are imported inside the deferred telegram_migration upload function only: pyrogram comes
+# from the platform backend at run time, accounts is the operator's tooling outside this repository.
+[tool.deptry.per_rule_ignores]
+DEP001 = ["pyrogram", "accounts"]
+DEP002 = ["asyncpg", "aiosqlite"]
 
 [tool.ruff]
 line-length = 100
@@ -48,6 +62,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "R
 
 [tool.pytest.ini_options]
 timeout = 60
+addopts = ["--allow-hosts=127.0.0.1,::1"]  # 0008.84: no real network in tests
 pythonpath = [".", ".."]
 testpaths = ["tests"]
 strict_markers = true
