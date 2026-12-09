@@ -21,18 +21,31 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.infrastructure.models import GateSlot, GateSlotJoin
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_slots")
 
-# Hard ceiling on what one viewer is asked to join (ADR-023 #10).
+# Hard ceiling on what one viewer is asked to join from the sold inventory (ADR-023 #10). The configured
+# channel is not part of the inventory and is added on top of it.
 MAX_VISIBLE = 3
+
+
+@dataclass(frozen=True)
+class GateChannel:
+    """One chat a viewer must be a member of before the film is released (bot and site use the same list)."""
+
+    chat_id: int
+    title: str
+    url: str
+    is_slot: bool = False
 
 
 async def active_slots(db: AsyncSession) -> list[GateSlot]:
@@ -77,6 +90,34 @@ async def slots_for_viewer(db: AsyncSession, telegram_id: int | None, limit: int
     if telegram_id is None:
         return list(slots[:limit])
     return assign(slots, telegram_id, limit)
+
+
+async def required_gate_channels(db: AsyncSession, telegram_id: int | None) -> list[GateChannel]:
+    """Every chat this viewer must join, in order: the configured channel first, then their sold slots.
+
+    The single source of the rule for the bot (`film_delivery`, `gate_watch`) and the site (`public_stream`):
+    they must answer the same question for the same viewer. The configured channel is included only when
+    ENTITLEMENT_CHANNEL_ID is set (0 means not configured). A slot on the same chat is not repeated; the slot's
+    title and invite link are kept. If the slot lookup fails the viewer is asked for the configured channel only,
+    which is what the gate did before partner slots existed.
+    """
+    settings = get_settings()
+    own_id = settings.entitlement_channel_id
+    channels: list[GateChannel] = []
+    if own_id:
+        channels.append(GateChannel(chat_id=own_id, title="", url=settings.entitlement_channel_url))
+    try:
+        slots = await slots_for_viewer(db, telegram_id)
+    except Exception:
+        logger.warning("gate slot lookup failed; requiring the configured channel only", exc_info=True)
+        return channels
+    for slot in slots:
+        slot_channel = GateChannel(chat_id=slot.chat_id, title=slot.title, url=slot.invite_url, is_slot=True)
+        if any(c.chat_id == slot.chat_id for c in channels):
+            channels = [slot_channel if c.chat_id == slot.chat_id else c for c in channels]
+        else:
+            channels.append(slot_channel)
+    return channels
 
 
 async def record_join(db: AsyncSession, chat_id: int, telegram_id: int) -> bool:

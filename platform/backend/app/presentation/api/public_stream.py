@@ -25,7 +25,8 @@ from pydantic import BaseModel, Field
 from pydantic.config import ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import analytics, gate_intent, gate_slots
+from app import analytics, gate_intent
+from app.gate_slots import GateChannel, required_gate_channels
 from app.config import get_settings
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
@@ -254,18 +255,16 @@ async def create_ticket(
     # ADR-023 #5/#10: resolve THIS viewer's slice of the sold gate inventory (max 3, deterministic per
     # viewer). Done here, not in the gate, because the gate is deliberately DB-free — and because the same
     # list must be rendered on the deny below, so deriving it twice from one place keeps them identical.
-    gate_channels: list[Any] = []
+    # The configured channel plus the viewer's sold slots (`required_gate_channels`, shared with the bot).
+    gate_channels: list[GateChannel] = []
     if policy == AccessPolicy.CHANNEL_GATED:
-        try:
-            gate_channels = await gate_slots.slots_for_viewer(db, viewer.telegram_id if viewer else None)
-        except Exception:
-            logger.warning("gate slot lookup failed; falling back to the configured channel", exc_info=True)
+        gate_channels = await required_gate_channels(db, viewer.telegram_id if viewer else None)
 
     ctx = EntitlementContext(
         content_id=tezkino_id,
         access_policy=policy,
         viewer=viewer,
-        required_channels=tuple(s.chat_id for s in gate_channels),
+        required_channels=tuple(c.chat_id for c in gate_channels),
     )
     decision = await entitlement_service.evaluate(ctx)
     if not decision.allow:
@@ -283,15 +282,15 @@ async def create_ticket(
         # "Kanalga qo'shil" button. Additive/backward-compatible (empty string in dev when unset); the
         # membership check remains the sole server-side boundary — this is a UX hint only.
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
-            # `channel_url` must point at the chat that ACTUALLY blocked this viewer. Once slots are sold the
-            # gate stops checking `entitlement_channel_url`, so advertising it would send the viewer to join a
-            # channel nobody verifies — they join, retry, and are refused forever while the backend looks
-            # healthy. The single-button client therefore converges by walking one blocker at a time.
-            blocking = next((s for s in gate_channels if s.chat_id == decision.blocking_channel), None)
-            detail["channel_url"] = blocking.invite_url if blocking else settings.entitlement_channel_url
-            # The full assigned set, so a client that can render several shows them all at once instead.
-            if gate_channels:
-                detail["channels"] = [{"title": s.title, "url": s.invite_url} for s in gate_channels]
+            # `channel_url` must point at the chat that ACTUALLY blocked this viewer. The gate checks every chat in
+            # `gate_channels` (the configured channel and the sold slots), so the blocker is one of them; advertising
+            # a chat the gate does not check would send the viewer to join a channel that never releases the film.
+            blocking = next((c for c in gate_channels if c.chat_id == decision.blocking_channel), None)
+            detail["channel_url"] = blocking.url if blocking else settings.entitlement_channel_url
+            # The full required set, but only when partner slots are involved: a slotless viewer's response is the
+            # same as before (the configured channel alone, no `channels` key).
+            if any(c.is_slot for c in gate_channels):
+                detail["channels"] = [{"title": c.title, "url": c.url} for c in gate_channels]
             # ADR-023 #6/#7: remember what they were trying to watch. Joining the channel takes them OUT of
             # the Mini App, so the context they would come back to is already gone by then; the bot restores
             # it from here the moment Telegram reports the join. Best-effort — never blocks this 403.

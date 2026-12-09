@@ -1394,6 +1394,9 @@ msgstr "🎬 «{title}» — {quality} sent. Need another quality? Pick one belo
 msgid "film.gate_join"
 msgstr "🎬 «{title}»\n\nJoin the channel first to watch 👇"
 
+msgid "film.gate_join_many"
+msgstr "🎬 «{title}»\n\nTo watch, join all the channels below 👇"
+
 msgid "film.gate_required"
 msgstr "Join the channel first"
 

@@ -196,6 +196,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "Telegram credentials incomplete — skipping MTProto start (public index / ticket still available)"
         )
 
+    # A gate channel with an ID but no link: viewers are asked to join a chat they cannot open (the gate would never
+    # release them). Logged so the misconfiguration is visible at startup; the admin diagnostics show it too.
+    if settings.entitlement_channel_id and not settings.entitlement_channel_url:
+        logger.warning(
+            "ENTITLEMENT_CHANNEL_ID is set but ENTITLEMENT_CHANNEL_URL is empty: viewers cannot open the gate channel"
+        )
+
     # One-line preflight so a silently-down funnel is visible at startup. Booleans/counts only — never the token.
     _tg = telegram_status()
     logger.info(

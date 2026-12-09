@@ -148,7 +148,13 @@ async def _probe_entitlement_gate(bot_id: int) -> dict[str, Any]:
     disconnected client / any Telegram error degrades to ``resolve="error"`` (never raises, never changes config).
     """
     channel_id = getattr(settings, "entitlement_channel_id", 0) or 0
-    result: dict[str, Any] = {"configured": bool(channel_id), "channel_id": channel_id, "resolve": "skipped"}
+    result: dict[str, Any] = {
+        "configured": bool(channel_id),
+        "channel_id": channel_id,
+        # A channel without a link cannot be joined from the gate: the viewer is asked to join a chat they cannot open.
+        "url_configured": bool(settings.entitlement_channel_url),
+        "resolve": "skipped",
+    }
     if not channel_id:
         return result
     try:
@@ -389,6 +395,7 @@ def _raw_blockquote(
 
     lines.append(
         f">>> `entitlement_gate` configured={gate['configured']} channel={gate['channel_id']} resolve={gate['resolve']}"
+        f" url_configured={gate.get('url_configured', False)}"
     )
 
     lines.append(

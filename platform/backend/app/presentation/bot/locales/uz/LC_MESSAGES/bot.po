@@ -1394,6 +1394,9 @@ msgstr "🎬 «{title}» — {quality} yuborildi. Boshqa sifat kerak bo'lsa, pas
 msgid "film.gate_join"
 msgstr "🎬 «{title}»\n\nTomosha qilish uchun avval kanalga a'zo bo'ling 👇"
 
+msgid "film.gate_join_many"
+msgstr "🎬 «{title}»\n\nTomosha qilish uchun quyidagi kanallarning hammasiga a'zo bo'ling 👇"
+
 msgid "film.login_required"
 msgstr "Avval bot orqali kirishingiz kerak."
 

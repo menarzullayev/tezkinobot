@@ -308,7 +308,16 @@ def test_last_of_three_joins_resumes(wired, monkeypatch):
     monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
 
     bot = _FakeBot()
-    for chat in (-200, -201, -202):
+    # The configured channel is required too (owner 2026-12-10): it is joined first, then the three partner slots.
+    # The live membership check for earlier joins is stubbed with the chats this viewer has actually joined.
+    joined: set[int] = set()
+
+    async def _member(chat_id, telegram_id):
+        return chat_id in joined
+
+    monkeypatch.setattr(gate_watch, "watch_membership", _member)
+    for chat in (CHANNEL, -200, -201, -202):
+        joined.add(chat)
         asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=chat), bot))
 
     assert len(bot.sent) == 1, f"expected exactly one resume after the final join, got {len(bot.sent)}"

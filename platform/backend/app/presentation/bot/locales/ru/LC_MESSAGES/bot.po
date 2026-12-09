@@ -1402,6 +1402,9 @@ msgstr "🎬 «{title}» — {quality} отправлено. Нужно друг
 msgid "film.gate_join"
 msgstr "🎬 «{title}»\n\nЧтобы смотреть, сначала вступите в канал 👇"
 
+msgid "film.gate_join_many"
+msgstr "🎬 «{title}»\n\nЧтобы смотреть, вступите во все каналы ниже 👇"
+
 msgid "film.gate_required"
 msgstr "Сначала вступите в канал"
 

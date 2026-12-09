@@ -1398,6 +1398,9 @@ msgstr "🎬 «{title}» — {quality} жіберілді. Басқа сапа �
 msgid "film.gate_join"
 msgstr "🎬 «{title}»\n\nКөру үшін алдымен арнаға қосылыңыз 👇"
 
+msgid "film.gate_join_many"
+msgstr "🎬 «{title}»\n\nКөру үшін төмендегі барлық арналарға қосылыңыз 👇"
+
 msgid "film.gate_required"
 msgstr "Алдымен арнаға қосылыңыз"
 

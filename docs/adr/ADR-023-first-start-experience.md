@@ -135,3 +135,18 @@ menyu tugmalari hech qachon mos kelmasdi. Batafsil — o'sha commit xabarida.
   qayta yoziladi (tushuntirish emas, harakat).
 - **ADR-011** — PLAY chegarasidagi gate tasdiqlandi (#2).
 - **BUSINESS.md §18.4** — premium nima berishi #17 bilan aniqlashtirildi (gate'ni chetlab o'tadi).
+
+## Addendum (2026-12-10): hamkor gate'i sozlangan kanalni ham talab qiladi
+
+Owner qarori: CHANNEL_GATED titul bot va saytda bir xil ro'yxatni talab qiladi — avval sozlangan kanal
+(`ENTITLEMENT_CHANNEL_ID`, `0` bo'lsa yo'q), so'ng tomoshabinga sotilgan hamkor slotlari (ko'pi bilan 3).
+Ro'yxat `app/gate_slots.py::required_gate_channels` da yagona; bot va sayt shu funksiyadan foydalanadi.
+
+- Hamkor slotlari sotuv inventari bo'lib qoladi: kanal sotilmagan bo'lsa ham u gate'da qoladi.
+- Premium, FREE_PUBLIC, anonim va LOGIN yo'llari o'zgarmaydi; `entitlement.py` mantig'i o'zgarmaydi.
+- Hamkor hisobi (`joins_count`) faqat haqiqiy qo'shilishlarda oshadi, har bir shaxs uchun bir marta.
+- Ommaviy repo matni neytral: kanal nomi va havolasi ko'rsatiladi, ichki sozlamalar ko'rsatilmaydi.
+- `ENTITLEMENT_CHANNEL_ID` o'rnatilgan, `ENTITLEMENT_CHANNEL_URL` bo'sh bo'lsa, ilova ogohlantirish yozadi
+  va admin diagnostikasi `url_configured=False` ko'rsatadi.
+
+Oldingi qoida ("sotilgan hamkor kanali sozlangan kanal o'rnini bosadi") bekor qilindi.
