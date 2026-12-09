@@ -62,11 +62,11 @@ class PatchedClient(PyroClient):
             if not message_id:
                 raise TypeError("message_id is required")
             msg = await self.get_messages(chat_id=chat_id, message_ids=message_id)
-            if msg.empty:  # type: ignore
+            if msg.empty:  # type: ignore[union-attr]  # get_messages is typed as a union; a single id yields one Message
                 raise ValueError("message id is invalid")
-            if not msg.from_user.is_self:  # type: ignore
+            if not msg.from_user.is_self:  # type: ignore[union-attr]  # same union; from_user is set for a bot's own message
                 raise ValueError("cannot use self message")
-            # if not await self.check_cbd(msg.reply_markup):  # type: ignore
+            # if not await self.check_cbd(msg.reply_markup):
             #     raise TypeError("message type invalid [no callback button]")
             key = f"{chat_id}:{message_id}"
         elif inline_message_id:
