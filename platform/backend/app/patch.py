@@ -25,6 +25,10 @@ class _Listener(TypedDict):
 
 
 class PatchedClient(PyroClient):
+    # Pool attributes set by telegram.build_clients(); annotation only, so no runtime default is added.
+    pool_index: int
+    flood_until: float
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.listeners: dict[str, _Listener] = {}
         super().__init__(*args, **kwargs)

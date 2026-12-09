@@ -11,6 +11,7 @@ import asyncio
 import logging
 import time
 from pathlib import Path
+from typing import Any, NoReturn, cast
 
 from pyrogram.types import Message
 
@@ -37,15 +38,15 @@ def get_session_name(index: int) -> str:
 # (no playback, no storage forward) while the app otherwise boots fine — a silent, easy-to-misread failure.
 # Pyrogram 2.0.x tolerated import-time construction, which is why this only appeared once the pinned fork
 # from the lock file was actually installed.
-clients: list = []
+clients: list[Client] = []
 
 
-def build_clients() -> list:
+def build_clients() -> list[Client]:
     """Construct the pool: main token first, then helper tokens.
 
     MUST be called from inside the running event loop (see the module note above).
     """
-    built = []
+    built: list[Client] = []
     for i, token in enumerate(settings.all_bot_tokens):
         client = Client(
             name=get_session_name(i),
@@ -67,20 +68,20 @@ def build_clients() -> list:
 class _DisconnectedClient:
     is_connected = False
 
-    async def get_messages(self, *args, **kwargs):
+    async def get_messages(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise RuntimeError("Telegram client not configured")
 
-    async def delete_messages(self, *args, **kwargs):
+    async def delete_messages(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise RuntimeError("Telegram client not configured")
 
-    async def copy_message(self, *args, **kwargs):
+    async def copy_message(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise RuntimeError("Telegram client not configured")
 
-    async def get_chat_member(self, *args, **kwargs):
+    async def get_chat_member(self, *args: Any, **kwargs: Any) -> NoReturn:
         # Entitlement membership check (ADR-011) fails closed when the client isn't configured.
         raise RuntimeError("Telegram client not configured")
 
-    async def get_chat(self, *args, **kwargs):
+    async def get_chat(self, *args: Any, **kwargs: Any) -> NoReturn:
         # Storage-channel readiness probe raises when unconfigured (probe guards on is_connected first).
         raise RuntimeError("Telegram client not configured")
 
@@ -97,10 +98,10 @@ class _MainClientProxy:
     stub while the pool is empty (so callers keep their fail-closed behaviour).
     """
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         return getattr(clients[0] if clients else _disconnected, name)
 
-    def __setattr__(self, name, value):  # mark_flood_wait() writes flood_until through this handle
+    def __setattr__(self, name: str, value: Any) -> None:  # mark_flood_wait() writes flood_until through this handle
         setattr(clients[0] if clients else _disconnected, name, value)
 
 
@@ -117,19 +118,19 @@ logger = logging.getLogger(__name__)
 _FLOOD_COOLDOWN_BUFFER_SEC = 1.0  # small pad so we don't re-hit the same FloodWait right at the boundary
 
 
-def mark_flood_wait(client, seconds: float) -> None:
+def mark_flood_wait(client: Any, seconds: float) -> None:
     """Record a FloodWait cooldown on a pool client. Extends (never shortens) any existing cooldown."""
     until = time.monotonic() + max(0.0, float(seconds)) + _FLOOD_COOLDOWN_BUFFER_SEC
     client.flood_until = max(getattr(client, "flood_until", 0.0), until)
     logger.warning("client %s FloodWait cooldown %.1fs", getattr(client, "pool_index", "?"), seconds)
 
 
-def client_cooldown_remaining(client) -> float:
+def client_cooldown_remaining(client: Any) -> float:
     """Seconds until ``client`` leaves FloodWait cooldown (0.0 == available now)."""
     return max(0.0, getattr(client, "flood_until", 0.0) - time.monotonic())
 
 
-def available_clients() -> list:
+def available_clients() -> list[Client]:
     """Pool clients NOT currently in FloodWait cooldown, in pool order (empty if every client is cooling)."""
     return [c for c in clients if client_cooldown_remaining(c) <= 0.0]
 
@@ -137,7 +138,7 @@ def available_clients() -> list:
 # ── lifecycle helpers ────────────────────────────────────────────────
 
 
-async def start_one_client(i, c):
+async def start_one_client(i: int, c: Client) -> None:
     try:
         await c.start()
         me = await c.get_me()
@@ -147,14 +148,14 @@ async def start_one_client(i, c):
         logger.error("Client %d failed to start: %s", i, e)
 
 
-async def start_all_clients():
+async def start_all_clients() -> None:
     if not clients:
         clients.extend(build_clients())  # in-loop construction — required by pyrotgfork >= 2.2
     logger.info("Starting %d Telegram client(s)...", len(clients))
     await asyncio.gather(*(start_one_client(i, c) for i, c in enumerate(clients)))
 
 
-async def stop_one_client(c):
+async def stop_one_client(c: Client) -> None:
     try:
         if c.is_connected:
             await c.stop()
@@ -162,7 +163,7 @@ async def stop_one_client(c):
         pass
 
 
-async def stop_all_clients():
+async def stop_all_clients() -> None:
     await asyncio.gather(*(stop_one_client(c) for c in clients))
 
 
@@ -171,7 +172,7 @@ async def stop_all_clients():
 # triggers an MTProto call on the hot path (rate-limit risk); it is warmed once at startup by the lifespan.
 _STORAGE_PROBE_TTL_SEC = 300.0
 # status: "unknown" (never successfully probed) | "ok" | "error"; checked_at is a monotonic timestamp.
-_storage_probe: dict = {"status": "unknown", "checked_at": 0.0}
+_storage_probe: dict[str, Any] = {"status": "unknown", "checked_at": 0.0}
 
 
 async def probe_storage_channel(*, force: bool = False) -> str:
@@ -185,20 +186,20 @@ async def probe_storage_channel(*, force: bool = False) -> str:
     now = time.monotonic()
     fresh = (now - _storage_probe["checked_at"]) < _STORAGE_PROBE_TTL_SEC
     if not force and fresh and _storage_probe["status"] != "unknown":
-        return _storage_probe["status"]
+        return str(_storage_probe["status"])
     if not getattr(tg_client, "is_connected", False):
         # Don't attempt get_chat on a disconnected client; keep whatever we last knew (often "unknown").
-        return _storage_probe["status"]
+        return str(_storage_probe["status"])
     try:
         await tg_client.get_chat(settings.telegram_storage_channel_id)
         _storage_probe.update(status="ok", checked_at=now)
     except Exception:
         logger.warning("storage-channel preflight probe failed", exc_info=True)
         _storage_probe.update(status="error", checked_at=now)
-    return _storage_probe["status"]
+    return str(_storage_probe["status"])
 
 
-def telegram_status() -> dict:
+def telegram_status() -> dict[str, Any]:
     """Cheap, synchronous snapshot of Telegram-side readiness — no MTProto calls, never raises.
 
     Informational/degraded semantics (fail-soft): the funnel is allowed to be absent (boot-without-Telegram),
@@ -250,7 +251,7 @@ async def get_message_from_channel(message_id: int) -> Message:
     """
 
     async def _call() -> Message:
-        return await tg_client.get_messages(settings.telegram_storage_channel_id, message_id)
+        return cast(Message, await tg_client.get_messages(settings.telegram_storage_channel_id, message_id))
 
     return await resilient_call(
         _call,
@@ -272,10 +273,13 @@ async def forward_to_storage_channel(from_chat_id: int, message_id: int) -> Mess
     """
 
     async def _call() -> Message:
-        return await tg_client.copy_message(
-            chat_id=settings.telegram_storage_channel_id,
-            from_chat_id=from_chat_id,
-            message_id=message_id,
+        return cast(
+            Message,
+            await tg_client.copy_message(
+                chat_id=settings.telegram_storage_channel_id,
+                from_chat_id=from_chat_id,
+                message_id=message_id,
+            ),
         )
 
     return await resilient_call(
