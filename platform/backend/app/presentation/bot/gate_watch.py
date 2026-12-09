@@ -29,11 +29,12 @@ from aiogram.filters.chat_member_updated import JOIN_TRANSITION, ChatMemberUpdat
 from aiogram.types import ChatMemberUpdated, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
+from app.composition.access import gate_channels_for
 from app.modules.access_entitlement.infrastructure import gate_intent
 from app.modules.access_entitlement.infrastructure import gate_slots
 from app.bot_common import resolve_user_locale
 from app.config import get_settings
-from app.modules.access_entitlement.domain.entitlement import membership_rate_limiter
+from app.modules.access_entitlement.application.entitlement import membership_rate_limiter
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from .film_delivery import watch_membership
@@ -112,7 +113,7 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     try:
         async with async_session() as db:
             await gate_slots.record_join(db, event.chat.id, user.id)
-            channels = await gate_slots.required_gate_channels(db, user.id)
+            channels = await gate_channels_for(db, user.id)
             if event.chat.id not in {c.chat_id for c in channels}:
                 return
             if not await gate_intent.peek(db, user.id):

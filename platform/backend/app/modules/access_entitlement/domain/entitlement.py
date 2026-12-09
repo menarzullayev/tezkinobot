@@ -1,17 +1,9 @@
-"""Pure access rules: policies, decisions, the gate interface and the membership rate limiter. No I/O."""
+"""Pure access rules: policies, decisions, the membership and grant ports. No I/O."""
 
 from __future__ import annotations
-
-import abc
 import enum
-import logging
-import math
-import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-
-
-logger = logging.getLogger(__name__)
 
 
 class AccessPolicy(str, enum.Enum):
@@ -124,95 +116,6 @@ class Decision:
 
 # (channel_id, telegram_id) -> a'zomi? Inject qilinadi → gate real Telegram'siz unit-testable.
 MembershipChecker = Callable[[int, int], Awaitable[bool]]
-
-
-_MEMBERSHIP_RECHECK_MIN_INTERVAL = 6.0  # seconds — cooldown between two membership re-checks for one viewer
-
-
-class MembershipRateLimiter:
-    """Per-`telegram_id` minimum-interval guard on the CHANNEL_GATED membership re-check (ADR-016).
-
-    Mini-App "Tekshirish" (verify) tugmasi `POST /v1/ticket`ni qayta chaqiradi va har CHANNEL_GATED miss
-    `get_chat_member`ga uradi — u esa MODULE-LEVEL circuit breaker'ni (`tg_resilience.membership_breaker`)
-    baham ko'radi. 5 ketma-ket FloodWait o'sha breaker'ni ochadi va BARCHA foydalanuvchilar uchun 30s
-    fail-close qiladi (self-DoS). Bitta spammer verify'ni bosishi shu shared breaker'ni ocholmasin uchun bu
-    pre-guard bir xil `telegram_id`ning qisqa cooldown ichidagi qayta-tekshiruvini `get_chat_member`GA
-    YETGUNCHA rad etadi.
-
-    Deny'ni HECH QACHON allow'ga aylantirmaydi: `check` faqat "davom et" yoki "N soniya kut" deydi — bu
-    fail-closed gate oldidagi pre-guard, throttled javob baribir hech qanday ticket bermaydi.
-
-    SINGLE-REPLICA farazi: timestamp map SHU process xotirasida yashaydi. Platforma bitta backend process
-    ishlatadi — u MTProto pool + shared breaker'ga egalik qiladi (ADR-006), shuning uchun shared store (Redis)
-    shart emas. N replika bo'lsa bu guard per-replica bo'ladi (attacker N× budjet oladi), lekin breaker ham
-    per-replica — bog'lanish saqlanadi; o'shanda guard shared store'ga ko'chirilishi kerak.
-
-    Chegaralangan: monotonic timestamplar, map `max_entries`dan oshsa lazy tozalanadi (avval cooldown o'tgan
-    stale yozuvlar, keyin eng eskilari) — shuning uchun distinct id'lar toshqini uni cheksiz o'stira olmaydi.
-    """
-
-    def __init__(
-        self,
-        *,
-        min_interval: float = _MEMBERSHIP_RECHECK_MIN_INTERVAL,
-        max_entries: int = 10_000,
-        clock: Callable[[], float] = time.monotonic,
-    ) -> None:
-        self._min_interval = min_interval
-        self._max_entries = max_entries
-        self._clock = clock  # inject qilinadi → real sleep'siz deterministik test
-        self._last: dict[int, float] = {}
-
-    def check(self, telegram_id: int) -> int | None:
-        """`None` → bu viewer `get_chat_member`ga davom etsin (urinish qayd etiladi); aks holda qayta urinishdan
-        oldin kutiladigan butun soniya. Monotonic soat — devor-soati sakrashlaridan himoyalangan.
-
-        Faqat DAVOM etilganda timestamp yoziladi: cooldown oynasi oxirgi HAQIQIY tekshiruvdan o'lchanadi, shuning
-        uchun throttled urinishlar cooldown'ni cheksiz uzaytirmaydi (legitim ikki-bosishni ochlantirmaydi)."""
-        now = self._clock()
-        last = self._last.get(telegram_id)
-        if last is not None:
-            elapsed = now - last
-            if elapsed < self._min_interval:
-                return max(1, math.ceil(self._min_interval - elapsed))
-        self._maybe_evict(now)
-        self._last[telegram_id] = now
-        return None
-
-    def reset(self, telegram_id: int) -> None:
-        """The viewer's membership just changed (a join): their next check must be fresh, not throttled."""
-        self._last.pop(telegram_id, None)
-
-    def _maybe_evict(self, now: float) -> None:
-        """Lazy tozalash — faqat map max_entries'ga yetganda (odatiy yo'l O(1))."""
-        if len(self._last) < self._max_entries:
-            return
-        cutoff = now - self._min_interval
-        for tid in [t for t, ts in self._last.items() if ts <= cutoff]:
-            del self._last[tid]  # cooldown o'tgan → endi hech kimni throttle qilmaydi
-        if len(self._last) >= self._max_entries:  # hali fresh distinct id toshqini → eng eskilarini tashla
-            overflow = len(self._last) - self._max_entries + 1
-            for tid, _ts in sorted(self._last.items(), key=lambda kv: kv[1])[:overflow]:
-                del self._last[tid]
-
-
-# Shared limiter for the production gate (module-level singleton — state persists across requests, mirrors the
-# shared breaker). Bare gates in unit tests omit it (throttle disabled) or inject a fresh one.
-membership_rate_limiter = MembershipRateLimiter()
-
-
-class Gate(abc.ABC):
-    """Bitta access-policy uchun qaror qatlami. `evaluate` doim `Decision` qaytaradi (raise emas)."""
-
-    @abc.abstractmethod
-    async def evaluate(self, ctx: EntitlementContext) -> Decision: ...
-
-
-class FreePublicGate(Gate):
-    """Doim allow — anonim ham OK. ADR-009 (public katalog/tomosha) shu bilan saqlanadi."""
-
-    async def evaluate(self, ctx: EntitlementContext) -> Decision:
-        return Decision.allowed()
 
 
 # (telegram_id, scope, content_ref) -> viewer holds an active grant? Inject qilinadi → gate real DB'siz

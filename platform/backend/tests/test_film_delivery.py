@@ -214,8 +214,9 @@ def test_join_and_login_replies_are_unchanged(monkeypatch):
 
 def test_channel_gated_copy_is_refused_without_membership(monkeypatch):
     """Real channel gate and rate limiter (clock injected): a title behind the channel gate is not copied to a non-member."""
-    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate, MembershipRateLimiter
-    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy
+    from app.modules.access_entitlement.application.entitlement import FreePublicGate, MembershipRateLimiter
+    from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
 
     now = [1000.0]
     is_member = AsyncMock(return_value=False)

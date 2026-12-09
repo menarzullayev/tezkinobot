@@ -27,11 +27,13 @@ from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
     Decision,
     EntitlementContext,
-    MembershipRateLimiter,
     RequiredAction,
     ViewerIdentity,
 )
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+from app.modules.access_entitlement.application.entitlement import MembershipRateLimiter
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
+from app.composition.access import gate_channels_for
+from app.modules.access_entitlement.domain.gate_slots import GateChannel
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot, GateSlotJoin
 from app.presentation.bot import film_delivery as fd
@@ -116,7 +118,7 @@ def _slot_row(Session: Any, chat_id: int = SLOT) -> Any:
 def _required(Session: Any) -> list[int]:
     async def _go() -> list[int]:
         async with Session() as s:
-            return [c.chat_id for c in await gate_slots.required_gate_channels(s, TID)]
+            return [c.chat_id for c in await gate_channels_for(s, TID)]
 
     return asyncio.run(_go())
 
@@ -287,9 +289,9 @@ def test_a_deny_lists_every_remaining_chat_so_the_viewer_is_never_left_without_a
     assert [row[0].text for row in markup] == [t("btn.join_channel"), "Partner A", "Partner B"]
 
 
-async def _channels(Session: Any) -> list[gate_slots.GateChannel]:
+async def _channels(Session: Any) -> list[GateChannel]:
     async with Session() as s:
-        return await gate_slots.required_gate_channels(s, TID)
+        return await gate_channels_for(s, TID)
 
 
 # ── 2. Telegram cannot answer ────────────────────────────────────────────────────────────────────────────────────────
@@ -394,7 +396,7 @@ def test_reset_after_a_join_makes_the_next_check_fresh() -> None:
 def test_a_join_then_an_immediate_retry_sees_the_new_membership(
     monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any], settings_for_gate: None
 ) -> None:
-    from app.modules.access_entitlement.domain import entitlement
+    from app.modules.access_entitlement.application import entitlement
 
     limiter = MembershipRateLimiter(min_interval=300)
     monkeypatch.setattr(entitlement, "membership_rate_limiter", limiter)
@@ -450,7 +452,7 @@ def test_the_configured_channel_gets_a_name_and_a_link(
         assert channel.title.strip() and channel.url.strip()
 
 
-def _channels_now(Session: Any) -> list[gate_slots.GateChannel]:
+def _channels_now(Session: Any) -> list[GateChannel]:
     return asyncio.run(_channels(Session))
 
 

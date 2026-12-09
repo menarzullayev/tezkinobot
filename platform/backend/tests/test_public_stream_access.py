@@ -24,8 +24,9 @@ from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
-from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate, MembershipRateLimiter
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy
+from app.modules.access_entitlement.application.entitlement import FreePublicGate, MembershipRateLimiter
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
 from app.modules.access_entitlement.infrastructure.public_titles import get_public_title
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105

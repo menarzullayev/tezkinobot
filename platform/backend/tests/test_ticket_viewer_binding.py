@@ -32,8 +32,9 @@ from sqlalchemy.pool import StaticPool
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
 from app.modules.identity_auth.domain.hmac_sign import PLAY_PROOF_COOKIE
-from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy
+from app.modules.access_entitlement.application.entitlement import FreePublicGate
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
 from app.modules.identity_auth.domain.hmac_sign import sign_play, sign_play_proof, verify_play
 from app.infrastructure.models import PublicTitle
 from app.modules.access_entitlement.infrastructure.public_titles import get_public_title, get_public_title_for_admin

@@ -19,7 +19,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.presentation.api.deps import admin_auth
 from app.infrastructure.database import Base, get_db
-from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoStatus, create_promo_code, redeem
+from app.modules.access_entitlement.infrastructure.promo import PromoCode, create_promo_code, redeem
+from app.modules.access_entitlement.domain.promo import PromoStatus
 from app.presentation.api.promo_admin import router as promo_admin_router
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105

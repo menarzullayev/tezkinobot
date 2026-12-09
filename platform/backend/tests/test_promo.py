@@ -18,14 +18,8 @@ from sqlalchemy.pool import StaticPool
 
 import app.modules.access_entitlement.infrastructure.promo as promo_mod
 from app.infrastructure.database import Base
-from app.modules.access_entitlement.infrastructure.promo import (
-    DuplicatePromoCodeError,
-    PromoRedemption,
-    PromoStatus,
-    create_promo_code,
-    lookup,
-    redeem,
-)
+from app.modules.access_entitlement.domain.promo import DuplicatePromoCodeError, PromoStatus
+from app.modules.access_entitlement.infrastructure.promo import PromoRedemption, create_promo_code, lookup, redeem
 from app.time_utils import as_naive_utc, utcnow
 
 

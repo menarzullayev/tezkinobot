@@ -21,20 +21,18 @@ from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
     Decision,
     EntitlementContext,
-    FreePublicGate,
-    Gate,
-    MembershipRateLimiter,
     RequiredAction,
     ViewerIdentity,
     parse_access_policy,
 )
-from app.modules.access_entitlement.infrastructure.entitlement import (
+from app.modules.access_entitlement.application.entitlement import FreePublicGate, Gate, MembershipRateLimiter
+from app.modules.access_entitlement.application.entitlement import (
     ChannelMembershipGate,
     EntitlementService,
     PayPerFilmGate,
     PremiumGate,
-    default_gates,
 )
+from app.composition.access import default_gates
 from app.infrastructure.models import PublicTitle
 
 # ----------------------------------------------------------------------------- helpers
