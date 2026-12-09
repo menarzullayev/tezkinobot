@@ -19,6 +19,8 @@ skips sending (safe without live credentials).
 
 from core.db.models.media import MediaContent
 from core.schemas.content import MediaContentRead
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +46,8 @@ async def admin_notify_new_content(
     dry_run: bool = False,
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> dict[str, Any]:
+
     # Resolve the title now (fast) so the 404 contract is preserved synchronously before we enqueue anything.
     mc = await core_db.get(MediaContent, content_id)
     if mc is None:
@@ -73,7 +76,8 @@ async def admin_notify_new_content(
 
 
 @router.post("/broadcast")
-async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db)):
+async def admin_broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+
     if body.category not in PREF_FIELDS:
         raise HTTPException(status_code=400, detail={"error": "bad_category"})
     if body.dry_run:  # preview only → run inline and return recipient/dedup counts
@@ -88,7 +92,7 @@ async def admin_run_reminders(
     dry_run: bool = False,
     db: AsyncSession = Depends(get_db),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> dict[str, Any]:
     """Send continue-watching reminders to stale, opted-in, not-yet-reminded users. Callable by cron or ad-hoc.
     A real run enqueues a durable job (crash-safe); `dry_run` reports the candidate counts inline."""
     if dry_run:  # preview only → run inline (cross-store scan, no sends) and return counts
