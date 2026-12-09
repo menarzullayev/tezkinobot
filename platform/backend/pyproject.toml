@@ -278,3 +278,16 @@ name = "Identity auth does not depend on presentation or the composition root"
 type = "forbidden"
 source_modules = ["app.modules.identity_auth"]
 forbidden_modules = ["app.presentation", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Access entitlement domain depends on no outer layer"
+type = "forbidden"
+source_modules = ["app.modules.access_entitlement.domain"]
+forbidden_modules = ["app.modules.access_entitlement.infrastructure", "app.infrastructure", "app.presentation", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Access entitlement does not depend on presentation or the composition root"
+type = "forbidden"
+source_modules = ["app.modules.access_entitlement"]
+forbidden_modules = ["app.presentation", "app.main"]
+

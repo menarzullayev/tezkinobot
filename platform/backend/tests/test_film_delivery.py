@@ -138,7 +138,7 @@ def test_unknown_access_policy_is_denied_before_any_context(monkeypatch):
 
 def test_film_copy_only_after_allowed_decision(monkeypatch):
     """Any non-allowed decision returns to the cinema button; the copy runs only for an allowed decision."""
-    from app.entitlement import Decision, RequiredAction
+    from app.modules.access_entitlement.domain.entitlement import Decision, RequiredAction
 
     class _Msg:
         bot = MagicMock()
@@ -180,7 +180,7 @@ def test_film_copy_only_after_allowed_decision(monkeypatch):
 
 
 def test_join_and_login_replies_are_unchanged(monkeypatch):
-    from app.entitlement import Decision, RequiredAction
+    from app.modules.access_entitlement.domain.entitlement import Decision, RequiredAction
 
     answers: list[str] = []
 
@@ -214,13 +214,8 @@ def test_join_and_login_replies_are_unchanged(monkeypatch):
 
 def test_channel_gated_copy_is_refused_without_membership(monkeypatch):
     """Real channel gate and rate limiter (clock injected): a title behind the channel gate is not copied to a non-member."""
-    from app.entitlement import (
-        AccessPolicy,
-        ChannelMembershipGate,
-        EntitlementService,
-        FreePublicGate,
-        MembershipRateLimiter,
-    )
+    from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate, MembershipRateLimiter
+    from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
 
     now = [1000.0]
     is_member = AsyncMock(return_value=False)

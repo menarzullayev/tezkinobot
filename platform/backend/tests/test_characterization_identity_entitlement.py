@@ -22,13 +22,10 @@ from app.modules.identity_auth.infrastructure.tokens import (
     verify_token_payload,
 )
 from app.config import get_settings
-from app.entitlement import (
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
-    ChannelMembershipGate,
     EntitlementContext,
     FreePublicGate,
-    PayPerFilmGate,
-    PremiumGate,
     RequiredAction,
     ViewerIdentity,
     is_paid,
@@ -36,6 +33,7 @@ from app.entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
+from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, PayPerFilmGate, PremiumGate
 
 VIEWER = ViewerIdentity(telegram_id=777)
 CHANNEL = -100123
@@ -217,7 +215,7 @@ def test_grant_reader_exception_denies_premium_and_pay_per_film() -> None:
 
 
 def test_pay_per_film_with_a_non_numeric_content_id_is_denied_without_a_lookup() -> None:
-    from app.entitlement import _default_grant_reader
+    from app.modules.access_entitlement.infrastructure.entitlement import _default_grant_reader
 
     # The film scope needs the numeric catalog id; a custom code cannot be matched, so the grant read returns False.
     assert asyncio.run(_default_grant_reader(777, "film", "not-a-number")) is False

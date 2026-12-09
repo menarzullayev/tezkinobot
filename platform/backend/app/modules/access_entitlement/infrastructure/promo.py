@@ -25,8 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base
-from .dml_rowcount import dml_rowcount
-from .time_utils import as_naive_utc, utcnow
+from app.dml_rowcount import dml_rowcount
+from app.time_utils import as_naive_utc, utcnow
 
 # ----------------------------------------------------------------------------- models
 

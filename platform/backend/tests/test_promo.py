@@ -16,9 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.promo as promo_mod
+import app.modules.access_entitlement.infrastructure.promo as promo_mod
 from app.infrastructure.database import Base
-from app.promo import (
+from app.modules.access_entitlement.infrastructure.promo import (
     DuplicatePromoCodeError,
     PromoRedemption,
     PromoStatus,
@@ -65,7 +65,7 @@ async def _new_db():
 
 
 async def _uses_count(db: AsyncSession, code_id: int) -> int:
-    from app.promo import PromoCode
+    from app.modules.access_entitlement.infrastructure.promo import PromoCode
 
     return (await db.execute(select(PromoCode.uses_count).where(PromoCode.id == code_id))).scalar_one()
 

@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
-from app.public_titles import get_watchable_public_title
+from app.modules.access_entitlement.infrastructure.public_titles import get_watchable_public_title
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
 

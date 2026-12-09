@@ -32,7 +32,7 @@ from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.database import get_db
 from app.infrastructure.models import Complaint, PublicTitle
-from app.public_titles import get_public_title
+from app.modules.access_entitlement.infrastructure.public_titles import get_public_title
 from app.presentation.api import complaints as complaints_module
 from app.presentation.api.complaints import admin_router, limiter, router, submit_complaint
 

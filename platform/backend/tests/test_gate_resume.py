@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import gate_intent
+from app.modules.access_entitlement.infrastructure import gate_intent
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateIntent
 from app.presentation.bot import film_delivery, gate_watch
@@ -271,7 +271,7 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
     film is ready" after the first hands them a link the gate will still refuse — worse than silence, because
     it teaches them the bot lies. Found by adversarial review; the original code consumed on the first join.
     """
-    from app import gate_slots
+    from app.modules.access_entitlement.infrastructure import gate_slots
     from app.infrastructure.models import GateSlot
 
     async def _seed():
@@ -301,7 +301,7 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
 
 
 def test_last_of_three_joins_resumes(wired, monkeypatch):
-    from app import gate_slots
+    from app.modules.access_entitlement.infrastructure import gate_slots
     from app.infrastructure.models import GateSlot
 
     async def _seed():

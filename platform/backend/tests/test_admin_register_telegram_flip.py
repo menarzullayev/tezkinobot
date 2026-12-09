@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
 from app.infrastructure.models import PublicTitle
-from app.public_titles import get_public_title
+from app.modules.access_entitlement.infrastructure.public_titles import get_public_title
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 

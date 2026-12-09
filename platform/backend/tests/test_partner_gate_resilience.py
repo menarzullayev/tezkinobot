@@ -21,16 +21,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import gate_intent, gate_slots
-from app.entitlement import (
+from app.modules.access_entitlement.infrastructure import gate_intent
+from app.modules.access_entitlement.infrastructure import gate_slots
+from app.modules.access_entitlement.domain.entitlement import (
     AccessPolicy,
-    ChannelMembershipGate,
     Decision,
     EntitlementContext,
     MembershipRateLimiter,
     RequiredAction,
     ViewerIdentity,
 )
+from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot, GateSlotJoin
 from app.presentation.bot import film_delivery as fd
@@ -393,7 +394,7 @@ def test_reset_after_a_join_makes_the_next_check_fresh() -> None:
 def test_a_join_then_an_immediate_retry_sees_the_new_membership(
     monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any], settings_for_gate: None
 ) -> None:
-    from app import entitlement
+    from app.modules.access_entitlement.domain import entitlement
 
     limiter = MembershipRateLimiter(min_interval=300)
     monkeypatch.setattr(entitlement, "membership_rate_limiter", limiter)

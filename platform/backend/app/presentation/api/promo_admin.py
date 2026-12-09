@@ -4,7 +4,7 @@ Ops-facing plumbing to mint reel codes and read attribution counts. Thin admin-g
 service (``app.promo``) + the PLATFORM store — no business logic here (ADR-006): WHICH campaigns to run is
 ops/PO data, the CRUD is not. Every route requires the ADMIN_TOKEN bearer (``require_admin``, fail-closed).
 
-Deliberately NO redeem endpoint: redemption is the bot/funnel path (``app.promo.redeem``), not an admin action.
+Deliberately NO redeem endpoint: redemption is the bot/funnel path (``app.modules.access_entitlement.infrastructure.promo.redeem``), not an admin action.
 Read DTOs are clean projections (``from_attributes``) — never the ORM object — even though nothing here is
 secret. ``expires_at`` is passed through to the service, which coerces tz-aware → naive UTC (``as_naive_utc``).
 """
@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.database import get_db
-from app.promo import (
+from app.modules.access_entitlement.infrastructure.promo import (
     DuplicatePromoCodeError,
     PromoCode,
     PromoCodeError,
