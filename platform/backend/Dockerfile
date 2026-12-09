@@ -1,4 +1,4 @@
-# Backend Dockerfile — build context is the REPO ROOT (the image needs BOTH platform/backend/app AND core/).
+# Backend Dockerfile — build context is the REPO ROOT (the image needs BOTH platform/backend/app AND core/src/core).
 # `core` is a local package (not on PyPI); the platform imports `core.*` (identity/resume/catalog), so it
 # must be copied into the image alongside `app`. Build via docker-compose (context: .., dockerfile: this file).
 FROM python:3.14-slim
@@ -21,7 +21,11 @@ COPY platform/backend/app/ ./app/
 # init_db() runs Alembic from /app/alembic.ini (H4-f), so the migrations ship in the image too.
 COPY platform/backend/alembic.ini ./alembic.ini
 COPY platform/backend/alembic/ ./alembic/
-COPY core/ ./core/
+# core: the package (src/core) becomes /app/core; its alembic.ini + alembic/ stay next to it (core_store.py
+# looks for <root>/core/alembic.ini, and alembic.ini's prepend_sys_path points at its own src/).
+COPY core/src/core/ ./core/
+COPY core/alembic.ini ./core/alembic.ini
+COPY core/alembic/ ./core/alembic/
 COPY platform/backend/data/ ./data/
 
 # Directory for Telegram sessions

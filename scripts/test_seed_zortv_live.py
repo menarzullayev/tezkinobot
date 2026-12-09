@@ -8,6 +8,8 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
+if f"{str(_ROOT)}/core/src" not in sys.path:
+    sys.path.insert(0, f"{str(_ROOT)}/core/src")
 
 from scripts.seed_zortv_live import (  # noqa: E402
     DEFAULT_STREAM,

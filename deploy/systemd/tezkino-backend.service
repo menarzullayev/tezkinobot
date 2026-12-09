@@ -21,7 +21,7 @@ WorkingDirectory=/media/nsn/Shared/Linux/Telegram/tezkinobot/platform/backend
 # Secrets stay in the .env file (mode 600, gitignored) — never inlined into the unit.
 EnvironmentFile=/media/nsn/Shared/Linux/Telegram/tezkinobot/platform/backend/.env
 # `core` lives at the repo root, outside the backend package.
-Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot
+Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot:/media/nsn/Shared/Linux/Telegram/tezkinobot/core/src
 
 # Dedicated venv OUTSIDE the repo, built with
 # `cd platform/backend && UV_PROJECT_ENVIRONMENT=~/.local/share/tezkino-backend/venv uv sync --frozen --no-dev`

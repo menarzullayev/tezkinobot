@@ -47,7 +47,7 @@ DEP002 = ["asyncpg", "aiosqlite"]
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-src = [".", "tests"]
+src = [".", "src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
@@ -63,7 +63,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "R
 [tool.pytest.ini_options]
 timeout = 60
 addopts = ["--allow-hosts=127.0.0.1,::1"]  # 0008.84: no real network in tests
-pythonpath = [".", ".."]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 strict_markers = true
 
@@ -71,7 +71,7 @@ strict_markers = true
 python_version = "3.14"
 strict = true
 explicit_package_bases = true
-mypy_path = "."
+mypy_path = "src"
 files = ["."]
 plugins = ["pydantic.mypy"]
 
@@ -81,11 +81,11 @@ plugins = ["pydantic.mypy"]
 module = ["core.*", "tests.*", "alembic.*", "config.*", "constants.*", "db.*", "schemas.*", "services.*"]
 ignore_errors = true
 
-# shortcut: uv_build needs its module inside the project; core is the package folder itself, so PR1 builds an
-# empty distribution with setuptools. The L3 layout (src/<pkg>) in PR2 moves it to uv_build (0007.4).
+# Build: src layout (0007.4); the package is src/core, tests and alembic stay in core/.
 [build-system]
-requires = ["setuptools>=80,<81"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
 
-[tool.setuptools]
-py-modules = []
+[tool.uv.build-backend]
+module-name = "core"
+module-root = "src"

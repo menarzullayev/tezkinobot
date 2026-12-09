@@ -28,6 +28,8 @@ _BACKEND = _ROOT / "platform" / "backend"
 for _p in (str(_ROOT), str(_BACKEND)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+    if f"{_p}/core/src" not in sys.path:
+        sys.path.insert(0, f"{_p}/core/src")
 
 TEZKINO_ID = "live-zortv"
 NUMERIC_ID = 91016

@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 # Repo root on the path so `core` imports work when run as a script.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/core/src")
 
 from core.db.models import CodePlatform, ContentCode, MediaContent  # noqa: E402
 from core.services import code_mint  # noqa: E402

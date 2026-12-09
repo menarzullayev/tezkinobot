@@ -7,7 +7,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=/media/nsn/Shared/Linux/Telegram/tezkinobot
-Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot
+Environment=PYTHONPATH=/media/nsn/Shared/Linux/Telegram/tezkinobot:/media/nsn/Shared/Linux/Telegram/tezkinobot/core/src
 # Prefer backend venv (bs4/lxml/sqlalchemy already present for the app).
 # flock prevents overlap with a long zarfilm bootstrap / manual sync.
 ExecStart=/usr/bin/flock -n /media/nsn/Shared/Linux/Telegram/tezkinobot/data/asilmedia/sync.lock \

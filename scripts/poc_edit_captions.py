@@ -14,6 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
+sys.path.insert(0, f"{str(REPO)}/core/src")
 
 from core.services.toon_caption_meta import build_storage_caption  # noqa: E402
 

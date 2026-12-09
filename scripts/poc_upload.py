@@ -11,6 +11,7 @@ from pathlib import Path
 
 KURIGRAM = Path("/home/nsn/.claude/tools/kurigram-mcp")
 sys.path.insert(0, str(KURIGRAM))
+sys.path.insert(0, f"{str(KURIGRAM)}/core/src")
 
 from accounts import get as get_account  # noqa: E402
 from pyrogram import Client  # noqa: E402
