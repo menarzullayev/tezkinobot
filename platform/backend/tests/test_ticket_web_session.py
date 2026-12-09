@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
-from app.identity_auth import auth_session as auth_session_mod  # noqa: F401 — register AuthSession on Base
-from app.identity_auth.auth import WEB_SESSION_COOKIE, create_web_session_token
-from app.identity_auth.auth_session import AuthSession
+from app.modules.identity_auth.infrastructure import auth_session as auth_session_mod  # noqa: F401 — register AuthSession on Base
+from app.modules.identity_auth.infrastructure.tokens import WEB_SESSION_COOKIE, create_web_session_token
+from app.modules.identity_auth.infrastructure.auth_session import AuthSession
 from app.infrastructure.database import Base
 from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementService, FreePublicGate
 from app.infrastructure.models import PublicTitle, User
-from app.identity_auth.viewer_resolve import resolve_verified_telegram_id
+from app.presentation.api.deps.viewer_resolve import resolve_verified_telegram_id
 
 SECRET = "test-secret"  # noqa: S105
 UID = 777001
@@ -72,8 +72,10 @@ def _sync(fn):
 
 @_sync
 async def test_resolve_viewer_from_tz_web_cookie(monkeypatch):
-    monkeypatch.setattr("app.identity_auth.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
-    monkeypatch.setattr("app.identity_auth.auth.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr("app.presentation.api.deps.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr(
+        "app.modules.identity_auth.infrastructure.tokens.settings.jwt_secret", "test-jwt-secret-for-sec12"
+    )
     engine, Session = await _new_db()
     async with Session() as db:
         db.add(User(telegram_id=UID, username="u"))
@@ -89,8 +91,10 @@ async def test_resolve_viewer_from_tz_web_cookie(monkeypatch):
 @_sync
 async def test_ticket_accepts_tz_web_for_channel_gated(monkeypatch):
     _configure(monkeypatch, member=True)
-    monkeypatch.setattr("app.identity_auth.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
-    monkeypatch.setattr("app.identity_auth.auth.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr("app.presentation.api.deps.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr(
+        "app.modules.identity_auth.infrastructure.tokens.settings.jwt_secret", "test-jwt-secret-for-sec12"
+    )
     engine, Session = await _new_db()
     async with Session() as db:
         db.add(
@@ -116,8 +120,10 @@ async def test_ticket_accepts_tz_web_for_channel_gated(monkeypatch):
 
 @_sync
 async def test_revoked_tz_web_is_anonymous(monkeypatch):
-    monkeypatch.setattr("app.identity_auth.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
-    monkeypatch.setattr("app.identity_auth.auth.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr("app.presentation.api.deps.viewer_resolve.settings.jwt_secret", "test-jwt-secret-for-sec12")
+    monkeypatch.setattr(
+        "app.modules.identity_auth.infrastructure.tokens.settings.jwt_secret", "test-jwt-secret-for-sec12"
+    )
     engine, Session = await _new_db()
     async with Session() as db:
         db.add(User(telegram_id=UID, username="u"))

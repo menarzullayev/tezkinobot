@@ -20,8 +20,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.identity_auth.auth import verify_token_payload
-from app.identity_auth.auth_session import AuthSession  # noqa: F401 (registers auth_sessions table for get_auth_version)
+from app.modules.identity_auth.infrastructure.tokens import verify_token_payload
+from app.modules.identity_auth.infrastructure.auth_session import AuthSession  # noqa: F401 (registers auth_sessions table for get_auth_version
 from app.infrastructure.database import Base
 from app.infrastructure.models import LoginCode, User
 from app.presentation.api.auth import limiter, verify_login_code

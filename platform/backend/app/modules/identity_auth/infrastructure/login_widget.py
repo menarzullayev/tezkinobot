@@ -1,30 +1,5 @@
-"""Telegram Login Widget verification → a VERIFIED `telegram_id` (ADR-025).
+"""Login widget storage side: single-use replay claim (in-memory for tests, DB in production)."""
 
-This is the BROWSER counterpart to `webapp_auth.verify_init_data`, and it is deliberately a separate
-module with a separate scheme. The two must never share a code path:
-
-    Login Widget :  secret_key = SHA256(bot_token)
-    Mini App     :  secret_key = HMAC_SHA256(key=b"WebAppData", msg=bot_token)
-
-Trying one scheme and falling back to the other on failure is the classic forge hole — an attacker
-only has to satisfy whichever check is weaker. There is no fallback here, in either direction.
-
-Docs: https://core.telegram.org/widgets/login#checking-authorization
-
-Three properties this adds over the Mini App path, because a widget payload is a fundamentally
-weaker artifact — it is a static string the user can see and copy, whereas `initData` is regenerated
-by Telegram on every launch:
-
-  1. A SHORT freshness window (ADR-025 requires <= 60s; SEC15 hard-caps config).
-  2. A single-use replay claim keyed on the signature (SEC14: DB-backed across workers; in-memory
-     fallback for unit tests that call the sync helper without a session).
-  3. A strict field allowlist.
-"""
-
-from __future__ import annotations
-
-import hashlib
-import hmac
 import logging
 import time
 from collections.abc import Mapping
@@ -34,22 +9,16 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.identity_auth.domain.login_widget import _clamp_max_age, verify_login_widget_crypto
+
 logger = logging.getLogger(__name__)
 
-_SIGNED_FIELDS = frozenset({"auth_date", "first_name", "id", "last_name", "photo_url", "username"})
 
 # In-process fallback (unit tests / single-worker). Production path uses DB via claim_replay_async.
 _seen: dict[str, float] = {}
+
+
 _SEEN_MAX = 4096
-
-
-def _clamp_max_age(max_age_seconds: int) -> int:
-    """SEC15: never honour a misconfigured window above ADR-025's 60s ceiling."""
-    try:
-        n = int(max_age_seconds)
-    except TypeError, ValueError:
-        return 60
-    return max(1, min(n, 60))
 
 
 def _sweep(now: float) -> None:
@@ -69,57 +38,6 @@ def _claim_memory(received_hash: str, max_age_seconds: int) -> bool:
         return False
     _seen[received_hash] = now_f + max_age_seconds
     return True
-
-
-def verify_login_widget_crypto(
-    payload: Mapping[str, Any], bot_token: str, max_age_seconds: int
-) -> tuple[int, str] | None:
-    """HMAC + freshness only. Returns ``(telegram_id, hash)`` or None. Does NOT claim replay."""
-    max_age_seconds = _clamp_max_age(max_age_seconds)
-    if not payload or not bot_token:
-        return None
-    try:
-        return _verify_crypto(payload, bot_token, max_age_seconds)
-    except Exception:
-        logger.warning("login widget crypto raised; treating as anonymous", exc_info=True)
-        return None
-
-
-def _verify_crypto(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> tuple[int, str] | None:
-    received_hash = str(payload.get("hash") or "").strip().lower()
-    if not received_hash:
-        return None
-
-    fields = {k: v for k, v in payload.items() if k != "hash"}
-    if not fields or not set(fields).issubset(_SIGNED_FIELDS):
-        logger.warning("login widget payload has unexpected fields: %s", sorted(set(fields) - _SIGNED_FIELDS))
-        return None
-
-    try:
-        auth_date = int(fields["auth_date"])
-        telegram_id = int(fields["id"])
-    except KeyError, TypeError, ValueError:
-        return None
-    if telegram_id <= 0:
-        return None
-
-    now = int(time.time())
-    if auth_date > now + 5 or now - auth_date > max_age_seconds:
-        return None
-
-    data_check = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
-    secret_key = hashlib.sha256(bot_token.encode("utf-8")).digest()
-    computed = hmac.new(secret_key, data_check.encode("utf-8"), hashlib.sha256).hexdigest()
-
-    try:
-        a = bytes.fromhex(computed)
-        b = bytes.fromhex(received_hash)
-    except ValueError:
-        return None
-    if len(a) != len(b) or not hmac.compare_digest(a, b):
-        return None
-
-    return telegram_id, received_hash
 
 
 def verify_login_widget(payload: Mapping[str, Any], bot_token: str, max_age_seconds: int) -> int | None:

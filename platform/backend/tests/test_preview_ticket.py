@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
-from app.identity_auth.hmac_sign import sign_play, verify_play
+from app.modules.identity_auth.domain.hmac_sign import sign_play, verify_play
 from app.public_titles import upsert_public_title
 
 

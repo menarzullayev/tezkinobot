@@ -15,10 +15,10 @@ from fastapi import Request
 from fastapi.security.utils import get_authorization_scheme_param
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .auth import WEB_SESSION_COOKIE, verify_token_payload
-from .auth_session import get_auth_version
+from app.modules.identity_auth.infrastructure.tokens import WEB_SESSION_COOKIE, verify_token_payload
+from app.modules.identity_auth.infrastructure.auth_session import get_auth_version
 from app.config import get_settings
-from .webapp_auth import verify_init_data
+from app.modules.identity_auth.domain.webapp_auth import verify_init_data
 
 settings = get_settings()
 

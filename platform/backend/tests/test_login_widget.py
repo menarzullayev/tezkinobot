@@ -13,8 +13,8 @@ import time
 
 import pytest
 
-from app.identity_auth import login_widget as lw
-from app.identity_auth.login_widget import verify_login_widget
+from app.modules.identity_auth.infrastructure import login_widget as lw
+from app.modules.identity_auth.infrastructure.login_widget import verify_login_widget
 
 TOKEN = "123456:test-bot-token-value-for-signing-only"  # noqa: S105
 UID = 4242

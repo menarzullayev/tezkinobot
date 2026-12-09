@@ -31,14 +31,14 @@ from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base
-from app.identity_auth.hmac_sign import PLAY_PROOF_COOKIE
+from app.modules.identity_auth.domain.hmac_sign import PLAY_PROOF_COOKIE
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
     EntitlementService,
     FreePublicGate,
 )
-from app.identity_auth.hmac_sign import sign_play, sign_play_proof, verify_play
+from app.modules.identity_auth.domain.hmac_sign import sign_play, sign_play_proof, verify_play
 from app.infrastructure.models import PublicTitle
 from app.public_titles import get_public_title, get_public_title_for_admin
 

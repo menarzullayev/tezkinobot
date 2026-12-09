@@ -19,8 +19,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.identity_auth.auth import create_access_token
-from app.identity_auth.auth_session import get_auth_version
+from app.modules.identity_auth.infrastructure.tokens import create_access_token
+from app.modules.identity_auth.infrastructure.auth_session import get_auth_version
 from .config import get_settings
 from .core_identity import upsert_core_user
 from app.infrastructure.core_store import core_async_session

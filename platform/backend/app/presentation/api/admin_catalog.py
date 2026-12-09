@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.identity_auth.admin_auth import require_admin
+from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.notification_jobs import enqueue_job

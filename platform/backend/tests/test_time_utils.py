@@ -7,7 +7,7 @@ encode/decode identically (PyJWT, like python-jose before it, treats naive as UT
 
 from datetime import UTC, datetime
 
-from app.identity_auth.auth import create_access_token, verify_token, verify_token_payload
+from app.modules.identity_auth.infrastructure.tokens import create_access_token, verify_token, verify_token_payload
 from app.time_utils import utcnow
 
 

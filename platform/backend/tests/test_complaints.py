@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.identity_auth import admin_auth
+from app.presentation.api.deps import admin_auth
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.database import get_db
