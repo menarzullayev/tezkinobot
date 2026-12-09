@@ -238,7 +238,6 @@ disallow_untyped_calls = false
 [[tool.mypy.overrides]]
 module = [
     "app.patch",
-    "app.routers.files",
     "app.telegram",
     "app.tgbot.admin.sections.slots",
     "app.tgbot.filemanager",
