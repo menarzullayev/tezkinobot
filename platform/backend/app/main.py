@@ -4,14 +4,17 @@ FastAPI main application with Telegram MTProto client lifecycle.
 
 import logging
 import os
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any, cast
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from starlette.types import ExceptionHandler
 
 
 from app.logging_asgi import RequestLogContext
@@ -25,6 +28,7 @@ logging.getLogger("pyrogram").setLevel(logging.INFO)
 # .telegram) runs no_updates and only serves MTProto calls (2GB forward/delete, streaming, entitlement).
 import asyncio
 
+from aiogram import Bot, Dispatcher
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .client_ip import client_ip_key
@@ -90,7 +94,7 @@ def _request_process_exit() -> None:
     os.kill(os.getpid(), signal.SIGTERM)
 
 
-async def _supervised_polling(dp, bot) -> None:
+async def _supervised_polling(dp: Dispatcher, bot: Bot) -> None:
     """Run aiogram polling forever, surviving transient network loss.
 
     `start_polling` returning at all is abnormal — it is an infinite loop by contract — so both an exception
@@ -136,7 +140,7 @@ async def _supervised_polling(dp, bot) -> None:
         await asyncio.sleep(delay)
 
 
-def _log_polling_exit(task: asyncio.Task) -> None:
+def _log_polling_exit(task: asyncio.Task[None]) -> None:
     """Backstop: the supervisor itself should never die. Quiet on the expected shutdown cancellation."""
     if task.cancelled():
         return
@@ -146,7 +150,7 @@ def _log_polling_exit(task: asyncio.Task) -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan - init DBs, start background workers + Telegram client."""
     logger.info("Starting Tezkino Backend...")
     await init_db()
@@ -199,7 +203,7 @@ async def lifespan(app: FastAPI):
 
     # aiogram command bot = the single update consumer (funnel + File Manager). Needs only the bot token.
     aiogram_bot = build_bot()  # None when no token
-    aiogram_task: asyncio.Task | None = None
+    aiogram_task: asyncio.Task[None] | None = None
     if aiogram_bot is not None:
         dp = build_dispatcher()
         # Supervised: a dead poller (bad token, `Conflict: terminated by other getUpdates`, or a network/DNS
@@ -215,7 +219,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("Shutting down...")
     await background_workers.stop()
-    if aiogram_task is not None:
+    if aiogram_task is not None and aiogram_bot is not None:
         aiogram_task.cancel()
         try:
             await aiogram_task
@@ -242,7 +246,7 @@ app = FastAPI(
 
 # Add rate limiter to app state
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, cast(ExceptionHandler, _rate_limit_exceeded_handler))
 
 # CORS — cinema + library; localhost only outside production (SEC18).
 # Cloudflare Pages project `tezkino` also serves production at tezkino.pages.dev and
@@ -289,7 +293,7 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def add_security_headers(request: Request, call_next):
+async def add_security_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     """Add security headers to all responses."""
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -323,20 +327,20 @@ app.include_router(complaints_router, prefix="/api")
 app.include_router(admin_complaints_router, prefix="/api")
 
 
-@app.get("/metrics")
-async def metrics():
+@app.get("/metrics", response_model=None)
+async def metrics() -> Response:
     """Prometheus metrics (request counts + latency by route template). Scrape target."""
     return metrics_response()
 
 
-@app.get("/livez")
-async def livez():
+@app.get("/livez", response_model=None)
+async def livez() -> dict[str, str]:
     """Liveness — process is up (no dependencies). For infra restart probes."""
     return {"status": "ok"}
 
 
-@app.get("/readyz")
-async def readyz():
+@app.get("/readyz", response_model=None)
+async def readyz() -> JSONResponse | dict[str, Any]:
     """Readiness — platform DB + core store reachable. 503 (fail-closed) if either is down.
 
     The `dependencies.telegram` section (token/pool/storage) is informational and fail-soft: a degraded or
@@ -348,8 +352,8 @@ async def readyz():
     return {"status": "ready", "dependencies": deps}
 
 
-@app.get("/health")
-async def health(db: AsyncSession = Depends(get_db)):
+@app.get("/health", response_model=None)
+async def health(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Health for tunnel/ops; lists public cinema title ids."""
     return await public_health_payload(db)
 
@@ -359,8 +363,8 @@ if os.path.exists("app/static/assets"):
     app.mount("/assets", StaticFiles(directory="app/static/assets"), name="assets")
 
 
-@app.get("/{full_path:path}")
-async def serve_spa(full_path: str):
+@app.get("/{full_path:path}", response_model=None)
+async def serve_spa(full_path: str) -> Response | dict[str, str]:
     """Serve the React SPA for any non-API routes."""
     if full_path == "api" or full_path.startswith(("api/", "v1/")):
         from fastapi import HTTPException
