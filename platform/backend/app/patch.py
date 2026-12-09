@@ -55,7 +55,7 @@ class PatchedClient(PyroClient):
         chat_id: int | None = None,
         message_id: int | None = None,
         inline_message_id: str | None = None,
-        timeout: int | None = None,
+        timeout_seconds: int | None = None,
         filters: Filter | None = None,
     ) -> pyro_types.CallbackQuery:
         if chat_id:
@@ -76,13 +76,13 @@ class PatchedClient(PyroClient):
         future: asyncio.Future[Any] = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, key))
         self.listeners.update({key: {"future": future, "filters": filters}})
-        return await asyncio.wait_for(future, timeout)
+        return await asyncio.wait_for(future, timeout_seconds)
 
     async def wait_for_message(
         self,
         chat_id: str | int,
         filters: Filter | None = None,
-        timeout: int | None = None,
+        timeout_seconds: int | None = None,
     ) -> pyro_types.Message:
         if not isinstance(chat_id, int):
             chat = await self.get_chat(chat_id)
@@ -90,29 +90,29 @@ class PatchedClient(PyroClient):
         future: asyncio.Future[Any] = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, str(chat_id)))
         self.listeners.update({str(chat_id): {"future": future, "filters": filters}})
-        return await asyncio.wait_for(future, timeout)
+        return await asyncio.wait_for(future, timeout_seconds)
 
     async def wait_for_inline_query(
         self,
         user_id: int,
         filters: Filter | None = None,
-        timeout: int | None = None,
+        timeout_seconds: int | None = None,
     ) -> Any:
         future: asyncio.Future[Any] = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, str(user_id)))
         self.listeners.update({str(user_id): {"future": future, "filters": filters}})
-        return await asyncio.wait_for(future, timeout)
+        return await asyncio.wait_for(future, timeout_seconds)
 
     async def wait_for_inline_result(
         self,
         user_id: int,
         filters: Filter | None = None,
-        timeout: int | None = None,
+        timeout_seconds: int | None = None,
     ) -> Any:
         future: asyncio.Future[Any] = self.loop.create_future()
         future.add_done_callback(functools.partial(self.remove_listener, str(user_id)))
         self.listeners.update({str(user_id): {"future": future, "filters": filters}})
-        return await asyncio.wait_for(future, timeout)
+        return await asyncio.wait_for(future, timeout_seconds)
 
     def remove_listener(self, key: str, future: asyncio.Future[Any] | None = None) -> None:
         if key in self.listeners and future == self.listeners[key]["future"]:
@@ -129,7 +129,7 @@ class PatchedClient(PyroClient):
         self,
         query: TLObject[Any],
         retries: int = Session.MAX_RETRIES,
-        timeout: float = Session.WAIT_TIMEOUT,
+        timeout_s: float = Session.WAIT_TIMEOUT,
         sleep_threshold: float | None = None,
     ) -> Any:
         while True:
@@ -137,7 +137,7 @@ class PatchedClient(PyroClient):
                 res = await super().invoke(
                     query=query,
                     retries=retries,
-                    timeout=timeout,
+                    timeout=timeout_s,
                     # Pyrogram treats None as "use the client default"; its stub only declares float.
                     sleep_threshold=cast(float, sleep_threshold),
                 )
@@ -165,10 +165,9 @@ async def resolve_listener(
     listener = client.listeners.get(key)
 
     if listener and not listener["future"].done():
-        if callable(listener["filters"]):
-            if not await listener["filters"](client, update):
-                # Update.continue_propagation is untyped in pyrogram; it only raises ContinuePropagation.
-                cast(Callable[[], None], update.continue_propagation)()
+        # Update.continue_propagation is untyped in pyrogram; it only raises ContinuePropagation.
+        if callable(listener["filters"]) and not await listener["filters"](client, update):
+            cast(Callable[[], None], update.continue_propagation)()
         listener["future"].set_result(update)
         # Update.stop_propagation is untyped in pyrogram; it only raises StopPropagation.
         cast(Callable[[], None], update.stop_propagation)()
