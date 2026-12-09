@@ -12,7 +12,7 @@ import json
 import time
 from urllib.parse import urlencode
 
-from app.webapp_auth import verify_init_data
+from app.modules.identity_auth.domain.webapp_auth import verify_init_data
 
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # test-only, never a real token  # noqa: S105
 

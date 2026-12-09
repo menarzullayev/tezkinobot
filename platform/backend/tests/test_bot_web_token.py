@@ -16,8 +16,8 @@ from starlette.requests import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.auth import get_current_user
-from app.auth_session import AuthSession, bump_auth_version  # noqa: F401 (registers table)
+from app.presentation.api.deps.auth_deps import get_current_user
+from app.modules.identity_auth.infrastructure.auth_session import AuthSession, bump_auth_version  # noqa: F401 (registers table
 from app.bot_common import mint_web_login_token
 from app.infrastructure.database import Base
 from app.infrastructure.models import User

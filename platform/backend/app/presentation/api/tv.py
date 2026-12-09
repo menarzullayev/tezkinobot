@@ -9,7 +9,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.auth import get_current_user
+from app.presentation.api.deps.auth_deps import get_current_user
 from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.infrastructure.models import File, Folder, User

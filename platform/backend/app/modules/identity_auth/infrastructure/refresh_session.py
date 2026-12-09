@@ -15,10 +15,10 @@ from sqlalchemy import BigInteger, DateTime, String, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .auth_session import bump_auth_version
-from .config import get_settings
+from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version
+from app.config import get_settings
 from app.infrastructure.database import Base
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 
 class RefreshSession(Base):
@@ -121,7 +121,7 @@ async def rotate_refresh_token(
     Raises ``RefreshReuseDetected`` or ``RefreshRejected``. Caller commits on success;
     on reuse the family is already revoked and auth_version bumped (caller must commit).
     """
-    from .auth import create_access_token
+    from app.modules.identity_auth.infrastructure.tokens import create_access_token
 
     if (token_version or 0) < current_auth_version:
         raise RefreshRejected("version")

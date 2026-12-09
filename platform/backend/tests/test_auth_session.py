@@ -12,8 +12,9 @@ from starlette.requests import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.auth import create_access_token, get_current_user
-from app.auth_session import AuthSession, bump_auth_version, get_auth_version  # noqa: F401 (registers table)
+from app.modules.identity_auth.infrastructure.tokens import create_access_token
+from app.presentation.api.deps.auth_deps import get_current_user
+from app.modules.identity_auth.infrastructure.auth_session import AuthSession, bump_auth_version, get_auth_version  # noqa: F401 (registers table
 from app.infrastructure.database import Base
 from app.infrastructure.models import User
 

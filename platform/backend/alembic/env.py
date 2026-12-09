@@ -27,10 +27,10 @@ for _p in (_BACKEND, _ROOT):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import app.auth_session
+import app.modules.identity_auth.infrastructure.auth_session
 import app.infrastructure.models
 import app.promo
-import app.refresh_session  # noqa: F401  — refresh_sessions (SEC6)
+import app.modules.identity_auth.infrastructure.refresh_session  # noqa: F401  — refresh_sessions (SEC6)
 from app.config import get_settings
 from app.infrastructure.database import Base
 

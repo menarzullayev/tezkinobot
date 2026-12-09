@@ -20,6 +20,8 @@ EXPECTED_CONTRACTS = {
     "Infrastructure does not depend on presentation",
     "Infrastructure does not depend on the composition root",
     "Presentation does not depend on the composition root",
+    "Identity auth domain depends on no outer layer",
+    "Identity auth does not depend on presentation or the composition root",
 }
 
 
@@ -73,7 +75,12 @@ def _write_project(root: Path, contract: dict[str, Any], *, violate: bool) -> No
     )
     (root / "pyproject.toml").write_text(config, encoding="utf-8")
     for dotted in (source, forbidden):
-        (root / Path(*dotted.split("."))).with_suffix(".py").write_text("", encoding="utf-8")
+        parts = dotted.split(".")
+        for depth in range(1, len(parts)):  # every package on the way down needs an __init__.py
+            package = root / Path(*parts[:depth])
+            package.mkdir(parents=True, exist_ok=True)
+            (package / "__init__.py").write_text("", encoding="utf-8")
+        (root / Path(*parts)).with_suffix(".py").write_text("", encoding="utf-8")
     if violate:
         src_file = (root / Path(*source.split("."))).with_suffix(".py")
         src_file.write_text(f"import {forbidden}\n", encoding="utf-8")

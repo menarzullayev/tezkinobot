@@ -26,7 +26,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import select
 
-from app.auth_session import bump_auth_version
+from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version
 from app.bot_common import build_web_auth_url, get_or_create_user, mint_web_login_token, redeem_promo, resolve_user
 from app.config import get_settings
 from app.infrastructure.database import async_session

@@ -10,10 +10,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.auth_session import AuthSession  # noqa: F401
+from app.modules.identity_auth.infrastructure.auth_session import AuthSession  # noqa: F401
 from app.infrastructure.database import Base
 from app.infrastructure.models import LoginCode, User
-from app.refresh_session import RefreshSession  # noqa: F401
+from app.modules.identity_auth.infrastructure.refresh_session import RefreshSession  # noqa: F401
 from app.presentation.api import auth as auth_mod
 from app.presentation.api.auth import limiter
 from app.schemas import VerifyCodeRequest
@@ -103,7 +103,9 @@ async def _same_ip_succeeds(monkeypatch):
             db=db,
         )
         assert resp.access_token and resp.refresh_token
-        payload = __import__("app.auth", fromlist=["verify_token_payload"]).verify_token_payload(
+        payload = __import__(
+            "app.modules.identity_auth.infrastructure.tokens", fromlist=["verify_token_payload"]
+        ).verify_token_payload(
             resp.refresh_token,
             token_type="refresh",  # noqa: S106
         )

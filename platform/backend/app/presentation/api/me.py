@@ -29,7 +29,7 @@ from app.core_resume import list_resume, upsert_resume
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.notifications import add_follow, get_prefs, list_follows, remove_follow, set_prefs
-from app.viewer_resolve import resolve_verified_telegram_id
+from app.presentation.api.deps.viewer_resolve import resolve_verified_telegram_id
 
 router = APIRouter(prefix="/api/me", tags=["Me"])
 settings = get_settings()

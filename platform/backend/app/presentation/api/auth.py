@@ -12,22 +12,22 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import (
+from app.modules.identity_auth.infrastructure.tokens import (
     WEB_SESSION_COOKIE,
     create_access_token,
     create_web_session_token,
-    get_current_user,
     verify_token_payload,
 )
-from app.auth_session import bump_auth_version, get_auth_version
+from app.presentation.api.deps.auth_deps import get_current_user
+from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version, get_auth_version
 from app.bot_common import get_or_create_user
 from app.client_ip import client_ip_key
 from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.dml_rowcount import dml_rowcount
-from app.login_widget import verify_login_widget_async
+from app.modules.identity_auth.infrastructure.login_widget import verify_login_widget_async
 from app.infrastructure.models import LoginCode, User
-from app.refresh_session import (
+from app.modules.identity_auth.infrastructure.refresh_session import (
     RefreshRejected,
     RefreshReuseDetected,
     issue_refresh_token,
