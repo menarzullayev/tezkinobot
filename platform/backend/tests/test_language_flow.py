@@ -22,6 +22,8 @@ from app.database import Base
 from app.models import User
 from app.tgbot import i18n
 from app.tgbot import usersettings as usersettings_mod
+from aiogram.types import CallbackQuery, TelegramObject
+from aiogram.types import User as TgUser
 from app.tgbot.middleware import LocaleMiddleware
 
 # --------------------------------------------------------------------------- harness
@@ -79,6 +81,12 @@ class _FakeMessage:
 
     async def answer(self, text, **kwargs):
         self.answered = text
+
+
+def _callback(data: str, uid: int) -> CallbackQuery:
+    """A real aiogram CallbackQuery (model_construct: the fields the middleware reads, no network)."""
+    user = TgUser.model_construct(id=uid, is_bot=False, first_name="t")
+    return CallbackQuery.model_construct(id="cb", chat_instance="ci", data=data, from_user=user)
 
 
 class _FakeCallback:
@@ -160,7 +168,7 @@ async def _middleware_flow(monkeypatch):
         return "ok"
 
     mw = LocaleMiddleware()
-    result = await mw(handler, _FakeCallback("noop", 333), {})
+    result = await mw(handler, _callback("noop", 333), {})
     assert result == "ok"
     assert captured["locale"] == "ru"
     assert captured["changed"] == i18n.t("settings.language.changed", locale="ru")  # rendered in ru
@@ -173,7 +181,7 @@ async def _middleware_flow(monkeypatch):
         captured["anon_locale"] = i18n.current_locale.get()
         return "ok"
 
-    await mw(anon_handler, _Anon(), {})
+    await mw(anon_handler, TelegramObject.model_construct(), {})  # no from_user: anonymous event
     assert captured["anon_locale"] == "uz"
 
     await engine.dispose()
