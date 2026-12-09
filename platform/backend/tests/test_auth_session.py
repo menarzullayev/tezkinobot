@@ -8,6 +8,7 @@ import asyncio
 
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from starlette.requests import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -15,6 +16,11 @@ from app.auth import create_access_token, get_current_user
 from app.auth_session import AuthSession, bump_auth_version, get_auth_version  # noqa: F401 (registers table)
 from app.database import Base
 from app.models import User
+
+
+def _no_query_request() -> Request:
+    """A real request without a query string: get_current_user reads it only for `?token=`."""
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""})
 
 
 def _sessionmaker():
@@ -46,7 +52,7 @@ async def _revocation_flow():
         assert v0 == 0  # no session yet -> 0 (identical to old User.auth_version default)
 
         token = create_access_token(123, version=v0)
-        user = await get_current_user(request=None, credentials=_bearer(token), db=db)
+        user = await get_current_user(request=_no_query_request(), credentials=_bearer(token), db=db)
         assert user.telegram_id == 123  # fresh token accepted
 
         await bump_auth_version(db, 123)  # global logout
@@ -55,7 +61,7 @@ async def _revocation_flow():
 
         # old token (ver=0) now rejected with the SAME 401 as before the refactor
         try:
-            await get_current_user(request=None, credentials=_bearer(token), db=db)
+            await get_current_user(request=_no_query_request(), credentials=_bearer(token), db=db)
             raise AssertionError("stale token must be rejected")
         except HTTPException as e:
             assert e.status_code == 401
@@ -63,7 +69,7 @@ async def _revocation_flow():
 
         # a freshly-issued token (ver=1) is accepted again
         new_token = create_access_token(123, version=await get_auth_version(db, 123))
-        user2 = await get_current_user(request=None, credentials=_bearer(new_token), db=db)
+        user2 = await get_current_user(request=_no_query_request(), credentials=_bearer(new_token), db=db)
         assert user2.telegram_id == 123
     await engine.dispose()
 

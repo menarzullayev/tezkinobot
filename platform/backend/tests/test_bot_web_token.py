@@ -12,6 +12,7 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from starlette.requests import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -20,6 +21,11 @@ from app.auth_session import AuthSession, bump_auth_version  # noqa: F401 (regis
 from app.bot_common import mint_web_login_token
 from app.database import Base
 from app.models import User
+
+
+def _no_query_request() -> Request:
+    """A real request without a query string: get_current_user reads it only for `?token=`."""
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""})
 
 
 def _bearer(token: str) -> HTTPAuthorizationCredentials:
@@ -41,19 +47,19 @@ async def _bot_token_flow():
 
         # a bot-minted web/mini-app token carries the CURRENT version and authenticates
         token = await mint_web_login_token(db, 123)
-        user = await get_current_user(request=None, credentials=_bearer(token), db=db)
+        user = await get_current_user(request=_no_query_request(), credentials=_bearer(token), db=db)
         assert user.telegram_id == 123
 
         # after a global logout that same token is stale (ver=0 < 1) -> rejected, like verify-code tokens
         await bump_auth_version(db, 123)
         await db.commit()
         with pytest.raises(HTTPException) as ei:
-            await get_current_user(request=None, credentials=_bearer(token), db=db)
+            await get_current_user(request=_no_query_request(), credentials=_bearer(token), db=db)
         assert ei.value.status_code == 401
 
         # a token minted AFTER the bump carries the new version and authenticates again
         token2 = await mint_web_login_token(db, 123)
-        user2 = await get_current_user(request=None, credentials=_bearer(token2), db=db)
+        user2 = await get_current_user(request=_no_query_request(), credentials=_bearer(token2), db=db)
         assert user2.telegram_id == 123
     await engine.dispose()
 

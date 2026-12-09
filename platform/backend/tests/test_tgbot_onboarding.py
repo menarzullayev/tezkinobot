@@ -161,13 +161,13 @@ def test_resolve_user_reports_first_contact_only_once():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-        original = bot_common.async_session
-        bot_common.async_session = Session
+        original = vars(bot_common)["async_session"]
+        vars(bot_common)["async_session"] = Session
         try:
             _, first = await bot_common.resolve_user(4242, "u", "U", None)
             _, second = await bot_common.resolve_user(4242, "u", "U", None)
         finally:
-            bot_common.async_session = original
+            vars(bot_common)["async_session"] = original
             await engine.dispose()
         return first, second
 

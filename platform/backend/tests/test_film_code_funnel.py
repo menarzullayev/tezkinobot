@@ -13,9 +13,11 @@ and we learn it was Instagram. These pin the wiring, not the mint (that has its 
 import asyncio
 from types import SimpleNamespace
 
+from typing import Any
 import pytest
 
 from app.tgbot import discovery, film_delivery
+from app import analytics as analytics_mod
 
 
 class _FakeMessage:
@@ -49,13 +51,13 @@ def wired(monkeypatch):
 
     monkeypatch.setattr(film_delivery, "deliver_film_copy", _not_telegram_sourced)
 
-    recorded: list[dict] = []
+    recorded: list[dict[str, Any]] = []
 
     async def _record(db, name, **props):
         recorded.append({"name": name, **props})
         return True
 
-    monkeypatch.setattr(discovery.analytics, "record", _record)
+    monkeypatch.setattr(analytics_mod, "record", _record)
 
     class _S:
         async def __aenter__(self):
@@ -97,7 +99,7 @@ def test_a_film_code_delivers_and_records_the_platform(wired, monkeypatch):
     assert msg.markups[0] is not None, "no watch button"
     assert wired, "no analytics event recorded"
     ev = wired[0]
-    assert ev["name"] == discovery.analytics.EVT_CODE_ENTRY
+    assert ev["name"] == analytics_mod.EVT_CODE_ENTRY
     assert ev["platform"] == "instagram", "attribution lost — the platform was not recorded"
     assert ev["content_ref"] == "18390"
 

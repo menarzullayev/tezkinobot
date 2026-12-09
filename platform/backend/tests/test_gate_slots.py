@@ -15,6 +15,8 @@ the set from the viewer's own id makes disagreement impossible without storing a
 on a flat fee they would quietly lose reach as premium grows, on CPA a skip simply does not bill.
 """
 
+from collections.abc import Sequence
+from typing import cast
 import asyncio
 from datetime import timedelta
 
@@ -107,7 +109,7 @@ def test_different_viewers_spread_across_inventory(Session):
     async def _go():
         async with Session() as s:
             slots = await gate_slots.active_slots(s)
-            seen = set()
+            seen: set[int] = set()
             for viewer in range(200):
                 seen.update(x.chat_id for x in gate_slots.assign(slots, viewer))
             return seen, {x.chat_id for x in slots}
@@ -119,8 +121,10 @@ def test_different_viewers_spread_across_inventory(Session):
 def test_assign_is_pure_and_needs_no_database():
     """Deliberately a pure function: anything stored between render and verify could drift."""
     slots = [f"s{i}" for i in range(5)]
-    assert gate_slots.assign(slots, 3, limit=2) == gate_slots.assign(slots, 3, limit=2)
-    assert len(gate_slots.assign(slots, 3, limit=2)) == 2
+    assert gate_slots.assign(cast(Sequence[GateSlot], slots), 3, limit=2) == gate_slots.assign(
+        cast(Sequence[GateSlot], slots), 3, limit=2
+    )
+    assert len(gate_slots.assign(cast(Sequence[GateSlot], slots), 3, limit=2)) == 2
 
 
 # ─────────────────────────────── eligibility ───────────────────────────────

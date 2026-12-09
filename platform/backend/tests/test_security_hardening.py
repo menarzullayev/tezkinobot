@@ -6,6 +6,7 @@ import jwt
 import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from starlette.requests import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -17,6 +18,11 @@ from app.models import User
 
 
 # ---- SEC1: a production deploy must not boot with an empty/placeholder JWT secret ----
+def _no_query_request() -> Request:
+    """A real request without a query string: get_current_user reads it only for `?token=`."""
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""})
+
+
 def test_prod_rejects_placeholder_jwt_secret(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("JWT_SECRET", "change-me-in-production")
@@ -58,14 +64,14 @@ async def _no_ver_flow():
         no_ver = jwt.encode({"sub": "123", "type": "access"}, settings.jwt_secret, algorithm="HS256")
 
         # before any logout-all (auth_version 0): accepted
-        user = await get_current_user(request=None, credentials=_bearer(no_ver), db=db)
+        user = await get_current_user(request=_no_query_request(), credentials=_bearer(no_ver), db=db)
         assert user.telegram_id == 123
 
         # after logout-all: missing `ver` is treated as 0 (fail-safe) -> rejected
         await bump_auth_version(db, 123)
         await db.commit()
         with pytest.raises(HTTPException) as ei:
-            await get_current_user(request=None, credentials=_bearer(no_ver), db=db)
+            await get_current_user(request=_no_query_request(), credentials=_bearer(no_ver), db=db)
         assert ei.value.status_code == 401
     await engine.dispose()
 
