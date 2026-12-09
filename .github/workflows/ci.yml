@@ -12,7 +12,7 @@ on:
 jobs:
   core:
     name: core · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.9
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.10
     with:
       working-directory: core
       # Lint-debt ratchet (0008.71-0008.74): the debt may not grow over the base.
@@ -31,7 +31,7 @@ jobs:
 
   backend:
     name: platform backend · reusable Python CI (0007)
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.9
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.10
     with:
       working-directory: platform/backend
       # Lint-debt ratchet (0008.71-0008.74): the debt may not grow over the base.

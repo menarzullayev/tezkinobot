@@ -30,6 +30,16 @@ dev = [
 
 [tool.uv]
 
+[tool.deptry]
+known_first_party = ["core"]
+
+# Each entry has a reason (0008.90). asyncpg and aiosqlite are loaded by name from DATABASE_URL (0008.43).
+# pyrogram and accounts are imported inside the deferred telegram_migration upload function only: pyrogram comes
+# from the platform backend at run time, accounts is the operator's tooling outside this repository.
+[tool.deptry.per_rule_ignores]
+DEP001 = ["pyrogram", "accounts"]
+DEP002 = ["asyncpg", "aiosqlite"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"
