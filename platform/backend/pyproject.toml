@@ -116,7 +116,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 [tool.pytest.ini_options]
 timeout = 60
 addopts = ["--allow-hosts=127.0.0.1,::1"]  # 0008.84: no real network in tests
-pythonpath = [".", "../..", "tests"]  # "tests": sibling helper modules are imported by name
+pythonpath = [".", "../..", "../../core/src", "tests"]  # "tests": sibling helper modules are imported by name
 testpaths = ["tests"]
 strict_markers = true
 
@@ -135,7 +135,7 @@ DEP003 = ["starlette"]
 python_version = "3.14"
 strict = true
 explicit_package_bases = true
-mypy_path = [".", "../..", "tests"]
+mypy_path = [".", "../..", "../../core/src", "tests"]
 files = ["app", "tests"]
 plugins = ["pydantic.mypy"]
 

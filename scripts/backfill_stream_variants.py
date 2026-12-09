@@ -23,6 +23,7 @@ from typing import Optional
 _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
+    sys.path.insert(0, f"{str(_ROOT)}/core/src")
 
 from scripts.ingest_asilmedia import ContentDraft, load_catalog, transform_record  # noqa: E402
 

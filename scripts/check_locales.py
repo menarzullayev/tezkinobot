@@ -20,6 +20,7 @@ _BACKEND = os.path.join(_ROOT, "platform", "backend")
 for _p in (_BACKEND, _ROOT):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+        sys.path.insert(0, f"{_p}/core/src")
 
 from app.presentation.bot import i18n  # noqa: E402
 from babel.messages.pofile import read_po  # noqa: E402
