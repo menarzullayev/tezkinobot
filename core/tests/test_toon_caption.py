@@ -1,10 +1,12 @@
 """TOON caption parser — v:1/v:2 rich storage format."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from core.services.toon_caption import (
+    ToonCaption,
     ToonParseError,
     format_storage_caption,
     format_token,
@@ -15,8 +17,8 @@ from core.services.toon_caption import (
 from core.services.toon_caption_meta import build_caption_meta
 
 
-def _sample_meta(**overrides):
-    base = {
+def _sample_meta(**overrides: Any) -> ToonCaption:
+    base: dict[str, Any] = {
         "film": {
             "id": 10761,
             "numeric_id": 18427,
@@ -48,13 +50,13 @@ def _sample_meta(**overrides):
     return build_caption_meta(**base)
 
 
-def test_quoted_title_token():
+def test_quoted_title_token() -> None:
     assert (
         format_token("title", "O'rgimchak odam: Yangi kun") == 'title:"O\'rgimchak odam: Yangi kun"'
     )
 
 
-def test_v1_block_roundtrip():
+def test_v1_block_roundtrip() -> None:
     meta = _sample_meta()
     block = format_toon_block(
         tid=meta.tid,
@@ -82,7 +84,7 @@ def test_v1_block_roundtrip():
     assert parsed.v == 1
 
 
-def test_parse_from_html_storage_caption():
+def test_parse_from_html_storage_caption() -> None:
     meta = _sample_meta()
     full = format_storage_caption(meta)
     assert "<b>" in full
@@ -98,7 +100,7 @@ def test_parse_from_html_storage_caption():
     assert parsed.src == "asilmedia"
 
 
-def test_v2_toon_optional_fields():
+def test_v2_toon_optional_fields() -> None:
     meta = _sample_meta(msg_id=4)
     block = format_toon_block(
         tid=meta.tid,
@@ -132,13 +134,13 @@ def test_v2_toon_optional_fields():
     assert parsed.msg_id == 4
 
 
-def test_parse_legacy_minimal_tokens():
+def test_parse_legacy_minimal_tokens() -> None:
     cap = parse_toon_caption("tid:as-18427 nid:18427 q:720p code:59381")
     assert cap.tid == "as-18427"
     assert cap.v == 0
 
 
-def test_parse_all_valid_qualities():
+def test_parse_all_valid_qualities() -> None:
     _sample_meta()
     for q in ("480p", "720p", "1080p"):
         m = _sample_meta(quality=q)
@@ -172,16 +174,16 @@ def test_parse_all_valid_qualities():
         ),
     ],
 )
-def test_parse_invalid_captions(text, fragment):
+def test_parse_invalid_captions(text: Any, fragment: Any) -> None:
     with pytest.raises(ToonParseError, match=fragment):
         parse_toon_caption(text)
 
 
-def test_try_parse_returns_none_on_failure():
+def test_try_parse_returns_none_on_failure() -> None:
     assert try_parse_toon_caption("hello world") is None
 
 
-def test_serial_fields_optional():
+def test_serial_fields_optional() -> None:
     block = format_toon_block(
         tid="as-1",
         nid=1,

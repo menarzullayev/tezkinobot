@@ -8,6 +8,7 @@ Revises:
 """
 
 from collections.abc import Sequence
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
@@ -20,7 +21,7 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def _enum_types(is_postgres: bool):
+def _enum_types(is_postgres: bool) -> tuple[sa.Enum, sa.Enum]:
     """Dialect-aware media enum turlari (ADR-005 / DB-flexible).
 
     Postgres: native ENUM type (`create_type=False` — baseline CREATE/DROP TYPE egallaydi, model bilan mos).
@@ -53,7 +54,7 @@ def _enum_types(is_postgres: bool):
     return mct, mft
 
 
-def _audit_columns() -> list:
+def _audit_columns() -> list[sa.Column[Any]]:
     return [
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -62,7 +63,7 @@ def _audit_columns() -> list:
     ]
 
 
-def _audit_fks() -> list:
+def _audit_fks() -> list[sa.ForeignKeyConstraint]:
     return [
         sa.ForeignKeyConstraint(["created_by"], ["users.telegram_id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["updated_by"], ["users.telegram_id"], ondelete="SET NULL"),

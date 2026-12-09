@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from typing import Any
 
 from core.services.telegram_migration.constants import pick_default_quality
 
@@ -18,12 +19,12 @@ def register_telegram_title(
     title: str | None = None,
     duration: int | None = None,
     chat_id: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     default_q = pick_default_quality(telegram_variants)
     if default_q is None:
         raise ValueError("telegram_variants is empty")
     message_id = telegram_variants[default_q]
-    body: dict = {
+    body: dict[str, Any] = {
         "id": tezkino_id,
         "messageId": message_id,
         "telegramVariants": telegram_variants,
@@ -48,7 +49,8 @@ def register_telegram_title(
     )
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
-            return json.loads(resp.read().decode())
+            payload: dict[str, Any] = json.loads(resp.read().decode())
+            return payload
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode()
         raise RuntimeError(f"register failed {exc.code}: {detail}") from exc

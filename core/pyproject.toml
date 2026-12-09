@@ -76,11 +76,12 @@ files = ["."]
 plugins = ["pydantic.mypy"]
 
 
-# shortcut: legacy typing debt left for core B-2 (services, alembic, and the four service test modules). Each module
-# leaves this list when it is typed; the list must shrink, never grow. The former core.* blanket is gone (B-1).
+
+# pyrogram and accounts are not core dependencies: the platform provides pyrogram at run time and accounts is the
+# operator tooling outside this repository (same reason as [tool.deptry] DEP001). Only their imports are untyped.
 [[tool.mypy.overrides]]
-module = ["core.services.*", "alembic.*", "tests.test_code_mint", "tests.test_backfill_content_codes", "tests.test_telegram_migration", "tests.test_toon_caption"]
-ignore_errors = true
+module = ["accounts", "accounts.*", "pyrogram", "pyrogram.*"]
+ignore_missing_imports = true
 
 # Build: src layout (0007.4); the package is src/core, tests and alembic stay in core/.
 [build-system]

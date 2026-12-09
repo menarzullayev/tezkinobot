@@ -12,10 +12,17 @@ make it match the decision:
 """
 
 import asyncio
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.pool import StaticPool
 
 from core.db.models import Base, CodePlatform, ContentCode, MediaContent
@@ -25,8 +32,8 @@ from core.services import code_mint
 
 
 @pytest.fixture
-def Session():
-    async def _make():
+def Session() -> Iterator[async_sessionmaker[AsyncSession]]:
+    async def _make() -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -37,7 +44,7 @@ def Session():
     asyncio.run(engine.dispose())
 
 
-async def _add_films(db, n, start=1):
+async def _add_films(db: AsyncSession, n: int, start: int = 1) -> None:
     for i in range(start, start + n):
         db.add(
             MediaContent(
@@ -47,8 +54,8 @@ async def _add_films(db, n, start=1):
     await db.commit()
 
 
-def _all_codes(Session):
-    async def _go():
+def _all_codes(Session: async_sessionmaker[AsyncSession]) -> list[ContentCode]:
+    async def _go() -> Any:
         async with Session() as db:
             return list((await db.execute(select(ContentCode))).scalars().all())
 
@@ -58,8 +65,8 @@ def _all_codes(Session):
 # ─────────────────────────────── core correctness ───────────────────────────────
 
 
-def test_every_code_is_globally_unique(Session):
-    async def _go():
+def test_every_code_is_globally_unique(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> None:
         async with Session() as db:
             await _add_films(db, 5)
             for cid in range(1, 6):
@@ -74,8 +81,8 @@ def test_every_code_is_globally_unique(Session):
     )
 
 
-def test_no_leading_zeros_and_min_three_digits(Session):
-    async def _go():
+def test_no_leading_zeros_and_min_three_digits(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> None:
         async with Session() as db:
             await _add_films(db, 3)
             for cid in (1, 2, 3):
@@ -89,8 +96,8 @@ def test_no_leading_zeros_and_min_three_digits(Session):
         assert len(c.code) >= code_mint.MIN_DIGITS
 
 
-def test_each_film_gets_one_code_per_platform(Session):
-    async def _go():
+def test_each_film_gets_one_code_per_platform(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
@@ -106,10 +113,10 @@ def test_each_film_gets_one_code_per_platform(Session):
     assert platforms == {p.value for p in CodePlatform}, "not exactly one code per platform"
 
 
-def test_minting_is_idempotent(Session):
+def test_minting_is_idempotent(Session: async_sessionmaker[AsyncSession]) -> None:
     """THE backfill safety property: re-running mint must not create a second code for a slot."""
 
-    async def _go():
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
@@ -129,14 +136,14 @@ def test_minting_is_idempotent(Session):
 # ─────────────────────────────── the growth algorithm ───────────────────────────────
 
 
-def test_length_grows_as_the_band_fills(Session):
+def test_length_grows_as_the_band_fills(Session: async_sessionmaker[AsyncSession]) -> None:
     """THE hard property. A 3-digit band holds 900 codes; at 80% (720) minting must move to 4 digits.
 
     Driven by pre-seeding the 3-digit band near the threshold rather than minting 700+ codes, so the test
     asserts the growth RULE directly and stays fast.
     """
 
-    async def _go():
+    async def _go() -> Any:
         async with Session() as db:
             # Fill the 3-digit band to the growth threshold (720 of 900), spread across films/platforms so the
             # (film, platform) auto-slot uniqueness holds. Seeding beats minting 720 codes — same rule, fast.
@@ -159,7 +166,7 @@ def test_length_grows_as_the_band_fills(Session):
     )
 
 
-async def _seed_band(db, digits: int, count: int) -> None:
+async def _seed_band(db: AsyncSession, digits: int, count: int) -> None:
     """Insert `count` distinct auto codes of a given length, one per (film, platform) slot, committing."""
     low = 10 ** (digits - 1)
     platforms = list(CodePlatform)
@@ -182,10 +189,10 @@ async def _seed_band(db, digits: int, count: int) -> None:
     await db.commit()
 
 
-def test_codes_stay_short_until_forced_longer(Session):
+def test_codes_stay_short_until_forced_longer(Session: async_sessionmaker[AsyncSession]) -> None:
     """A small catalogue must not jump to long codes — early films get 3-digit codes."""
 
-    async def _go():
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
@@ -199,8 +206,8 @@ def test_codes_stay_short_until_forced_longer(Session):
 # ─────────────────────────────── resolve ───────────────────────────────
 
 
-def test_resolve_returns_film_and_platform(Session):
-    async def _go():
+def test_resolve_returns_film_and_platform(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
@@ -223,8 +230,8 @@ def test_resolve_returns_film_and_platform(Session):
     )
 
 
-def test_resolve_unknown_code_is_none(Session):
-    async def _go():
+def test_resolve_unknown_code_is_none(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             return await cq.resolve_code(db, "999999")
@@ -232,8 +239,10 @@ def test_resolve_unknown_code_is_none(Session):
     assert asyncio.run(_go()) is None
 
 
-def test_direct_code_is_the_canonical_numeric_one(Session):
-    async def _go():
+def test_direct_code_is_the_canonical_numeric_one(
+    Session: async_sessionmaker[AsyncSession],
+) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             await code_mint.mint_all_platforms(db, 1)
@@ -247,7 +256,7 @@ def test_direct_code_is_the_canonical_numeric_one(Session):
 # ─────────────────────────────── custom vanity codes ───────────────────────────────
 
 
-def test_custom_code_requires_a_non_digit(Session):
+def test_custom_code_requires_a_non_digit(Session: async_sessionmaker[AsyncSession]) -> None:
     assert code_mint.is_valid_custom_code("TITANIK")
     assert code_mint.is_valid_custom_code("TIK-TITANIK")
     assert not code_mint.is_valid_custom_code("123456"), (
@@ -256,8 +265,8 @@ def test_custom_code_requires_a_non_digit(Session):
     assert not code_mint.is_valid_custom_code("   ")
 
 
-def test_custom_code_is_stored_and_resolves(Session):
-    async def _go():
+def test_custom_code_is_stored_and_resolves(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             row = await code_mint.add_custom_code(db, 1, "TITANIK")
@@ -270,8 +279,8 @@ def test_custom_code_is_stored_and_resolves(Session):
     assert resolved is not None and resolved[0].id == 1
 
 
-def test_pure_digit_custom_code_is_rejected(Session):
-    async def _go():
+def test_pure_digit_custom_code_is_rejected(Session: async_sessionmaker[AsyncSession]) -> None:
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             result = await code_mint.add_custom_code(db, 1, "123456")
@@ -284,10 +293,10 @@ def test_pure_digit_custom_code_is_rejected(Session):
     assert count == 0, "a pure-digit custom code was stored"
 
 
-def test_a_taken_code_cannot_be_reused_as_custom(Session):
+def test_a_taken_code_cannot_be_reused_as_custom(Session: async_sessionmaker[AsyncSession]) -> None:
     """The global namespace spans auto and custom — a vanity code cannot shadow an existing number."""
 
-    async def _go():
+    async def _go() -> Any:
         async with Session() as db:
             await _add_films(db, 1)
             direct = await code_mint.mint_auto_code(db, 1, CodePlatform.DIRECT)

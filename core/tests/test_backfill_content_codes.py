@@ -9,6 +9,8 @@ import asyncio
 import importlib.util
 import sys
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select
@@ -23,10 +25,10 @@ _REPO = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO / "scripts" / "backfill_content_codes.py"
 
 
-def _load_backfill_module():
+def _load_backfill_module() -> ModuleType:
     spec = importlib.util.spec_from_file_location("backfill_content_codes", _SCRIPT)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
     sys.path.insert(0, str(_REPO))
     spec.loader.exec_module(mod)
     return mod
@@ -36,7 +38,7 @@ backfill = _load_backfill_module()
 
 
 @pytest.fixture
-def db_url(tmp_path):
+def db_url(tmp_path: Path) -> str:
     path = tmp_path / "core-test.db"
     return f"sqlite+aiosqlite:///{path}"
 
@@ -61,12 +63,12 @@ async def _seed_films(db_url: str, n: int) -> None:
     await engine.dispose()
 
 
-def test_backfill_dry_run_writes_nothing(db_url):
+def test_backfill_dry_run_writes_nothing(db_url: Any) -> None:
     asyncio.run(_seed_films(db_url, 3))
     rc = asyncio.run(backfill._run(db_url, dry_run=True, batch=2))
     assert rc == 0
 
-    async def _count():
+    async def _count() -> Any:
         engine = create_async_engine(db_url, poolclass=StaticPool)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with Session() as db:
@@ -77,11 +79,11 @@ def test_backfill_dry_run_writes_nothing(db_url):
     assert asyncio.run(_count()) == 0
 
 
-def test_backfill_mints_all_platforms_per_film(db_url):
+def test_backfill_mints_all_platforms_per_film(db_url: Any) -> None:
     asyncio.run(_seed_films(db_url, 4))
     asyncio.run(backfill._run(db_url, dry_run=False, batch=2))
 
-    async def _check():
+    async def _check() -> Any:
         engine = create_async_engine(db_url, poolclass=StaticPool)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with Session() as db:
@@ -95,11 +97,11 @@ def test_backfill_mints_all_platforms_per_film(db_url):
     assert direct is not None and direct.isdigit()
 
 
-def test_backfill_is_idempotent(db_url):
+def test_backfill_is_idempotent(db_url: Any) -> None:
     asyncio.run(_seed_films(db_url, 2))
     asyncio.run(backfill._run(db_url, dry_run=False, batch=10))
 
-    async def _first_direct():
+    async def _first_direct() -> Any:
         engine = create_async_engine(db_url, poolclass=StaticPool)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with Session() as db:
@@ -108,7 +110,7 @@ def test_backfill_is_idempotent(db_url):
     first = asyncio.run(_first_direct())
     asyncio.run(backfill._run(db_url, dry_run=False, batch=10))
 
-    async def _after():
+    async def _after() -> Any:
         engine = create_async_engine(db_url, poolclass=StaticPool)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with Session() as db:
@@ -122,7 +124,7 @@ def test_backfill_is_idempotent(db_url):
     assert total == 2 * len(CodePlatform)
 
 
-def test_verify_reports_complete_coverage(db_url):
+def test_verify_reports_complete_coverage(db_url: Any) -> None:
     asyncio.run(_seed_films(db_url, 1))
     asyncio.run(backfill._run(db_url, dry_run=False, batch=10))
     ok, missing = asyncio.run(backfill._verify_coverage(db_url))
@@ -130,7 +132,7 @@ def test_verify_reports_complete_coverage(db_url):
     assert missing == 0
 
 
-def test_verify_fails_when_slots_missing(db_url):
+def test_verify_fails_when_slots_missing(db_url: Any) -> None:
     asyncio.run(_seed_films(db_url, 1))
     ok, missing = asyncio.run(backfill._verify_coverage(db_url))
     assert ok is False

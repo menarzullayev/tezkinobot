@@ -6,6 +6,7 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 
 def _kurigram_path() -> Path:
@@ -23,7 +24,7 @@ async def upload_video(
     height: int = 0,
     duration: int = 0,
     thumb: Path | None = None,
-) -> dict:
+) -> dict[str, Any]:
     import logging
 
     logging.getLogger("pyrogram").setLevel(logging.WARNING)
@@ -42,7 +43,7 @@ async def upload_video(
         session_string=acc["session"],
         in_memory=True,
     )
-    kw: dict = {
+    kw: dict[str, Any] = {
         "chat_id": storage_chat_id,
         "video": str(path),
         "caption": caption,
@@ -68,5 +69,5 @@ async def upload_video(
         }
 
 
-def upload_video_sync(*args, **kwargs) -> dict:
+def upload_video_sync(*args: Any, **kwargs: Any) -> dict[str, Any]:
     return asyncio.run(upload_video(*args, **kwargs))
