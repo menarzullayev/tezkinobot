@@ -22,6 +22,7 @@ FSM step mid-flow (rename a file, name a folder) is never swallowed by this catc
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 import re
 
 from aiogram import F, Router
@@ -123,17 +124,19 @@ async def deliver_film(message: Message, title: str, numeric_id: int, platform: 
     if await deliver_film_copy(message, title, numeric_id, platform):
         return
 
-    try:
-        async with async_session() as db:
-            await analytics.record(
-                db,
-                analytics.EVT_CODE_ENTRY,
-                user_ref=message.from_user.id,
-                content_ref=str(numeric_id),
-                platform=platform,
-            )
-    except Exception:
-        logger.warning("code entry not recorded (%s, %s)", numeric_id, platform, exc_info=True)
+    user = message.from_user  # the private-chat filter guarantees a sender; None only for anonymous channel posts
+    if user is not None:
+        try:
+            async with async_session() as db:
+                await analytics.record(
+                    db,
+                    analytics.EVT_CODE_ENTRY,
+                    user_ref=user.id,
+                    content_ref=str(numeric_id),
+                    platform=platform,
+                )
+        except Exception:
+            logger.warning("code entry not recorded (%s, %s)", numeric_id, platform, exc_info=True)
 
     kb = InlineKeyboardBuilder()
     kb.row(_title_button(t("btn.watch"), numeric_id))
@@ -211,8 +214,8 @@ def _without_leading_emoji(text: str) -> str:
     return text[match.end() :].lstrip()
 
 
-def _is_menu(key: str):
-    return lambda text: bool(text) and text.strip() in _labels(key)
+def _is_menu(key: str) -> Callable[[str | None], bool]:
+    return lambda text: text is not None and bool(text) and text.strip() in _labels(key)
 
 
 # Registered BEFORE the catch-all: aiogram matches handlers in registration order.
@@ -233,12 +236,10 @@ async def on_plain_text(message: Message) -> None:
     if not text:
         return
 
-    await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
-    )
+    user = message.from_user
+    if user is None:
+        return
+    await get_or_create_user(user.id, user.username, user.first_name, user.last_name)
 
     # ADR-024: a reel FILM code, tried FIRST and OUTSIDE the code-shape gate. Film codes can be 3-digit
     # numbers (below the promo shape's 4-char floor) or custom codes with dashes ("TIK-TITANIK", which the

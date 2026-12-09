@@ -173,7 +173,7 @@ async def put_vote(
     return EngagementOut(**data)
 
 
-@me_engagement_router.delete("/comments/{comment_id}")
+@me_engagement_router.delete("/comments/{comment_id}", response_model=None)
 async def delete_comment(
     comment_id: int,
     viewer: int = Depends(require_viewer),
@@ -186,7 +186,7 @@ async def delete_comment(
     return {"status": "ok"}
 
 
-@me_engagement_router.post("/comments/{comment_id}/report")
+@me_engagement_router.post("/comments/{comment_id}/report", response_model=None)
 @limiter.limit("20/minute")
 async def report_comment_endpoint(
     request: Request,
