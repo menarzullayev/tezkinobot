@@ -10,7 +10,22 @@ from typing import Any
 from core.constants.bridge_id import format_bridge_id
 from core.services.toon_caption import ToonCaption, format_storage_caption, format_toon_block
 
-_REPO = Path(__file__).resolve().parents[2]
+
+def _repo_root() -> Path:
+    """Repository root: the nearest ancestor that holds platform/backend.
+
+    Checkout: core/src/core/services -> climbs to the repo root. Docker image: /app/core/services has no
+    platform/backend, so it falls back to the old parents[2] (/app), which is what the image used before the
+    src-layout move. parents[N] is never used directly: shallow layouts have fewer than N+1 parents.
+    """
+    here = Path(__file__).resolve()
+    for ancestor in here.parents:
+        if (ancestor / "platform" / "backend").is_dir():
+            return ancestor
+    return here.parents[2] if len(here.parents) > 2 else here.parent
+
+
+_REPO = _repo_root()
 DEFAULT_CORE_DB = _REPO / "platform/backend/data/core.db"
 
 _PLATFORM_CODE_KEYS = {
