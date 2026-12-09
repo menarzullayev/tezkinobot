@@ -2,6 +2,8 @@
 TV-specific API endpoints optimized for Android TV clients.
 """
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +23,7 @@ settings = get_settings()
 async def tv_browse(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, Any]:
     """
     Get TV home screen data in a single request.
     Returns continue watching, recent files, and folders.
@@ -60,7 +62,7 @@ async def tv_continue_watching(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> list[dict[str, Any]]:
     """Get continue watching list for TV."""
     files = await fetch_continue_watching_files(db, current_user.id, limit)
     return [add_urls_to_file(f) for f in files]
@@ -71,7 +73,7 @@ async def tv_recent_files(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> list[dict[str, Any]]:
     """Get recently added files for TV."""
     files = await fetch_recent_files(db, current_user.id, limit)
     return [add_urls_to_file(f) for f in files]
@@ -83,7 +85,7 @@ async def tv_search(
     limit: int = Query(30, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, Any]:
     """Search files for TV client."""
     # Search files by name
     files_query = (
@@ -123,7 +125,7 @@ async def tv_folder_detail(
     folder_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> dict[str, Any]:
     """
     Get folder details with files and subfolders for TV client.
     Returns folder info, subfolders, files, and parent path for navigation.

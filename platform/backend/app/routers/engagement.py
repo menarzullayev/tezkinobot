@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
+from core.db.models.user import User as CoreUser
 from core.db.queries.engagement_queries import (
     COMMENT_RATE_MAX,
     add_comment,
@@ -26,6 +27,7 @@ from app.comment_moderation import normalize_comment_body, validate_comment_body
 from app.core_identity import upsert_core_user
 from app.core_store import get_core_db
 from app.database import get_db
+from app.models import User
 from app.viewer_resolve import resolve_verified_telegram_id
 from .me import require_viewer
 
@@ -67,7 +69,7 @@ class CommentPage(BaseModel):
     has_more: bool
 
 
-def _author_name(user) -> str:
+def _author_name(user: CoreUser | User | None) -> str:
     if user is None:
         return "Foydalanuvchi"
     name = (getattr(user, "first_name", None) or "").strip()
@@ -98,7 +100,7 @@ async def get_engagement(
     content_id: int,
     core_db: AsyncSession = Depends(get_core_db),
     viewer: int | None = Depends(_optional_viewer),
-):
+) -> EngagementOut:
     await _require_content(core_db, content_id)
     data = await engagement_summary(core_db, content_id, viewer)
     return EngagementOut(**data)
@@ -111,7 +113,7 @@ async def get_comments(
     offset: int = Query(0, ge=0, le=10_000),
     core_db: AsyncSession = Depends(get_core_db),
     viewer: int | None = Depends(_optional_viewer),
-):
+) -> CommentPage:
     await _require_content(core_db, content_id)
     rows = await list_comments(core_db, content_id, limit=limit, offset=offset)
     has_more = len(rows) > limit
@@ -136,7 +138,7 @@ async def post_comment(
     body: CommentCreate,
     viewer: int = Depends(require_viewer),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> CommentOut:
     await _require_content(core_db, content_id)
     await upsert_core_user(core_db, viewer)
     err = validate_comment_body(body.body)
@@ -162,7 +164,7 @@ async def put_vote(
     body: VoteBody,
     viewer: int = Depends(require_viewer),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> EngagementOut:
     await _require_content(core_db, content_id)
     await upsert_core_user(core_db, viewer)
     await upsert_vote(core_db, content_id=content_id, user_id=viewer, value=body.vote)
@@ -176,7 +178,7 @@ async def delete_comment(
     comment_id: int,
     viewer: int = Depends(require_viewer),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> dict[str, str]:
     ok = await hide_own_comment(core_db, comment_id, viewer)
     if not ok:
         raise HTTPException(status_code=404, detail={"error": "comment_not_found"})
@@ -191,7 +193,7 @@ async def report_comment_endpoint(
     comment_id: int,
     viewer: int = Depends(require_viewer),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> dict[str, Any]:
     await upsert_core_user(core_db, viewer)
     row = await report_comment(core_db, comment_id, viewer)
     if row is None:
