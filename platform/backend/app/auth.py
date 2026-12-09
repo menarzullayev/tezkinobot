@@ -100,7 +100,10 @@ def verify_token(token: str, token_type: str = "access") -> int | None:  # noqa:
         return None
 
     sub = payload.get("sub")
-    return int(sub) if sub is not None else None
+    try:
+        return int(sub) if sub is not None else None
+    except TypeError, ValueError:  # a non-numeric subject is a forged or broken token: reject, never raise
+        return None
 
 
 # The default only satisfies the annotation: FastAPI injects the real Request for this parameter.

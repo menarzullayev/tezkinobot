@@ -20,7 +20,7 @@ MAX_TELEGRAM_BYTES = 4 * 1024 * 1024 * 1024  # 4 GiB Premium bot upload limit
 DEFAULT_STATE_PATH = "data/migration/telegram/state.jsonl"
 DEFAULT_WORK_ROOT = "data/migration/telegram/work"
 
-# Keep in sync with platform/backend/app/dead_proxy_hosts.py
+# Keep in sync with platform/backend/app/infrastructure/dead_proxy_hosts.py
 DEAD_PROXY_HOSTS = frozenset(
     {
         "mobi.mytube.uz",

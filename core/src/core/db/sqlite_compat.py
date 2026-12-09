@@ -14,7 +14,7 @@ connect time:
 
 The listener is attached to the **Engine class**, not to one engine instance, on purpose: core's own engine
 (`core.db.session`), the platform's separate core-store engine
-(`platform/backend/app/core_store.py` builds its own `create_async_engine`) and every throwaway test engine
+(`platform/backend/app/infrastructure/core_store.py` builds its own `create_async_engine`) and every throwaway test engine
 must all get the same behaviour. Importing `core.db` is enough to arm it.
 
 Non-SQLite connections are left completely untouched.
