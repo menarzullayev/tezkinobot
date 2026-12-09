@@ -8,8 +8,10 @@ viewer yo'q → 403 required_action=login. Route coroutine'i to'g'ridan chaqiril
 """
 
 import asyncio
+from typing import Any, cast
 
 import pytest
+from fastapi import HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -36,21 +38,21 @@ from app.models import PublicTitle
 # ----------------------------------------------------------------------------- helpers
 
 
-def _ctx(policy: AccessPolicy, viewer=None, content_id="film-1") -> EntitlementContext:
+def _ctx(policy: AccessPolicy, viewer: ViewerIdentity | None = None, content_id: str = "film-1") -> EntitlementContext:
     return EntitlementContext(content_id=content_id, access_policy=policy, viewer=viewer)
 
 
 VIEWER = ViewerIdentity(telegram_id=777)
 
 
-def _member_checker(result: bool):
+def _member_checker(result: bool) -> Any:
     async def _check(channel_id: int, telegram_id: int) -> bool:
         return result
 
     return _check
 
 
-def _raising_checker(exc: Exception):
+def _raising_checker(exc: Exception) -> Any:
     async def _check(channel_id: int, telegram_id: int) -> bool:
         raise exc
 
@@ -264,7 +266,7 @@ def test_pay_per_film_gate_stub_denies():
 # ----------------------------------------------------------------------------- Premium / PayPerFilm grant wiring (ADR-018)
 
 
-def _grant_reader(result: bool, calls: list | None = None):
+def _grant_reader(result: bool, calls: list[Any] | None = None) -> Any:
     """A fake grant-reader (mirrors _member_checker). Records (telegram_id, scope, content_ref) if `calls` given."""
 
     async def _read(telegram_id: int, scope: str, content_ref: str) -> bool:
@@ -275,7 +277,7 @@ def _grant_reader(result: bool, calls: list | None = None):
     return _read
 
 
-def _raising_reader(exc: Exception):
+def _raising_reader(exc: Exception) -> Any:
     async def _read(telegram_id: int, scope: str, content_ref: str) -> bool:
         raise exc
 
@@ -315,7 +317,7 @@ def test_premium_gate_denies_without_grant():
 
 
 def test_pay_per_film_gate_allows_with_grant_and_passes_scope_and_content():
-    calls: list = []
+    calls: list[Any] = []
     gate = PayPerFilmGate(grant_reader=_grant_reader(True, calls))
     d = asyncio.run(gate.evaluate(_ctx(AccessPolicy.PAY_PER_FILM, viewer=VIEWER, content_id="18390")))
     assert d.allow is True
@@ -341,8 +343,8 @@ def test_default_gates_wire_the_grant_read_path():
     # ADR-018: the production paid gates read the live grant ledger (a reader is wired). Safe — no grant exists
     # until apply_paid_transaction (SP4 webhook), so this does not make paid content live.
     gates = default_gates()
-    assert gates[AccessPolicy.PREMIUM]._grant_reader is not None
-    assert gates[AccessPolicy.PAY_PER_FILM]._grant_reader is not None
+    assert getattr(gates[AccessPolicy.PREMIUM], "_grant_reader", None) is not None
+    assert getattr(gates[AccessPolicy.PAY_PER_FILM], "_grant_reader", None) is not None
 
 
 # ----------------------------------------------------------------------------- EntitlementService dispatch
@@ -411,7 +413,7 @@ class _DummyRequest:
     """Minimal Request stand-in. `public_base_url` returns early when `public_stream_base_url` is set,
     so these attrs are only defensive fallbacks and are never read in these tests."""
 
-    headers: dict = {}
+    headers: dict[str, str] = {}
 
     class url:
         scheme = "https"
@@ -434,20 +436,21 @@ async def _ticket_flow():
         await db.commit()
 
         # FREE_PUBLIC → allow → 200 with a signed playUrl (existing behavior preserved).
-        ok = await ps.create_ticket(ps.TicketRequest(id="free-1"), _DummyRequest(), db)
+        ok = await ps.create_ticket(ps.TicketRequest(id="free-1"), cast(Request, _DummyRequest()), db)
         assert ok["id"] == "free-1"
         assert ok["title"] == "Free One"
         assert ok["playUrl"].startswith("https://stream.test/v1/play/free-1?exp=")
         assert "sig=" in ok["playUrl"]
 
         # CHANNEL_GATED + viewer=None (anonymous endpoint has no verified identity) → 403 login.
-        with pytest.raises(ps.HTTPException) as ei:
-            await ps.create_ticket(ps.TicketRequest(id="gated-1"), _DummyRequest(), db)
+        with pytest.raises(HTTPException) as ei:
+            await ps.create_ticket(ps.TicketRequest(id="gated-1"), cast(Request, _DummyRequest()), db)
         assert ei.value.status_code == 403
         # `bot_url` is additive on the LOGIN branch (empty when unset) — assert the gate outcome, not the
         # exact dict, so a future UX hint does not break an entitlement test again.
-        assert ei.value.detail["error"] == "forbidden"
-        assert ei.value.detail["required_action"] == "login"
+        detail: Any = ei.value.detail
+        assert detail["error"] == "forbidden"
+        assert detail["required_action"] == "login"
     await engine.dispose()
 
 
@@ -468,10 +471,11 @@ async def _ticket_flow_corrupt_policy():
         db.add(PublicTitle(tezkino_id="bad-1", title="Bad One", channel_message_id=30, access_policy="premuim"))
         await db.commit()
 
-        with pytest.raises(ps.HTTPException) as ei:
-            await ps.create_ticket(ps.TicketRequest(id="bad-1"), _DummyRequest(), db)
+        with pytest.raises(HTTPException) as ei:
+            await ps.create_ticket(ps.TicketRequest(id="bad-1"), cast(Request, _DummyRequest()), db)
         assert ei.value.status_code == 403
-        assert ei.value.detail == {"error": "forbidden", "required_action": None}
+        detail_bad: Any = ei.value.detail
+        assert detail_bad == {"error": "forbidden", "required_action": None}
     await engine.dispose()
 
 

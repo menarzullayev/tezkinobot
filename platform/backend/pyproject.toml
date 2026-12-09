@@ -233,19 +233,6 @@ module = [
 disallow_untyped_defs = false
 disallow_untyped_calls = false
 
-# shortcut: legacy typing debt (PR2b-5, 2026-12-09). Each listed module still has strict-mypy errors; a module is
-# removed from this list when it is typed. The list must shrink, never grow.
-[[tool.mypy.overrides]]
-module = [
-    "test_admin_fleet",
-    "test_admin_ledger",
-    "test_discovery",
-    "test_entitlement",
-    "test_public_stream_access",
-    "test_public_stream_serving",
-    "test_ticket_viewer_binding",
-]
-ignore_errors = true
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]

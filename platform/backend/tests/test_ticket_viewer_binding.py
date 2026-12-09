@@ -22,6 +22,8 @@ import json
 import time
 from urllib.parse import parse_qs, urlparse
 
+from typing import Any, cast
+from fastapi import HTTPException, Request
 import pytest
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -29,6 +31,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.routers.public_stream as ps
 from app.database import Base
+from app.hmac_sign import PLAY_PROOF_COOKIE
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
@@ -49,9 +52,9 @@ UID = 555
 
 
 class _DummyRequest:
-    headers: dict = {}
+    headers: dict[str, str] = {}
 
-    def __init__(self, cookies: dict | None = None):
+    def __init__(self, cookies: dict[str, str] | None = None):
         # ADR-025: /v1/play reads the play-proof cookie off the request, so the dummy must carry one.
         self.cookies = cookies or {}
 
@@ -59,7 +62,7 @@ class _DummyRequest:
         scheme = "https"
 
 
-async def _new_db():
+async def _new_db() -> Any:
     engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -79,19 +82,19 @@ def _sign_init_data(bot_token: str, user_id: int) -> str:
     return urlencode({**fields, "hash": digest})
 
 
-def _member_checker(result: bool):
+def _member_checker(result: bool) -> Any:
     async def _check(channel_id: int, telegram_id: int) -> bool:
         return result
 
     return _check
 
 
-def _params(play_url: str) -> dict:
+def _params(play_url: str) -> dict[str, Any]:
     q = parse_qs(urlparse(play_url).query)
     return {k: v[0] for k, v in q.items()}
 
 
-def _configure(monkeypatch, member: bool = True):
+def _configure(monkeypatch: pytest.MonkeyPatch, member: bool = True) -> Any:
     monkeypatch.setattr(ps.settings, "admin_token", ADMIN_TOKEN)
     monkeypatch.setattr(ps.settings, "stream_signing_secret", SECRET)
     monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
@@ -147,7 +150,7 @@ def test_expired_and_malformed_fail_closed():
 # ----------------------------------------------------------------------------- 2. mint-binding via /v1/ticket
 
 
-async def _mint_free():
+async def _mint_free() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         await ps.admin_register(
@@ -155,7 +158,7 @@ async def _mint_free():
             db,
             authorization=f"Bearer {ADMIN_TOKEN}",
         )
-        res = await ps.create_ticket(ps.TicketRequest(id="free-film"), _DummyRequest(), db)
+        res = await ps.create_ticket(ps.TicketRequest(id="free-film"), cast(Request, _DummyRequest()), db)
     await engine.dispose()
     return res
 
@@ -172,7 +175,7 @@ def test_free_public_ticket_is_legacy_and_unbound(monkeypatch):
     assert verify_play(SECRET, "free-film", p["exp"], p["sig"], tid="1") is False
 
 
-async def _mint_gated():
+async def _mint_gated() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         await ps.admin_register(
@@ -182,7 +185,7 @@ async def _mint_gated():
         )
         res = await ps.create_ticket(
             ps.TicketRequest(id="gated-film"),
-            _DummyRequest(),
+            cast(Request, _DummyRequest()),
             db,
             x_telegram_init_data=_sign_init_data(BOT_TOKEN, UID),
         )
@@ -205,7 +208,7 @@ def test_gated_ticket_is_viewer_bound(monkeypatch):
 # ----------------------------------------------------------------------------- 3. bound re-verify at /v1/play
 
 
-async def _play_bound_flow():
+async def _play_bound_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         url = "https://cdn.asilmedia.example/gated.mp4"
@@ -223,33 +226,37 @@ async def _play_bound_flow():
         exp = str(int(time.time()) + 900)
         sig = sign_play(SECRET, "g-proxy", exp, tid=UID)
         # ADR-025: a bound ticket only plays when the play-proof cookie accompanies it.
-        proof = {ps.PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID, exp)}
+        proof = {PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID, exp)}
 
         # correct viewer tid + matching proof → passes the bound verify + VETO allows (free-tier) → 302.
-        resp = await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=str(UID), db=db)
+        resp = await ps.play_title(
+            "g-proxy", cast(Request, _DummyRequest(proof)), exp=exp, sig=sig, tid=str(UID), db=db
+        )
         assert isinstance(resp, RedirectResponse)
         assert resp.headers["location"] == url
 
         # wrong tid → 403 (bound HMAC mismatch).
-        with pytest.raises(ps.HTTPException) as ei_wrong:
-            await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=str(UID + 1), db=db)
+        with pytest.raises(HTTPException) as ei_wrong:
+            await ps.play_title(
+                "g-proxy", cast(Request, _DummyRequest(proof)), exp=exp, sig=sig, tid=str(UID + 1), db=db
+            )
         assert ei_wrong.value.status_code == 403
 
         # stripped tid (legacy verify) → 403, cannot downgrade a bound ticket.
-        with pytest.raises(ps.HTTPException) as ei_strip:
-            await ps.play_title("g-proxy", _DummyRequest(proof), exp=exp, sig=sig, tid=None, db=db)
+        with pytest.raises(HTTPException) as ei_strip:
+            await ps.play_title("g-proxy", cast(Request, _DummyRequest(proof)), exp=exp, sig=sig, tid=None, db=db)
         assert ei_strip.value.status_code == 403
 
         # ADR-025 — the copied-URL case: same signed URL, no cookie → 403. This is the whole point of the
         # play-proof pair; without it the URL above works for anyone for its full TTL.
-        with pytest.raises(ps.HTTPException) as ei_nocookie:
-            await ps.play_title("g-proxy", _DummyRequest(), exp=exp, sig=sig, tid=str(UID), db=db)
+        with pytest.raises(HTTPException) as ei_nocookie:
+            await ps.play_title("g-proxy", cast(Request, _DummyRequest()), exp=exp, sig=sig, tid=str(UID), db=db)
         assert ei_nocookie.value.status_code == 403
 
         # A proof minted for a DIFFERENT viewer must not unlock this ticket either.
-        other = {ps.PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID + 7, exp)}
-        with pytest.raises(ps.HTTPException) as ei_other:
-            await ps.play_title("g-proxy", _DummyRequest(other), exp=exp, sig=sig, tid=str(UID), db=db)
+        other = {PLAY_PROOF_COOKIE: sign_play_proof(SECRET, UID + 7, exp)}
+        with pytest.raises(HTTPException) as ei_other:
+            await ps.play_title("g-proxy", cast(Request, _DummyRequest(other)), exp=exp, sig=sig, tid=str(UID), db=db)
         assert ei_other.value.status_code == 403
     await engine.dispose()
 
@@ -262,7 +269,7 @@ def test_play_bound_ticket_reverifies_tid(monkeypatch):
 # ----------------------------------------------------------------------------- 4. VETO at register boundary
 
 
-async def _register_veto_flow():
+async def _register_veto_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         # A proxy-sourced title (as a future ingest transformer would create).
@@ -271,16 +278,16 @@ async def _register_veto_flow():
 
         # Flipping it to a PAID policy is VETOED → 400 (nothing persisted).
         for paid in ("pay_per_film", "premium"):
-            with pytest.raises(ps.HTTPException) as ei:
+            with pytest.raises(HTTPException) as ei:
                 await ps.admin_register(
                     ps.AdminRegisterRequest(id="proxy-x", messageId=1, access_policy=paid),
                     db,
                     authorization=f"Bearer {ADMIN_TOKEN}",
                 )
             assert ei.value.status_code == 400
-            assert ei.value.detail == {"error": "policy_source_incompatible"}
+            assert cast(Any, ei.value).detail == {"error": "policy_source_incompatible"}
         row = await get_public_title_for_admin(db, "proxy-x")
-        assert row.access_policy == "free_public"  # unchanged — veto rejected before persist
+        assert cast(Any, row).access_policy == "free_public"  # unchanged — veto rejected before persist
 
         # CHANNEL_GATED on the SAME proxy row is fine (free-tier gate, not paid).
         ok = await ps.admin_register(
@@ -297,7 +304,7 @@ async def _register_veto_flow():
             authorization=f"Bearer {ADMIN_TOKEN}",
         )
         assert ok2["entry"]["accessPolicy"] == "pay_per_film"
-        assert (await get_public_title(db, "tg-paid")).source_type == "telegram"
+        assert cast(Any, await get_public_title(db, "tg-paid")).source_type == "telegram"
     await engine.dispose()
 
 
@@ -309,7 +316,7 @@ def test_register_paid_proxy_veto(monkeypatch):
 # ----------------------------------------------------------------------------- 5. VETO fail-closed at play
 
 
-async def _play_veto_flow():
+async def _play_veto_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         url = "https://cdn.asilmedia.example/paid.mp4"
@@ -321,8 +328,8 @@ async def _play_veto_flow():
         for pid in ("ppv-proxy", "prem-proxy"):
             exp = str(int(time.time()) + 900)
             sig = sign_play(SECRET, pid, exp, tid=UID)  # a structurally VALID bound ticket
-            with pytest.raises(ps.HTTPException) as ei:
-                await ps.play_title(pid, _DummyRequest(), exp=exp, sig=sig, tid=str(UID), db=db)
+            with pytest.raises(HTTPException) as ei:
+                await ps.play_title(pid, cast(Request, _DummyRequest()), exp=exp, sig=sig, tid=str(UID), db=db)
             assert ei.value.status_code == 403  # VETO fail-closed — no RedirectResponse to the public URL
     await engine.dispose()
 
