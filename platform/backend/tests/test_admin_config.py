@@ -42,6 +42,14 @@ from app.tgbot.admin.sections.config import (
     webhook_reset_prompt,
 )
 from app.tgbot.markup import md_to_html
+from app.tgbot.admin.sections.base import PanelContext
+from typing import cast
+
+
+def _panel_ctx(**kw: Any) -> PanelContext:
+    """A duck-typed PanelContext: the sections read only the attributes the test sets."""
+    return cast(PanelContext, SimpleNamespace(**kw))  # the fake carries the attributes the section reads
+
 
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 
@@ -68,11 +76,11 @@ class _FakeBot:
         self._pending = pending
         self._stars = stars
         self._profile = profile  # (name, description, short_description); None ⇒ that probe raises
-        self.set_menu_calls: list[dict] = []
-        self.set_name_calls: list[dict] = []
-        self.set_desc_calls: list[dict] = []
-        self.set_short_calls: list[dict] = []
-        self.delete_webhook_calls: list[dict] = []
+        self.set_menu_calls: list[dict[str, Any]] = []
+        self.set_name_calls: list[dict[str, Any]] = []
+        self.set_desc_calls: list[dict[str, Any]] = []
+        self.set_short_calls: list[dict[str, Any]] = []
+        self.delete_webhook_calls: list[dict[str, Any]] = []
 
     async def get_me(self):
         return SimpleNamespace(
@@ -142,20 +150,27 @@ class _FakeCallbackMessage(Message):
         edits: list[dict[str, Any]]
 
     def __init__(self):
-        super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})
+        # pydantic validates these kwargs exactly as Message.model_validate would (int date, dict chat)
+        fields: dict[str, Any] = {"message_id": 1, "date": 0, "chat": {"id": 1, "type": "private"}}
+        super().__init__(**fields)
         object.__setattr__(self, "edits", [])
 
-    async def edit_text(self, text, **kwargs):
+    def edit_text(self, text: str | None = None, *args: Any, **kwargs: Any) -> Any:
+        # sync method returning the awaitable: aiogram's stub is sync too (it returns an EditMessageText method)
+        return self._record_edit(text, **kwargs)
+
+    async def _record_edit(self, text: str | None, **kwargs: Any) -> bool:
         self.edits.append({"text": text, **kwargs})
+        return True
 
 
 class _FakeCallback:
-    def __init__(self, user_id: int, bot: _FakeBot, *, message="default", data=""):
+    def __init__(self, user_id: int, bot: _FakeBot, *, message: Any = "default", data: str = "") -> None:
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
         self.message = _FakeCallbackMessage() if message == "default" else message
         self.data = data
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append({"text": text, **kwargs})
@@ -220,7 +235,7 @@ def test_config_body_profile_empty_renders_lines(monkeypatch):
 
 
 def test_keyboard_groups_all_actions():
-    kb = asyncio.run(config_section.keyboard(None))
+    kb = asyncio.run(config_section.keyboard(_panel_ctx()))
     cbs = [b.callback_data for row in kb.inline_keyboard for b in row if b.callback_data]
     for cb in (_CB_WHRESET, _CB_SETPROFILE, _CB_MENU_CINEMA, _CB_MENU_LIB, _CB_MENU_RESET):
         assert cb in cbs
@@ -235,14 +250,14 @@ def test_deeplinks_configdriven_present_and_omitted(monkeypatch):
     monkeypatch.setattr(config_section.settings, "cinema_base_url", "https://tezkino.example")
     monkeypatch.setattr(config_section.settings, "web_base_url", "https://library.example")
     monkeypatch.setattr(config_section.settings, "api_base_url", "")  # → no /readyz button
-    kb = asyncio.run(config_section.keyboard(None))
+    kb = asyncio.run(config_section.keyboard(_panel_ctx()))
     urls = [b.url for row in kb.inline_keyboard for b in row if b.url]
     assert "https://tezkino.example" in urls
     assert "https://library.example" in urls
     assert not any("readyz" in (u or "") for u in urls)  # omitted when api_base_url empty
 
     monkeypatch.setattr(config_section.settings, "api_base_url", "https://api.example")
-    kb2 = asyncio.run(config_section.keyboard(None))
+    kb2 = asyncio.run(config_section.keyboard(_panel_ctx()))
     urls2 = [b.url for row in kb2.inline_keyboard for b in row if b.url]
     assert "https://api.example/readyz" in urls2
 

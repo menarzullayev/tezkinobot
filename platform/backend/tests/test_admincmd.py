@@ -15,7 +15,9 @@ The live send (message effect, real Telegram calls) is verified separately.
 """
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from aiogram.methods import SendMessage
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any, NoReturn
 import re
 from types import SimpleNamespace
 
@@ -38,6 +40,14 @@ from app.tgbot.admin.sections import config as config_section
 from app.tgbot.admin.sections import overview as overview_section
 from app.tgbot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU, set_commands, set_menu
 from app.tgbot.markup import md_to_html
+from app.tgbot.admin.sections.base import PanelContext
+from typing import cast
+
+
+def _panel_ctx(**kw: Any) -> PanelContext:
+    """A duck-typed PanelContext: the sections read only the attributes the test sets."""
+    return cast(PanelContext, SimpleNamespace(**kw))  # the fake carries the attributes the section reads
+
 
 # Tags the send-boundary converter emits — balance must hold across all of them (a broken tag crashes the send).
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
@@ -61,7 +71,7 @@ class _FakeBot:
     def __init__(self, *, default_commands=None, webhook=True, stars=7):
         # Command store keyed by (scope_class_name, language_code) — models the real Bot API: a scoped write does
         # NOT populate the DEFAULT scope, so a panel that reads the wrong scope sees empty (bug 1).
-        self._commands: dict[tuple[str, str | None], list] = {}
+        self._commands: dict[tuple[str, str | None], list[Any]] = {}
         if default_commands:
             self._commands[("None", None)] = list(default_commands)  # seed DEFAULT scope only
         # Menu store keyed by chat_id (None = global default). Models bug 2: the GLOBAL default does NOT round-trip a
@@ -70,10 +80,10 @@ class _FakeBot:
         self._menu: dict[int | None, object] = {}
         self._webhook = webhook
         self._stars = stars
-        self.set_commands_calls: list[dict] = []
-        self.set_menu_calls: list[dict] = []
-        self.get_commands_calls: list[dict] = []
-        self.reaction_calls: list[dict] = []
+        self.set_commands_calls: list[dict[str, Any]] = []
+        self.set_menu_calls: list[dict[str, Any]] = []
+        self.get_commands_calls: list[dict[str, Any]] = []
+        self.reaction_calls: list[dict[str, Any]] = []
 
     @staticmethod
     def _scope_key(scope, language_code):
@@ -134,7 +144,7 @@ class _FakeMessage:
         self.bot = bot
         self.chat = SimpleNamespace(id=user_id, type="private")  # for the ack-reaction call
         self.message_id = 42
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text, **kwargs):
         self.answers.append({"text": text, **kwargs})
@@ -152,11 +162,18 @@ class _FakeCallbackMessage(Message):
         edits: list[dict[str, Any]]
 
     def __init__(self, _bot: _FakeBot):
-        super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})
+        # pydantic validates these kwargs exactly as Message.model_validate would (int date, dict chat)
+        fields: dict[str, Any] = {"message_id": 1, "date": 0, "chat": {"id": 1, "type": "private"}}
+        super().__init__(**fields)
         object.__setattr__(self, "edits", [])
 
-    async def edit_text(self, text, **kwargs):
+    def edit_text(self, text: str | None = None, *args: Any, **kwargs: Any) -> Any:
+        # sync method returning the awaitable: aiogram's stub is sync too (it returns an EditMessageText method)
+        return self._record_edit(text, **kwargs)
+
+    async def _record_edit(self, text: str | None, **kwargs: Any) -> bool:
         self.edits.append({"text": text, **kwargs})
+        return True
 
 
 class _InaccessibleCallbackMessage:
@@ -168,13 +185,13 @@ class _InaccessibleCallbackMessage:
 
 
 class _FakeCallback:
-    def __init__(self, user_id: int, bot: _FakeBot, *, message="default", data=""):
+    def __init__(self, user_id: int, bot: _FakeBot, *, message: Any = "default", data: str = "") -> None:
         self.from_user = SimpleNamespace(id=user_id)
         self.bot = bot
         # ``message="default"`` → a real accessible Message; None → an absent message; or an explicit stand-in.
         self.message = _FakeCallbackMessage(bot) if message == "default" else message
         self.data = data
-        self.answers: list[dict] = []
+        self.answers: list[dict[str, Any]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append({"text": text, **kwargs})
@@ -489,7 +506,7 @@ def test_setmenu_callback_denied_for_non_admin(monkeypatch):
 
 
 def test_config_keyboard_carries_both_actions():
-    kb = asyncio.run(config_section.keyboard(None))
+    kb = asyncio.run(config_section.keyboard(_panel_ctx()))
     labels = [b.callback_data for row in kb.inline_keyboard for b in row]
     assert _CB_SETCMDS in labels and _CB_SETMENU in labels
 
@@ -636,11 +653,11 @@ def test_setmenu_on_inaccessible_message_toasts_stale_no_crash(monkeypatch):
 # ─────────────────────────────── broadened edit-error branches ───────────────────────────────
 
 
-def _raise_bad_request(msg: str):
+def _raise_bad_request(msg: str) -> Callable[..., Awaitable[NoReturn]]:
     from aiogram.exceptions import TelegramBadRequest
 
-    async def _raise(*_a, **_k):
-        raise TelegramBadRequest(method=SimpleNamespace(), message=msg)
+    async def _raise(*_a: Any, **_k: Any) -> NoReturn:
+        raise TelegramBadRequest(method=SendMessage(chat_id=1, text="x"), message=msg)
 
     return _raise
 
