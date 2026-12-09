@@ -154,13 +154,14 @@ SECTION_ROUTERS.append(router)
 async def add_start(callback: CallbackQuery, state: FSMContext) -> None:
     from app.tgbot.admin.panel import is_bot_admin
 
-    if not is_bot_admin(callback.from_user.id):
+    if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
     await state.set_state(SlotStates.waiting_channel)
     kb = InlineKeyboardBuilder()
     kb.row(InlineKeyboardButton(text=t("getme.btn.cancel"), callback_data=_CB_CANCEL))
-    await callback.message.answer(t("getme.slots.add_prompt"), reply_markup=kb.as_markup())
+    if isinstance(callback.message, Message):
+        await callback.message.answer(t("getme.slots.add_prompt"), reply_markup=kb.as_markup())
     await callback.answer()
 
 
@@ -175,11 +176,14 @@ async def add_receive(message: Message, state: FSMContext) -> None:
     """Resolve the channel, verify WE administer it, mint an invite, create the slot."""
     from app.tgbot.admin.panel import audit, is_bot_admin
 
-    if not is_bot_admin(message.from_user.id):
+    user = message.from_user
+    if user is None or not is_bot_admin(user.id):
         await state.clear()
         return
 
     bot = message.bot
+    if bot is None:
+        return
     ref = _chat_reference(message)
     if ref is None:
         await message.answer(t("getme.slots.add_unreadable"))
@@ -231,7 +235,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
             outcome = "created"
 
     await state.clear()
-    audit(message.from_user.id, "slot_add", chat_id=chat.id, result=outcome)
+    audit(user.id, "slot_add", chat_id=chat.id, result=outcome)
     await message.answer(t("getme.slots.add_ok", title=md_escape(title)))
 
 
@@ -239,7 +243,7 @@ def _chat_reference(message: Message) -> str | int | None:
     """A chat handle from whatever the admin sent: a forward, an @username, or a t.me link."""
     origin_chat = getattr(getattr(message, "forward_origin", None), "chat", None)
     if origin_chat is not None:
-        return origin_chat.id
+        return int(origin_chat.id)
     if message.forward_from_chat is not None:
         return message.forward_from_chat.id
 
@@ -263,12 +267,13 @@ def _chat_reference(message: Message) -> str | int | None:
 
 @router.callback_query(F.data.startswith(_CB_TOGGLE))
 async def toggle(callback: CallbackQuery) -> None:
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
-    if not is_bot_admin(callback.from_user.id):
+    if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
-    slot_id = int(callback.data.removeprefix(_CB_TOGGLE))
+    slot_id = int((callback.data or "").removeprefix(_CB_TOGGLE))
     async with async_session() as db:
         slot = (await db.execute(select(GateSlot).where(GateSlot.id == slot_id))).scalar_one_or_none()
         if slot is None:
@@ -285,12 +290,13 @@ async def toggle(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith(_CB_DROP_OK))
 async def drop_confirmed(callback: CallbackQuery) -> None:
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
-    if not is_bot_admin(callback.from_user.id):
+    if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
-    slot_id = int(callback.data.removeprefix(_CB_DROP_OK))
+    slot_id = int((callback.data or "").removeprefix(_CB_DROP_OK))
     async with async_session() as db:
         slot = (await db.execute(select(GateSlot).where(GateSlot.id == slot_id))).scalar_one_or_none()
         if slot is None:
@@ -315,14 +321,15 @@ async def drop_ask(callback: CallbackQuery) -> None:
     """Two-step confirm — deletion is the one irreversible action here."""
     from app.tgbot.admin.panel import is_bot_admin
 
-    if not is_bot_admin(callback.from_user.id):
+    if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
         return
-    slot_id = callback.data.removeprefix(_CB_DROP)
+    slot_id = (callback.data or "").removeprefix(_CB_DROP)
     kb = InlineKeyboardBuilder()
     kb.row(
         InlineKeyboardButton(text=t("getme.btn.slot_drop_yes"), callback_data=f"{_CB_DROP_OK}{slot_id}"),
         InlineKeyboardButton(text=t("getme.btn.cancel"), callback_data=_CB_CANCEL),
     )
-    await callback.message.answer(t("getme.slots.drop_confirm"), reply_markup=kb.as_markup())
+    if isinstance(callback.message, Message):
+        await callback.message.answer(t("getme.slots.drop_confirm"), reply_markup=kb.as_markup())
     await callback.answer()
