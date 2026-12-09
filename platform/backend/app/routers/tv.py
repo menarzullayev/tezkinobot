@@ -37,7 +37,7 @@ async def tv_browse(
 
     # Get top-level folders
     folders_query = (
-        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id == None).order_by(Folder.name)
+        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
     )
     folders_result = await db.execute(folders_query)
     folders = folders_result.scalars().all()
