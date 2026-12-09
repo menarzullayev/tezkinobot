@@ -3,7 +3,7 @@ JWT authentication utilities.
 """
 
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status
@@ -103,8 +103,12 @@ def verify_token(token: str, token_type: str = "access") -> int | None:  # noqa:
     return int(sub) if sub is not None else None
 
 
+# The default only satisfies the annotation: FastAPI injects the real Request for this parameter.
+_NO_REQUEST: Request = cast(Request, None)
+
+
 async def get_current_user(
-    request: Request = None,
+    request: Request = _NO_REQUEST,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
