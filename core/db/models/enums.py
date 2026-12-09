@@ -6,7 +6,7 @@ FeedbackStatus, PermissionLevel, LogType, UserStatus) core'ga KIRMAYDI.
 
 import enum
 from enum import Enum
-from typing import Any
+from typing import Any, Self
 
 
 class DisplayEnumMixin(Enum):
@@ -20,7 +20,7 @@ class DisplayEnumMixin(Enum):
         self.description = description
 
     @classmethod
-    def from_value(cls: type[DisplayEnumMixin], value: Any) -> DisplayEnumMixin | None:
+    def from_value(cls, value: Any) -> Self | None:
         for member in cls:
             if member.value == value:
                 return member

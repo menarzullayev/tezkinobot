@@ -8,6 +8,9 @@ POST /v1/admin/register  → Bearer ADMIN_TOKEN register public title
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from typing import Any, cast
+
 import hmac
 import json
 import logging
@@ -122,7 +125,7 @@ def resolve_proxy_url(entry: object, requested_quality: str | None) -> str | Non
         return variants[min(variants, key=lambda lab: (_quality_num(lab), lab))]
 
     # No (valid) quality requested → live legacy URL, else highest live variant.
-    default = getattr(entry, "stream_url", None)
+    default: str | None = getattr(entry, "stream_url", None)
     if default and not is_dead_proxy_url(default):
         return default
     if variants:
@@ -174,7 +177,11 @@ def require_signing_secret() -> str:
     return secret
 
 
-@router.post("/v1/ticket")
+# The default only satisfies the annotation: FastAPI injects the real Response for this parameter.
+_NO_RESPONSE: Response = cast(Response, None)
+
+
+@router.post("/v1/ticket", response_model=None)
 async def create_ticket(
     body: TicketRequest,
     request: Request,
@@ -183,8 +190,8 @@ async def create_ticket(
     x_telegram_init_data: str | None = Header(None),
     # Injected by FastAPI (it keys off the `Response` annotation, default or not). Declared LAST with a
     # default so the positional call shape stays stable — the tests drive these route coroutines directly.
-    response: Response = None,
-):
+    response: Response = _NO_RESPONSE,
+) -> dict[str, Any]:
     secret = require_signing_secret()
     tezkino_id = body.id.strip()
     if not tezkino_id:
@@ -247,7 +254,7 @@ async def create_ticket(
     # ADR-023 #5/#10: resolve THIS viewer's slice of the sold gate inventory (max 3, deterministic per
     # viewer). Done here, not in the gate, because the gate is deliberately DB-free — and because the same
     # list must be rendered on the deny below, so deriving it twice from one place keeps them identical.
-    gate_channels: list = []
+    gate_channels: list[Any] = []
     if policy == AccessPolicy.CHANNEL_GATED:
         try:
             gate_channels = await gate_slots.slots_for_viewer(db, viewer.telegram_id if viewer else None)
@@ -271,7 +278,7 @@ async def create_ticket(
                 headers={"Retry-After": str(decision.retry_after)},
             )
         action = decision.required_action.value if decision.required_action else None
-        detail: dict = {"error": "forbidden", "required_action": action}
+        detail: dict[str, Any] = {"error": "forbidden", "required_action": action}
         # ADR-016: a JOIN_CHANNEL deny carries the public channel link so the Mini-App can render a
         # "Kanalga qo'shil" button. Additive/backward-compatible (empty string in dev when unset); the
         # membership check remains the sole server-side boundary — this is a UX hint only.
@@ -398,7 +405,7 @@ async def create_ticket(
 # a seek issues many more, so a per-minute request cap throttles normal viewing long before it touches abuse.
 # The anti-sharing control here is the play-proof cookie above (ADR-025); volumetric abuse belongs at the edge,
 # where the request never reaches this process.
-@router.get("/v1/play/{title_id}")
+@router.get("/v1/play/{title_id}", response_model=None)
 async def play_title(
     title_id: str,
     request: Request,
@@ -408,7 +415,7 @@ async def play_title(
     quality: str | None = None,
     preview: str | None = None,
     db: AsyncSession = Depends(get_db),
-):
+) -> Response:
     secret = require_signing_secret()
     is_preview = preview in ("1", "true", "yes")
     # ADR-018 §a: a ticket carrying `tid` is VIEWER-BOUND → re-verify the bound variant (HMAC over id:exp:tid);
@@ -502,7 +509,7 @@ async def play_title(
     mime_type = entry.mime_type or "video/mp4"
     encoded_name = quote(entry.title or title_id)
 
-    async def file_streamer():
+    async def file_streamer() -> AsyncIterator[bytes]:
         async for chunk in stream_file_generator(tg_client, message, from_bytes, until_bytes):
             yield chunk
 
@@ -522,12 +529,12 @@ async def play_title(
     )
 
 
-@router.post("/v1/admin/register")
+@router.post("/v1/admin/register", response_model=None)
 async def admin_register(
     body: AdminRegisterRequest,
     db: AsyncSession = Depends(get_db),
     authorization: str | None = Header(None),
-):
+) -> dict[str, Any]:
     admin_token = settings.admin_token
     token = ""
     if authorization and authorization.startswith("Bearer "):
@@ -545,7 +552,7 @@ async def admin_register(
             detail={"error": "id_and_fileId_or_messageId_required"},
         )
 
-    raw = {
+    raw: dict[str, Any] = {
         "chatId": body.chatId if body.chatId is not None else settings.telegram_storage_channel_id,
         "messageId": body.messageId,
         "fileId": file_id or None,
@@ -602,7 +609,7 @@ async def admin_register(
     }
 
 
-async def public_health_payload(db: AsyncSession) -> dict:
+async def public_health_payload(db: AsyncSession) -> dict[str, Any]:
     titles = await list_public_title_ids(db)
     tg_ok = bool(getattr(tg_client, "is_connected", False))
     signing_ok = bool(settings.stream_signing_secret)

@@ -9,7 +9,10 @@ separately ticket-gated (public_stream HMAC); admin write is ADMIN_TOKEN-gated.
 import json
 import re
 
+from collections.abc import Sequence
+
 from core.db.models.enums import MediaContentType
+from core.db.models.media import MediaContent, MediaFile
 from core.db.queries.code_queries import direct_code as _direct_code
 from core.db.queries.engagement_queries import comments_count, vote_counts
 from core.db.queries.media_file_queries import get_media_files_for_content
@@ -107,9 +110,8 @@ def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
 def _parse_content_type(value: str | None) -> MediaContentType | None:
     if value is None:
         return None
-    try:
-        ct = MediaContentType(value)
-    except ValueError:
+    ct = MediaContentType.from_value(value)
+    if ct is None:
         raise HTTPException(status_code=400, detail=f"Invalid content_type: {value!r}")
     if ct is MediaContentType.MEDIACONTENT:
         # the polymorphic base identity is not a browseable concrete type
@@ -117,15 +119,15 @@ def _parse_content_type(value: str | None) -> MediaContentType | None:
     return ct
 
 
-def _page(rows, limit: int, offset: int) -> CatalogPage:
+def _page(rows: Sequence[MediaContent], limit: int, offset: int) -> CatalogPage:
     has_more = len(rows) > limit
     items = [MediaContentRead.model_validate(x) for x in rows[:limit]]
     return CatalogPage(items=items, limit=limit, offset=offset, has_more=has_more)
 
 
 def _detail(
-    content,
-    files,
+    content: MediaContent,
+    files: list[MediaFile],
     *,
     is_watchable: bool = False,
     watch_id: str | None = None,
@@ -190,7 +192,7 @@ async def browse_catalog(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> CatalogPage:
     """Browse the catalog with filters, sort and pagination."""
     ct = _parse_content_type(content_type)
     rows = await get_all_media_content(
@@ -223,7 +225,7 @@ async def search_catalog(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> CatalogPage:
     """Search the catalog by title/description substring, with the same filters/sort as browse (ADR-007:
     consistent across dialects). Title-substring matches rank above description-only matches (relevance)."""
     ct = _parse_content_type(content_type)
@@ -247,7 +249,7 @@ async def search_catalog(
 @router.get("/random", response_model=MediaContentRead)
 async def random_content(
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> MediaContentRead:
     """A random catalog item (discover)."""
     content = await get_random_media_content(core_db)
     if not content:
@@ -260,12 +262,14 @@ async def get_by_code(
     numeric_id: int,
     core_db: AsyncSession = Depends(get_core_db),
     db: AsyncSession = Depends(get_db),
-):
+) -> CatalogDetail:
     """Find content by its numeric code (poster-scan flow), with full detail + streaming bridge (ADR-012 A1)."""
     content = await get_media_content_by_numeric_id(core_db, numeric_id)
     if not content:
         raise HTTPException(status_code=404, detail="Content not found")
     full = await get_media_content_by_id(core_db, content.id)  # polymorphic + episodes loaded
+    if full is None:  # deleted between the two reads
+        raise HTTPException(status_code=404, detail="Content not found")
     files = await get_media_files_for_content(core_db, content.id)
     is_watchable, watch_id, source_type, qualities = await _resolve_watch(db, full.custom_code)
     likes, dislikes, ccount = await _engagement_counts(core_db, full.id)
@@ -288,7 +292,7 @@ async def get_content_detail(
     content_id: int,
     core_db: AsyncSession = Depends(get_core_db),
     db: AsyncSession = Depends(get_db),
-):
+) -> CatalogDetail:
     """Full content detail — episodes + media files (metadata) + streaming bridge (ADR-012 A1)."""
     content = await get_media_content_by_id(core_db, content_id)
     if not content:

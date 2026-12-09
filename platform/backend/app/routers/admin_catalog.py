@@ -27,11 +27,8 @@ router = APIRouter(prefix="/admin/catalog", tags=["Admin"], dependencies=[Depend
 
 
 def _parse_ct(value: str) -> MediaContentType:
-    try:
-        ct = MediaContentType(value)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="content_type must be movie | series | cartoon")
-    if ct is MediaContentType.MEDIACONTENT:
+    ct = MediaContentType.from_value(value)
+    if ct is None or ct is MediaContentType.MEDIACONTENT:
         raise HTTPException(status_code=400, detail="content_type must be movie | series | cartoon")
     return ct
 
@@ -41,14 +38,14 @@ async def admin_list(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=100_000),
     core_db: AsyncSession = Depends(get_core_db),
-):
+) -> list[MediaContentRead]:
     """List ALL content including unpublished drafts (admin view)."""
     rows = await get_all_media_content(core_db, include_unpublished=True, limit=limit, offset=offset)
     return [MediaContentRead.model_validate(r) for r in rows]
 
 
 @router.post("", response_model=MediaContentRead, status_code=201)
-async def admin_create(payload: MediaContentCreate, core_db: AsyncSession = Depends(get_core_db)):
+async def admin_create(payload: MediaContentCreate, core_db: AsyncSession = Depends(get_core_db)) -> MediaContentRead:
     """Create catalog content (movie/series/cartoon)."""
     ct = _parse_ct(payload.content_type)
     fields = payload.model_dump(exclude={"content_type"})
@@ -66,7 +63,9 @@ async def admin_create(payload: MediaContentCreate, core_db: AsyncSession = Depe
 
 
 @router.patch("/{content_id}", response_model=MediaContentRead)
-async def admin_update(content_id: int, payload: MediaContentUpdate, core_db: AsyncSession = Depends(get_core_db)):
+async def admin_update(
+    content_id: int, payload: MediaContentUpdate, core_db: AsyncSession = Depends(get_core_db)
+) -> MediaContentRead:
     """Update content fields (only fields provided in the body change)."""
     obj = await update_content(core_db, content_id, payload.model_dump(exclude_unset=True))
     if obj is None:
@@ -90,7 +89,7 @@ async def admin_set_published(
     notify: bool = Query(True, description="On publish, notify new-content subscribers (deduped)."),
     core_db: AsyncSession = Depends(get_core_db),
     db: AsyncSession = Depends(get_db),
-):
+) -> MediaContentRead:
     """Publish (default) or unpublish content. On publish, ENQUEUES the EP-4 new-content notification onto the
     durable job queue (drained restart-safely; deduped per title, so re-publishing never re-spams; pass
     notify=false for silent/bulk publishes)."""
@@ -119,8 +118,8 @@ async def admin_set_published(
     return dto
 
 
-@router.delete("/{content_id}", status_code=204)
-async def admin_delete(content_id: int, core_db: AsyncSession = Depends(get_core_db)):
+@router.delete("/{content_id}", status_code=204, response_model=None)
+async def admin_delete(content_id: int, core_db: AsyncSession = Depends(get_core_db)) -> None:
     """Delete content (cascades episodes + media files)."""
     ok = await delete_content(core_db, content_id)
     if not ok:
@@ -145,7 +144,7 @@ class CodeRow(BaseModel):
 
 
 @router.get("/{content_id}/codes", response_model=list[CodeRow])
-async def admin_list_codes(content_id: int, core_db: AsyncSession = Depends(get_core_db)):
+async def admin_list_codes(content_id: int, core_db: AsyncSession = Depends(get_core_db)) -> list[CodeRow]:
     """Every reel code for a film — the six auto codes plus any custom ones (ADR-024)."""
     from core.db.queries.code_queries import codes_for_content
 
@@ -156,7 +155,7 @@ async def admin_list_codes(content_id: int, core_db: AsyncSession = Depends(get_
 @router.post("/{content_id}/codes", response_model=CodeRow, status_code=201)
 async def admin_add_custom_code(
     content_id: int, payload: CustomCodeCreate, core_db: AsyncSession = Depends(get_core_db)
-):
+) -> CodeRow:
     """Attach a custom vanity code (ADR-024 #7). 422 if it has no non-digit; 409 if the code is already taken.
 
     The global UNIQUE spans auto AND custom, so a vanity code can never shadow a real minted number — a taken
