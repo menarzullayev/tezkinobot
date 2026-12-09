@@ -15,6 +15,7 @@ The live send (message effect, real Telegram calls) is verified separately.
 """
 
 import asyncio
+from typing import TYPE_CHECKING, Any
 import re
 from types import SimpleNamespace
 
@@ -146,6 +147,9 @@ class _FakeCallbackMessage(Message):
     ``Message`` is a frozen pydantic model with ``extra='allow'``, so the recording ``edits`` list is attached via
     ``object.__setattr__``. ``edit_text`` is overridden to record instead of hitting Telegram.
     """
+
+    if TYPE_CHECKING:  # declared for mypy only; the runtime attribute is set with object.__setattr__ (frozen model)
+        edits: list[dict[str, Any]]
 
     def __init__(self, _bot: _FakeBot):
         super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})

@@ -59,7 +59,7 @@ class _DictCatalog(_gettext.NullTranslations):
         super().__init__()
         self._mapping = mapping
 
-    def gettext(self, message: str) -> str:  # type: ignore[override]
+    def gettext(self, message: str) -> str:
         return self._mapping.get(message, message)
 
 

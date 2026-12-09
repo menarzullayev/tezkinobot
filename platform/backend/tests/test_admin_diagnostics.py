@@ -16,6 +16,7 @@ values, interpolated data (channel id, webhook url), and the slug segments thems
 """
 
 import asyncio
+from typing import TYPE_CHECKING, Any
 import json
 import re
 from pathlib import Path
@@ -98,6 +99,9 @@ class _FakeBot:
 
 
 class _FakeCallbackMessage(Message):
+    if TYPE_CHECKING:  # declared for mypy only; the runtime attribute is set with object.__setattr__ (frozen model)
+        edits: list[dict[str, Any]]
+
     def __init__(self, _bot):
         super().__init__(message_id=1, date=0, chat={"id": 1, "type": "private"})
         object.__setattr__(self, "edits", [])
