@@ -110,6 +110,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 [tool.ruff.lint.per-file-ignores]
 "*.py" = ["RUF001", "RUF002", "UP042", "ASYNC240", "N802", "RUF012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E711", "E712"]  # legacy debt, PR2
 "tests/**" = ["S101"]
+"app/patch.py" = ["ASYNC109"]  # overrides pyrogram's Client.invoke; callers pass timeout= by name (renaming breaks them)
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
 [tool.pytest.ini_options]
