@@ -4,9 +4,10 @@ Covers: OK when both stores reachable; fail-closed (503-driving `all_ok=False`) 
 FAIL-SOFT `telegram` section — a degraded/absent Telegram side is surfaced but never flips `all_ok`.
 """
 
+from typing import cast
 import asyncio
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app.observability import check_readiness
@@ -28,7 +29,7 @@ def _tg(status="disabled", *, token=False, connected=False, clients=0, storage="
     }
 
 
-async def _noop_storage():
+async def _noop_storage(*, force: bool = False) -> str:
     """No-op storage_probe injected via the storage_probe seam (keeps tests off the real pyrogram client)."""
     return "unknown"
 
@@ -58,7 +59,10 @@ def test_readiness_fails_closed_when_core_store_down():
             raise RuntimeError("core store unreachable")
 
         ok, deps = await check_readiness(
-            db_sessionmaker=sm1, core_sessionmaker=broken, telegram_probe=_tg(), storage_probe=_noop_storage
+            db_sessionmaker=sm1,
+            core_sessionmaker=cast(async_sessionmaker[AsyncSession], broken),  # a factory that raises when called
+            telegram_probe=_tg(),
+            storage_probe=_noop_storage,
         )
         assert ok is False
         assert deps["database"] == "ok"
@@ -101,7 +105,7 @@ def test_readiness_refreshes_storage_probe_before_snapshot():
         e2, sm2 = _mem_sessionmaker()
         calls = {"n": 0}
 
-        async def spy():
+        async def spy(*, force: bool = False) -> str:
             calls["n"] += 1
             return "ok"
 
@@ -123,7 +127,7 @@ def test_readiness_storage_probe_error_is_fail_soft():
         e1, sm1 = _mem_sessionmaker()
         e2, sm2 = _mem_sessionmaker()
 
-        async def boom():
+        async def boom(*, force: bool = False) -> str:
             raise RuntimeError("probe blew up")
 
         ok, deps = await check_readiness(
