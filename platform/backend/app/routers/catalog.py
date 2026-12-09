@@ -107,9 +107,8 @@ def _variant_labels(stream_variants_json: str | None) -> list[str] | None:
 def _parse_content_type(value: str | None) -> MediaContentType | None:
     if value is None:
         return None
-    try:
-        ct = MediaContentType(value)
-    except ValueError:
+    ct = MediaContentType.from_value(value)
+    if ct is None:
         raise HTTPException(status_code=400, detail=f"Invalid content_type: {value!r}")
     if ct is MediaContentType.MEDIACONTENT:
         # the polymorphic base identity is not a browseable concrete type

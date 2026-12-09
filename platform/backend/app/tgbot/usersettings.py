@@ -15,7 +15,7 @@ import logging
 from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
+from aiogram.types import CallbackQuery, InaccessibleMessage, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.bot_common import get_or_create_user, set_user_language
@@ -33,7 +33,7 @@ router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 _SETLANG_PREFIX = "setlang:"
 
 
-def _language_keyboard():
+def _language_keyboard() -> InlineKeyboardMarkup:
     """One button per supported locale, labelled with that language's own native name (built dynamically)."""
     kb = InlineKeyboardBuilder()
     for locale in ordered_locales():
@@ -50,30 +50,29 @@ def _language_keyboard():
 @router.message(Command("language"))
 async def language_command(message: Message) -> None:
     """/language — choose the bot UI language. Prompt renders in the user's current locale."""
-    await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username,
-        message.from_user.first_name,
-        message.from_user.last_name,
-    )
+    user = message.from_user
+    if user is None:
+        return
+    await get_or_create_user(user.id, user.username, user.first_name, user.last_name)
     await message.answer(t("settings.language.title"), reply_markup=_language_keyboard())
 
 
 @router.callback_query(F.data.startswith(_SETLANG_PREFIX))
 async def set_language_callback(callback: CallbackQuery) -> None:
     """Persist the chosen locale and confirm in the NEW language. A stale/unsupported code is dismissed."""
-    code = callback.data[len(_SETLANG_PREFIX) :]
+    code = (callback.data or "")[len(_SETLANG_PREFIX) :]
     if code not in _i18n.SUPPORTED_LOCALES:  # read live (N1): a `.po` removed via reload() is rejected too
         await callback.answer()
         return
     # The user pressed a button on a message the bot sent them, so a row exists; upsert defensively anyway.
-    await get_or_create_user(
-        callback.from_user.id,
-        callback.from_user.username,
-        callback.from_user.first_name,
-        callback.from_user.last_name,
-    )
-    await set_user_language(callback.from_user.id, code)
+    user = callback.from_user
+    if user is None:
+        await callback.answer()
+        return
+    await get_or_create_user(user.id, user.username, user.first_name, user.last_name)
+    await set_user_language(user.id, code)
     # Render the confirmation in the CHOSEN locale (the middleware set the contextvar to the OLD one for this update).
-    await callback.message.edit_text(t("settings.language.changed", locale=code))
+    message = callback.message
+    if message is not None and not isinstance(message, InaccessibleMessage):
+        await message.edit_text(t("settings.language.changed", locale=code))
     await callback.answer()
