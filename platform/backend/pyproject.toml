@@ -257,7 +257,6 @@ module = [
     "app.auth",
     "app.routers.public_stream",
     "app.routers.streaming",
-    "app.tgbot.admin.sections.diagnostics",
 ]
 ignore_errors = true
 

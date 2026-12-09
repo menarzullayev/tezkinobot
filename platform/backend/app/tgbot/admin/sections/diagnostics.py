@@ -282,7 +282,7 @@ def _mark(ok: bool) -> str:
     return "✅" if ok else "❌"
 
 
-def _headline(pool: dict, webhook: dict, drift: list[dict]) -> str:
+def _headline(pool: dict[str, Any], webhook: dict[str, Any], drift: list[dict[str, Any]]) -> str:
     """Rolled-up 🩺 verdict: ❌ if MTProto degraded OR a webhook is set; ⚠️ on any config drift; else ✅."""
     if pool["status"] == "degraded" or webhook.get("hijacked"):
         return t("getme.diagnostics.verdict_error")
@@ -292,7 +292,7 @@ def _headline(pool: dict, webhook: dict, drift: list[dict]) -> str:
     return t("getme.diagnostics.verdict_ok")
 
 
-def _pool_line(pool: dict) -> str:
+def _pool_line(pool: dict[str, Any]) -> str:
     status = pool["status"]
     icon = {"ok": "✅", "degraded": "❌", "disabled": "🔌", "unknown": "❓"}.get(status, "❓")
     label = (
@@ -303,7 +303,7 @@ def _pool_line(pool: dict) -> str:
     return f"{icon} {label}"
 
 
-def _storage_line(pool: dict, admin: dict) -> str:
+def _storage_line(pool: dict[str, Any], admin: dict[str, Any]) -> str:
     reach = pool["storage_channel"]  # ok | error | unknown
     reach_ok = reach == "ok"
     admin_ok = admin["status"] == "ok"
@@ -318,7 +318,7 @@ def _storage_line(pool: dict, admin: dict) -> str:
     )
 
 
-def _breaker_summary(breakers: list[dict]) -> str:
+def _breaker_summary(breakers: list[dict[str, Any]]) -> str:
     if not breakers:
         return f"❓ {t('getme.diagnostics.breakers_unknown')}"
     open_ones = [b["call_class"] for b in breakers if b["open"]]
@@ -327,7 +327,7 @@ def _breaker_summary(breakers: list[dict]) -> str:
     return f"✅ {t('getme.diagnostics.breakers_closed')}"
 
 
-def _gate_line(gate: dict) -> str:
+def _gate_line(gate: dict[str, Any]) -> str:
     if not gate["configured"]:
         return f"⚪ {t('getme.diagnostics.gate_unset')}"
     resolve = gate["resolve"]  # ok | reachable | disconnected | error | skipped
@@ -340,7 +340,7 @@ def _gate_line(gate: dict) -> str:
     return f"{icon} {t(label_key)}"
 
 
-def _readiness_line(ready: dict) -> str:
+def _readiness_line(ready: dict[str, Any]) -> str:
     db_ok = ready["database"] == "ok"
     core_ok = ready["core_store"] == "ok"
     return f"{_mark(db_ok and core_ok)} " + t(
@@ -350,7 +350,7 @@ def _readiness_line(ready: dict) -> str:
     )
 
 
-def _webhook_line(webhook: dict) -> str:
+def _webhook_line(webhook: dict[str, Any]) -> str:
     status = webhook["status"]
     if status == "hijacked":
         return f"🔒 {t('getme.diagnostics.webhook_hijacked', url=md_escape(webhook['url']))}"
@@ -360,7 +360,13 @@ def _webhook_line(webhook: dict) -> str:
 
 
 def _raw_blockquote(
-    pool: dict, breakers: list[dict], gate: dict, admin: dict, ready: dict, drift: list[dict], webhook: dict
+    pool: dict[str, Any],
+    breakers: list[dict[str, Any]],
+    gate: dict[str, Any],
+    admin: dict[str, Any],
+    ready: dict[str, Any],
+    drift: list[dict[str, Any]],
+    webhook: dict[str, Any],
 ) -> list[str]:
     """The heavy technical detail as a contiguous ``>>> `` run → one collapsed expandable blockquote."""
     lines = [f">>> {t('getme.diagnostics.raw_title')}"]
@@ -484,7 +490,8 @@ async def reprobe(callback: CallbackQuery) -> None:
     but audit-logged. Degrades gracefully: if the telegram module or the probe is unavailable the re-render still
     shows the current (unknown) state rather than crashing.
     """
-    from app.tgbot.admin.panel import SECTIONS, audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.tgbot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
