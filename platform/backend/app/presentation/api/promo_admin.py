@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin_auth import require_admin
+from app.identity_auth.admin_auth import require_admin
 from app.infrastructure.database import get_db
 from app.promo import (
     DuplicatePromoCodeError,

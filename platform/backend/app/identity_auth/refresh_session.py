@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .auth_session import bump_auth_version
-from .config import get_settings
+from app.config import get_settings
 from app.infrastructure.database import Base
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 
 class RefreshSession(Base):

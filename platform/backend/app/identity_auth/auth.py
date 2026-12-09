@@ -12,10 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth_session import get_auth_version
-from .config import get_settings
+from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.infrastructure.models import User
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 settings = get_settings()
 security = HTTPBearer(auto_error=False)
@@ -174,7 +174,7 @@ async def get_current_user(
         )
 
     # H1: core.users is identity SoT — overlay profile fields onto the platform AccountProjection.
-    from .core_identity import overlay_platform_user_from_core
+    from app.core_identity import overlay_platform_user_from_core
 
     await overlay_platform_user_from_core(user)
     return user

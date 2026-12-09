@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 
 class AuthSession(Base):

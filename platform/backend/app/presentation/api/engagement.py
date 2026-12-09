@@ -28,7 +28,7 @@ from app.core_identity import upsert_core_user
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.infrastructure.models import User
-from app.viewer_resolve import resolve_verified_telegram_id
+from app.identity_auth.viewer_resolve import resolve_verified_telegram_id
 from .me import require_viewer
 
 limiter = Limiter(key_func=client_ip_key)

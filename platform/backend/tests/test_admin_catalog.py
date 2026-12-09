@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from core.db.models.media import Series
-from app import admin_auth
+from app.identity_auth import admin_auth
 from app.presentation.api.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
 
 

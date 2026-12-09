@@ -22,7 +22,7 @@ import logging
 from datetime import UTC
 from urllib.parse import parse_qsl
 
-from .time_utils import utcnow
+from app.time_utils import utcnow
 
 logger = logging.getLogger(__name__)
 

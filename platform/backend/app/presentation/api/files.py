@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.auth import get_current_user
+from app.identity_auth.auth import get_current_user
 from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.infrastructure.models import File, User, WatchProgress

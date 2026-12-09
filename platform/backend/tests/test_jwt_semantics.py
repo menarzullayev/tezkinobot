@@ -18,7 +18,7 @@ from typing import Any
 import jwt
 import pytest
 
-from app.auth import (
+from app.identity_auth.auth import (
     create_access_token,
     create_refresh_token,
     create_web_session_token,
@@ -26,7 +26,7 @@ from app.auth import (
     verify_token,
     verify_token_payload,
 )
-from app.refresh_session import encode_refresh_jwt
+from app.identity_auth.refresh_session import encode_refresh_jwt
 from app.time_utils import utcnow
 
 

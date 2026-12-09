@@ -14,7 +14,7 @@ from slowapi import Limiter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import get_current_user
+from app.identity_auth.auth import get_current_user
 from app.client_ip import client_ip_key
 from app.infrastructure.database import get_db
 from app.infrastructure.models import File, User

@@ -20,6 +20,7 @@ EXPECTED_CONTRACTS = {
     "Infrastructure does not depend on presentation",
     "Infrastructure does not depend on the composition root",
     "Presentation does not depend on the composition root",
+    "Identity auth does not depend on presentation or the composition root",
 }
 
 

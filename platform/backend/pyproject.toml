@@ -266,3 +266,9 @@ name = "Presentation does not depend on the composition root"
 type = "forbidden"
 source_modules = ["app.presentation"]
 forbidden_modules = ["app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Identity auth does not depend on presentation or the composition root"
+type = "forbidden"
+source_modules = ["app.identity_auth"]
+forbidden_modules = ["app.presentation", "app.main"]

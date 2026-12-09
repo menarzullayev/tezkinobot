@@ -14,8 +14,8 @@ import jwt
 import pytest
 from fastapi import HTTPException
 
-from app.admin_auth import require_admin
-from app.auth import create_access_token, create_refresh_token, verify_token, verify_token_payload
+from app.identity_auth.admin_auth import require_admin
+from app.identity_auth.auth import create_access_token, create_refresh_token, verify_token, verify_token_payload
 from app.config import get_settings
 from app.entitlement import (
     AccessPolicy,

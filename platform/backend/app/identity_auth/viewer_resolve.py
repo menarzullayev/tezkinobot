@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import WEB_SESSION_COOKIE, verify_token_payload
 from .auth_session import get_auth_version
-from .config import get_settings
+from app.config import get_settings
 from .webapp_auth import verify_init_data
 
 settings = get_settings()

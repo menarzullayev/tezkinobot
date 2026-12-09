@@ -41,7 +41,7 @@ from app.entitlement import (
     parse_access_policy,
     policy_allows_source,
 )
-from app.hmac_sign import PLAY_PROOF_COOKIE, sign_play, sign_play_proof, verify_play, verify_play_proof
+from app.identity_auth.hmac_sign import PLAY_PROOF_COOKIE, sign_play, sign_play_proof, verify_play, verify_play_proof
 from app.notification_jobs import enqueue_job
 from app.notifications import already_sent
 from app.public_titles import (
@@ -54,7 +54,7 @@ from app.public_titles import (
 from app.infrastructure.streaming import stream_file as stream_file_generator
 from app.infrastructure.telegram import get_message_from_channel, tg_client
 from app.infrastructure.telegram_variants import normalize_telegram_variants, parse_telegram_variants
-from app.viewer_resolve import resolve_verified_telegram_id
+from app.identity_auth.viewer_resolve import resolve_verified_telegram_id
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
