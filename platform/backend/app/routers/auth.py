@@ -3,6 +3,7 @@ Authentication API endpoints.
 """
 
 from datetime import timedelta
+from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
@@ -23,6 +24,7 @@ from app.bot_common import get_or_create_user
 from app.client_ip import client_ip_key
 from app.config import get_settings
 from app.database import get_db
+from app.dml_rowcount import dml_rowcount
 from app.login_widget import verify_login_widget_async
 from app.models import LoginCode, User
 from app.refresh_session import (
@@ -52,9 +54,12 @@ limiter = Limiter(key_func=client_ip_key)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+# The default only satisfies the annotation: FastAPI injects the real Response for these parameters.
+_NO_RESPONSE: Response = cast(Response, None)
+
 
 @router.get("/bot/info", response_model=BotInfoResponse)
-async def get_bot_info_endpoint():
+async def get_bot_info_endpoint() -> BotInfoResponse:
     """Get bot username and name for the login screen."""
     try:
         me = await tg_client.get_me()
@@ -71,10 +76,11 @@ async def get_bot_info_endpoint():
 async def refresh_token(
     request: RefreshTokenRequest,
     db: AsyncSession = Depends(get_db),
-):
+) -> Token:
     """Refresh access token using refresh token (SEC6: rotate + reuse detection)."""
     payload = verify_token_payload(request.refresh_token, token_type="refresh")  # noqa: S106
-    telegram_id = int(payload.get("sub")) if payload and payload.get("sub") else None
+    sub = payload.get("sub") if payload else None
+    telegram_id = int(sub) if sub else None
     token_version = payload.get("ver") if payload else None
     jti = payload.get("jti") if payload else None
     family_id = payload.get("fid") if payload else None
@@ -113,11 +119,11 @@ async def refresh_token(
     )
 
 
-@router.post("/logout-all")
+@router.post("/logout-all", response_model=None)
 async def logout_all(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> dict[str, str]:
     """Invalidate all active sessions for the current user."""
     await bump_auth_version(db, current_user.telegram_id)
     await revoke_all_refresh_for_user(db, current_user.telegram_id)
@@ -128,7 +134,7 @@ async def logout_all(
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(
     current_user: User = Depends(get_current_user),
-):
+) -> UserResponse:
     """Get current authenticated user information."""
     return UserResponse(
         id=current_user.id,
@@ -182,7 +188,7 @@ def client_ip(request: Request) -> str | None:
 async def generate_login_code(
     request: Request,  # required by the rate limiter
     db: AsyncSession = Depends(get_db),
-):
+) -> LoginCodeResponse:
     """
     Generate a new login code for TV/Device authentication.
     The code is displayed to the user and entered in the Telegram bot.
@@ -239,7 +245,7 @@ async def verify_login_code(
     request: Request,  # Required for rate limiter
     code_request: VerifyCodeRequest,
     db: AsyncSession = Depends(get_db),
-):
+) -> AuthResponse:
     """
     Check if the login code has been claimed by a user via Telegram bot.
     If claimed, returns access tokens and user info.
@@ -285,7 +291,7 @@ async def verify_login_code(
     result = await db.execute(select(User).where(User.telegram_id == login_code.telegram_id))
     user = result.scalar_one_or_none()
 
-    if not user:
+    if not user or user.telegram_id is None:
         # Should not happen if bot flow is correct
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -304,7 +310,7 @@ async def verify_login_code(
         )
     )
 
-    if claim.rowcount != 1:
+    if dml_rowcount(claim) != 1:
         await db.rollback()
         # A concurrent verify already consumed this code -> behave exactly like an invalid/used code.
         raise HTTPException(status_code=400, detail="Invalid login code")
@@ -344,8 +350,8 @@ async def login_via_telegram_widget(
     request: Request,  # required by the rate limiter
     body: TelegramWidgetRequest,
     db: AsyncSession = Depends(get_db),
-    response: Response = None,
-):
+    response: Response = _NO_RESPONSE,
+) -> UserResponse:
     """Exchange a Telegram Login Widget payload for a browser session (ADR-025).
 
     The session is returned ONLY as an httpOnly cookie — never in the body. A widget payload is a
@@ -384,8 +390,8 @@ async def login_via_telegram_widget(
     return UserResponse.model_validate(user, from_attributes=True)
 
 
-@router.post("/web-logout", status_code=204)
-async def web_logout(response: Response = None):
+@router.post("/web-logout", status_code=204, response_model=None)
+async def web_logout(response: Response = _NO_RESPONSE) -> Response:
     """Clear the browser session cookie. Does not bump auth_version — that is `logout-all`, which
     would also sign the user out of the bot and every other device."""
     if response is not None:
