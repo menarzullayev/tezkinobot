@@ -16,6 +16,8 @@ import json
 import time
 from urllib.parse import urlencode
 
+from typing import Any, cast
+from fastapi import HTTPException, Request
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -42,13 +44,13 @@ CHANNEL_URL = "https://t.me/tezkino_test"
 class _DummyRequest:
     """Minimal Request stand-in; `public_base_url` returns early when `public_stream_base_url` is set."""
 
-    headers: dict = {}
+    headers: dict[str, str] = {}
 
     class url:
         scheme = "https"
 
 
-async def _new_db():
+async def _new_db() -> Any:
     engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -66,7 +68,7 @@ def _sign_init_data(bot_token: str, user_id: int, auth_date: int | None = None) 
     return urlencode({**fields, "hash": digest})
 
 
-def _member_checker(result: bool):
+def _member_checker(result: bool) -> Any:
     async def _check(channel_id: int, telegram_id: int) -> bool:
         return result
 
@@ -101,7 +103,7 @@ class _Clock:
 # ----------------------------------------------------------------------------- Build 1: admin write path
 
 
-async def _admin_flow():
+async def _admin_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         # 1. Register WITH access_policy=channel_gated → stored and normalized.
@@ -112,28 +114,28 @@ async def _admin_flow():
         )
         assert res["entry"]["accessPolicy"] == "channel_gated"
         row = await get_public_title(db, "gated")
-        assert row.access_policy == "channel_gated"
+        assert cast(Any, row).access_policy == "channel_gated"
 
         # POST /v1/ticket for it (no initData → viewer=None) → 403 gate denies (login).
-        with pytest.raises(ps.HTTPException) as ei:
-            await ps.create_ticket(ps.TicketRequest(id="gated"), _DummyRequest(), db)
+        with pytest.raises(HTTPException) as ei:
+            await ps.create_ticket(ps.TicketRequest(id="gated"), cast(Request, _DummyRequest()), db)
         assert ei.value.status_code == 403
         # `bot_url` is additive on the LOGIN branch and comes from CONFIG. Asserting it is "" encoded "the
         # developer has no .env" — true in CI, false on any working machine, which is why this failed locally
         # while CI stayed green. Compare against the configured value instead.
-        assert ei.value.detail["error"] == "forbidden"
-        assert ei.value.detail["required_action"] == "login"
-        assert ei.value.detail["bot_url"] == ps.settings.bot_url
+        assert cast(Any, ei.value).detail["error"] == "forbidden"
+        assert cast(Any, ei.value).detail["required_action"] == "login"
+        assert cast(Any, ei.value).detail["bot_url"] == ps.settings.bot_url
 
         # 2. Invalid policy → 400 invalid_access_policy (never silently coalesced to a default).
-        with pytest.raises(ps.HTTPException) as ei2:
+        with pytest.raises(HTTPException) as ei2:
             await ps.admin_register(
                 ps.AdminRegisterRequest(id="bad", messageId=11, access_policy="nonsense"),
                 db,
                 authorization=f"Bearer {ADMIN_TOKEN}",
             )
         assert ei2.value.status_code == 400
-        assert ei2.value.detail == {"error": "invalid_access_policy"}
+        assert cast(Any, ei2.value).detail == {"error": "invalid_access_policy"}
         assert await get_public_title(db, "bad") is None  # rejected before persist
 
         # 3. Omitted → column default free_public (zero behavior-change), ticket allowed anonymously.
@@ -143,7 +145,7 @@ async def _admin_flow():
             authorization=f"Bearer {ADMIN_TOKEN}",
         )
         assert res3["entry"]["accessPolicy"] == "free_public"
-        ok = await ps.create_ticket(ps.TicketRequest(id="plain"), _DummyRequest(), db)
+        ok = await ps.create_ticket(ps.TicketRequest(id="plain"), cast(Request, _DummyRequest()), db)
         assert ok["id"] == "plain"
         assert "sig=" in ok["playUrl"]
 
@@ -154,21 +156,21 @@ async def _admin_flow():
             authorization=f"Bearer {ADMIN_TOKEN}",
         )
         row2 = await get_public_title(db, "gated")
-        assert row2.access_policy == "channel_gated"
-        assert row2.title == "Renamed"
+        assert cast(Any, row2).access_policy == "channel_gated"
+        assert cast(Any, row2).title == "Renamed"
 
         # 5. Re-register the gated title with an EMPTY access_policy → 400 (must NOT silently downgrade the gate).
         # "" is not a valid policy; the read-path coalesce ""→FREE_PUBLIC must not leak into the write boundary.
-        with pytest.raises(ps.HTTPException) as ei5:
+        with pytest.raises(HTTPException) as ei5:
             await ps.admin_register(
                 ps.AdminRegisterRequest(id="gated", messageId=10, access_policy=""),
                 db,
                 authorization=f"Bearer {ADMIN_TOKEN}",
             )
         assert ei5.value.status_code == 400
-        assert ei5.value.detail == {"error": "invalid_access_policy"}
+        assert cast(Any, ei5.value).detail == {"error": "invalid_access_policy"}
         row3 = await get_public_title(db, "gated")
-        assert row3.access_policy == "channel_gated"  # unchanged — no silent downgrade
+        assert cast(Any, row3).access_policy == "channel_gated"  # unchanged — no silent downgrade
     await engine.dispose()
 
 
@@ -182,7 +184,7 @@ def test_admin_register_access_policy_write_path(monkeypatch):
 # ----------------------------------------------------------------------------- Build 2: end-to-end gated flow
 
 
-async def _e2e_flow(member: bool):
+async def _e2e_flow(member: bool) -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         await ps.admin_register(
@@ -192,13 +194,13 @@ async def _e2e_flow(member: bool):
         )
         init_data = _sign_init_data(BOT_TOKEN, user_id=555)
         result = await ps.create_ticket(
-            ps.TicketRequest(id="film-x"), _DummyRequest(), db, x_telegram_init_data=init_data
+            ps.TicketRequest(id="film-x"), cast(Request, _DummyRequest()), db, x_telegram_init_data=init_data
         )
     await engine.dispose()
     return result
 
 
-def _install_gate(monkeypatch, member: bool):
+def _install_gate(monkeypatch: pytest.MonkeyPatch, member: bool) -> Any:
     monkeypatch.setattr(ps.settings, "admin_token", ADMIN_TOKEN)
     monkeypatch.setattr(ps.settings, "stream_signing_secret", "test-secret")
     monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
@@ -229,11 +231,11 @@ def test_e2e_channel_gated_member_gets_playurl(monkeypatch):
 
 def test_e2e_channel_gated_non_member_403_join(monkeypatch):
     _install_gate(monkeypatch, member=False)
-    with pytest.raises(ps.HTTPException) as ei:
+    with pytest.raises(HTTPException) as ei:
         asyncio.run(_e2e_flow(member=False))
     assert ei.value.status_code == 403
     # ADR-016: the JOIN_CHANNEL 403 now carries channel_url so the Mini-App can render a "Join channel" button.
-    assert ei.value.detail == {
+    assert cast(Any, ei.value).detail == {
         "error": "forbidden",
         "required_action": "join_channel",
         "channel_url": CHANNEL_URL,
@@ -243,7 +245,7 @@ def test_e2e_channel_gated_non_member_403_join(monkeypatch):
 # ----------------------------------------------------------------------------- ADR-016: verify-spam rate-limit
 
 
-async def _recheck_flow(clock: _Clock, spy: _SpyChecker):
+async def _recheck_flow(clock: _Clock, spy: _SpyChecker) -> Any:
     """One viewer re-fires POST /v1/ticket on a CHANNEL_GATED title. The 2nd rapid hit must be throttled BEFORE
     get_chat_member (spy call count unchanged); after the cooldown elapses the checker is consulted again."""
     engine, Session = await _new_db()
@@ -256,26 +258,32 @@ async def _recheck_flow(clock: _Clock, spy: _SpyChecker):
         init_data = _sign_init_data(BOT_TOKEN, user_id=999)
 
         # 1st check → real membership consulted → 403 join_channel (non-member) + channel_url.
-        with pytest.raises(ps.HTTPException) as ei1:
-            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        with pytest.raises(HTTPException) as ei1:
+            await ps.create_ticket(
+                ps.TicketRequest(id="film-r"), cast(Request, _DummyRequest()), db, x_telegram_init_data=init_data
+            )
         assert ei1.value.status_code == 403
-        assert ei1.value.detail["required_action"] == "join_channel"
-        assert ei1.value.detail["channel_url"] == CHANNEL_URL
+        assert cast(Any, ei1.value).detail["required_action"] == "join_channel"
+        assert cast(Any, ei1.value).detail["channel_url"] == CHANNEL_URL
         assert spy.calls == 1
 
         # 2nd rapid check (same viewer, clock not advanced) → 429 rate_limited; get_chat_member NOT re-called.
-        with pytest.raises(ps.HTTPException) as ei2:
-            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        with pytest.raises(HTTPException) as ei2:
+            await ps.create_ticket(
+                ps.TicketRequest(id="film-r"), cast(Request, _DummyRequest()), db, x_telegram_init_data=init_data
+            )
         assert ei2.value.status_code == 429
-        assert ei2.value.detail["error"] == "rate_limited"
-        assert ei2.value.detail["retry_after"] >= 1
-        assert ei2.value.headers["Retry-After"] == str(ei2.value.detail["retry_after"])
+        assert cast(Any, ei2.value).detail["error"] == "rate_limited"
+        assert cast(Any, ei2.value).detail["retry_after"] >= 1
+        assert cast(Any, ei2.value).headers["Retry-After"] == str(cast(Any, ei2.value).detail["retry_after"])
         assert spy.calls == 1  # pre-guard short-circuited before the shared-breaker call
 
         # After the cooldown elapses → proceeds to the real check again (still a non-member → 403).
         clock.advance(6.0)
-        with pytest.raises(ps.HTTPException) as ei3:
-            await ps.create_ticket(ps.TicketRequest(id="film-r"), _DummyRequest(), db, x_telegram_init_data=init_data)
+        with pytest.raises(HTTPException) as ei3:
+            await ps.create_ticket(
+                ps.TicketRequest(id="film-r"), cast(Request, _DummyRequest()), db, x_telegram_init_data=init_data
+            )
         assert ei3.value.status_code == 403
         assert spy.calls == 2
     await engine.dispose()
@@ -312,7 +320,7 @@ def test_ticket_recheck_per_user_rate_limited(monkeypatch):
 BOT_URL = "https://t.me/tezkinotopbot"
 
 
-async def _login_flow_no_initdata():
+async def _login_flow_no_initdata() -> Any:
     """A browser visit: no `X-Telegram-Init-Data` header at all → viewer is None."""
     engine, Session = await _new_db()
     try:
@@ -322,7 +330,9 @@ async def _login_flow_no_initdata():
                 db,
                 authorization=f"Bearer {ADMIN_TOKEN}",
             )
-            await ps.create_ticket(ps.TicketRequest(id="film-x"), _DummyRequest(), db, x_telegram_init_data=None)
+            await ps.create_ticket(
+                ps.TicketRequest(id="film-x"), cast(Request, _DummyRequest()), db, x_telegram_init_data=None
+            )
     finally:
         await engine.dispose()
 
@@ -335,20 +345,20 @@ def test_login_403_carries_bot_url(monkeypatch):
     _install_gate(monkeypatch, member=False)
     monkeypatch.setattr(ps.settings, "bot_url", BOT_URL)
 
-    with pytest.raises(ps.HTTPException) as ei:
+    with pytest.raises(HTTPException) as ei:
         asyncio.run(_login_flow_no_initdata())
 
     assert ei.value.status_code == 403
-    assert ei.value.detail == {"error": "forbidden", "required_action": "login", "bot_url": BOT_URL}
+    assert cast(Any, ei.value).detail == {"error": "forbidden", "required_action": "login", "bot_url": BOT_URL}
     # The channel link belongs to the JOIN_CHANNEL branch only — it must not leak into a LOGIN deny.
-    assert "channel_url" not in ei.value.detail
+    assert "channel_url" not in cast(Any, ei.value).detail
 
 
 def test_login_403_without_bot_url_stays_valid(monkeypatch):
     """Unset in dev → the field is present but empty; the SPA hides the button rather than crashing."""
     _install_gate(monkeypatch, member=False)
     monkeypatch.setattr(ps.settings, "bot_url", "")
-    with pytest.raises(ps.HTTPException) as ei:
+    with pytest.raises(HTTPException) as ei:
         asyncio.run(_login_flow_no_initdata())
-    assert ei.value.detail["required_action"] == "login"
-    assert ei.value.detail["bot_url"] == ""
+    assert cast(Any, ei.value).detail["required_action"] == "login"
+    assert cast(Any, ei.value).detail["bot_url"] == ""

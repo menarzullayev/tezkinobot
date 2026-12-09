@@ -12,6 +12,8 @@ ORM because the admin-register path only writes telegram-sourced rows.
 import asyncio
 import time
 
+from typing import Any, cast
+from fastapi import HTTPException, Request
 import pytest
 from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -31,10 +33,10 @@ SECRET = "test-secret"  # noqa: S105
 class _DummyRequest:
     """Minimal Request stand-in — `play_title` only reads `request.headers.get('range')`."""
 
-    headers: dict = {}
+    headers: dict[str, str] = {}
 
 
-async def _new_db():
+async def _new_db() -> Any:
     engine = create_async_engine("sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -49,7 +51,7 @@ def _valid_sig(title_id: str) -> tuple[str, str]:
 # ----------------------------------------------------------------------------- proxy source (302)
 
 
-async def _proxy_flow():
+async def _proxy_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         url = "https://cdn.asilmedia.example/film.mp4"
@@ -59,25 +61,25 @@ async def _proxy_flow():
 
         # VALID ticket → 302 redirect to the source URL (no backend bandwidth, gate already passed).
         exp, sig = _valid_sig("proxy-film")
-        resp = await ps.play_title("proxy-film", _DummyRequest(), exp=exp, sig=sig, db=db)
+        resp = await ps.play_title("proxy-film", cast(Request, _DummyRequest()), exp=exp, sig=sig, db=db)
         assert isinstance(resp, RedirectResponse)
         assert resp.status_code == 302
         assert resp.headers["location"] == url
 
         # INVALID sig → 403 (the gate holds; a bad ticket never reaches the source).
-        with pytest.raises(ps.HTTPException) as ei_bad:
-            await ps.play_title("proxy-film", _DummyRequest(), exp=exp, sig="deadbeef", db=db)
+        with pytest.raises(HTTPException) as ei_bad:
+            await ps.play_title("proxy-film", cast(Request, _DummyRequest()), exp=exp, sig="deadbeef", db=db)
         assert ei_bad.value.status_code == 403
 
         # MISSING sig → 403.
-        with pytest.raises(ps.HTTPException) as ei_none:
-            await ps.play_title("proxy-film", _DummyRequest(), exp=exp, sig=None, db=db)
+        with pytest.raises(HTTPException) as ei_none:
+            await ps.play_title("proxy-film", cast(Request, _DummyRequest()), exp=exp, sig=None, db=db)
         assert ei_none.value.status_code == 403
 
         # proxy row with NULL stream_url → not a valid source → 404 (fail-closed), even with a valid ticket.
         exp2, sig2 = _valid_sig("proxy-nourl")
-        with pytest.raises(ps.HTTPException) as ei_404:
-            await ps.play_title("proxy-nourl", _DummyRequest(), exp=exp2, sig=sig2, db=db)
+        with pytest.raises(HTTPException) as ei_404:
+            await ps.play_title("proxy-nourl", cast(Request, _DummyRequest()), exp=exp2, sig=sig2, db=db)
         assert ei_404.value.status_code == 404
     await engine.dispose()
 
@@ -104,7 +106,7 @@ class _FakeTG:
     is_connected = True
 
 
-async def _telegram_flow():
+async def _telegram_flow() -> Any:
     engine, Session = await _new_db()
     async with Session() as db:
         # telegram source (default source_type) with a storage message + known size.
@@ -112,7 +114,7 @@ async def _telegram_flow():
         await db.commit()
 
         exp, sig = _valid_sig("tg-film")
-        resp = await ps.play_title("tg-film", _DummyRequest(), exp=exp, sig=sig, db=db)
+        resp = await ps.play_title("tg-film", cast(Request, _DummyRequest()), exp=exp, sig=sig, db=db)
         assert isinstance(resp, StreamingResponse)
         assert resp.status_code == 200  # no Range header → full 200
     await engine.dispose()
@@ -122,7 +124,7 @@ def test_play_telegram_source_still_streams(monkeypatch):
     monkeypatch.setattr(ps.settings, "stream_signing_secret", SECRET)
     monkeypatch.setattr(ps, "tg_client", _FakeTG())
 
-    async def _fake_get_message(message_id: int):
+    async def _fake_get_message(message_id: int) -> Any:
         return _FakeMessage()
 
     async def _fake_stream(client, message, start, end):
@@ -136,7 +138,7 @@ def test_play_telegram_source_still_streams(monkeypatch):
 # ----------------------------------------------------------------------------- suspended title (takedown)
 
 
-async def _suspended_flow():
+async def _suspended_flow() -> Any:
     """ADR-013 Faza 2 takedown: a SUSPENDED title (is_active=False) stops SERVING — the serving-path lookup
     filters it, so both /v1/ticket (create_ticket) and /v1/play (play_title) 404, even with a valid ticket."""
     engine, Session = await _new_db()
@@ -154,13 +156,13 @@ async def _suspended_flow():
 
         # /v1/play with a VALID ticket → 404 (get_public_title filters the suspended row → not found).
         exp, sig = _valid_sig("taken-down")
-        with pytest.raises(ps.HTTPException) as ei_play:
-            await ps.play_title("taken-down", _DummyRequest(), exp=exp, sig=sig, db=db)
+        with pytest.raises(HTTPException) as ei_play:
+            await ps.play_title("taken-down", cast(Request, _DummyRequest()), exp=exp, sig=sig, db=db)
         assert ei_play.value.status_code == 404
 
         # /v1/ticket for it → 404 as well (serving fully stopped, not just BROWSE).
-        with pytest.raises(ps.HTTPException) as ei_ticket:
-            await ps.create_ticket(ps.TicketRequest(id="taken-down"), _DummyRequest(), db)
+        with pytest.raises(HTTPException) as ei_ticket:
+            await ps.create_ticket(ps.TicketRequest(id="taken-down"), cast(Request, _DummyRequest()), db)
         assert ei_ticket.value.status_code == 404
     await engine.dispose()
 

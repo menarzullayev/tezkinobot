@@ -19,6 +19,7 @@ import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 from app.tgbot import i18n
 from app.tgbot.admin import panel
@@ -38,7 +39,8 @@ from app.tgbot.markup import md_to_html
 def _seed_fleet_i18n() -> None:
     strings = json.loads((Path(fleet_section.__file__).parent / "_i18n" / "fleet.json").read_text(encoding="utf-8"))
     tr = i18n._TRANSLATIONS[i18n.DEFAULT_LOCALE]
-    tr._catalog.update({k: v["uz"] for k, v in strings.items() if k not in tr._catalog})
+    catalog: dict[str, str] = cast(Any, tr)._catalog
+    catalog.update({k: v["uz"] for k, v in strings.items() if k not in catalog})
     i18n._REFERENCE_KEYS = i18n._REFERENCE_KEYS | frozenset(strings.keys())
 
 
@@ -78,8 +80,8 @@ class _FakeRefreshBot:
 
     def __init__(self, *, boom=False):
         self._boom = boom
-        self.set_commands_calls: list = []
-        self.set_menu_calls: list = []
+        self.set_commands_calls: list[dict[str, Any]] = []
+        self.set_menu_calls: list[dict[str, Any]] = []
         self.session = SimpleNamespace(closed=False, close=self._close)
 
     async def _close(self):
@@ -89,7 +91,7 @@ class _FakeRefreshBot:
         if self._boom:
             from aiogram.exceptions import TelegramUnauthorizedError
 
-            raise TelegramUnauthorizedError(method=SimpleNamespace(), message="Unauthorized")
+            raise TelegramUnauthorizedError(method=cast(Any, SimpleNamespace()), message="Unauthorized")
         self.set_commands_calls.append({"language_code": language_code})
 
     async def set_chat_menu_button(self, *, chat_id=None, menu_button):
@@ -293,7 +295,7 @@ def test_refresh_all_fans_out_over_every_token(monkeypatch, caplog):
     monkeypatch.setattr(fleet_section, "_backlog_counts", lambda: _async(None))
     _set_tokens(monkeypatch, ["aaa", "bbb"])
 
-    made: list = []
+    made: list[Any] = []
 
     def _factory(tok):
         b = _FakeRefreshBot()

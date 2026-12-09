@@ -62,11 +62,11 @@ class PatchedClient(PyroClient):
             if not message_id:
                 raise TypeError("message_id is required")
             msg = await self.get_messages(chat_id=chat_id, message_ids=message_id)
-            if msg.empty:  # type: ignore
+            if msg.empty:  # type: ignore[union-attr]  # get_messages is typed as a union; a single id yields one Message
                 raise ValueError("message id is invalid")
-            if not msg.from_user.is_self:  # type: ignore
+            if not msg.from_user.is_self:  # type: ignore[union-attr]  # same union; from_user is set for a bot's own message
                 raise ValueError("cannot use self message")
-            # if not await self.check_cbd(msg.reply_markup):  # type: ignore
+            # if not await self.check_cbd(msg.reply_markup):
             #     raise TypeError("message type invalid [no callback button]")
             key = f"{chat_id}:{message_id}"
         elif inline_message_id:
@@ -165,10 +165,9 @@ async def resolve_listener(
     listener = client.listeners.get(key)
 
     if listener and not listener["future"].done():
-        if callable(listener["filters"]):
-            if not await listener["filters"](client, update):
-                # Update.continue_propagation is untyped in pyrogram; it only raises ContinuePropagation.
-                cast(Callable[[], None], update.continue_propagation)()
+        # Update.continue_propagation is untyped in pyrogram; it only raises ContinuePropagation.
+        if callable(listener["filters"]) and not await listener["filters"](client, update):
+            cast(Callable[[], None], update.continue_propagation)()
         listener["future"].set_result(update)
         # Update.stop_propagation is untyped in pyrogram; it only raises StopPropagation.
         cast(Callable[[], None], update.stop_propagation)()

@@ -16,9 +16,11 @@ in a way no File Manager test would catch.
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
+from app import analytics
 from app.tgbot import discovery
 
 
@@ -27,7 +29,7 @@ class _FakeMessage:
         self.text = text
         self.from_user = SimpleNamespace(id=user_id, username="u", first_name="U", last_name=None)
         self.replies: list[str] = []
-        self.markups: list[object] = []
+        self.markups: list[Any] = []
 
     async def answer(self, text, **kwargs):
         self.replies.append(text)
@@ -39,14 +41,14 @@ class _FakeCallback:
     def __init__(self, data: str, user_id: int = 4242):
         self.data = data
         self.from_user = SimpleNamespace(id=user_id)
-        self.answers: list[tuple] = []
+        self.answers: list[tuple[Any, ...]] = []
 
     async def answer(self, text=None, **kwargs):
         self.answers.append((text, kwargs.get("show_alert", False)))
 
 
 @pytest.fixture
-def wired(monkeypatch):
+def wired(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """Stub the DB-touching edges so these tests are about ROUTING, not storage."""
 
     async def _noop_user(*a, **k):
@@ -54,7 +56,7 @@ def wired(monkeypatch):
 
     monkeypatch.setattr(discovery, "get_or_create_user", _noop_user)
 
-    calls: dict = {"promo": [], "search": [], "recorded": []}
+    calls: dict[str, Any] = {"promo": [], "search": [], "recorded": []}
 
     async def _search(query, limit=8):
         calls["search"].append(query)
@@ -64,7 +66,7 @@ def wired(monkeypatch):
     return calls
 
 
-def _stub_promo(monkeypatch, calls, *, handled: bool):
+def _stub_promo(monkeypatch: pytest.MonkeyPatch, calls: dict[str, Any], *, handled: bool) -> None:
     """Patch the lazily-imported funnel.dispatch_promo_code at its source module."""
     from app.tgbot import funnel
 
@@ -148,13 +150,13 @@ def test_no_results_offers_a_request(wired, monkeypatch):
 
 
 def test_request_is_recorded_with_the_query(monkeypatch):
-    recorded: list[dict] = []
+    recorded: list[dict[str, Any]] = []
 
     async def _record(db, name, **props):
         recorded.append({"name": name, **props})
         return True
 
-    monkeypatch.setattr(discovery.analytics, "record", _record)
+    monkeypatch.setattr(analytics, "record", _record)
 
     class _S:
         async def __aenter__(self):
@@ -168,7 +170,7 @@ def test_request_is_recorded_with_the_query(monkeypatch):
     cb = _FakeCallback("req:bir yo'q kino")
     asyncio.run(discovery.on_request_film(cb))
 
-    assert recorded and recorded[0]["name"] == discovery.analytics.EVT_FILM_REQUESTED
+    assert recorded and recorded[0]["name"] == analytics.EVT_FILM_REQUESTED
     assert recorded[0]["query"] == "bir yo'q kino", "the demand signal lost the actual title"
     assert cb.answers and cb.answers[0][1] is True, "the viewer got no confirmation"
 
@@ -196,6 +198,7 @@ def test_handler_is_scoped_to_no_fsm_state():
     from aiogram.filters import StateFilter
 
     handler = next(h for h in discovery.router.message.handlers if h.callback is discovery.on_plain_text)
+    assert handler.filters is not None
     assert any(isinstance(f.callback, StateFilter) for f in handler.filters), (
         "the plain-text catch-all is not state-scoped — it will swallow File Manager FSM steps"
     )
@@ -204,6 +207,7 @@ def test_handler_is_scoped_to_no_fsm_state():
 def test_commands_are_not_swallowed():
     """`/promo`, `/help`, `/start` belong to the funnel router."""
     handler = next(h for h in discovery.router.message.handlers if h.callback is discovery.on_plain_text)
+    assert handler.filters is not None
     magic = [f for f in handler.filters if not hasattr(f.callback, "state")]
     assert magic, "no text filter registered at all"
 

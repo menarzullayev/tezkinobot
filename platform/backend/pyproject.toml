@@ -95,7 +95,6 @@ logging = "app.logging_setup:configure_logging"
 line-length = 120
 target-version = "py314"
 src = [".", "tests"]
-extend-exclude = ["app/patch.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
@@ -109,8 +108,9 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 # shortcut: the legacy codes below are ignored per file, not through `ignore`: ruff drops a global
 # `ignore` as soon as the CI command passes --extend-select. Each code is removed in PR2.
 [tool.ruff.lint.per-file-ignores]
-"*.py" = ["RUF001", "RUF002", "UP042", "ASYNC240", "N802", "RUF012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E711", "E712"]  # legacy debt, PR2
+"*.py" = ["RUF001", "RUF002", "UP042", "ASYNC240", "N802", "RUF012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E712"]  # legacy debt, PR2
 "tests/**" = ["S101"]
+"app/patch.py" = ["ASYNC109"]  # overrides pyrogram's Client.invoke; callers pass timeout= by name (renaming breaks them)
 "app/tgbot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
 [tool.pytest.ini_options]
@@ -232,20 +232,6 @@ module = [
 ]
 disallow_untyped_defs = false
 disallow_untyped_calls = false
-
-# shortcut: legacy typing debt (PR2b-5, 2026-12-09). Each listed module still has strict-mypy errors; a module is
-# removed from this list when it is typed. The list must shrink, never grow.
-[[tool.mypy.overrides]]
-module = [
-    "test_admin_fleet",
-    "test_admin_ledger",
-    "test_discovery",
-    "test_entitlement",
-    "test_public_stream_access",
-    "test_public_stream_serving",
-    "test_ticket_viewer_binding",
-]
-ignore_errors = true
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
