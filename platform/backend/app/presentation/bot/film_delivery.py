@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from enum import StrEnum
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatType
@@ -23,11 +24,11 @@ from app.entitlement import (
     EntitlementService,
     RequiredAction,
     ViewerIdentity,
-    _default_membership_check,
+    default_membership_check,
     default_gates,
     parse_access_policy,
 )
-from app.gate_slots import GateChannel, required_gate_channels
+from app.gate_slots import GateChannel, own_channel_link, required_gate_channels
 from app.infrastructure.models import PublicTitle
 from app.public_titles import get_public_title, get_watchable_public_title
 from app.infrastructure.telegram_variants import (
@@ -69,7 +70,7 @@ async def resolve_tezkino_id(numeric_id: int) -> str:
 
 async def watch_membership(channel_id: int, telegram_id: int) -> bool:
     """Live membership for the join-resume path: the same pool check and breaker as the gate, with a timeout."""
-    return await asyncio.wait_for(_default_membership_check(channel_id, telegram_id), WATCH_MEMBERSHIP_TIMEOUT_SEC)
+    return await asyncio.wait_for(default_membership_check(channel_id, telegram_id), WATCH_MEMBERSHIP_TIMEOUT_SEC)
 
 
 def _watch_service() -> EntitlementService:
@@ -121,15 +122,16 @@ def _check_unavailable_text(decision: Decision) -> str | None:
 def _gate_markup(channels: list[GateChannel]) -> InlineKeyboardBuilder:
     """One button per required chat. A single configured channel keeps the existing text and link."""
     kb = InlineKeyboardBuilder()
-    own_url = settings.entitlement_channel_url or "https://t.me/tezkinotop"
     if len(channels) <= 1 and not any(c.is_slot for c in channels):
-        kb.row(InlineKeyboardButton(text=t("btn.join_channel"), url=own_url))
+        kb.row(
+            InlineKeyboardButton(text=t("btn.join_channel"), url=channels[0].url if channels else own_channel_link()[1])
+        )
         return kb
     for channel in channels:
         if channel.is_slot:
-            kb.row(InlineKeyboardButton(text=channel.title or t("btn.join_channel"), url=channel.url))
+            kb.row(InlineKeyboardButton(text=channel.title, url=channel.url))
         else:
-            kb.row(InlineKeyboardButton(text=t("btn.join_channel"), url=channel.url or own_url))
+            kb.row(InlineKeyboardButton(text=t("btn.join_channel"), url=channel.url))
     return kb
 
 
@@ -237,19 +239,26 @@ async def deliver_film_copy(
     return True
 
 
-async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) -> bool:
+class ResumeOutcome(StrEnum):
+    """What the join-resume did. Only DELIVERED means the viewer has the film; DENIED sends nothing at all."""
+
+    DELIVERED = "delivered"
+    DENIED = "denied"  # not admitted right now (or unknown policy): no "ready" message, no link
+    LINK_ONLY = "link_only"  # not a Telegram copy, or the copy failed: the caller sends the cinema link
+
+
+async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) -> ResumeOutcome:
     """Gate join resume: copy the default quality if telegram-backed AND this viewer is admitted right now.
 
     The admission check comes first and is live: a viewer who left a chat after joining it is not sent the film.
-    Otherwise the caller falls back to the cinema link.
     """
     async with async_session() as db:
         entry = await get_watchable_public_title(db, tezkino_id)
     if not entry or getattr(entry, "source_type", None) != "telegram":
-        return False
+        return ResumeOutcome.LINK_ONLY
     ctx_policy = parse_access_policy(getattr(entry, "access_policy", None))
     if ctx_policy is None:
-        return False
+        return ResumeOutcome.DENIED
     async with async_session() as db:
         channels = await required_gate_channels(db, telegram_id) if ctx_policy == AccessPolicy.CHANNEL_GATED else []
     decision = await _watch_service().evaluate(
@@ -261,15 +270,15 @@ async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) ->
         )
     )
     if not decision.allow:
-        return False
+        return ResumeOutcome.DENIED
     if not await copy_film_to_chat(bot, chat_id=telegram_id, entry=entry):
-        return False
+        return ResumeOutcome.LINK_ONLY
     title = getattr(entry, "title", None) or tezkino_id
     qualities = list_telegram_qualities(entry)
     q = "720p"
     markup = _quality_markup(tezkino_id, qualities, q) if len(qualities) > 1 else None
     await bot.send_message(telegram_id, t("gate.resumed_with_title", title=title), reply_markup=markup)
-    return True
+    return ResumeOutcome.DELIVERED
 
 
 @router.callback_query(F.data.startswith("fq:"))

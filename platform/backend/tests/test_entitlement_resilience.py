@@ -4,7 +4,7 @@ The security contract: retry only smooths a TRANSIENT false-negative into a corr
 deny into an allow. Every failure mode below (definitive not-a-member, exhausted transient, FloodWait, open
 circuit) must still DENY with JOIN_CHANNEL. Only a genuine successful membership read allows.
 
-Runs through the real `ChannelMembershipGate` with its default checker (`_default_membership_check`), so the
+Runs through the real `ChannelMembershipGate` with its default checker (`default_membership_check`), so the
 retry wrapper + circuit breaker + pool-cooldown hook are all exercised end to end. `tg_client` is faked; the
 retry backoff sleep is stubbed so the tests stay fast.
 """

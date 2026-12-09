@@ -99,16 +99,15 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     # The join changed what this viewer is a member of: a re-tap right after it must be a fresh check.
     membership_rate_limiter.reset(user.id)
 
-    # Order matters, and each step is the same rule the site uses (`required_gate_channels`).
+    # Each step is the same rule the site uses (`required_gate_channels`).
     #
-    # 1. Billing is first and per PERSON: a join to a sold slot is credited whether or not a film is pending
-    #    (settling on actual joins keeps premium skips from shortchanging partners). A repeat returns False.
-    # 2. Only a chat the viewer must join can move the film on; anything else leaves the intent alone, so a
-    #    join to the storage or a test group never burns it.
-    # 3. Only when a film is pending do we check the rest of the list. Each required chat is satisfied by its
-    #    billing record or, when there is none (for example the configured channel, or a chat joined before the
-    #    slot was sold), by a live membership check. The intent is not consumed until every chat passes.
-    # 4. Consume (atomic, delete-on-read) and then resume. Resume re-checks admission before it copies.
+    # 1. Billing is first and per PERSON: a join to a sold slot is credited whether or not a film is pending.
+    #    A repeat returns False. This is the only write on this path.
+    # 2. Only a chat the viewer must join can move the film on; anything else leaves the intent alone.
+    # 3. Only when a film is pending: every OTHER required chat is checked live. The viewer may have left a
+    #    chat since they joined it, so no billing record is trusted here. At most three checks (the list has at
+    #    most four chats and this one is the event itself). The intent is not consumed until every chat passes.
+    # 4. Consume (atomic, delete-on-read), then resume. Resume re-checks admission before it copies.
     try:
         async with async_session() as db:
             await gate_slots.record_join(db, event.chat.id, user.id)
@@ -117,17 +116,14 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
                 return
             if not await gate_intent.peek(db, user.id):
                 return  # nothing waiting: the join is billed, nothing else to do
-            joined = await gate_slots.joined_chat_ids(db, user.id)
 
         for channel in channels:
             if channel.chat_id == event.chat.id:
-                continue  # this update is Telegram's own proof that the viewer is a member of this chat now
-            if channel.is_slot and channel.chat_id in joined:
-                continue
+                continue  # Telegram's own event: this viewer is a member of this chat now
             try:
                 member = await watch_membership(channel.chat_id, user.id)
             except Exception:
-                # Telegram could not answer: not "not a member". The intent stays; the viewer is told to retry.
+                # Telegram could not answer: that is not "not a member". The intent stays; the viewer is told to retry.
                 logger.warning("gate_watch: live membership check failed for %s", user.id, exc_info=True)
                 await _send_check_unavailable(bot, user.id)
                 return
@@ -143,14 +139,20 @@ async def on_channel_join(event: ChatMemberUpdated, bot: Bot) -> None:
     if not content_ref:
         return  # joined without a pending intent — nothing to resume, stay quiet
 
-    from .film_delivery import resume_film_after_gate
+    from .film_delivery import ResumeOutcome, resume_film_after_gate
 
     try:
-        if await resume_film_after_gate(bot, user.id, content_ref):
-            logger.info("gate_watch: copy resumed %r for %s after channel join", content_ref, user.id)
-            return
+        outcome = await resume_film_after_gate(bot, user.id, content_ref)
     except Exception:
-        logger.warning("gate_watch: copy resume failed for %r", content_ref, exc_info=True)
+        # Admission could not be established: fail closed. No "ready" message for a film that was not granted.
+        logger.warning("gate_watch: resume failed for %r; nothing sent", content_ref, exc_info=True)
+        return
+    if outcome is ResumeOutcome.DELIVERED:
+        logger.info("gate_watch: copy resumed %r for %s after channel join", content_ref, user.id)
+        return
+    if outcome is ResumeOutcome.DENIED:
+        logger.info("gate_watch: %s not admitted to %r after join; nothing sent", user.id, content_ref)
+        return
 
     url, title = await _title_url(content_ref)
 

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import gate_intent, gate_slots
+from app.config import get_settings
 from app.entitlement import (
     AccessPolicy,
     ChannelMembershipGate,
@@ -49,7 +50,7 @@ def Session() -> Any:
 @pytest.fixture
 def own(monkeypatch: pytest.MonkeyPatch) -> None:
     """The configured channel: set, with a link."""
-    settings = gate_slots.get_settings()
+    settings = get_settings()
     monkeypatch.setattr(settings, "entitlement_channel_id", OWN)
     monkeypatch.setattr(settings, "entitlement_channel_url", "https://t.me/+own")
 
@@ -76,7 +77,7 @@ def _required(Session: Any, telegram_id: int | None) -> list[gate_slots.GateChan
 
 
 def test_nothing_configured_and_nothing_sold_requires_nothing(Session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gate_slots.get_settings(), "entitlement_channel_id", 0)
+    monkeypatch.setattr(get_settings(), "entitlement_channel_id", 0)
     assert _required(Session, TID) == []
 
 
@@ -88,7 +89,7 @@ def test_configured_channel_alone_is_required(Session: Any, own: None) -> None:
 def test_zero_id_means_not_configured_so_only_partners_are_required(
     Session: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(gate_slots.get_settings(), "entitlement_channel_id", 0)
+    monkeypatch.setattr(get_settings(), "entitlement_channel_id", 0)
     _seed_slots(Session, 2)
     channels = _required(Session, TID)
     assert len(channels) == 2 and all(c.is_slot for c in channels)
@@ -106,8 +107,8 @@ def test_own_channel_comes_first_then_at_most_three_slots(
 
 
 def test_slot_on_the_configured_chat_is_not_repeated(Session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gate_slots.get_settings(), "entitlement_channel_id", -100_000)
-    monkeypatch.setattr(gate_slots.get_settings(), "entitlement_channel_url", "https://t.me/+own")
+    monkeypatch.setattr(get_settings(), "entitlement_channel_id", -100_000)
+    monkeypatch.setattr(get_settings(), "entitlement_channel_url", "https://t.me/+own")
     _seed_slots(Session, 2)  # the first slot sits on the configured chat id
     channels = _required(Session, TID)
     same = [c for c in channels if c.chat_id == -100_000]
@@ -167,7 +168,7 @@ def test_resume_copies_nothing_when_the_viewer_is_not_admitted(Session: Any, mon
     monkeypatch.setattr(fd, "get_watchable_public_title", _watchable)
     monkeypatch.setattr(fd, "copy_film_to_chat", _copy)
     monkeypatch.setattr(fd, "_watch_service", lambda: _Denied())
-    assert asyncio.run(fd.resume_film_after_gate(cast(Any, object()), TID, "ref-1")) is False
+    assert asyncio.run(fd.resume_film_after_gate(cast(Any, object()), TID, "ref-1")) is fd.ResumeOutcome.DENIED
     assert copied == []
 
 
@@ -197,9 +198,9 @@ def watch(monkeypatch: pytest.MonkeyPatch, Session: Any) -> dict[str, Any]:
             raise RuntimeError("telegram unavailable")
         return chat_id in state["joined"]
 
-    async def _resume(bot: Any, telegram_id: int, ref: str) -> bool:
+    async def _resume(bot: Any, telegram_id: int, ref: str) -> Any:
         state["resumes"].append(ref)
-        return True
+        return fd.ResumeOutcome.DELIVERED
 
     async def _title(ref: str) -> tuple[str, None]:
         return "https://cinema.test", None

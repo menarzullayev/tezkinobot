@@ -10,11 +10,13 @@ Four cases the gate must get right while the world moves under it:
 
 import asyncio
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter
 from aiogram.methods import GetChatMember
+from unittest.mock import AsyncMock
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -86,7 +88,7 @@ class FakeBot:
         self.sent.append((chat_id, text))
 
 
-def _tg_error(cls: type, **kw: Any) -> Exception:
+def _tg_error(cls: type, **kw: Any) -> Any:
     method = GetChatMember(chat_id=1, user_id=1)
     if cls is TelegramRetryAfter:
         return cls(method=method, message="flood", retry_after=5)
@@ -102,8 +104,8 @@ def _add_slot(Session: Any, chat_id: int = SLOT, title: str = "Partner A") -> No
     asyncio.run(_go())
 
 
-def _slot_row(Session: Any, chat_id: int = SLOT) -> GateSlot:
-    async def _go() -> GateSlot:
+def _slot_row(Session: Any, chat_id: int = SLOT) -> Any:
+    async def _go() -> Any:
         async with Session() as s:
             return (await s.execute(select(GateSlot).where(GateSlot.chat_id == chat_id))).scalar_one()
 
@@ -135,7 +137,7 @@ def test_explicit_no_rights_status_switches_the_slot_off_and_tells_the_admins(
 ) -> None:
     _add_slot(Session)
     bot = FakeBot(status=status)
-    asyncio.run(health.check_rights_on_startup(bot))
+    asyncio.run(health.check_rights_on_startup(cast(Any, bot)))
     assert _slot_row(Session).is_active is False
     assert _slot_notices(bot) == [t("gate.slot_lost", title="Partner A")] * 2  # one message per admin
 
@@ -143,8 +145,8 @@ def test_explicit_no_rights_status_switches_the_slot_off_and_tells_the_admins(
 def test_the_admins_hear_about_a_slot_once_not_on_every_check(Session: Any, settings_for_gate: None) -> None:
     _add_slot(Session)
     bot = FakeBot(status="left")
-    asyncio.run(health.check_rights_on_startup(bot))
-    asyncio.run(health.check_rights_on_startup(bot))
+    asyncio.run(health.check_rights_on_startup(cast(Any, bot)))
+    asyncio.run(health.check_rights_on_startup(cast(Any, bot)))
     assert _slot_notices(bot) == [t("gate.slot_lost", title="Partner A")] * 2
 
 
@@ -157,7 +159,7 @@ def test_the_admins_hear_about_a_slot_once_not_on_every_check(Session: Any, sett
 )
 def test_explicit_no_access_errors_switch_the_slot_off(Session: Any, settings_for_gate: None, error: Any) -> None:
     _add_slot(Session)
-    asyncio.run(health.check_rights_on_startup(FakeBot(exc=error())))
+    asyncio.run(health.check_rights_on_startup(cast(Any, FakeBot(exc=error()))))
     assert _slot_row(Session).is_active is False
 
 
@@ -173,7 +175,7 @@ def test_explicit_no_access_errors_switch_the_slot_off(Session: Any, settings_fo
 def test_an_undecided_answer_never_switches_a_slot_off(Session: Any, settings_for_gate: None, error: Any) -> None:
     _add_slot(Session)
     bot = FakeBot(exc=error())
-    asyncio.run(health.check_rights_on_startup(bot))
+    asyncio.run(health.check_rights_on_startup(cast(Any, bot)))
     assert _slot_row(Session).is_active is True
     assert bot.sent == []
 
@@ -181,7 +183,7 @@ def test_an_undecided_answer_never_switches_a_slot_off(Session: Any, settings_fo
 def test_an_administrator_keeps_the_slot(Session: Any, settings_for_gate: None) -> None:
     _add_slot(Session)
     bot = FakeBot(status="administrator")
-    asyncio.run(health.check_rights_on_startup(bot))
+    asyncio.run(health.check_rights_on_startup(cast(Any, bot)))
     assert _slot_row(Session).is_active is True
     assert bot.sent == []
 
@@ -194,7 +196,7 @@ def test_billing_rows_are_untouched_and_readmin_brings_the_slot_back(Session: An
             await gate_slots.record_join(s, SLOT, TID)
 
     asyncio.run(_joined())
-    asyncio.run(health.check_rights_on_startup(FakeBot(status="left")))
+    asyncio.run(health.check_rights_on_startup(cast(Any, FakeBot(status="left"))))
 
     async def _billing() -> tuple[int, int]:
         async with Session() as s:
@@ -219,7 +221,7 @@ def test_the_configured_channel_is_never_removed_only_the_admins_are_told(
     Session: Any, settings_for_gate: None
 ) -> None:
     bot = FakeBot(status="left")
-    asyncio.run(health.handle_rights_lost(bot, OWN))
+    asyncio.run(health.handle_rights_lost(cast(Any, bot), OWN))
     assert t("gate.own_channel_lost", chat_id=OWN) in _admin_notices(bot)
     assert _required(Session) == [OWN]  # still required: gate stays fail-closed until the rights are back
 
@@ -231,7 +233,7 @@ def test_my_chat_member_for_the_bot_switches_the_slot_off(Session: Any, settings
         chat=SimpleNamespace(id=SLOT),
         new_chat_member=SimpleNamespace(user=SimpleNamespace(id=bot.id), status="left"),
     )
-    asyncio.run(health.on_bot_rights_changed(event, bot))
+    asyncio.run(health.on_bot_rights_changed(event, cast(Any, bot)))
     assert _slot_row(Session).is_active is False
 
 
@@ -246,8 +248,8 @@ def test_my_chat_member_for_someone_else_or_an_admin_change_is_ignored(Session: 
         chat=SimpleNamespace(id=SLOT),
         new_chat_member=SimpleNamespace(user=SimpleNamespace(id=bot.id), status="administrator"),
     )
-    asyncio.run(health.on_bot_rights_changed(someone, bot))
-    asyncio.run(health.on_bot_rights_changed(promoted, bot))
+    asyncio.run(health.on_bot_rights_changed(someone, cast(Any, bot)))
+    asyncio.run(health.on_bot_rights_changed(promoted, cast(Any, bot)))
     assert _slot_row(Session).is_active is True
 
 
@@ -330,9 +332,9 @@ def watch(monkeypatch: pytest.MonkeyPatch, Session: Any, settings_for_gate: None
             raise TimeoutError("telegram slow")
         return chat_id in state["joined"]
 
-    async def _resume(bot: Any, telegram_id: int, ref: str) -> bool:
+    async def _resume(bot: Any, telegram_id: int, ref: str) -> Any:
         state["resumes"].append(ref)
-        return True
+        return fd.ResumeOutcome.DELIVERED
 
     async def _locale(telegram_id: int) -> str:
         return "uz"
@@ -413,3 +415,168 @@ def test_a_join_then_an_immediate_retry_sees_the_new_membership(
     watch["joined"].add(OWN)
     asyncio.run(gw.on_channel_join(_event(OWN), watch["bot"]))
     assert asyncio.run(gate.evaluate(ctx)).allow is True
+
+
+# ── the configured channel always has a name and a link (bot and site use the same list) ─────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("url", "expected_title", "expected_url"),
+    [
+        ("https://t.me/tezkinotop", "@tezkinotop", "https://t.me/tezkinotop"),
+        ("https://t.me/+inviteABC", "Kanal", "https://t.me/+inviteABC"),
+        ("", "@tezkinotop", "https://t.me/tezkinotop"),  # empty URL: the bot's fallback link, never a blank button
+    ],
+    ids=["public-name", "invite-link", "empty-url"],
+)
+def test_the_configured_channel_gets_a_name_and_a_link(
+    Session: Any,
+    settings_for_gate: None,
+    monkeypatch: pytest.MonkeyPatch,
+    url: str,
+    expected_title: str,
+    expected_url: str,
+) -> None:
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "entitlement_channel_url", url)
+    _add_slot(Session)
+    _add_slot(Session, chat_id=OTHER, title="Partner B")
+    own = _channels_now(Session)[0]
+    assert own.chat_id == OWN
+    assert (own.title, own.url) == (expected_title, expected_url)
+    for channel in _channels_now(Session):
+        assert channel.title.strip() and channel.url.strip()
+
+
+def _channels_now(Session: Any) -> list[gate_slots.GateChannel]:
+    return asyncio.run(_channels(Session))
+
+
+# ── join: every other chat is checked live; nothing is trusted from the billing table ─────────────────────────────────
+
+
+def test_a_viewer_who_left_an_earlier_chat_is_not_resumed(
+    monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any]
+) -> None:
+    _add_slot(Session)
+
+    async def _billed() -> None:
+        async with Session() as s:
+            await gate_slots.record_join(s, SLOT, TID)  # joined the slot earlier ...
+
+    asyncio.run(_billed())
+    _remember(Session)
+    watch["joined"].discard(SLOT)  # ... and has left it since
+    asyncio.run(gw.on_channel_join(_event(OWN), watch["bot"]))
+    assert watch["resumes"] == []
+    assert watch["bot"].sent == []  # the join prompt is not repeated here; the intent stays for the next join
+
+    async def _pending() -> bool:
+        async with Session() as s:
+            return await gate_intent.peek(s, TID)
+
+    assert asyncio.run(_pending()) is True
+
+
+def test_every_other_chat_is_checked_live_at_most_three_times(
+    monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any]
+) -> None:
+    _add_slot(Session, chat_id=SLOT, title="A")
+    _add_slot(Session, chat_id=OTHER, title="B")
+    _add_slot(Session, chat_id=-100_003, title="C")
+    _remember(Session)
+    calls: list[int] = []
+
+    async def _member(chat_id: int, telegram_id: int) -> bool:
+        calls.append(chat_id)
+        return True
+
+    monkeypatch.setattr(gw, "watch_membership", _member)
+    asyncio.run(gw.on_channel_join(_event(SLOT), watch["bot"]))
+    assert sorted(calls) == sorted([OWN, OTHER, -100_003])  # the event chat itself is not re-checked
+    assert len(calls) <= 3
+    assert watch["resumes"] == ["film-1"]
+
+
+def test_a_denied_resume_sends_nothing_not_even_the_ready_message(
+    monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any]
+) -> None:
+    _remember(Session)
+    watch["joined"].add(OWN)
+
+    async def _denied(bot: Any, telegram_id: int, ref: str) -> Any:
+        return fd.ResumeOutcome.DENIED
+
+    monkeypatch.setattr(fd, "resume_film_after_gate", _denied)
+    asyncio.run(gw.on_channel_join(_event(OWN), watch["bot"]))
+    assert watch["bot"].sent == []
+
+
+def test_a_link_only_resume_sends_the_cinema_link_message(
+    monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any]
+) -> None:
+    _remember(Session)
+    watch["joined"].add(OWN)
+
+    async def _link_only(bot: Any, telegram_id: int, ref: str) -> Any:
+        return fd.ResumeOutcome.LINK_ONLY
+
+    monkeypatch.setattr(fd, "resume_film_after_gate", _link_only)
+    monkeypatch.setattr(gw, "_title_url", AsyncMock(return_value=("https://cinema.test", None)))
+    asyncio.run(gw.on_channel_join(_event(OWN), watch["bot"]))
+    assert len(watch["bot"].sent) == 1
+
+
+def test_a_resume_that_raises_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, Session: Any, watch: dict[str, Any]
+) -> None:
+    _remember(Session)
+    watch["joined"].add(OWN)
+
+    async def _boom(bot: Any, telegram_id: int, ref: str) -> Any:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(fd, "resume_film_after_gate", _boom)
+    asyncio.run(gw.on_channel_join(_event(OWN), watch["bot"]))
+    assert watch["bot"].sent == []
+
+
+@pytest.mark.parametrize(
+    ("decision", "expected_alert"),
+    [
+        pytest.param(Decision.throttled(9), "wait", id="cooldown-shows-wait-text"),
+        pytest.param(
+            Decision.denied("membership_check_failed", RequiredAction.JOIN_CHANNEL), "unavailable", id="check-failed"
+        ),
+        pytest.param(Decision.denied("not_a_member", RequiredAction.JOIN_CHANNEL), "gate", id="real-not-member"),
+    ],
+)
+def test_quality_pick_uses_the_same_wait_and_check_failed_texts(
+    monkeypatch: pytest.MonkeyPatch, decision: Decision, expected_alert: str
+) -> None:
+    entry = SimpleNamespace(source_type="telegram", access_policy="channel_gated", title="Film")
+    monkeypatch.setattr(fd, "get_watchable_public_title", AsyncMock(return_value=entry))
+    monkeypatch.setattr(fd, "async_session", lambda: _NullSession())
+    monkeypatch.setattr(fd, "_evaluate_access", AsyncMock(return_value=(entry, decision)))
+    callback = SimpleNamespace(
+        data="fq:as-1:720p",
+        from_user=SimpleNamespace(id=TID),
+        message=SimpleNamespace(bot=None, chat=SimpleNamespace(id=TID)),
+        answer=AsyncMock(),
+    )
+    asyncio.run(fd.on_quality_pick(cast(Any, callback)))
+    expected = {
+        "wait": t("film.gate_wait", seconds=9),
+        "unavailable": t("film.gate_check_unavailable"),
+        "gate": t("film.gate_required"),
+    }[expected_alert]
+    callback.answer.assert_awaited_once_with(expected, show_alert=True)
+
+
+class _NullSession:
+    async def __aenter__(self) -> None:
+        return None
+
+    async def __aexit__(self, *exc: object) -> bool:
+        return False

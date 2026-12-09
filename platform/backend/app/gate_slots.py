@@ -33,6 +33,20 @@ from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_slots")
 
+# Used when ENTITLEMENT_CHANNEL_URL is empty, so the configured channel always has a link (bot and site alike).
+DEFAULT_OWN_CHANNEL_URL = "https://t.me/tezkinotop"
+# Shown when the link does not reveal a public @name (an invite link, or a non-Telegram URL). Never empty.
+OWN_CHANNEL_FALLBACK_TITLE = "Kanal"
+
+
+def own_channel_link() -> tuple[str, str]:
+    """(title, url) of the configured channel. The title is its public @name when the URL has one."""
+    url = get_settings().entitlement_channel_url or DEFAULT_OWN_CHANNEL_URL
+    name = url.rstrip("/").rsplit("/", 1)[-1]
+    public = url.startswith(("https://t.me/", "http://t.me/")) and name and not name.startswith(("+", "joinchat"))
+    return (f"@{name}" if public else OWN_CHANNEL_FALLBACK_TITLE), url
+
+
 # Hard ceiling on what one viewer is asked to join from the sold inventory (ADR-023 #10). The configured
 # channel is not part of the inventory and is added on top of it.
 MAX_VISIBLE = 3
@@ -105,7 +119,8 @@ async def required_gate_channels(db: AsyncSession, telegram_id: int | None) -> l
     own_id = settings.entitlement_channel_id
     channels: list[GateChannel] = []
     if own_id:
-        channels.append(GateChannel(chat_id=own_id, title="", url=settings.entitlement_channel_url))
+        title, url = own_channel_link()
+        channels.append(GateChannel(chat_id=own_id, title=title, url=url))
     try:
         slots = await slots_for_viewer(db, telegram_id)
     except Exception:

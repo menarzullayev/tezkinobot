@@ -263,4 +263,6 @@ def test_channel_gated_copy_is_refused_without_membership(monkeypatch):
     copy.assert_not_called()
     # Inside the cooldown the viewer gets the wait text (not the join prompt, not the cinema fallback).
     assert first is True and second is True
-    assert msg.answer.await_args.args[0] == t("film.gate_wait", seconds=5)  # the last reply is the wait text
+    last = msg.answer.await_args
+    assert last is not None
+    assert last.args[0] == t("film.gate_wait", seconds=5)  # the last reply is the wait text

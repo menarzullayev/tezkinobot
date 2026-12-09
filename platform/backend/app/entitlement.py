@@ -168,7 +168,7 @@ def _is_active_member(member: object) -> bool:
     return False
 
 
-async def _default_membership_check(channel_id: int, telegram_id: int) -> bool:
+async def default_membership_check(channel_id: int, telegram_id: int) -> bool:
     """Standart a'zolik tekshiruvi — `tg_client.get_chat_member` orqali. Fail-closed:
 
     client uzilgan → RuntimeError (gate JOIN_CHANNEL'ga o'giradi); a'zo bo'lmagan foydalanuvchi pyrogram
@@ -313,7 +313,7 @@ class ChannelMembershipGate(Gate):
     ) -> None:
         # channel_id None → evaluate paytida settings'dan o'qiladi (deploy config, ADR-011 §18.3).
         self._channel_id = channel_id
-        self._is_member = is_member or _default_membership_check
+        self._is_member = is_member or default_membership_check
         # None → per-viewer throttle o'chirilgan (unit-test uchun yalang'och gate). `default_gates()` shared
         # singleton'ni ulaydi → production gate himoyalangan; inject qilish testga cooldown'ni deterministik
         # boshqarish imkonini beradi (ADR-016).
@@ -386,7 +386,7 @@ def _numeric_content_ref(content_id: str) -> int | None:
 async def _default_grant_reader(telegram_id: int, scope: str, content_ref: str) -> bool:
     """Production grant-reader — O'Z platforma sessiyasini ochadi (`notification_jobs` kabi) va JONLI grant o'qiydi.
     `default_gates()` paid gate'larga ulaydi. Fail-closed qaror CHAQIRUVCHIda (gate har qanday xatoda deny qiladi).
-    Lazy import gate modulini import paytida DB'siz saqlaydi (sof/unit-testable, `_default_membership_check` kabi)."""
+    Lazy import gate modulini import paytida DB'siz saqlaydi (sof/unit-testable, `default_membership_check` kabi)."""
     from app.infrastructure.database import async_session  # lazy: gate importida engine qurish shart emas
     from .entitlement_grants import SCOPE_FILM, has_active_grant
 
