@@ -48,6 +48,7 @@ async def _proxy_flip_flow():
         assert res["entry"]["telegramVariants"] == {"480p": 3, "720p": 4, "1080p": 5}
 
         row = await get_public_title(db, "as-18427")
+        assert row is not None
         assert row.source_type == "telegram"
         assert row.channel_message_id == 4
         assert row.stream_url is None
