@@ -52,7 +52,6 @@ async def _db(base):
 
 
 async def _flow():
-    notif.send_to = _fake_send  # patch delivery to a capturing fake
     _SENT.clear()
     engine, Session = await _db(PlatformBase)
     async with Session() as db:
@@ -107,7 +106,6 @@ async def _flow():
 
 
 async def _flow_reminders():
-    notif.send_to = _fake_send
     peng, PS = await _db(PlatformBase)
     ceng, CS = await _db(CoreBase)
     async with PS() as pdb, CS() as cdb:
@@ -175,11 +173,13 @@ async def _flow_reminders():
     await ceng.dispose()
 
 
-def test_notifications_prefs_follows_recipients_dedup_broadcast():
+def test_notifications_prefs_follows_recipients_dedup_broadcast(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_flow())
 
 
-def test_resume_reminder_candidates_cross_store():
+def test_resume_reminder_candidates_cross_store(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_flow_reminders())
 
 
