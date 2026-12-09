@@ -9,7 +9,6 @@ from collections.abc import AsyncGenerator
 
 logger = logging.getLogger(__name__)
 
-from pyrogram import Client
 
 from .config import get_settings
 from .telegram import available_clients, client_cooldown_remaining, clients, mark_flood_wait
@@ -182,7 +181,7 @@ async def parallel_stream_generator(
 
 
 async def stream_file(
-    client: Client,  # kept for API compat; pool is used instead
+    client: object,  # kept for API compat; pool is used instead
     message,
     from_bytes: int,
     until_bytes: int,

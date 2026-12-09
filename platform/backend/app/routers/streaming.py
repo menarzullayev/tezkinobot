@@ -5,6 +5,9 @@ Streaming API endpoints for media playback.
 import logging
 import re
 
+from collections.abc import AsyncIterator
+
+from pyrogram.types import Photo, Thumbnail
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from slowapi import Limiter
@@ -27,7 +30,7 @@ limiter = Limiter(key_func=client_ip_key)
 router = APIRouter(prefix="/stream", tags=["Streaming"])
 
 
-def parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
+def parse_range_header(range_header: str | None, file_size: int) -> tuple[int, int]:
     """Parse HTTP Range header for video seeking support."""
     if not range_header:
         return 0, file_size - 1
@@ -42,14 +45,14 @@ def parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
     return start, min(end, file_size - 1)
 
 
-@router.get("/{file_id}")
+@router.get("/{file_id}", response_model=None)
 async def stream_file(
     file_id: int,
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
     download: int = Query(0, description="Set to 1 to force download"),
-):
+) -> Response:
     """Stream file from Telegram with range request support for seeking."""
     # Get file from database
     result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
@@ -79,7 +82,7 @@ async def stream_file(
     if not message:
         raise HTTPException(status_code=404, detail="Message not found in channel")
 
-    async def file_streamer():
+    async def file_streamer() -> AsyncIterator[bytes]:
         """Generator that streams file chunks from Telegram MTProto."""
         async for chunk in stream_file_generator(tg_client, message, from_bytes, until_bytes):
             yield chunk
@@ -110,12 +113,12 @@ async def stream_file(
     )
 
 
-@router.get("/{file_id}/thumbnail")
+@router.get("/{file_id}/thumbnail", response_model=None)
 async def get_thumbnail(
     file_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-):
+) -> Response:
     """Get file thumbnail."""
     # Get file from database
     result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
@@ -131,7 +134,7 @@ async def get_thumbnail(
             raise HTTPException(status_code=404, detail="Message not found")
 
         # Extract thumbnail object
-        thumbnail = None
+        thumbnail: Thumbnail | Photo | None = None
         if message.video and message.video.thumbs:
             thumbnail = message.video.thumbs[0]
         elif message.document and message.document.thumbs:
@@ -161,14 +164,14 @@ async def get_thumbnail(
         raise HTTPException(status_code=500, detail="Failed to get thumbnail")
 
 
-@router.get("/s/{public_hash}")
+@router.get("/s/{public_hash}", response_model=None)
 @limiter.limit("60/minute")  # Rate limit public streaming to prevent abuse
 async def stream_public_file(
     public_hash: str,
     request: Request,
     db: AsyncSession = Depends(get_db),
     download: int = Query(0, description="Set to 1 to force download"),
-):
+) -> Response:
     """Stream file via public link (no auth required)."""
     # Get file by hash
     result = await db.execute(select(File).where(File.public_hash == public_hash))
@@ -198,7 +201,7 @@ async def stream_public_file(
     if not message:
         raise HTTPException(status_code=404, detail="Message not found in channel")
 
-    async def file_streamer():
+    async def file_streamer() -> AsyncIterator[bytes]:
         """Generator that streams file chunks from Telegram MTProto."""
         async for chunk in stream_file_generator(tg_client, message, from_bytes, until_bytes):
             yield chunk
