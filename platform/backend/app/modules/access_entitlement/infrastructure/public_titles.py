@@ -30,9 +30,11 @@ def _seed_candidates() -> list[Path]:
     """
     here = Path(__file__).resolve()
     parents = here.parents
-    candidates = [here.parent.parent / "data" / "public_titles.json"]  # backend/data (== /app/data in image)
-    if len(parents) > 2:
-        candidates.append(parents[2] / "data" / "public_titles.json")  # platform/data (repo layout)
+    # This file is app/modules/access_entitlement/infrastructure/public_titles.py: parents[3] is the app package,
+    # parents[4] the backend folder (/app in the image), parents[5] the platform folder (repo layout only).
+    candidates = [parents[4] / "data" / "public_titles.json"]  # backend/data (== /app/data in image)
+    if len(parents) > 5:
+        candidates.append(parents[5] / "data" / "public_titles.json")  # platform/data (repo layout)
     return candidates
 
 

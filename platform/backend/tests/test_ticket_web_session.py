@@ -13,8 +13,9 @@ from app.modules.identity_auth.infrastructure import auth_session as auth_sessio
 from app.modules.identity_auth.infrastructure.tokens import WEB_SESSION_COOKIE, create_web_session_token
 from app.modules.identity_auth.infrastructure.auth_session import AuthSession
 from app.infrastructure.database import Base
-from app.modules.access_entitlement.domain.entitlement import AccessPolicy, FreePublicGate
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy
+from app.modules.access_entitlement.application.entitlement import FreePublicGate
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
 from app.infrastructure.models import PublicTitle, User
 from app.presentation.api.deps.viewer_resolve import resolve_verified_telegram_id
 

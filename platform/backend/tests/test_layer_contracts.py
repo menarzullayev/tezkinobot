@@ -23,6 +23,7 @@ EXPECTED_CONTRACTS = {
     "Identity auth domain depends on no outer layer",
     "Identity auth does not depend on presentation or the composition root",
     "Access entitlement domain depends on no outer layer",
+    "Access application depends on no infrastructure, presentation or composition",
     "Access entitlement does not depend on presentation or the composition root",
 }
 

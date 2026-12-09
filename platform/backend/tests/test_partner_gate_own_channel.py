@@ -17,8 +17,11 @@ from sqlalchemy.pool import StaticPool
 from app.modules.access_entitlement.infrastructure import gate_intent
 from app.modules.access_entitlement.infrastructure import gate_slots
 from app.config import get_settings
-from app.modules.access_entitlement.domain.entitlement import AccessPolicy, Decision, FreePublicGate, RequiredAction
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate, EntitlementService
+from app.modules.access_entitlement.domain.entitlement import AccessPolicy, Decision, RequiredAction
+from app.modules.access_entitlement.application.entitlement import FreePublicGate
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate, EntitlementService
+from app.composition.access import gate_channels_for
+from app.modules.access_entitlement.domain.gate_slots import GateChannel
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot, PublicTitle
 from app.presentation.api import public_stream as ps
@@ -60,10 +63,10 @@ def _seed_slots(Session: Any, n: int) -> None:
     asyncio.run(_go())
 
 
-def _required(Session: Any, telegram_id: int | None) -> list[gate_slots.GateChannel]:
-    async def _go() -> list[gate_slots.GateChannel]:
+def _required(Session: Any, telegram_id: int | None) -> list[GateChannel]:
+    async def _go() -> list[GateChannel]:
         async with Session() as s:
-            return await gate_slots.required_gate_channels(s, telegram_id)
+            return await gate_channels_for(s, telegram_id)
 
     return asyncio.run(_go())
 
@@ -128,9 +131,9 @@ def test_slot_lookup_failure_falls_back_to_the_configured_channel(
 
 def test_bot_markup_has_one_button_per_required_chat(own: None) -> None:
     channels = [
-        gate_slots.GateChannel(chat_id=OWN, title="", url="https://t.me/+own"),
-        gate_slots.GateChannel(chat_id=-100_001, title="Partner A", url="https://t.me/+a", is_slot=True),
-        gate_slots.GateChannel(chat_id=-100_002, title="Partner B", url="https://t.me/+b", is_slot=True),
+        GateChannel(chat_id=OWN, title="", url="https://t.me/+own"),
+        GateChannel(chat_id=-100_001, title="Partner A", url="https://t.me/+a", is_slot=True),
+        GateChannel(chat_id=-100_002, title="Partner B", url="https://t.me/+b", is_slot=True),
     ]
     rows = fd._gate_markup(channels).as_markup().inline_keyboard
     assert len(rows) == 3
@@ -139,7 +142,7 @@ def test_bot_markup_has_one_button_per_required_chat(own: None) -> None:
 
 
 def test_bot_markup_for_the_configured_channel_alone_is_unchanged(own: None) -> None:
-    channels = [gate_slots.GateChannel(chat_id=OWN, title="", url="https://t.me/+own")]
+    channels = [GateChannel(chat_id=OWN, title="", url="https://t.me/+own")]
     rows = fd._gate_markup(channels).as_markup().inline_keyboard
     assert len(rows) == 1 and rows[0][0].url == "https://t.me/+own"
 

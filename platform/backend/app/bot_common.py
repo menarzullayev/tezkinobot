@@ -26,7 +26,7 @@ from .core_identity import upsert_core_user
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from app.infrastructure.models import User
-from app.modules.access_entitlement.infrastructure.promo import PromoStatus
+from app.modules.access_entitlement.domain.promo import PromoStatus
 from app.modules.access_entitlement.infrastructure.promo import redeem as promo_redeem
 from .time_utils import utcnow
 

@@ -33,7 +33,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import delete, func, select, update
 
-from app.modules.access_entitlement.infrastructure import gate_slots
+from app.modules.access_entitlement.domain.gate_slots import MAX_VISIBLE
 from app.infrastructure.database import async_session
 from app.infrastructure.models import GateSlot, GateSlotJoin
 from app.time_utils import utcnow
@@ -104,7 +104,7 @@ async def render(ctx: PanelContext) -> str:
             "getme.slots.summary",
             live=len(live),
             total=len(inventory),
-            shown=min(len(live), gate_slots.MAX_VISIBLE),
+            shown=min(len(live), MAX_VISIBLE),
             joins=total_joins,
         ),
         "",
@@ -118,7 +118,7 @@ async def render(ctx: PanelContext) -> str:
     # The cap is the thing an operator will be tempted to raise when a partner asks for more visibility, so
     # the panel states it as a rule rather than leaving it to be discovered in code.
     lines.append("")
-    lines.append(t("getme.slots.cap_note", cap=gate_slots.MAX_VISIBLE))
+    lines.append(t("getme.slots.cap_note", cap=MAX_VISIBLE))
     return "\n".join(lines)
 
 

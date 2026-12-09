@@ -23,7 +23,8 @@ from app.modules.access_entitlement.domain.entitlement import (
     RequiredAction,
     ViewerIdentity,
 )
-from app.modules.access_entitlement.infrastructure.entitlement import ChannelMembershipGate
+from app.modules.access_entitlement.infrastructure.telegram_membership import default_membership_check
+from app.modules.access_entitlement.application.entitlement import ChannelMembershipGate
 from app.infrastructure.tg_resilience import membership_breaker
 
 CHANNEL_ID = -100123
@@ -77,7 +78,7 @@ def test_transient_error_retried_then_allows(monkeypatch):
         return _Member(ChatMemberStatus.MEMBER)
 
     fake = _install(monkeypatch, handler)
-    gate = ChannelMembershipGate(channel_id=CHANNEL_ID)
+    gate = ChannelMembershipGate(channel_id=CHANNEL_ID, is_member=default_membership_check)
     decision = asyncio.run(gate.evaluate(_ctx()))
     assert decision.allow is True  # the retry recovered a real membership read
     assert fake.calls == 2
@@ -91,7 +92,7 @@ def test_user_not_participant_denies_and_is_not_retried(monkeypatch):
         raise UserNotParticipant()  # the real "not a member" answer
 
     fake = _install(monkeypatch, handler)
-    gate = ChannelMembershipGate(channel_id=CHANNEL_ID)
+    gate = ChannelMembershipGate(channel_id=CHANNEL_ID, is_member=default_membership_check)
     decision = asyncio.run(gate.evaluate(_ctx()))
     assert decision.allow is False
     assert decision.required_action is RequiredAction.JOIN_CHANNEL
@@ -106,7 +107,7 @@ def test_persistent_transient_exhausts_and_fails_closed(monkeypatch):
         raise ConnectionError("telegram unreachable")  # never recovers within the attempt budget
 
     fake = _install(monkeypatch, handler)
-    gate = ChannelMembershipGate(channel_id=CHANNEL_ID)
+    gate = ChannelMembershipGate(channel_id=CHANNEL_ID, is_member=default_membership_check)
     decision = asyncio.run(gate.evaluate(_ctx()))
     assert decision.allow is False  # CRITICAL: exhausted retries deny, never allow
     assert decision.required_action is RequiredAction.JOIN_CHANNEL
@@ -121,7 +122,7 @@ def test_flood_wait_denies_and_cools_the_client(monkeypatch):
         raise FloodWait(value=5)
 
     fake = _install(monkeypatch, handler)
-    gate = ChannelMembershipGate(channel_id=CHANNEL_ID)
+    gate = ChannelMembershipGate(channel_id=CHANNEL_ID, is_member=default_membership_check)
     decision = asyncio.run(gate.evaluate(_ctx()))
     assert decision.allow is False  # rate-limited → can't confirm membership → fail-closed
     assert decision.required_action is RequiredAction.JOIN_CHANNEL
@@ -137,7 +138,7 @@ def test_open_circuit_short_circuits_to_deny(monkeypatch):
         raise ConnectionError("down")
 
     fake = _install(monkeypatch, handler)
-    gate = ChannelMembershipGate(channel_id=CHANNEL_ID)
+    gate = ChannelMembershipGate(channel_id=CHANNEL_ID, is_member=default_membership_check)
 
     # Drive the breaker to its open threshold; every evaluate denies (fail-closed) along the way.
     for _ in range(membership_breaker.failure_threshold):
