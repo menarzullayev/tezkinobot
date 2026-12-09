@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import PublicTitle
-from app.tgbot import film_delivery as fd
+from app.presentation.bot import film_delivery as fd
 
 ADMIN_TOKEN = "unused"  # noqa: S105
 
@@ -61,7 +61,7 @@ async def _delivery_flow():
     msg.answer = AsyncMock()
 
     # Patch DB session factory used inside film_delivery
-    import app.tgbot.film_delivery as mod
+    import app.presentation.bot.film_delivery as mod
 
     original = vars(mod)["async_session"]  # not declared by the module; patched by name
 

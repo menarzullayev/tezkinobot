@@ -87,7 +87,7 @@ def resolve_emoji_id(glyph: str) -> str | None:
 def base_glyphs() -> tuple[str, ...]:
     """All base-glyph KEYS (+ their VS16 twins) across every pack, deduped, sorted LONGEST-FIRST (greedy alternation).
 
-    The system-wide text converter (:func:`app.tgbot.markup.convert_emoji`) builds a single regex alternation of
+    The system-wide text converter (:func:`app.presentation.bot.markup.convert_emoji`) builds a single regex alternation of
     these keys so it can find emoji occurrences in outgoing text. Longest-first ordering makes the alternation
     greedy at the cluster level: a ZWJ family (👨‍👩‍👧, 7 scalars) or a VS16 pair (⚠️) wins over its shorter
     sub-glyphs (👨, ⚠), so a multi-codepoint emoji is matched and branded as ONE unit and never split.

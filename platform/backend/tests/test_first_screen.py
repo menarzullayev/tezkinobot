@@ -17,9 +17,9 @@ import asyncio
 
 import pytest
 
-from app.tgbot import i18n, stats
-from app.tgbot import onboarding as onboarding_mod
-from app.tgbot.admin import panel as panel_mod
+from app.presentation.bot import i18n, stats
+from app.presentation.bot import onboarding as onboarding_mod
+from app.presentation.bot.admin import panel as panel_mod
 
 PLAIN_ID = 555
 ADMIN_ID = 1808327630
@@ -167,7 +167,7 @@ def test_menu_labels_are_routed_before_search():
     Without a handler ahead of the catch-all, tapping "🔍 Qidirish" searches for the word "Qidirish" — the
     menu looks broken while every component behaves exactly as written.
     """
-    from app.tgbot import discovery
+    from app.presentation.bot import discovery
 
     order = [h.callback.__name__ for h in discovery.router.message.handlers]
     assert order.index("on_menu_search") < order.index("on_plain_text")
@@ -176,7 +176,7 @@ def test_menu_labels_are_routed_before_search():
 
 def test_menu_labels_resolve_in_every_locale():
     """The label is matched against the viewer's OWN locale, so a missing translation breaks their menu."""
-    from app.tgbot import discovery
+    from app.presentation.bot import discovery
 
     for key in ("menu.search", "menu.help"):
         labels = discovery._labels(key)

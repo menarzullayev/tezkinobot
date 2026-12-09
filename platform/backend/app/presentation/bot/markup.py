@@ -135,7 +135,7 @@ _SKIN_TONE_LOOKAHEAD = r"(?![\U0001F3FB-\U0001F3FF])"
 def _emoji_pattern() -> re.Pattern[str] | None:
     """Compile ONCE a single alternation of every base glyph, longest-first (greedy), or ``None`` on empty base.
 
-    :func:`app.tgbot.emoji_base.base_glyphs` returns the keys sorted longest-first, so ``|``-joining their
+    :func:`app.presentation.bot.emoji_base.base_glyphs` returns the keys sorted longest-first, so ``|``-joining their
     ``re.escape``'d forms yields a pattern that prefers the widest cluster — a ZWJ family (👨‍👩‍👧) or a VS16 pair
     (⚠️) is matched as ONE unit and never split into its sub-glyphs (the corruption a naive per-char scan causes).
     A trailing skin-tone negative lookahead declines a match immediately followed by a Fitzpatrick modifier (👍🏽),

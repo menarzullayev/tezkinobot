@@ -20,11 +20,11 @@ from sqlalchemy.pool import StaticPool
 from app import bot_common
 from app.database import Base
 from app.models import User
-from app.tgbot import i18n
-from app.tgbot import usersettings as usersettings_mod
+from app.presentation.bot import i18n
+from app.presentation.bot import usersettings as usersettings_mod
 from aiogram.types import CallbackQuery, TelegramObject
 from aiogram.types import User as TgUser
-from app.tgbot.middleware import LocaleMiddleware
+from app.presentation.bot.middleware import LocaleMiddleware
 
 # --------------------------------------------------------------------------- harness
 

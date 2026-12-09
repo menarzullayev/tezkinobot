@@ -25,9 +25,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import GateSlot, GateSlotJoin
-from app.tgbot import i18n
-from app.tgbot.admin import panel as panel_mod
-from app.tgbot.admin.sections import slots as slots_section
+from app.presentation.bot import i18n
+from app.presentation.bot.admin import panel as panel_mod
+from app.presentation.bot.admin.sections import slots as slots_section
 
 ADMIN = 1808327630
 OUTSIDER = 4242
@@ -248,7 +248,7 @@ def test_unbilled_slot_can_be_deleted(Session):
     async def _noop(callback, section):
         return True
 
-    import app.tgbot.admin.panel as p
+    import app.presentation.bot.admin.panel as p
 
     original = p.render_section_edit
     p.render_section_edit = _noop

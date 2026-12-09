@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.routers.public_stream as ps
+import app.presentation.api.public_stream as ps
 from app import auth_session as auth_session_mod  # noqa: F401 — register AuthSession on Base
 from app.auth import WEB_SESSION_COOKIE, create_web_session_token
 from app.auth_session import AuthSession

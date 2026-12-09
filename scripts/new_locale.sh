@@ -16,7 +16,7 @@ if [[ -z "$CODE" ]]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOCALES_DIR="$SCRIPT_DIR/../platform/backend/app/tgbot/locales"
+LOCALES_DIR="$SCRIPT_DIR/../platform/backend/app/presentation/bot/locales"
 
 python3 - "$CODE" "$LOCALES_DIR" <<'PY'
 import os

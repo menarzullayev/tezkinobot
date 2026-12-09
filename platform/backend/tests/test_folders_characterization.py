@@ -1,4 +1,4 @@
-"""Characterization of app/routers/folders.py before it moves (0008.42, PR2a-2).
+"""Characterization of app/presentation/api/folders.py before it moves (0008.42, PR2a-2).
 
 Pins the behaviour of the endpoints that the logic tests in test_folders_logic.py do not cover: list, create and
 batch-move. Expected values come from the current code (characterization, not a spec).
@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import File, Folder, User
-from app.routers.folders import batch_move_folders, create_folder, list_folders
+from app.presentation.api.folders import batch_move_folders, create_folder, list_folders
 from app.schemas import FolderCreate
 
 

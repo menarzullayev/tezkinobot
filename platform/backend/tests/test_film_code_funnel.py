@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 import pytest
 
-from app.tgbot import discovery, film_delivery
+from app.presentation.bot import discovery, film_delivery
 from app import analytics as analytics_mod
 
 
@@ -137,7 +137,7 @@ def test_film_code_is_tried_before_promo(wired, monkeypatch):
         promo_called.append(code)
         return True
 
-    from app.tgbot import funnel
+    from app.presentation.bot import funnel
 
     monkeypatch.setattr(funnel, "dispatch_promo_code", _promo)
 

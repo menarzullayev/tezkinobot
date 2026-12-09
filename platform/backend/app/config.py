@@ -176,7 +176,7 @@ class Settings(BaseSettings):
     api_base_url: str = Field("", alias="API_BASE_URL")
 
     # Branded (premium) custom-emoji flags for the bot. When the owner has Telegram Premium, the bot renders ✅/❌
-    # as branded <tg-emoji> custom emoji resolved from the prioritized base (app/tgbot/emoji_base.json — packs +
+    # as branded <tg-emoji> custom emoji resolved from the prioritized base (app/presentation/bot/emoji_base.json — packs +
     # priority, editable; see docs/knowledge/bot/getme-panel.md). Default ON: plain ✅/❌ is the automatic fallback
     # for non-premium viewers / after the owner's Premium lapses, so ON is safe. Set false to force plain glyphs.
     bot_use_custom_emoji: bool = Field(True, alias="BOT_USE_CUSTOM_EMOJI")

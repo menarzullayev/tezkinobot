@@ -37,8 +37,8 @@ from app import gate_slots
 from app.database import async_session
 from app.models import GateSlot, GateSlotJoin
 from app.time_utils import utcnow
-from app.tgbot.i18n import t
-from app.tgbot.markup import md_escape
+from app.presentation.bot.i18n import t
+from app.presentation.bot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 logger = logging.getLogger("tezkino.tgbot.admin.slots")
@@ -152,7 +152,7 @@ SECTION_ROUTERS.append(router)
 
 @router.callback_query(F.data == _CB_ADD)
 async def add_start(callback: CallbackQuery, state: FSMContext) -> None:
-    from app.tgbot.admin.panel import is_bot_admin
+    from app.presentation.bot.admin.panel import is_bot_admin
 
     if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -174,7 +174,7 @@ async def add_cancel(callback: CallbackQuery, state: FSMContext) -> None:
 @router.message(SlotStates.waiting_channel)
 async def add_receive(message: Message, state: FSMContext) -> None:
     """Resolve the channel, verify WE administer it, mint an invite, create the slot."""
-    from app.tgbot.admin.panel import audit, is_bot_admin
+    from app.presentation.bot.admin.panel import audit, is_bot_admin
 
     user = message.from_user
     if user is None or not is_bot_admin(user.id):
@@ -267,8 +267,8 @@ def _chat_reference(message: Message) -> str | int | None:
 
 @router.callback_query(F.data.startswith(_CB_TOGGLE))
 async def toggle(callback: CallbackQuery) -> None:
-    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.presentation.bot.admin.sections import SECTIONS
 
     if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -290,8 +290,8 @@ async def toggle(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith(_CB_DROP_OK))
 async def drop_confirmed(callback: CallbackQuery) -> None:
-    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.presentation.bot.admin.sections import SECTIONS
 
     if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -319,7 +319,7 @@ async def drop_confirmed(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith(_CB_DROP))
 async def drop_ask(callback: CallbackQuery) -> None:
     """Two-step confirm — deletion is the one irreversible action here."""
-    from app.tgbot.admin.panel import is_bot_admin
+    from app.presentation.bot.admin.panel import is_bot_admin
 
     if callback.from_user is None or not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)

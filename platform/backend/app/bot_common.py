@@ -2,7 +2,7 @@
 
 These carry the bot's business logic (user upsert + core mirror, web/mini-app token minting, promo
 redemption, formatting/sanitizing) with NO dependency on aiogram or pyrogram types. The Telegram surface
-(keyboards, reply calls) lives in ``app/tgbot/*``; this module returns plain data so the same logic could back
+(keyboards, reply calls) lives in ``app/presentation/bot/*``; this module returns plain data so the same logic could back
 any framework (ADR-003: business logic independent of the Telegram library).
 
 Extracted from the former ``app/bot.py`` (pyrogram) during the aiogram-hybrid migration
@@ -199,7 +199,7 @@ async def resolve_user_locale(telegram_id: int) -> str:
     """
     # Lazy import: bot_common is imported by the tgbot handlers, so importing tgbot.i18n at module top would risk
     # a circular import during package init. SUPPORTED_LOCALES can change on an i18n reload → read it live.
-    from .tgbot import i18n
+    from .presentation.bot import i18n
 
     try:
         async with async_session() as db:
@@ -222,7 +222,7 @@ async def set_user_language(telegram_id: int, language: str) -> bool:
     callback can never write an unsupported code. The caller upserts the user first, so a False return only
     happens on a genuinely missing row.
     """
-    from .tgbot import i18n
+    from .presentation.bot import i18n
 
     if language not in i18n.SUPPORTED_LOCALES:
         raise ValueError(f"unsupported locale: {language!r}")

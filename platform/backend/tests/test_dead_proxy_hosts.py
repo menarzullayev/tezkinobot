@@ -11,8 +11,8 @@ from app.dead_proxy_hosts import (
     is_dead_proxy_url,
     proxy_urls_all_dead,
 )
-from app.routers.catalog import _variant_labels
-from app.routers.public_stream import resolve_proxy_url
+from app.presentation.api.catalog import _variant_labels
+from app.presentation.api.public_stream import resolve_proxy_url
 
 
 def test_denylist_hosts_cover_scope_b():

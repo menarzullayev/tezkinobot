@@ -9,11 +9,11 @@ Legacy Telegram `Markdown` treats a lone `_` as an italic marker. Our command na
 `TelegramBadRequest: can't parse entities: Can't find end of the entity`. This is a hard failure, not a
 render glitch — the message is never delivered.
 
-**Fix (implemented):** the bot runs in **HTML** parse mode (`build_bot`, `app/tgbot/__init__.py`). Handlers
+**Fix (implemented):** the bot runs in **HTML** parse mode (`build_bot`, `app/presentation/bot/__init__.py`). Handlers
 still author the tiny `**bold**` / `__italic__` / `` `code` `` dialect. Safety is a **two-part boundary — you
 need BOTH halves:**
 
-**(A) `md_escape` at every interpolation site** (`app/tgbot/markup.py::md_escape`). Apply it to every
+**(A) `md_escape` at every interpolation site** (`app/presentation/bot/markup.py::md_escape`). Apply it to every
 user-controlled value (file/folder names, raw `/newfolder` args, JWT-bearing URLs in `/web` and the
 `get_web_link` fallback — a base64url JWT contains `_`) *at the point it is placed into an author template*,
 e.g. `f"renamed to **{md_escape(name)}**"`. It HTML-escapes `& < >` and HTML-entity-encodes the markers
@@ -54,7 +54,7 @@ Telegram rejects `WebAppInfo(url=...)` unless the URL is HTTPS:
 `Bad Request: ... Web App URL 'http://localhost:5173/...' is invalid: Only HTTPS links are allowed`.
 `WEB_BASE_URL` is `https://library.tezkino.bugvector.uz` in prod but `http://localhost:5173` in dev.
 
-**Fix (implemented):** `app/tgbot/keyboards.py::web_entry_button` is the single shared builder (funnel's
+**Fix (implemented):** `app/presentation/bot/keyboards.py::web_entry_button` is the single shared builder (funnel's
 `_web_app_button` and File Manager's `_web_button` both alias it). HTTPS → real Mini-App (`web_app`) button;
 non-HTTPS → plain `InlineKeyboardButton(url=...)` that opens the same authenticated `/auth?token=…` link in
 a browser. Prod behaviour is identical; dev no longer crashes on send.

@@ -31,10 +31,10 @@ import pytest
 from app.promo import PromoStatus
 from aiogram.types import Message
 from typing import Any, cast
-from app.tgbot import funnel as funnel_mod
-from app.tgbot import onboarding as onboarding_mod
-from app.tgbot import i18n
-from app.tgbot.i18n import t
+from app.presentation.bot import funnel as funnel_mod
+from app.presentation.bot import onboarding as onboarding_mod
+from app.presentation.bot import i18n
+from app.presentation.bot.i18n import t
 
 # Well clear of any scheduling hiccup, far under the 1.2-2.5s pause this replaced.
 MAX_HANDLER_SECONDS = 0.5

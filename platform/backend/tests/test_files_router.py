@@ -28,8 +28,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import File, Folder, User, WatchProgress
-from app.routers import files as files_router
-from app.routers.files import (
+from app.presentation.api import files as files_router
+from app.presentation.api.files import (
     batch_delete_files,
     batch_move_files,
     delete_file,
@@ -38,7 +38,7 @@ from app.routers.files import (
     update_file,
     update_progress,
 )
-from app.routers.streaming import parse_range_header
+from app.presentation.api.streaming import parse_range_header
 from app.schemas import FileUpdate, WatchProgressUpdate
 
 

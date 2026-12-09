@@ -1,7 +1,7 @@
 """Admin /getme — the navigable CONSOLE (Phase 1: dashboard shell + section registry).
 
-The console refactored the old flat panel into a dashboard (:mod:`app.tgbot.admin.panel`) + self-registering
-sections (:mod:`app.tgbot.admin.sections`). Tests cover, against fakes (no live bot):
+The console refactored the old flat panel into a dashboard (:mod:`app.presentation.bot.admin.panel`) + self-registering
+sections (:mod:`app.presentation.bot.admin.sections`). Tests cover, against fakes (no live bot):
 
 * the fail-closed gate on the command AND every callback (a demoted admin's stale keyboard does nothing);
 * the DASHBOARD render — nav keyboard built from the ``SECTIONS`` registry, the rolled-up health verdict, the
@@ -24,8 +24,8 @@ from types import SimpleNamespace
 import pytest
 from aiogram.types import MenuButtonCommands, Message
 
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import (
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import (
     _CB_NAV_HOME,
     _CB_NAV_PREFIX,
     _CB_REFRESH,
@@ -35,12 +35,12 @@ from app.tgbot.admin.panel import (
     getme_refresh,
     is_bot_admin,
 )
-from app.tgbot.admin.sections import SECTIONS, ordered_sections
-from app.tgbot.admin.sections import config as config_section
-from app.tgbot.admin.sections import overview as overview_section
-from app.tgbot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU, set_commands, set_menu
-from app.tgbot.markup import md_to_html
-from app.tgbot.admin.sections.base import PanelContext
+from app.presentation.bot.admin.sections import SECTIONS, ordered_sections
+from app.presentation.bot.admin.sections import config as config_section
+from app.presentation.bot.admin.sections import overview as overview_section
+from app.presentation.bot.admin.sections.config import _CB_SETCMDS, _CB_SETMENU, set_commands, set_menu
+from app.presentation.bot.markup import md_to_html
+from app.presentation.bot.admin.sections.base import PanelContext
 from typing import cast
 
 
@@ -746,7 +746,7 @@ def test_gather_reraises_when_required_endpoint_fails(monkeypatch, failing):
 
 
 def test_emoji_base_resolves_in_priority_order():
-    from app.tgbot.emoji_base import resolve_emoji_id
+    from app.presentation.bot.emoji_base import resolve_emoji_id
 
     assert resolve_emoji_id("✅") == "5776375003280838798"  # TgAndroidIcons wins (top priority)
     assert resolve_emoji_id("❌") == "5778527486270770928"
@@ -754,7 +754,7 @@ def test_emoji_base_resolves_in_priority_order():
 
 
 def test_emoji_base_falls_back_to_next_pack(monkeypatch):
-    import app.tgbot.emoji_base as eb
+    import app.presentation.bot.emoji_base as eb
 
     eb._load.cache_clear()
     monkeypatch.setattr(
@@ -866,7 +866,7 @@ def test_section_registry_has_reference_sections():
 
 
 def test_duplicate_section_id_raises():
-    from app.tgbot.admin.sections.base import Section, register
+    from app.presentation.bot.admin.sections.base import Section, register
 
     async def _r(_ctx):
         return ""
@@ -877,7 +877,7 @@ def test_duplicate_section_id_raises():
 
 def test_backward_compat_shim_exports_router():
     # The legacy import path still resolves to the shell router (build_dispatcher / any old importer).
-    from app.tgbot.admincmd import build_admin_routers, router
+    from app.presentation.bot.admincmd import build_admin_routers, router
 
     assert router is panel.router
     assert panel.router in build_admin_routers()

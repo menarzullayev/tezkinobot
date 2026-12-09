@@ -29,7 +29,7 @@ from sqlalchemy.pool import StaticPool
 from app import gate_intent
 from app.database import Base
 from app.models import GateIntent
-from app.tgbot import gate_watch
+from app.presentation.bot import gate_watch
 from app.time_utils import utcnow
 
 VIEWER = 5551234

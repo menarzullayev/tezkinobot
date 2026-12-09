@@ -21,11 +21,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-from app.tgbot import i18n
-from app.tgbot.admin import panel
-from app.tgbot.admin.panel import _CB_NAV_PREFIX, getme_navigate
-from app.tgbot.admin.sections import fleet as fleet_section
-from app.tgbot.markup import md_to_html
+from app.presentation.bot import i18n
+from app.presentation.bot.admin import panel
+from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
+from app.presentation.bot.admin.sections import fleet as fleet_section
+from app.presentation.bot.markup import md_to_html
 
 
 # ── Seed this section's i18n into the live catalog AT IMPORT (simulate the integrate-phase .po merge). ─────────────
@@ -129,7 +129,7 @@ def _nav(bot, monkeypatch, *, tokens=None):
 
 
 def test_fleet_registered_with_reserved_slot():
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.sections import SECTIONS
 
     sec = SECTIONS["fleet"]
     assert sec.icon == "🛰" and sec.order == 60

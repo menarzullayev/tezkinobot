@@ -6,7 +6,7 @@ The admin `/getme` command is a navigable, multi-section **console** (Phase 1 of
 nothing). The old flat panel (PO UI/UX decision 2026-07-19: the pre-console dump scored 55/100 UX) is preserved
 inside the **overview** section — nothing was lost.
 
-## Package layout (`app/tgbot/admin/`)
+## Package layout (`app/presentation/bot/admin/`)
 
 - **`admin/panel.py`** — the SHELL: the `/getme` command → the dashboard; the nav/refresh callback router; the ONE
   shared `_gather` (get_me/commands/menu/webhook/stars/db, run once via `asyncio.gather`, passed to every section);
@@ -92,7 +92,7 @@ mutation calls `panel.audit(admin_id, action, **fields)` → a uniform `getme au
 
 ## The expandable-blockquote-through-`md_to_html` problem (and how it's solved)
 
-The bot sends in HTML parse mode and every message routes through `md_to_html` (`app/tgbot/markup.py`), which
+The bot sends in HTML parse mode and every message routes through `md_to_html` (`app/presentation/bot/markup.py`), which
 **HTML-escapes `<` `>` first**. A literal `<blockquote expandable>` in an author template would become
 `&lt;blockquote…&gt;` and render as text.
 
@@ -116,9 +116,9 @@ named `⟦emoji:5:x⟧` renders the brackets literally instead of failing that u
 The bot owner has Telegram Premium, so the bot renders ✅/❌ as branded animated `<tg-emoji>` custom emoji (Bot
 API 9.4). Which document id to use for a glyph is resolved through a **prioritized base** (PO decision 2026-07-19):
 
-- **`app/tgbot/emoji_base.json`** — `{ "priority": [...packs], "packs": { pack: { glyph: id } } }`. Shipped
+- **`app/presentation/bot/emoji_base.json`** — `{ "priority": [...packs], "packs": { pack: { glyph: id } } }`. Shipped
   priority: **`TgAndroidIcons` → `tgmacicons` → `RestrictedEmoji`**, each seeded with verified ✅/❌ ids.
-- **`app/tgbot/emoji_base.py`** — `resolve_emoji_id(glyph)` walks `priority` and returns the id from the FIRST
+- **`app/presentation/bot/emoji_base.py`** — `resolve_emoji_id(glyph)` walks `priority` and returns the id from the FIRST
   pack that has the glyph, else `None`. lru-cached; a malformed base degrades to plain glyphs.
 - `_flag_mark(ok)` (in the overview section) resolves ✅/❌ through it and emits the `custom_emoji()` sentinel.
 
@@ -169,7 +169,7 @@ in the warning was already correct). `_menu_type`/`_menu_label` now live in the 
 
 ## Adding a section (Phase 2)
 
-The full spec is [`app/tgbot/admin/sections/_contract.md`](../../../platform/backend/app/tgbot/admin/sections/_contract.md)
+The full spec is [`app/presentation/bot/admin/sections/_contract.md`](../../../platform/backend/app/presentation/bot/admin/sections/_contract.md)
 — the example-driven doc a section-builder agent reads. In short: add `admin/sections/<id>.py` with a module-level
 `register(Section(id=…, icon=…, title_key="getme.sec.<id>.title", order=…, render=…, keyboard=…))`, add one
 `from . import <id>` line to `sections/__init__.py`, and (if it has actions) a `Router` appended to

@@ -1,4 +1,4 @@
-"""Unit tests for the gettext bot UI catalog (``app.tgbot.i18n``).
+"""Unit tests for the gettext bot UI catalog (``app.presentation.bot.i18n``).
 
 The catalog is gettext/`.po`: `uz` is the complete reference and `ru`/`en`/`kk` are fully translated. There is NO
 uz fallback (PO 2026-07-19): a key that is untranslated in a selected locale renders the SLUG (the key itself) as a
@@ -13,8 +13,8 @@ import re
 
 import pytest
 
-from app.tgbot import i18n
-from app.tgbot.i18n import (
+from app.presentation.bot import i18n
+from app.presentation.bot.i18n import (
     DEFAULT_LOCALE,
     SUPPORTED_LOCALES,
     current_locale,
@@ -24,7 +24,7 @@ from app.tgbot.i18n import (
     set_locale,
     t,
 )
-from app.tgbot.markup import md_escape, md_to_html
+from app.presentation.bot.markup import md_escape, md_to_html
 
 
 def _assert_balanced_tags(html: str) -> None:

@@ -12,7 +12,7 @@ from pyrogram.types import Photo, Thumbnail
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User
-from app.routers import streaming as sr
+from app.presentation.api import streaming as sr
 
 
 class _Tg:

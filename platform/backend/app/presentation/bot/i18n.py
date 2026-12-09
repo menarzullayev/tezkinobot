@@ -9,11 +9,11 @@ shown per-key until translated: a missing translation in a selected locale rende
 visible placeholder — NOT the uz text (PO 2026-07-19). A genuinely-unknown key raises KeyError (dev fail-loud).
 
 The handlers keep the tiny legacy-Markdown dialect (``**bold**`` / ``\\`code\\``` / ``__italic__``): the templates
-still carry those markers and :func:`app.tgbot.markup.md_to_html` converts them at the send boundary. Interpolated
-*user* values are wrapped in :func:`app.tgbot.markup.md_escape` **at the call site** — never escape the template.
+still carry those markers and :func:`app.presentation.bot.markup.md_to_html` converts them at the send boundary. Interpolated
+*user* values are wrapped in :func:`app.presentation.bot.markup.md_escape` **at the call site** — never escape the template.
 
 Locale resolution is a :data:`current_locale` **contextvar** the aiogram locale middleware sets per update
-(:func:`app.tgbot.middleware.LocaleMiddleware`); :func:`t` reads it, so no call site passes a locale. Default is
+(:func:`app.presentation.bot.middleware.LocaleMiddleware`); :func:`t` reads it, so no call site passes a locale. Default is
 always ``uz`` (first contact / anonymous) — auto ``language_code`` detection is deliberately NOT used (ADR-019).
 
 `.po → .mo` is compiled with Babel at import (only when the `.mo` is missing or older than the `.po`), so dropping
@@ -208,7 +208,7 @@ def t(key: str, /, *, locale: str | None = None, **params: object) -> str:
     The locale comes from the :data:`current_locale` contextvar (set per update by the middleware) unless an
     explicit ``locale=`` is passed. A missing translation in the selected locale renders the SLUG (key) as a
     placeholder — never the uz text; a genuinely-unknown key (present in NO catalog) raises :class:`KeyError`.
-    Interpolate *user* values with :func:`app.tgbot.markup.md_escape` at the call site — the template is trusted.
+    Interpolate *user* values with :func:`app.presentation.bot.markup.md_escape` at the call site — the template is trusted.
     """
     loc, translation = _translation_for(locale)
     text = translation.gettext(key)

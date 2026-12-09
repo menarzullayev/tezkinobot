@@ -14,8 +14,8 @@ from app.auth_session import AuthSession  # noqa: F401
 from app.database import Base
 from app.models import LoginCode, User
 from app.refresh_session import RefreshSession  # noqa: F401
-from app.routers import auth as auth_mod
-from app.routers.auth import limiter
+from app.presentation.api import auth as auth_mod
+from app.presentation.api.auth import limiter
 from app.schemas import VerifyCodeRequest
 from app.time_utils import utcnow
 

@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.notifications as notif
-import app.routers.public_stream as ps
+import app.presentation.api.public_stream as ps
 from app.database import Base as PlatformBase
 from app.models import NotificationJob, NotificationLog, User
 from app.notification_jobs import drain_notification_jobs

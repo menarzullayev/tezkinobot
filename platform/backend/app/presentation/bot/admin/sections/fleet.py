@@ -33,8 +33,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import func, select
 
 from app.config import get_settings
-from app.tgbot.i18n import t
-from app.tgbot.markup import md_escape
+from app.presentation.bot.i18n import t
+from app.presentation.bot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register
 
 logger = logging.getLogger("tezkino.tgbot.admin")
@@ -258,7 +258,7 @@ async def _confirm_prompt(callback: CallbackQuery, confirm_cb: str, prompt_key: 
     keyboard for a single ✅ confirm button; ⬅️ back (added by the shell) is the implicit cancel. The mutation only
     happens on the ``…:confirm`` callback, which re-checks the admin gate again.
     """
-    from app.tgbot.admin.panel import _context, _edit_in_place, _gather  # deferred: break the import cycle
+    from app.presentation.bot.admin.panel import _context, _edit_in_place, _gather  # deferred: break the import cycle
     from .base import SECTIONS
 
     bot = callback.bot
@@ -277,7 +277,7 @@ async def _confirm_prompt(callback: CallbackQuery, confirm_cb: str, prompt_key: 
 @router.callback_query(F.data == _CB_DRAIN)
 async def drain_prompt(callback: CallbackQuery) -> None:
     """📥 Step 1 — ask the admin to confirm draining the notification queue. Admin-gated (fail-closed)."""
-    from app.tgbot.admin.panel import is_bot_admin
+    from app.presentation.bot.admin.panel import is_bot_admin
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -294,8 +294,8 @@ async def drain_confirm(callback: CallbackQuery) -> None:
     (this is the confirm step) and audited. The drain degrades gracefully: an error is caught, logged, audited as a
     failure, and toasted — it never crashes the panel.
     """
-    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.presentation.bot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -322,7 +322,7 @@ async def drain_confirm(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == _CB_REFRESH_ALL)
 async def refresh_all_prompt(callback: CallbackQuery) -> None:
     """🔄 Step 1 — ask the admin to confirm refreshing commands + menu across the whole fleet. Admin-gated."""
-    from app.tgbot.admin.panel import is_bot_admin
+    from app.presentation.bot.admin.panel import is_bot_admin
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)
@@ -341,7 +341,7 @@ def _refresh_bot(token: str) -> Bot:
     from aiogram.client.default import DefaultBotProperties
     from aiogram.enums import ParseMode
 
-    from app.tgbot import _HtmlMarkupBot  # the send-boundary Bot (menu label is branded markup)
+    from app.presentation.bot import _HtmlMarkupBot  # the send-boundary Bot (menu label is branded markup)
 
     return _HtmlMarkupBot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
@@ -354,7 +354,7 @@ async def _refresh_one(token: str, admin_id: int) -> bool:
     is user-facing markup). The session is always closed. A failed helper returns False (the caller degrades it to a ❌
     without aborting the rest of the fleet).
     """
-    from app.tgbot.admin.panel import apply_commands, apply_menu
+    from app.presentation.bot.admin.panel import apply_commands, apply_menu
 
     bot = _refresh_bot(token)
     try:
@@ -381,8 +381,8 @@ async def refresh_all_confirm(callback: CallbackQuery) -> None:
     Each token is refreshed independently (concurrently); a failed helper degrades to a ❌ in the audit + the toast
     count without aborting the rest. Confirm step (this callback) → mutates every bot's live Bot-API config.
     """
-    from app.tgbot.admin.panel import audit, is_bot_admin, render_section_edit
-    from app.tgbot.admin.sections import SECTIONS
+    from app.presentation.bot.admin.panel import audit, is_bot_admin, render_section_edit
+    from app.presentation.bot.admin.sections import SECTIONS
 
     if not is_bot_admin(callback.from_user.id):
         await callback.answer(t("admin.denied"), show_alert=True)

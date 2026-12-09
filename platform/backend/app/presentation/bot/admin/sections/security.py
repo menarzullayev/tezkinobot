@@ -26,9 +26,9 @@ import logging
 from typing import Any
 
 from app.config import get_settings
-from app.tgbot.emoji_base import resolve_emoji_id
-from app.tgbot.i18n import t as _t
-from app.tgbot.markup import custom_emoji
+from app.presentation.bot.emoji_base import resolve_emoji_id
+from app.presentation.bot.i18n import t as _t
+from app.presentation.bot.markup import custom_emoji
 from .base import PanelContext, Section, register
 
 logger = logging.getLogger("tezkino.tgbot.admin")
@@ -43,7 +43,7 @@ _JWT_PLACEHOLDER = "change-me-in-production"
 def _t_slug(key: str, /, **params: object) -> str:
     """``t`` with the slug-placeholder fallback (this section's keys live in ``_i18n/security.json``, not the ``.po``).
 
-    The real catalog (:func:`app.tgbot.i18n.t`) raises ``KeyError`` for a msgid absent from the uz reference ``.po``.
+    The real catalog (:func:`app.presentation.bot.i18n.t`) raises ``KeyError`` for a msgid absent from the uz reference ``.po``.
     A Phase-2 section authors its keys in ``sections/_i18n/<id>.json`` and the INTEGRATE phase merges them into the
     ``.po``; until then (and in this slice's tests) a ``getme.security.*`` lookup is unknown. Per the slug-placeholder
     policy we degrade a missing key to the key itself so the module always renders — never crashes the panel.

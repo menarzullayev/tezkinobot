@@ -23,8 +23,8 @@ from app.database import Base
 from app.entitlement import _default_grant_reader
 from app.entitlement_grants import SCOPE_FILM, SCOPE_PREMIUM, has_active_grant
 from app.models import EntitlementGrant, Transaction
-from app.tgbot import build_dispatcher
-from app.tgbot.payments import (
+from app.presentation.bot import build_dispatcher
+from app.presentation.bot.payments import (
     STARS_CURRENCY,
     STARS_PROVIDER,
     STARS_PROVIDER_TOKEN,

@@ -2,17 +2,17 @@
 
 The Tezkino bot renders **every** emoji — in message text/captions AND on inline/reply-keyboard buttons — as a
 branded (premium) Telegram custom emoji. It is implemented at the **single send boundary**
-(`app/tgbot/__init__.py` → `_HtmlMarkupBot.__call__`), so no handler / call site needs any change: authors keep
+(`app/presentation/bot/__init__.py` → `_HtmlMarkupBot.__call__`), so no handler / call site needs any change: authors keep
 writing plain glyphs (`✅`, `⚠️`, `🔄 Yangilash`) and the wire payload carries the branded `<tg-emoji>` / button
 icon. Requires the bot owner to have Telegram Premium (they do); non-premium viewers automatically see the plain
 fallback glyph.
 
 ## The branded base
 
-- `app/tgbot/emoji_base.json` — a prioritized base of **1149 glyphs** across four packs
+- `app/presentation/bot/emoji_base.json` — a prioritized base of **1149 glyphs** across four packs
   (`TgAndroidIcons` > `tgmacicons` > `RestrictedEmoji` > `nowemoji`). Shape: `{priority:[...],
   packs:{pack:{glyph:id}}}`. Adding a pack is a pure data edit (append to `packs` + place it in `priority`).
-- `app/tgbot/emoji_base.py`:
+- `app/presentation/bot/emoji_base.py`:
   - `resolve_emoji_id(glyph)` — walks `priority`, returns the first pack's document id, or `None` when uncovered.
     **VS16-tolerant**: tries the exact glyph, then its trailing-U+FE0F-toggled twin, so `⭐ ↔ ⭐️`, `⚠ ↔ ⚠️`,
     `🖼 ↔ 🖼️` all resolve to the same id regardless of which presentation form the base stored.
@@ -21,7 +21,7 @@ fallback glyph.
 
 ## A. Text emoji → `<tg-emoji>`
 
-`app/tgbot/markup.py` → `convert_emoji(text)` runs at the send boundary **before** `md_to_html`:
+`app/presentation/bot/markup.py` → `convert_emoji(text)` runs at the send boundary **before** `md_to_html`:
 
 - **Matching** is a single regex **alternation of every base glyph, longest-first (greedy)**, compiled ONCE and
   cached (`_emoji_pattern`, keyed off the cached base). Longest-first is load-bearing for **multi-codepoint**

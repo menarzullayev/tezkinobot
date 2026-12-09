@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.routers.public_stream as ps
+import app.presentation.api.public_stream as ps
 from app.database import Base
 from app.hmac_sign import sign_play, verify_play
 from app.public_titles import upsert_public_title
