@@ -26,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app import gate_slots
-from app.database import Base
-from app.models import GateSlot
+from app.infrastructure.database import Base
+from app.infrastructure.models import GateSlot
 from app.time_utils import utcnow
 
 

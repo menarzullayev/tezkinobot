@@ -4,7 +4,7 @@
 watch_progress, login_codes, public_titles, auth_sessions). core/ — ALOHIDA store, `core/alembic` bilan
 boshqariladi (ADR-004/006 separate core store). Bu migratsiya core katalog jadvallariga tegmaydi.
 
-DB-flexible (owner mandati): `settings.database_url` o'qiladi va `app/database.py` kabi async drayverga
+DB-flexible (owner mandati): `settings.database_url` o'qiladi va `app/infrastructure/database.py` kabi async drayverga
 o'giriladi (sqlite -> aiosqlite, postgresql -> asyncpg). SQLite uchun batch mode (kelajakdagi ALTER'lar uchun).
 """
 
@@ -28,15 +28,15 @@ for _p in (_BACKEND, _ROOT):
         sys.path.insert(0, _p)
 
 import app.auth_session
-import app.models
+import app.infrastructure.models
 import app.promo
 import app.refresh_session  # noqa: F401  — refresh_sessions (SEC6)
 from app.config import get_settings
-from app.database import Base
+from app.infrastructure.database import Base
 
 
 def _async_url(raw: str) -> str:
-    """DB URL'ni async drayverga o'giradi (app/database.py bilan bir xil mantiq)."""
+    """DB URL'ni async drayverga o'giradi (app/infrastructure/database.py bilan bir xil mantiq)."""
     url = make_url(raw)
     if url.drivername == "postgresql":
         url = url.set(drivername="postgresql+asyncpg")

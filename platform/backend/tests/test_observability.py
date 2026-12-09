@@ -10,7 +10,7 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.observability import check_readiness
+from app.infrastructure.observability import check_readiness
 
 
 def _mem_sessionmaker():

@@ -4,7 +4,7 @@ The bot is a **hybrid** (docs/superpowers/specs/2026-07-18-aiogram-hybrid-bot-de
 
 - **aiogram** (this package) owns ALL updates — funnel commands + File Manager commands/callbacks + file
   uploads. It is the single ``getUpdates`` consumer (a bot token allows exactly one).
-- **pyrotgfork** (``app/telegram.py``) runs with ``no_updates=True`` — a called MTProto library only: 2GB file
+- **pyrotgfork** (``app/infrastructure/telegram.py``) runs with ``no_updates=True`` — a called MTProto library only: 2GB file
   forward/delete to the storage channel, streaming/download, entitlement ``get_chat_member``.
 
 ``build_bot`` returns ``None`` when the bot token is absent, so the app boots without Telegram credentials
@@ -23,7 +23,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods import TelegramMethod
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
 
-from app.logging_aiogram import HandlerLogContext, UpdateLogContext
+from app.infrastructure.logging_aiogram import HandlerLogContext, UpdateLogContext
 from app.config import get_settings
 from .admin import build_admin_routers
 from .discovery import router as discovery_router
@@ -42,7 +42,6 @@ settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot")
 
 _T = TypeVar("_T")
-_ButtonT = TypeVar("_ButtonT", InlineKeyboardButton, KeyboardButton)
 
 
 def _wants_html_markup(parse_mode: Any) -> bool:
@@ -81,7 +80,7 @@ def _leading_emoji_pattern() -> re.Pattern[str] | None:
     return re.compile("^(?:" + "|".join(re.escape(g) for g in glyphs) + r")(?![\U0001F3FB-\U0001F3FF])")
 
 
-def _brand_button(button: _ButtonT) -> _ButtonT:  # noqa: UP047
+def _brand_button[ButtonT: (InlineKeyboardButton, KeyboardButton)](button: ButtonT) -> ButtonT:
     """Return ``button`` with a covered leading emoji moved into ``icon_custom_emoji_id`` and stripped from ``text``.
 
     Detects a COVERED leading emoji (resolvable to a branded id, VS16-tolerant via ``resolve_emoji_id``); if present,

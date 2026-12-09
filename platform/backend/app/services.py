@@ -9,7 +9,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from .models import File, WatchProgress
+from app.infrastructure.models import File, WatchProgress
 
 
 def escape_like(value: str) -> str:

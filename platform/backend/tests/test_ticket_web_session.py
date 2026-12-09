@@ -12,9 +12,9 @@ import app.presentation.api.public_stream as ps
 from app import auth_session as auth_session_mod  # noqa: F401 — register AuthSession on Base
 from app.auth import WEB_SESSION_COOKIE, create_web_session_token
 from app.auth_session import AuthSession
-from app.database import Base
+from app.infrastructure.database import Base
 from app.entitlement import AccessPolicy, ChannelMembershipGate, EntitlementService, FreePublicGate
-from app.models import PublicTitle, User
+from app.infrastructure.models import PublicTitle, User
 from app.viewer_resolve import resolve_verified_telegram_id
 
 SECRET = "test-secret"  # noqa: S105

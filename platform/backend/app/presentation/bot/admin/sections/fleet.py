@@ -155,8 +155,8 @@ async def _backlog_counts() -> dict[str, int] | None:
     rather than blanking or crashing the panel.
     """
     # Deferred imports keep this section import-light and avoid pulling the DB/model layer at module import.
-    from app.database import async_session
-    from app.models import NotificationJob
+    from app.infrastructure.database import async_session
+    from app.infrastructure.models import NotificationJob
 
     try:
         async with async_session() as db:

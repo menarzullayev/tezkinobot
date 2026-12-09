@@ -26,8 +26,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import File, Folder, User, WatchProgress
+from app.infrastructure.database import Base
+from app.infrastructure.models import File, Folder, User, WatchProgress
 from app.presentation.api import files as files_router
 from app.presentation.api.files import (
     batch_delete_files,

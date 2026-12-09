@@ -235,7 +235,7 @@ def _call_plane_healthy(monkeypatch):
     different answer. A test whose result depends on whether the developer configured their machine is not
     testing the thing it names. Individual tests override this to assert the degraded path.
     """
-    import app.telegram as telegram_mod
+    import app.infrastructure.telegram as telegram_mod
 
     monkeypatch.setattr(telegram_mod, "telegram_status", lambda: {"status": "ok"})
 
@@ -315,7 +315,7 @@ def test_dashboard_health_verdict_error_when_db_down(monkeypatch):
 def test_dashboard_health_verdict_flags_degraded_call_plane(monkeypatch):
     # The roll-up must NOT claim "healthy" while the MTProto call-plane is degraded (play/forward/entitlement dead) —
     # the "panel lies green" trap. telegram_status()=="degraded" → the call-plane verdict, not "sog'lom".
-    import app.telegram as tg
+    import app.infrastructure.telegram as tg
 
     monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
     monkeypatch.setattr(tg, "telegram_status", lambda: {"status": "degraded"})

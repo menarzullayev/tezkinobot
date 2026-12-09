@@ -78,6 +78,8 @@ dev = [
     "diff-cover==12.0.0",
     "ruff==0.17.6",
     "mypy==2.4.1",
+    # Layer contracts (L3): the [tool.importlinter] contracts below are checked with `lint-imports --no-cache`.
+    "import-linter>=2.0,<3",
     "httpx",
     # Test rules v1.10 (0008.83-0008.85): property tests, no network, frozen time, HTTP mocks for httpx.
     "hypothesis==6.170.34",
@@ -87,7 +89,7 @@ dev = [
 ]
 
 [tool.tg-standard]
-logging = "app.logging_setup:configure_logging"
+logging = "app.infrastructure.logging_setup:configure_logging"
 
 [tool.uv]
 
@@ -110,7 +112,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", 
 [tool.ruff.lint.per-file-ignores]
 "*.py" = ["RUF001", "RUF002", "UP042", "ASYNC240", "N802", "RUF012", "I001", "PT018", "N806", "N803", "B904", "E501", "PT011", "E402", "SIM105", "RUF003", "N801", "N815", "B905", "PT017", "DTZ001", "N818", "A003", "E712"]  # legacy debt, PR2
 "tests/**" = ["S101"]
-"app/patch.py" = ["ASYNC109"]  # overrides pyrogram's Client.invoke; callers pass timeout= by name (renaming breaks them)
+"app/infrastructure/patch.py" = ["ASYNC109"]  # overrides pyrogram's Client.invoke; callers pass timeout= by name (renaming breaks them)
 "app/presentation/bot/admin/**" = ["S101"]  # shortcut: asserts used as type narrowing in the admin bot, replaced by explicit checks in PR2  # assert is the test idiom; the policy ignores it in tests (0007.5)
 
 [tool.pytest.ini_options]
@@ -128,7 +130,7 @@ known_first_party = ["app", "core"]
 # asyncpg and aiosqlite are loaded by name from DATABASE_URL (0008.43); python-multipart by FastAPI form parsing;
 # TgCrypto is pyrogram's optional accelerator; beautifulsoup4 and lxml are used by repo-root scripts/crawl_asilmedia.py.
 DEP002 = ["asyncpg", "aiosqlite", "python-multipart", "TgCrypto", "beautifulsoup4", "lxml"]
-# starlette is FastAPI's own dependency, imported directly for the Response type in app/observability.py.
+# starlette is FastAPI's own dependency, imported directly for the Response type in app/infrastructure/observability.py.
 DEP003 = ["starlette"]
 
 [tool.mypy]
@@ -240,3 +242,27 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = "app"
 module-root = ""
+
+# Layer contracts (L3-2). Packages that exist in this PR: app.infrastructure (database, models, Telegram clients,
+# observability, resilience, workers), app.presentation (api, bot) and the composition root app.main. The domain,
+# application and shared packages are not in the code yet; their contracts are added with the feature moves.
+[tool.importlinter]
+root_packages = ["app"]
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure does not depend on presentation"
+type = "forbidden"
+source_modules = ["app.infrastructure"]
+forbidden_modules = ["app.presentation"]
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure does not depend on the composition root"
+type = "forbidden"
+source_modules = ["app.infrastructure"]
+forbidden_modules = ["app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Presentation does not depend on the composition root"
+type = "forbidden"
+source_modules = ["app.presentation"]
+forbidden_modules = ["app.main"]

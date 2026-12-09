@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.presentation.api.public_stream as ps
-from app.database import Base
+from app.infrastructure.database import Base
 from app.hmac_sign import sign_play, verify_play
 from app.public_titles import upsert_public_title
 

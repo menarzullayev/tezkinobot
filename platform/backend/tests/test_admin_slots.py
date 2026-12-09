@@ -23,8 +23,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import GateSlot, GateSlotJoin
+from app.infrastructure.database import Base
+from app.infrastructure.models import GateSlot, GateSlotJoin
 from app.presentation.bot import i18n
 from app.presentation.bot.admin import panel as panel_mod
 from app.presentation.bot.admin.sections import slots as slots_section

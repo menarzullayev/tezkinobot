@@ -5,7 +5,7 @@
 (`PayPerFilmGate` / `PremiumGate`) consult at ticket time — a live DB read, NOT a JWT flag, so clawback and
 expiry take effect immediately.
 
-Both models live in `app.models` (platform store, ADR-003 — core stays payment-agnostic). This module owns only
+Both models live in `app.infrastructure.models` (platform store, ADR-003 — core stays payment-agnostic). This module owns only
 the transaction logic; it mirrors `promo.py`: standalone async functions + session inject, the function owns its
 transaction (commits), idempotency enforced at the DB level (a unique key + INSERT-if-absent + IntegrityError
 swallow).
@@ -27,7 +27,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import EntitlementGrant, Transaction
+from app.infrastructure.models import EntitlementGrant, Transaction
 from .time_utils import as_naive_utc, utcnow
 
 # Grant / transaction scope vocabulary (stored as plain strings). `entitlement.py`'s paid gates mirror these

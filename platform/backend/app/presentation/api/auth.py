@@ -23,10 +23,10 @@ from app.auth_session import bump_auth_version, get_auth_version
 from app.bot_common import get_or_create_user
 from app.client_ip import client_ip_key
 from app.config import get_settings
-from app.database import get_db
+from app.infrastructure.database import get_db
 from app.dml_rowcount import dml_rowcount
 from app.login_widget import verify_login_widget_async
-from app.models import LoginCode, User
+from app.infrastructure.models import LoginCode, User
 from app.refresh_session import (
     RefreshRejected,
     RefreshReuseDetected,
@@ -43,7 +43,7 @@ from app.schemas import (
     UserResponse,
     VerifyCodeRequest,
 )
-from app.telegram import tg_client
+from app.infrastructure.telegram import tg_client
 from app.time_utils import utcnow
 
 settings = get_settings()

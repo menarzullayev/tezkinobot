@@ -7,10 +7,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import LoginCode
+from app.infrastructure.database import Base
+from app.infrastructure.models import LoginCode
 from app.time_utils import utcnow
-from app.workers import (
+from app.infrastructure.workers import (
     BACKOFF_EXP_CAP,
     MAX_BACKOFF_SECONDS,
     BackgroundWorkers,

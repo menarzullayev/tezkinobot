@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .database import Base
+from app.infrastructure.database import Base
 from .dml_rowcount import dml_rowcount
 from .time_utils import as_naive_utc, utcnow
 

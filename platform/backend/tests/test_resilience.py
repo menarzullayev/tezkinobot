@@ -9,8 +9,14 @@ from typing import Any
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from app.resilience.limiter import TelegramSendLimiter
-from app.resilience.retry import MAX_BACKOFF, MAX_FLOOD_WAIT, external_retry, flood_wait_seconds, is_transient
+from app.infrastructure.resilience.limiter import TelegramSendLimiter
+from app.infrastructure.resilience.retry import (
+    MAX_BACKOFF,
+    MAX_FLOOD_WAIT,
+    external_retry,
+    flood_wait_seconds,
+    is_transient,
+)
 
 
 class TelegramRetryAfter(Exception):  # shaped like aiogram's

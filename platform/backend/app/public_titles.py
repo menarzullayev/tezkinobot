@@ -15,8 +15,8 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import PublicTitle
-from .telegram_variants import dump_telegram_variants, normalize_telegram_variants
+from app.infrastructure.models import PublicTitle
+from app.infrastructure.telegram_variants import dump_telegram_variants, normalize_telegram_variants
 
 logger = logging.getLogger(__name__)
 
@@ -175,7 +175,7 @@ async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Publi
     source column is NULL (metadata-only telegram seed, or a proxy row missing its URL) is NOT streamable, so it
     does not make the film watchable.
     """
-    from .dead_proxy_hosts import proxy_urls_all_dead
+    from app.infrastructure.dead_proxy_hosts import proxy_urls_all_dead
 
     result = await db.execute(
         select(PublicTitle).where(

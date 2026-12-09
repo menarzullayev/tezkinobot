@@ -9,8 +9,8 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import File, Folder, User
+from app.infrastructure.database import Base
+from app.infrastructure.models import File, Folder, User
 from app.presentation.api.folders import batch_delete_folders, delete_folder, get_folder, update_folder
 from app.schemas import FolderUpdate
 
@@ -110,7 +110,7 @@ async def _flow_delete_to_root_preserves_files():
 
         from sqlalchemy import select
 
-        from app.models import File as FileModel
+        from app.infrastructure.models import File as FileModel
 
         survivors = (
             (await db.execute(select(FileModel).where(FileModel.id.in_([direct_id, nested_id])))).scalars().all()
@@ -146,7 +146,7 @@ async def _flow_batch_delete_to_root_preserves_files():
 
         from sqlalchemy import select
 
-        from app.models import File as FileModel
+        from app.infrastructure.models import File as FileModel
 
         survivors = (await db.execute(select(FileModel).where(FileModel.id.in_(ids)))).scalars().all()
         assert len(survivors) == 3, f"all files must survive batch delete-to-root, found {len(survivors)}"

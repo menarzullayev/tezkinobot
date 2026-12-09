@@ -10,7 +10,7 @@ Adds two platform-side tables:
 
 Booleans-free + no enum/FTS → dialect-portable: SQLite creates indexes via batch_alter_table, Postgres issues
 plain DDL. All defaults are ORM-side (rows written via the ORM) → no server_default so `alembic check` sees no
-drift. Reversible (drops grants first for the FK, then transactions). See `app.models.Transaction /
+drift. Reversible (drops grants first for the FK, then transactions). See `app.infrastructure.models.Transaction /
 EntitlementGrant` + `app.entitlement_grants`.
 
 Revision ID: 0011_payments_grants

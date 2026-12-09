@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from scripts.ingest_asilmedia import all_streams, pick_stream, transform_record
 
-from app.dead_proxy_hosts import (
+from app.infrastructure.dead_proxy_hosts import (
     DEAD_PROXY_HOSTS,
     filter_live_stream_map,
     is_dead_proxy_url,

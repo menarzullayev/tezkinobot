@@ -154,7 +154,7 @@ def test_resolve_user_reports_first_contact_only_once():
     from sqlalchemy.pool import StaticPool
 
     from app import bot_common
-    from app.database import Base
+    from app.infrastructure.database import Base
 
     async def _run():
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)

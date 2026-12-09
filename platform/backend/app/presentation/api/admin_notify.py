@@ -26,8 +26,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin_auth import require_admin
-from app.core_store import get_core_db
-from app.database import get_db
+from app.infrastructure.core_store import get_core_db
+from app.infrastructure.database import get_db
 from app.notification_jobs import enqueue_job
 from app.notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
 

@@ -11,7 +11,7 @@ from sqlalchemy import BigInteger, DateTime, Integer, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .database import Base
+from app.infrastructure.database import Base
 from .time_utils import utcnow
 
 

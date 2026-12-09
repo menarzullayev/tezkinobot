@@ -16,10 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.client_ip import client_ip_key
-from app.database import get_db
-from app.models import File, User
-from app.streaming import stream_file as stream_file_generator
-from app.telegram import get_message_from_channel, tg_client
+from app.infrastructure.database import get_db
+from app.infrastructure.models import File, User
+from app.infrastructure.streaming import stream_file as stream_file_generator
+from app.infrastructure.telegram import get_message_from_channel, tg_client
 
 # Logger for internal debugging (not exposed to users)
 logger = logging.getLogger(__name__)

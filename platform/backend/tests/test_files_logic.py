@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base
-from app.models import File, Folder, User
+from app.infrastructure.database import Base
+from app.infrastructure.models import File, Folder, User
 from app.presentation.api.files import update_file
 from app.schemas import FileUpdate
 

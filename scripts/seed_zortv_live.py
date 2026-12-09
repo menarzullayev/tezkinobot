@@ -106,7 +106,7 @@ async def write_zortv(
     """Upsert core MediaContent + platform PublicTitle. Returns 'created' or 'updated'."""
     from sqlalchemy import select
 
-    from app.models import PublicTitle
+    from app.infrastructure.models import PublicTitle
     from core.db.models.enums import MediaContentType
     from core.db.queries.admin_queries import create_content, update_content
     from core.db.queries.media_queries import get_media_content_by_numeric_id

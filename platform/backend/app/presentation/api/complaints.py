@@ -32,9 +32,9 @@ from sqlalchemy.orm import aliased
 
 from app.admin_auth import require_admin
 from app.client_ip import client_ip_key
-from app.core_store import get_core_db
-from app.database import get_db
-from app.models import Complaint
+from app.infrastructure.core_store import get_core_db
+from app.infrastructure.database import get_db
+from app.infrastructure.models import Complaint
 from app.public_titles import get_public_title_for_admin
 from app.time_utils import utcnow
 

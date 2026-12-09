@@ -180,8 +180,11 @@ async def _default_membership_check(channel_id: int, telegram_id: int) -> bool:
     qayta urinilmaydi va breaker'ni ochmaydi; barcha urinishlar tugasa yoki breaker ochiq bo'lsa xato ko'tariladi
     → gate DENY qiladi (fail-closed). Qayta urinish faqat o'tkinchi noto'g'ri-deny'ni yumshatadi, allow'ga aylantirmaydi.
     """
-    from .telegram import mark_flood_wait, tg_client  # lazy: gate'ni import qilish uchun client pool qurish shart emas
-    from .tg_resilience import membership_breaker, resilient_call
+    from app.infrastructure.telegram import (
+        mark_flood_wait,
+        tg_client,
+    )  # lazy: gate'ni import qilish uchun client pool qurish shart emas
+    from app.infrastructure.tg_resilience import membership_breaker, resilient_call
 
     if not getattr(tg_client, "is_connected", False):
         raise RuntimeError("telegram client not connected")
@@ -380,7 +383,7 @@ async def _default_grant_reader(telegram_id: int, scope: str, content_ref: str) 
     """Production grant-reader — O'Z platforma sessiyasini ochadi (`notification_jobs` kabi) va JONLI grant o'qiydi.
     `default_gates()` paid gate'larga ulaydi. Fail-closed qaror CHAQIRUVCHIda (gate har qanday xatoda deny qiladi).
     Lazy import gate modulini import paytida DB'siz saqlaydi (sof/unit-testable, `_default_membership_check` kabi)."""
-    from .database import async_session  # lazy: gate importida engine qurish shart emas
+    from app.infrastructure.database import async_session  # lazy: gate importida engine qurish shart emas
     from .entitlement_grants import SCOPE_FILM, has_active_grant
 
     content_id = _numeric_content_ref(content_ref) if scope == SCOPE_FILM else None

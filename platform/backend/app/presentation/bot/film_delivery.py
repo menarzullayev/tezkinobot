@@ -12,8 +12,8 @@ from core.constants.bridge_id import format_bridge_id
 
 from app import analytics, gate_intent
 from app.config import get_settings
-from app.core_store import core_async_session
-from app.database import async_session
+from app.infrastructure.core_store import core_async_session
+from app.infrastructure.database import async_session
 from app.entitlement import (
     Decision,
     EntitlementContext,
@@ -22,9 +22,13 @@ from app.entitlement import (
     ViewerIdentity,
     parse_access_policy,
 )
-from app.models import PublicTitle
+from app.infrastructure.models import PublicTitle
 from app.public_titles import get_public_title, get_watchable_public_title
-from app.telegram_variants import list_telegram_qualities, normalize_quality_label, pick_telegram_message_id
+from app.infrastructure.telegram_variants import (
+    list_telegram_qualities,
+    normalize_quality_label,
+    pick_telegram_message_id,
+)
 from .i18n import t
 
 logger = logging.getLogger("tezkino.tgbot.film_delivery")

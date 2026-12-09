@@ -18,7 +18,7 @@ jobs:
       # Lint-debt ratchet (0008.71-0008.74): the debt may not grow over the base.
       lint-ratchet: true
       coverage-source: "core"
-      # Library: no process entry point. Logging is configured by the platform/backend entry point (app.logging_setup).
+      # Library: no process entry point. Logging is configured by the platform/backend entry point (app.infrastructure.logging_setup).
       logging-smoke-required: false
       # Tests need the repository root as working directory (migration files and the `core` package).
       test-command: "cd .. && pytest core/tests -q"
@@ -69,7 +69,7 @@ jobs:
         with:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      # platform/backend/alembic/env.py imports app.database, and app/__init__.py pulls in the whole
+      # platform/backend/alembic/env.py imports app.infrastructure.database, and app/__init__.py pulls in the whole
       # FastAPI app — so this job needs the full runtime, not just the DB stack (tracked: H4-f).
       - run: |
           uv sync --frozen --project platform/backend --no-dev

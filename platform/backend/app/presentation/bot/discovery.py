@@ -34,8 +34,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app import analytics
 from app.bot_common import get_or_create_user
 from app.config import get_settings
-from app.core_store import core_async_session
-from app.database import async_session
+from app.infrastructure.core_store import core_async_session
+from app.infrastructure.database import async_session
 from .i18n import SUPPORTED_LOCALES, reset_locale, set_locale, t
 
 logger = logging.getLogger("tezkino.tgbot.discovery")

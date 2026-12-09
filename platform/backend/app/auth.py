@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth_session import get_auth_version
 from .config import get_settings
-from .database import get_db
-from .models import User
+from app.infrastructure.database import get_db
+from app.infrastructure.models import User
 from .time_utils import utcnow
 
 settings = get_settings()

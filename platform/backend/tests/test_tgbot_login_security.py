@@ -22,8 +22,8 @@ from sqlalchemy.pool import StaticPool
 
 from aiogram.types import Chat, Message
 
-from app.database import Base
-from app.models import LoginCode
+from app.infrastructure.database import Base
+from app.infrastructure.models import LoginCode
 from app.presentation.bot import funnel as funnel_mod
 from app.time_utils import utcnow
 

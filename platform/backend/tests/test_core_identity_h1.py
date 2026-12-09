@@ -13,8 +13,8 @@ from app.core_identity import (
     overlay_platform_user_from_core,
     upsert_core_user,
 )
-from app.database import Base as PlatformBase
-from app.models import User as PlatformUser
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.models import User as PlatformUser
 
 
 def _engines():
@@ -45,7 +45,7 @@ async def _flow(monkeypatch):
 
     # Point core_store + database sessions at these in-memory engines.
     import app.core_identity as ident
-    from app import core_store, database
+    from app.infrastructure import core_store, database
 
     monkeypatch.setattr(core_store, "core_async_session", CSession)
     monkeypatch.setattr(database, "async_session", PSession)

@@ -32,8 +32,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app import gate_intent, gate_slots
 from app.bot_common import resolve_user_locale
 from app.config import get_settings
-from app.core_store import core_async_session
-from app.database import async_session
+from app.infrastructure.core_store import core_async_session
+from app.infrastructure.database import async_session
 from .i18n import reset_locale, set_locale, t
 
 logger = logging.getLogger("tezkino.tgbot.gate_watch")

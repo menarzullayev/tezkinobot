@@ -12,7 +12,7 @@ import pytest
 from pyrogram.enums import ChatType
 from pyrogram.types import Chat, DraftMessage, Message
 
-from app import streaming, telegram
+from app.infrastructure import streaming, telegram
 
 CHAT_ID = -1001234
 MSG_ID = 55

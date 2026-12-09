@@ -271,8 +271,8 @@ async def _integration_flow():
     from core.db.models import Base as CoreBase
     from core.db.models.media import MediaContent
 
-    from app.database import Base as PlatformBase
-    from app.models import PublicTitle
+    from app.infrastructure.database import Base as PlatformBase
+    from app.infrastructure.models import PublicTitle
     from app.public_titles import get_watchable_public_title
 
     core_engine, core_sm = await _new_engine(CoreBase)

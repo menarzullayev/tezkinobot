@@ -11,8 +11,8 @@ from sqlalchemy.orm import selectinload
 
 from app.auth import get_current_user
 from app.config import get_settings
-from app.database import get_db
-from app.models import File, Folder, User
+from app.infrastructure.database import get_db
+from app.infrastructure.models import File, Folder, User
 from app.services import add_urls_to_file, escape_like, fetch_continue_watching_files, fetch_recent_files
 
 router = APIRouter(prefix="/tv", tags=["TV"])

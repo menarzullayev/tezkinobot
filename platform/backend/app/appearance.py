@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import ViewerAppearance
+from app.infrastructure.models import ViewerAppearance
 
 LAYOUTS: tuple[str, ...] = ("classic", "afisha", "kod", "arxiv")
 SKINS: tuple[str, ...] = (

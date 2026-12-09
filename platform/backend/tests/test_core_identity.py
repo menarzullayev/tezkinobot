@@ -51,7 +51,7 @@ def test_core_identity_seam_on_sqlite():
 
 def test_platform_user_still_has_id_pk_unchanged():
     """Non-breaking guard: platform's own User model is untouched by the seam."""
-    from app.models import User as PlatformUser
+    from app.infrastructure.models import User as PlatformUser
 
     # __table__ is typed FromClause; for a mapped class it is a Table
     assert list(cast(Table, PlatformUser.__table__).primary_key.columns.keys()) == ["id"]

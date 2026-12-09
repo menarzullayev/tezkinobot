@@ -23,8 +23,8 @@ from sqlalchemy.pool import StaticPool
 
 import app.notifications as notif
 import app.presentation.api.public_stream as ps
-from app.database import Base as PlatformBase
-from app.models import NotificationJob, NotificationLog, User
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.models import NotificationJob, NotificationLog, User
 from app.notification_jobs import drain_notification_jobs
 from app.notifications import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
 

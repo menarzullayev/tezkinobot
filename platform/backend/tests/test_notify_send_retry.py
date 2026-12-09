@@ -1,4 +1,4 @@
-"""Behaviour pins for `notifications.send_to` before its retry moves to app/resilience (0008.81).
+"""Behaviour pins for `notifications.send_to` before its retry moves to app/infrastructure/resilience (0008.81).
 
 Current contract: a FloodWait is honoured for its full value (no cap), retried once; a second FloodWait gives
 False; any other error gives False without a retry; an offline bot sends nothing.
@@ -44,7 +44,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 def _use(monkeypatch: pytest.MonkeyPatch, bot: _FakeBot) -> None:
     # send_to resolves `.telegram` at call time, so patch whatever module object is registered now.
-    monkeypatch.setattr(importlib.import_module("app.telegram"), "tg_client", bot)
+    monkeypatch.setattr(importlib.import_module("app.infrastructure.telegram"), "tg_client", bot)
 
 
 @pytest.mark.asyncio

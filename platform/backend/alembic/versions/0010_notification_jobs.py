@@ -3,7 +3,7 @@
 Adds one platform-side table: the admin notify endpoints + reminders cron ENQUEUE a row instead of running a
 large broadcast inline over HTTP (timeout ceiling, lost on a mid-broadcast crash); a single in-process worker
 drains pending rows via notifications.py, and a row left 'running' by a crash is reclaimed + retried (delivery is
-dedup-idempotent). See `app.models.NotificationJob` / `app.notification_jobs`.
+dedup-idempotent). See `app.infrastructure.models.NotificationJob` / `app.notification_jobs`.
 
 Booleans-free + no enum/FTS → dialect-portable: SQLite creates the status index via batch_alter_table, Postgres
 issues plain DDL. All defaults are ORM-side (rows written via the ORM) → no server_default so `alembic check`

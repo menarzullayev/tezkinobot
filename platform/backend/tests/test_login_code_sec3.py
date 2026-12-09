@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.auth_session import AuthSession  # noqa: F401
-from app.database import Base
-from app.models import LoginCode, User
+from app.infrastructure.database import Base
+from app.infrastructure.models import LoginCode, User
 from app.refresh_session import RefreshSession  # noqa: F401
 from app.presentation.api import auth as auth_mod
 from app.presentation.api.auth import limiter

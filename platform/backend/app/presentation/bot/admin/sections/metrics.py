@@ -26,8 +26,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app import analytics
-from app.database import async_session
-from app.models import Complaint, EntitlementGrant, LoginCode, NotificationJob, PublicTitle, Transaction, User
+from app.infrastructure.database import async_session
+from app.infrastructure.models import (
+    Complaint,
+    EntitlementGrant,
+    LoginCode,
+    NotificationJob,
+    PublicTitle,
+    Transaction,
+    User,
+)
 from app.promo import PromoRedemption
 from app.time_utils import utcnow
 from app.presentation.bot.i18n import t

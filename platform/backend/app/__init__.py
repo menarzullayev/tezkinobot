@@ -1,7 +1,7 @@
 """
 Tezkino Platform Backend Application.
 
-`app` is loaded on first access, so `import app.logging_setup` (the CI logging smoke, and any tool that only
+`app` is loaded on first access, so `import app.infrastructure.logging_setup` (the CI logging smoke, and any tool that only
 needs a submodule) does not start the whole FastAPI application.
 """
 

@@ -16,8 +16,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base as PlatformBase
-from app.models import PublicTitle
+from app.infrastructure.database import Base as PlatformBase
+from app.infrastructure.models import PublicTitle
 from app.presentation.api.catalog import (
     browse_catalog,
     get_by_code,

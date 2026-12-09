@@ -6,7 +6,7 @@ Strangler wiring is present and the core store is a real, dialect-flexible engin
 
 
 def test_core_store_importable_and_dialect_flexible():
-    from app import core_store
+    from app.infrastructure import core_store
 
     assert core_store.core_engine.url.get_backend_name() in (
         "sqlite",

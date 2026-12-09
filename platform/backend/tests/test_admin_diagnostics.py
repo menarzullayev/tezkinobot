@@ -158,7 +158,7 @@ def _stub_probes(monkeypatch):
             "token_configured": True,
         }
 
-    monkeypatch.setattr("app.telegram.telegram_status", _status, raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.telegram_status", _status, raising=False)
 
     class _Priv:
         can_delete_messages = True
@@ -174,12 +174,12 @@ def _stub_probes(monkeypatch):
         async def get_chat_member(self, *_a, **_k):
             return _Member()
 
-    monkeypatch.setattr("app.telegram.tg_client", _Client(), raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.tg_client", _Client(), raising=False)
 
     async def _ready():
         return True, {"database": "ok", "core_store": "ok", "telegram": {}}
 
-    monkeypatch.setattr("app.observability.check_readiness", _ready, raising=False)
+    monkeypatch.setattr("app.infrastructure.observability.check_readiness", _ready, raising=False)
     monkeypatch.setattr(diag.settings, "entitlement_channel_id", -100999, raising=False)
 
 
@@ -213,7 +213,7 @@ def test_render_healthy_verdict_and_balanced():
 
 def test_degraded_pool_forces_error_verdict(monkeypatch):
     monkeypatch.setattr(
-        "app.telegram.telegram_status",
+        "app.infrastructure.telegram.telegram_status",
         lambda: {
             "status": "degraded",
             "pool_clients": 1,
@@ -257,7 +257,7 @@ def test_storage_admin_missing_rights(monkeypatch):
         async def get_chat_member(self, *_a, **_k):
             return _Member()
 
-    monkeypatch.setattr("app.telegram.tg_client", _Client(), raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.tg_client", _Client(), raising=False)
     html, _ = _render(_FakeBot())
     assert "delete=False" in html and "status=degraded" in html  # rights gap surfaced in raw detail
 
@@ -275,7 +275,7 @@ def test_probes_degrade_when_internals_raise(monkeypatch):
     def _boom(*_a, **_k):
         raise RuntimeError("telegram gone")
 
-    monkeypatch.setattr("app.telegram.telegram_status", _boom, raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.telegram_status", _boom, raising=False)
 
     class _DeadClient:
         is_connected = True
@@ -283,12 +283,12 @@ def test_probes_degrade_when_internals_raise(monkeypatch):
         async def get_chat_member(self, *_a, **_k):
             raise RuntimeError("rpc down")
 
-    monkeypatch.setattr("app.telegram.tg_client", _DeadClient(), raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.tg_client", _DeadClient(), raising=False)
 
     async def _ready_boom():
         raise RuntimeError("db gone")
 
-    monkeypatch.setattr("app.observability.check_readiness", _ready_boom, raising=False)
+    monkeypatch.setattr("app.infrastructure.observability.check_readiness", _ready_boom, raising=False)
 
     # Must NOT raise and must still render a degraded panel, never blank.
     html, _ = _render(_FakeBot())
@@ -316,7 +316,7 @@ def test_reprobe_runs_probe_audits_and_rerenders(monkeypatch, caplog):
         calls["force"] = force
         return "ok"
 
-    monkeypatch.setattr("app.telegram.probe_storage_channel", _probe, raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.probe_storage_channel", _probe, raising=False)
     cb = _FakeCallback(777, _FakeBot(), data=diag._CB_REPROBE)
     with caplog.at_level("INFO"):
         asyncio.run(diag.reprobe(cb))
@@ -329,7 +329,7 @@ def test_reprobe_degrades_when_probe_missing(monkeypatch, caplog):
     def _boom(*, force=False):
         raise RuntimeError("no probe")
 
-    monkeypatch.setattr("app.telegram.probe_storage_channel", _boom, raising=False)
+    monkeypatch.setattr("app.infrastructure.telegram.probe_storage_channel", _boom, raising=False)
     cb = _FakeCallback(777, _FakeBot(), data=diag._CB_REPROBE)
     with caplog.at_level("INFO"):
         asyncio.run(diag.reprobe(cb))  # must not raise
