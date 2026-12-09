@@ -29,7 +29,10 @@ from types import SimpleNamespace
 import pytest
 
 from app.promo import PromoStatus
+from aiogram.types import Message
+from typing import Any, cast
 from app.tgbot import funnel as funnel_mod
+from app.tgbot import onboarding as onboarding_mod
 from app.tgbot import i18n
 from app.tgbot.i18n import t
 
@@ -86,11 +89,11 @@ def real_copy_funnel(monkeypatch):
         return real_text, None
 
     monkeypatch.setattr(funnel_mod, "resolve_user", _resolve)
-    monkeypatch.setattr(funnel_mod.onboarding, "build", _build)
+    monkeypatch.setattr(onboarding_mod, "build", _build)
     return real_text
 
 
-def _run(handler) -> tuple[float, _FakeMessage]:
+def _run(handler: Any) -> tuple[float, _FakeMessage]:
     msg = _FakeMessage()
     started = time.perf_counter()
     asyncio.run(handler(msg))
@@ -165,7 +168,7 @@ def test_promo_branches_answer_without_a_pause(monkeypatch, ok):
 
     msg = _FakeMessage()
     started = time.perf_counter()
-    asyncio.run(funnel_mod._dispatch_promo(msg, "CODE123"))
+    asyncio.run(funnel_mod._dispatch_promo(cast(Message, msg), "CODE123"))
     elapsed = time.perf_counter() - started
 
     assert msg.replies == ["promo javobi"]
