@@ -1,8 +1,10 @@
 """film_delivery unit tests (mocked copy_message)."""
 
 import asyncio
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
+from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -24,6 +26,8 @@ class _Chat:
 
 
 class _Message:
+    answer: Any  # the test assigns an AsyncMock after construction
+
     def __init__(self, bot):
         self.from_user = _User()
         self.chat = _Chat()
@@ -59,7 +63,7 @@ async def _delivery_flow():
     # Patch DB session factory used inside film_delivery
     import app.tgbot.film_delivery as mod
 
-    original = mod.async_session
+    original = vars(mod)["async_session"]  # not declared by the module; patched by name
 
     class _SessionCtx:
         def __init__(self, session_factory):
@@ -72,16 +76,18 @@ async def _delivery_flow():
         async def __aexit__(self, *args):
             return await self.session.__aexit__(*args)
 
-    mod.async_session = lambda: _SessionCtx(Session)
+    vars(mod)["async_session"] = lambda: _SessionCtx(Session)
 
     try:
-        handled = await mod.deliver_film_copy(msg, "Test film", 18427, "direct")
+        handled = await mod.deliver_film_copy(
+            cast(Message, msg), "Test film", 18427, "direct"
+        )  # stand-in with the attributes the copy path reads
         assert handled is True
         bot.copy_message.assert_awaited()
         call_kw = bot.copy_message.await_args.kwargs
         assert call_kw["message_id"] == 4
     finally:
-        mod.async_session = original
+        vars(mod)["async_session"] = original
 
     await engine.dispose()
 

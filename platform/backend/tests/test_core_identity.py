@@ -2,7 +2,10 @@
 
 import asyncio
 
+from typing import cast
+
 from core.db.models import Base as CoreBase
+from sqlalchemy import Table
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -36,7 +39,9 @@ async def _flow():
         # upsert updates existing
         await upsert_core_user(core_db, 123, first_name="Vali")
         await core_db.commit()
-        assert (await get_core_user(core_db, 123)).first_name == "Vali"
+        core_user = await get_core_user(core_db, 123)
+        assert core_user is not None
+        assert core_user.first_name == "Vali"
     await engine.dispose()
 
 
@@ -48,5 +53,6 @@ def test_platform_user_still_has_id_pk_unchanged():
     """Non-breaking guard: platform's own User model is untouched by the seam."""
     from app.models import User as PlatformUser
 
-    assert list(PlatformUser.__table__.primary_key.columns.keys()) == ["id"]
+    # __table__ is typed FromClause; for a mapped class it is a Table
+    assert list(cast(Table, PlatformUser.__table__).primary_key.columns.keys()) == ["id"]
     assert "telegram_id" in PlatformUser.__table__.columns

@@ -3,6 +3,8 @@
 import asyncio
 import functools
 
+from starlette.requests import Request
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -19,10 +21,12 @@ SECRET = "test-secret"  # noqa: S105
 UID = 777001
 
 
-class _DummyRequest:
-    def __init__(self, cookies: dict | None = None, headers: dict | None = None):
-        self.cookies = cookies or {}
-        self.headers = headers or {}
+def _dummy_request(cookies: dict[str, str] | None = None, headers: dict[str, str] | None = None) -> Request:
+    """A real request: cookies and headers are parsed by starlette, as in production."""
+    raw = [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()]
+    if cookies:
+        raw.append((b"cookie", "; ".join(f"{k}={v}" for k, v in cookies.items()).encode()))
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": raw, "query_string": b""})
 
 
 async def _new_db():
@@ -32,7 +36,7 @@ async def _new_db():
     return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _configure(monkeypatch, member: bool = True):
+def _configure(monkeypatch: pytest.MonkeyPatch, member: bool = True) -> None:
     monkeypatch.setattr(ps.settings, "stream_signing_secret", SECRET)
     monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
     monkeypatch.setattr(ps.settings, "telegram_bot_token", "123456:TEST")
@@ -76,7 +80,7 @@ async def test_resolve_viewer_from_tz_web_cookie(monkeypatch):
         db.add(AuthSession(telegram_id=UID, auth_version=0))
         await db.commit()
         token = create_web_session_token(UID, version=0)
-        req = _DummyRequest(cookies={WEB_SESSION_COOKIE: token})
+        req = _dummy_request(cookies={WEB_SESSION_COOKIE: token})
         tid = await resolve_verified_telegram_id(req, None, db)
         assert tid == UID
     await engine.dispose()
@@ -103,7 +107,7 @@ async def test_ticket_accepts_tz_web_for_channel_gated(monkeypatch):
         db.add(AuthSession(telegram_id=UID, auth_version=0))
         await db.commit()
         token = create_web_session_token(UID, version=0)
-        req = _DummyRequest(cookies={WEB_SESSION_COOKIE: token})
+        req = _dummy_request(cookies={WEB_SESSION_COOKIE: token})
         res = await ps.create_ticket(ps.TicketRequest(id="gated-web"), req, db)
         assert "playUrl" in res
         assert f"tid={UID}" in res["playUrl"]
@@ -120,6 +124,6 @@ async def test_revoked_tz_web_is_anonymous(monkeypatch):
         db.add(AuthSession(telegram_id=UID, auth_version=2))
         await db.commit()
         token = create_web_session_token(UID, version=0)  # stale ver
-        req = _DummyRequest(cookies={WEB_SESSION_COOKIE: token})
+        req = _dummy_request(cookies={WEB_SESSION_COOKIE: token})
         assert await resolve_verified_telegram_id(req, None, db) is None
     await engine.dispose()

@@ -271,16 +271,11 @@ module = [
     "test_admin_security",
     "test_admincmd",
     "test_complaints",
-    "test_core_identity",
     "test_discovery",
     "test_entitlement",
-    "test_film_delivery",
     "test_public_stream_access",
     "test_public_stream_serving",
-    "test_tgbot_filemanager_characterization",
-    "test_tgbot_payments",
     "test_ticket_viewer_binding",
-    "test_ticket_web_session",
     "app.auth",
 ]
 ignore_errors = true

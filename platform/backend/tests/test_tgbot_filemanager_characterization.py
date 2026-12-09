@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base
 from app.models import File, User
 from app.tgbot import filemanager as fm
+from app.tgbot.i18n import t
 
 
 def _sessionmaker() -> tuple[Any, Callable[[], AsyncSession]]:
@@ -119,7 +120,7 @@ def test_myfiles_empty_answers_empty_text(db: Any, web_button: None) -> None:
     asyncio.run(fm.myfiles_command(message))
     message.answer.assert_awaited_once()
     args, kwargs = message.answer.call_args
-    assert args == (fm.t("files.empty"),)
+    assert args == (t("files.empty"),)
     assert "reply_markup" not in kwargs
 
 
@@ -132,15 +133,15 @@ def test_myfiles_lists_newest_ten_with_icons_sizes_and_web_button(db: Any, web_b
 
     message.answer.assert_awaited_once()
     text = message.answer.call_args.args[0]
-    assert text.startswith(fm.t("files.header"))
-    assert text.endswith(fm.t("files.manage_hint"))
+    assert text.startswith(t("files.header"))
+    assert text.endswith(t("files.manage_hint"))
     # 13 files exist; the query takes the 10 newest, so exactly 10 rows are rendered (one "└" marker each)
     assert text.count("└") == 10
     # every row renders its size through format_size: 2048 bytes -> "2.0 KB"; the 10-byte doc -> "10.0 B"
     assert text.count("└ 2.0 KB") + text.count("└ 10.0 B") == 10
     markup = message.answer.call_args.kwargs["reply_markup"]
     labels = [[btn.text for btn in row] for row in markup.inline_keyboard]
-    assert labels[0] == [fm.t("btn.my_folders")]
+    assert labels[0] == [t("btn.my_folders")]
     assert labels[1] == ["web"]
 
 
@@ -152,7 +153,7 @@ def test_show_files_callback_empty_answers_and_acknowledges(db: Any, web_button:
     callback = _callback(100)
     asyncio.run(fm.cb_show_files(callback))
     callback.message.answer.assert_awaited_once()
-    assert callback.message.answer.call_args.args == (fm.t("files.empty"),)
+    assert callback.message.answer.call_args.args == (t("files.empty"),)
     callback.answer.assert_awaited_once_with()
 
 
@@ -162,7 +163,7 @@ def test_show_files_callback_lists_files_and_acknowledges(db: Any, web_button: N
     asyncio.run(fm.cb_show_files(callback))
     callback.message.answer.assert_awaited_once()
     text = callback.message.answer.call_args.args[0]
-    assert text.startswith(fm.t("files.header"))
+    assert text.startswith(t("files.header"))
     assert "🎵" in text and "🖼" in text
     callback.answer.assert_awaited_once_with()
 
@@ -171,4 +172,4 @@ def test_show_files_callback_unknown_user_sees_empty_list(db: Any, web_button: N
     _seed(db, [_file(1, "a.mp3", "audio", 5, 1)])
     callback = _callback(999)  # no User row for this telegram id
     asyncio.run(fm.cb_show_files(callback))
-    assert callback.message.answer.call_args.args == (fm.t("files.empty"),)
+    assert callback.message.answer.call_args.args == (t("files.empty"),)
