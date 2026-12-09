@@ -224,6 +224,7 @@ def test_successful_payment_marks_paid_and_grants():
             assert result.status == "granted"
             assert result.granted is True
             # the order was re-keyed to the charge id + marked paid
+            assert result.transaction is not None
             assert result.transaction.provider_ref == "charge-A"
             assert result.transaction.status == "paid"
             # the grant is LIVE for exactly this film
@@ -245,6 +246,7 @@ def test_successful_payment_premium_grants_broadly():
                 db, telegram_id=301, payload=invoice.payload, charge_id="charge-P", total_amount=150, currency="XTR"
             )
             assert result.granted is True
+            assert result.grant is not None
             assert result.grant.scope == SCOPE_PREMIUM
             assert result.grant.content_id is None  # broad
             assert result.grant.expires_at is not None  # dated window (config placeholder)
@@ -270,6 +272,8 @@ def test_successful_payment_replay_is_idempotent():
             )
             assert first.status == "granted"
             assert second.status == "replay"
+            assert first.transaction is not None and second.transaction is not None
+            assert first.grant is not None and second.grant is not None
             assert first.transaction.id == second.transaction.id  # same ledger row
             assert first.grant.id == second.grant.id  # same grant
             assert await _tx_count(db) == 1
