@@ -43,7 +43,6 @@ async def _db(base):
 
 
 async def _broadcast_flow():
-    notif.send_to = _fake_send
     _SENT.clear()
     peng, PS = await _db(PlatformBase)
     ceng, CS = await _db(CoreBase)  # unused for broadcast, but the drain signature needs a core factory
@@ -76,7 +75,8 @@ async def _broadcast_flow():
     await ceng.dispose()
 
 
-def test_enqueue_broadcast_drains_to_done():
+def test_enqueue_broadcast_drains_to_done(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_broadcast_flow())
 
 
@@ -84,7 +84,6 @@ def test_enqueue_broadcast_drains_to_done():
 
 
 async def _reminders_flow():
-    notif.send_to = _fake_send
     _SENT.clear()
     peng, PS = await _db(PlatformBase)
     ceng, CS = await _db(CoreBase)
@@ -126,7 +125,8 @@ async def _reminders_flow():
     await ceng.dispose()
 
 
-def test_enqueue_reminders_drains_cross_store():
+def test_enqueue_reminders_drains_cross_store(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_reminders_flow())
 
 
@@ -135,7 +135,6 @@ def test_enqueue_reminders_drains_cross_store():
 
 async def _crash_recovery_flow():
     """A job left 'running' by a crash mid-run is reclaimed on the next drain and retried to completion."""
-    notif.send_to = _fake_send
     _SENT.clear()
     peng, PS = await _db(PlatformBase)
     ceng, CS = await _db(CoreBase)
@@ -164,7 +163,8 @@ async def _crash_recovery_flow():
     await ceng.dispose()
 
 
-def test_crash_running_row_is_reclaimed_and_completed():
+def test_crash_running_row_is_reclaimed_and_completed(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_crash_recovery_flow())
 
 

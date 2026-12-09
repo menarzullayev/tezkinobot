@@ -191,6 +191,7 @@ async def send_to(telegram_id: int, text: str) -> bool:
     """Best-effort delivery via the bot. Returns True if sent. No-op (False) when the bot isn't connected —
     so the engine is safe to run without live credentials; it simply logs skips. Handles Telegram FloodWait by
     sleeping the requested cooldown and retrying once."""
+    # Not app.resilience.external_retry (permanent, 0008.97): a send is not idempotent, and Telegram's retry_after must be waited in full.
     from .telegram import tg_client
 
     if not getattr(tg_client, "is_connected", False):

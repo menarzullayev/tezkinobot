@@ -82,7 +82,6 @@ def test_compose_first_watch_upsell_is_generic(monkeypatch):
 
 
 async def _upsell_flow():
-    notif.send_to = _fake_send
     _SENT.clear()
     engine, Session = await _db(PlatformBase)
     async with Session() as db:
@@ -112,7 +111,8 @@ async def _upsell_flow():
     await engine.dispose()
 
 
-def test_first_watch_upsell_sends_once_and_respects_opt_out():
+def test_first_watch_upsell_sends_once_and_respects_opt_out(monkeypatch):
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_upsell_flow())
 
 
@@ -120,7 +120,6 @@ def test_first_watch_upsell_sends_once_and_respects_opt_out():
 
 
 async def _ticket_flow():
-    notif.send_to = _fake_send
     _SENT.clear()
     peng, PS = await _db(PlatformBase)
     ceng, CS = await _db(CoreBase)  # unused by first_watch_upsell, but the drain signature needs a core factory
@@ -177,4 +176,5 @@ def test_ticket_first_authed_watch_enqueues_and_delivers_one(monkeypatch):
     monkeypatch.setattr(ps.settings, "public_stream_base_url", "https://stream.test")
     monkeypatch.setattr(ps.settings, "telegram_bot_token", BOT_TOKEN)
     monkeypatch.setattr(ps.settings, "webapp_initdata_max_age_seconds", 86400)
+    monkeypatch.setattr(notif, "send_to", _fake_send)
     asyncio.run(_ticket_flow())
