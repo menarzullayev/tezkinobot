@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .dml_rowcount import dml_rowcount
@@ -65,6 +65,18 @@ async def remember(db: AsyncSession | None, telegram_id: int | None, content_ref
     except Exception:
         logger.debug("gate intent not recorded for telegram_id=%s", telegram_id, exc_info=True)
         return False
+
+
+async def peek(db: AsyncSession, telegram_id: int) -> bool:
+    """True when this viewer has a fresh pending intent. Read-only: nothing is claimed or removed.
+
+    Used to decide whether a join is worth checking the rest of the gate for. Only `consume` takes the intent.
+    """
+    row = (await db.execute(select(GateIntent.created_at).where(GateIntent.telegram_id == telegram_id))).first()
+    if row is None:
+        return False
+    created_at = row[0]
+    return created_at is not None and utcnow() - created_at < INTENT_TTL
 
 
 async def consume(db: AsyncSession, telegram_id: int) -> str | None:

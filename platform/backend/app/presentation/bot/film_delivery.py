@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from enum import StrEnum
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatType
@@ -15,13 +17,18 @@ from app.config import get_settings
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from app.entitlement import (
+    AccessPolicy,
+    ChannelMembershipGate,
     Decision,
     EntitlementContext,
     EntitlementService,
     RequiredAction,
     ViewerIdentity,
+    default_membership_check,
+    default_gates,
     parse_access_policy,
 )
+from app.gate_slots import GateChannel, own_channel_link, required_gate_channels
 from app.infrastructure.models import PublicTitle
 from app.public_titles import get_public_title, get_watchable_public_title
 from app.infrastructure.telegram_variants import (
@@ -36,6 +43,10 @@ router = Router(name="film_delivery")
 router.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
 settings = get_settings()
 entitlement_service = EntitlementService()
+
+# Live membership re-check on the join-resume path: bounded, so a slow Telegram call cannot hold the update
+# handler (and the intent it is about to consume) open for long.
+WATCH_MEMBERSHIP_TIMEOUT_SEC = 8.0
 
 _QUALITY_BTN = {
     "480p": "btn.quality_480p",
@@ -57,6 +68,28 @@ async def resolve_tezkino_id(numeric_id: int) -> str:
     return format_bridge_id(numeric_id)
 
 
+async def watch_membership(channel_id: int, telegram_id: int) -> bool:
+    """Live membership for the join-resume path: the same pool check and breaker as the gate, with a timeout."""
+    return await asyncio.wait_for(default_membership_check(channel_id, telegram_id), WATCH_MEMBERSHIP_TIMEOUT_SEC)
+
+
+def _watch_service() -> EntitlementService:
+    """Admission for the join-resume path. Same gates as everywhere else, except the channel gate: no per-viewer
+    cooldown (ADR-016), because a viewer who joins several channels in a row must not be refused by the
+    verify-spam guard. The membership breaker and the timeout still apply."""
+    gates = default_gates()
+    gates[AccessPolicy.CHANNEL_GATED] = ChannelMembershipGate(is_member=watch_membership)
+    return EntitlementService(gates=gates)
+
+
+async def _gate_channels(policy: AccessPolicy | None, telegram_id: int) -> list[GateChannel]:
+    """The chats this viewer must join for this policy (only CHANNEL_GATED has any); shared with the site."""
+    if policy != AccessPolicy.CHANNEL_GATED:
+        return []
+    async with async_session() as db:
+        return await required_gate_channels(db, telegram_id)
+
+
 async def _evaluate_access(tezkino_id: str, telegram_id: int) -> tuple[PublicTitle | None, Decision | None]:
     async with async_session() as db:
         entry = await get_public_title(db, tezkino_id)
@@ -66,19 +99,39 @@ async def _evaluate_access(tezkino_id: str, telegram_id: int) -> tuple[PublicTit
     if policy is None:
         logger.warning("unknown access_policy on title %s: %r", tezkino_id, entry.access_policy)
         return entry, Decision.denied("unknown_policy")
+    channels = await _gate_channels(policy, telegram_id)
     ctx = EntitlementContext(
         content_id=tezkino_id,
         access_policy=policy,
         viewer=ViewerIdentity(telegram_id=telegram_id),
+        required_channels=tuple(c.chat_id for c in channels),
     )
     decision = await entitlement_service.evaluate(ctx)
     return entry, decision
 
 
-def _gate_markup() -> InlineKeyboardBuilder:
+def _check_unavailable_text(decision: Decision) -> str | None:
+    """A non-answer from the gate is not \"not a member\": Telegram could not decide, or the viewer must wait."""
+    if decision.reason == "membership_check_failed":
+        return t("film.gate_check_unavailable")
+    if decision.retry_after:
+        return t("film.gate_wait", seconds=decision.retry_after)
+    return None
+
+
+def _gate_markup(channels: list[GateChannel]) -> InlineKeyboardBuilder:
+    """One button per required chat. A single configured channel keeps the existing text and link."""
     kb = InlineKeyboardBuilder()
-    url = settings.entitlement_channel_url or "https://t.me/tezkinotop"
-    kb.row(InlineKeyboardButton(text=t("btn.join_channel"), url=url))
+    if len(channels) <= 1 and not any(c.is_slot for c in channels):
+        kb.row(
+            InlineKeyboardButton(text=t("btn.join_channel"), url=channels[0].url if channels else own_channel_link()[1])
+        )
+        return kb
+    for channel in channels:
+        if channel.is_slot:
+            kb.row(InlineKeyboardButton(text=channel.title, url=channel.url))
+        else:
+            kb.row(InlineKeyboardButton(text=t("btn.join_channel"), url=channel.url))
     return kb
 
 
@@ -142,15 +195,21 @@ async def deliver_film_copy(
 
     _, decision = await _evaluate_access(tezkino_id, user.id)
     if decision is not None and not decision.allow:
+        wait_text = _check_unavailable_text(decision)
+        if wait_text is not None:
+            await message.answer(wait_text)
+            return True
         if decision.required_action == RequiredAction.JOIN_CHANNEL:
+            channels = await _gate_channels(parse_access_policy(getattr(entry, "access_policy", None)), user.id)
             try:
                 async with async_session() as db:
                     await gate_intent.remember(db, user.id, tezkino_id)
             except Exception:  # noqa: S110
                 pass
+            text_key = "film.gate_join_many" if len(channels) > 1 else "film.gate_join"
             await message.answer(
-                t("film.gate_join", title=title),
-                reply_markup=_gate_markup().as_markup(),
+                t(text_key, title=title),
+                reply_markup=_gate_markup(channels).as_markup(),
             )
             return True
         if decision.required_action == RequiredAction.LOGIN:
@@ -180,20 +239,46 @@ async def deliver_film_copy(
     return True
 
 
-async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) -> bool:
-    """Gate join resume: copy default quality if telegram-backed."""
+class ResumeOutcome(StrEnum):
+    """What the join-resume did. Only DELIVERED means the viewer has the film; DENIED sends nothing at all."""
+
+    DELIVERED = "delivered"
+    DENIED = "denied"  # not admitted right now (or unknown policy): no "ready" message, no link
+    LINK_ONLY = "link_only"  # not a Telegram copy, or the copy failed: the caller sends the cinema link
+
+
+async def resume_film_after_gate(bot: Bot, telegram_id: int, tezkino_id: str) -> ResumeOutcome:
+    """Gate join resume: copy the default quality if telegram-backed AND this viewer is admitted right now.
+
+    The admission check comes first and is live: a viewer who left a chat after joining it is not sent the film.
+    """
     async with async_session() as db:
         entry = await get_watchable_public_title(db, tezkino_id)
     if not entry or getattr(entry, "source_type", None) != "telegram":
-        return False
+        return ResumeOutcome.LINK_ONLY
+    ctx_policy = parse_access_policy(getattr(entry, "access_policy", None))
+    if ctx_policy is None:
+        return ResumeOutcome.DENIED
+    async with async_session() as db:
+        channels = await required_gate_channels(db, telegram_id) if ctx_policy == AccessPolicy.CHANNEL_GATED else []
+    decision = await _watch_service().evaluate(
+        EntitlementContext(
+            content_id=tezkino_id,
+            access_policy=ctx_policy,
+            viewer=ViewerIdentity(telegram_id=telegram_id),
+            required_channels=tuple(c.chat_id for c in channels),
+        )
+    )
+    if not decision.allow:
+        return ResumeOutcome.DENIED
     if not await copy_film_to_chat(bot, chat_id=telegram_id, entry=entry):
-        return False
+        return ResumeOutcome.LINK_ONLY
     title = getattr(entry, "title", None) or tezkino_id
     qualities = list_telegram_qualities(entry)
     q = "720p"
     markup = _quality_markup(tezkino_id, qualities, q) if len(qualities) > 1 else None
     await bot.send_message(telegram_id, t("gate.resumed_with_title", title=title), reply_markup=markup)
-    return True
+    return ResumeOutcome.DELIVERED
 
 
 @router.callback_query(F.data.startswith("fq:"))
@@ -223,7 +308,8 @@ async def on_quality_pick(callback: CallbackQuery) -> None:
 
     _, decision = await _evaluate_access(tezkino_id, user.id)
     if decision is not None and not decision.allow:
-        await callback.answer(t("film.gate_required"), show_alert=True)
+        wait_text = _check_unavailable_text(decision)
+        await callback.answer(wait_text or t("film.gate_required"), show_alert=True)
         return
 
     if msg.bot is None or not await copy_film_to_chat(msg.bot, chat_id=msg.chat.id, entry=entry, quality=q):

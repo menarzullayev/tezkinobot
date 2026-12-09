@@ -29,7 +29,7 @@ from sqlalchemy.pool import StaticPool
 from app import gate_intent
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateIntent
-from app.presentation.bot import gate_watch
+from app.presentation.bot import film_delivery, gate_watch
 from app.time_utils import utcnow
 
 VIEWER = 5551234
@@ -179,6 +179,13 @@ def wired(monkeypatch, Session):
         return "https://cinema.example/code/42", "Merlin"
 
     monkeypatch.setattr(gate_watch, "_title_url", _url)
+
+    # The resume's own admission and copy need the real database and Telegram: out of scope here. These tests cover
+    # the join; the resume answers LINK_ONLY, which is the cinema-link message they assert.
+    async def _link_only(bot, telegram_id, ref):
+        return film_delivery.ResumeOutcome.LINK_ONLY
+
+    monkeypatch.setattr(film_delivery, "resume_film_after_gate", _link_only)
     return Session
 
 
@@ -282,6 +289,11 @@ def test_first_of_three_joins_does_not_resume(wired, monkeypatch):
 
     monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
 
+    async def _not_yet(chat_id, telegram_id):
+        return False  # the configured channel is still owed: its live check says not a member
+
+    monkeypatch.setattr(gate_watch, "watch_membership", _not_yet)
+
     bot = _FakeBot()
     asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=-200), bot))
     assert bot.sent == [], "resumed after one of three joins — the gate would still refuse"
@@ -308,7 +320,16 @@ def test_last_of_three_joins_resumes(wired, monkeypatch):
     monkeypatch.setattr(gate_slots, "slots_for_viewer", _assigned)
 
     bot = _FakeBot()
-    for chat in (-200, -201, -202):
+    # The configured channel is required too (owner 2026-12-10): it is joined first, then the three partner slots.
+    # The live membership check for earlier joins is stubbed with the chats this viewer has actually joined.
+    joined: set[int] = set()
+
+    async def _member(chat_id, telegram_id):
+        return chat_id in joined
+
+    monkeypatch.setattr(gate_watch, "watch_membership", _member)
+    for chat in (CHANNEL, -200, -201, -202):
+        joined.add(chat)
         asyncio.run(gate_watch.on_channel_join(_join_event(chat_id=chat), bot))
 
     assert len(bot.sent) == 1, f"expected exactly one resume after the final join, got {len(bot.sent)}"

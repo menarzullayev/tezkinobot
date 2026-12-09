@@ -1394,6 +1394,21 @@ msgstr "🎬 «{title}» — {quality} yuborildi. Boshqa sifat kerak bo'lsa, pas
 msgid "film.gate_join"
 msgstr "🎬 «{title}»\n\nTomosha qilish uchun avval kanalga a'zo bo'ling 👇"
 
+msgid "film.gate_join_many"
+msgstr "🎬 «{title}»\n\nTomosha qilish uchun quyidagi kanallarning hammasiga a'zo bo'ling 👇"
+
+msgid "film.gate_check_unavailable"
+msgstr "⏳ Hozir a'zolikni tekshirib bo'lmadi. Birozdan keyin qayta urinib ko'ring."
+
+msgid "film.gate_wait"
+msgstr "⏳ {seconds} soniyadan keyin qayta urinib ko'ring."
+
+msgid "gate.slot_lost"
+msgstr "⚠️ «{title}» kanalida bot admin huquqini yo'qotdi. Slot vaqtincha o'chirildi. Botni kanalga admin qilib qo'shing, so'ng admin paneldan slotni qayta yoqing."
+
+msgid "gate.own_channel_lost"
+msgstr "⚠️ Bot asosiy kanalda ({chat_id}) admin emas. A'zolikni tekshira olmayapti, shuning uchun filmlar berilmayapti. Botni kanalga admin qilib qo'shing."
+
 msgid "film.login_required"
 msgstr "Avval bot orqali kirishingiz kerak."
 

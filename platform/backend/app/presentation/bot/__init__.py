@@ -32,6 +32,7 @@ from .fallback import router as fallback_router
 from .filemanager import router as filemanager_router
 from .film_delivery import router as film_delivery_router
 from .funnel import router as funnel_router
+from .gate_slot_health import router as gate_slot_health_router
 from .gate_watch import router as gate_watch_router
 from .markup import convert_emoji, md_to_html
 from .middleware import LocaleMiddleware
@@ -221,6 +222,7 @@ def build_dispatcher() -> Dispatcher:
     # Registering this router is ALSO what makes Telegram send `chat_member` at all — aiogram derives
     # `allowed_updates` from the registered handlers, and that update type is not delivered by default.
     dp.include_router(gate_watch_router)
+    dp.include_router(gate_slot_health_router)
     # Fallback LAST: dismiss any callback no live handler matched (stale/renamed inline keyboard) so the
     # client spinner never hangs. Must be included after the real routers — it matches every callback.
     dp.include_router(fallback_router)
