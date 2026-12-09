@@ -6,9 +6,11 @@ or hanging.
 
 import asyncio
 import types
+from collections.abc import AsyncIterator
 
 import pytest
-from pyrogram.types import DraftMessage
+from pyrogram.enums import ChatType
+from pyrogram.types import Chat, DraftMessage, Message
 
 from app import streaming, telegram
 
@@ -27,15 +29,15 @@ class _ReturningClient:
     async def get_messages(self, chat_id: int, message_id: int) -> object:
         return self._result
 
-    async def stream_media(self, msg: object, limit: int = 1, offset: int = 0):
+    async def stream_media(self, msg: object, limit: int = 1, offset: int = 0) -> AsyncIterator[bytes]:
         yield b"unreachable"
 
 
-def _initial_message() -> types.SimpleNamespace:
-    return types.SimpleNamespace(chat=types.SimpleNamespace(id=CHAT_ID), id=MSG_ID)
+def _initial_message() -> Message:
+    return Message(id=MSG_ID, chat=Chat(id=CHAT_ID, type=ChatType.CHANNEL))
 
 
-async def _collect(gen) -> list[bytes]:
+async def _collect(gen: AsyncIterator[bytes]) -> list[bytes]:
     return [chunk async for chunk in gen]
 
 
@@ -47,7 +49,7 @@ async def _collect(gen) -> list[bytes]:
     ],
     ids=["list", "draft"],
 )
-def test_list_or_draft_result_counts_as_no_media(monkeypatch, result):
+def test_list_or_draft_result_counts_as_no_media(monkeypatch: pytest.MonkeyPatch, result: object) -> None:
     client = _ReturningClient(0, result)
     monkeypatch.setattr(telegram, "clients", [client])
     monkeypatch.setattr(streaming, "clients", [client])
