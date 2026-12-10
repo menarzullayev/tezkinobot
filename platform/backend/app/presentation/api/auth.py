@@ -34,7 +34,7 @@ from app.modules.identity_auth.infrastructure.refresh_session import (
     revoke_all_refresh_for_user,
     rotate_refresh_token,
 )
-from app.schemas import (
+from app.modules.identity_auth.presentation.schemas import (
     AuthResponse,
     BotInfoResponse,
     LoginCodeResponse,

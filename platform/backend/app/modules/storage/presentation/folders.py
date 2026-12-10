@@ -12,7 +12,7 @@ from app.infrastructure.models import Folder, User
 from app.infrastructure.telegram import delete_from_storage_channel
 from app.modules.storage.infrastructure import folders as store
 from app.presentation.api.deps.auth_deps import get_current_user
-from app.schemas import FolderCreate, FolderResponse, FolderUpdate, FolderWithChildren
+from app.modules.storage.presentation.schemas import FolderCreate, FolderResponse, FolderUpdate, FolderWithChildren
 
 router = APIRouter(prefix="/folders", tags=["Folders"])
 

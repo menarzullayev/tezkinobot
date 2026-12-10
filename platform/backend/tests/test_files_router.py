@@ -39,7 +39,7 @@ from app.modules.storage.presentation.files import (
     update_progress,
 )
 from app.presentation.api.streaming import parse_range_header
-from app.schemas import FileUpdate, WatchProgressUpdate
+from app.modules.storage.presentation.schemas import FileUpdate, WatchProgressUpdate
 
 
 def _sessionmaker():
