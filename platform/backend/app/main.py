@@ -178,7 +178,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # H1: ensure platform AccountProjection rows are mirrored into core.users (idempotent).
     try:
-        from .core_identity import backfill_platform_users_to_core
+        from app.modules.identity_auth.infrastructure.core_identity import backfill_platform_users_to_core
 
         mirrored = await backfill_platform_users_to_core()
         if mirrored:

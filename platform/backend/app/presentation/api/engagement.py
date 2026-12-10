@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.client_ip import client_ip_key
 from app.comment_moderation import normalize_comment_body, validate_comment_body
-from app.core_identity import upsert_core_user
+from app.modules.identity_auth.infrastructure.core_identity import upsert_core_user
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.infrastructure.models import User

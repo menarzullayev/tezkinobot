@@ -10,7 +10,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core_identity import upsert_core_user
+from app.modules.identity_auth.infrastructure.core_identity import upsert_core_user
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from app.infrastructure.models import User

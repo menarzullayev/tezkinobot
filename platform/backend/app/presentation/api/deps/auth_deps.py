@@ -83,7 +83,7 @@ async def get_current_user(
         )
 
     # H1: core.users is identity SoT — overlay profile fields onto the platform AccountProjection.
-    from app.core_identity import overlay_platform_user_from_core
+    from app.modules.identity_auth.infrastructure.core_identity import overlay_platform_user_from_core
 
     await overlay_platform_user_from_core(user)
     return user

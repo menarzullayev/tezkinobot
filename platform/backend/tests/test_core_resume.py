@@ -8,7 +8,7 @@ from core.db.models.user import User as CoreUser
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.core_profiles import ensure_default_profile
+from app.modules.identity_auth.infrastructure.core_profiles import ensure_default_profile
 from app.modules.library.infrastructure.resume import get_resume, upsert_resume
 
 
