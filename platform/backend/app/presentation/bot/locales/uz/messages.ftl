@@ -1,4 +1,4 @@
-# Bot UI texts (uz), generated from bot.po; the .po stays until the Fluent output matches it.
+# Bot UI texts (uz): the Fluent source of the bot copy; the reference is uz.
 auth-restricted = {"🚫 **Ruxsat cheklangan**\u000A\u000AKechirasiz, bu bot faqat ruxsat berilgan foydalanuvchilar uchun.\u000ATelegram ID'ingiz: `"}{ $uid }{"`"}
 start-cold = {"🎬 **Tezkino — o‘zbek tilida kinoteatr**\u000A\u000AMinglab film, serial, anime va multfilm — o‘zbek dublyajida, reklamasiz.\u000A\u000A**Qanday ishlaydi:**\u000A1️⃣ Pastdagi tugmadan Kinoteatrni oching\u000A2️⃣ Filmni tanlang va tomosha qiling\u000A\u000A🔐 Filmlar "}{ $channel }{" kanali a‘zolari uchun ochiq — bir marta a‘zo bo‘lsangiz, hammasi ochiladi.\u000A\u000A💡 Reelsdan kod olgan bo‘lsangiz: `/promo KOD`"}
 start-returning = {"🎬 **Xush kelibsiz!**\u000A\u000AKinoteatr sizni kutmoqda — davom ettiring yoki yangiliklarni ko‘ring."}

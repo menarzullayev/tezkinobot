@@ -41,11 +41,11 @@ _JWT_PLACEHOLDER = "change-me-in-production"
 
 
 def _t_slug(key: str, /, **params: object) -> str:
-    """``t`` with the slug-placeholder fallback (this section's keys live in ``_i18n/security.json``, not the ``.po``).
+    """``t`` with the slug-placeholder fallback (this section's keys live in ``_i18n/security.json``, not the ``messages.ftl``).
 
-    The real catalog (:func:`app.presentation.bot.i18n.t`) raises ``KeyError`` for a msgid absent from the uz reference ``.po``.
+    The real catalog (:func:`app.presentation.bot.i18n.t`) raises ``KeyError`` for a msgid absent from the uz reference ``messages.ftl``.
     A Phase-2 section authors its keys in ``sections/_i18n/<id>.json`` and the INTEGRATE phase merges them into the
-    ``.po``; until then (and in this slice's tests) a ``getme.security.*`` lookup is unknown. Per the slug-placeholder
+    ``messages.ftl``; until then (and in this slice's tests) a ``getme.security.*`` lookup is unknown. Per the slug-placeholder
     policy we degrade a missing key to the key itself so the module always renders — never crashes the panel.
     """
     try:

@@ -28,10 +28,10 @@ from app.presentation.bot.admin.sections import fleet as fleet_section
 from app.presentation.bot.markup import md_to_html
 
 
-# ── Seed this section's i18n into the live catalog AT IMPORT (simulate the integrate-phase .po merge). ─────────────
+# ── Seed this section's i18n into the live catalog AT IMPORT (simulate the integrate-phase catalogue merge). ─────────────
 #
 # The section authors its ``getme.fleet.*`` keys in ``_i18n/fleet.json``; the integrate phase merges them into the
-# shipped ``.po``. Until then ``t()`` KeyErrors on a key present in NO catalog — and the shell renders EVERY
+# shipped ``messages.ftl``. Until then ``t()`` KeyErrors on a key present in NO catalog — and the shell renders EVERY
 # registered section's nav-button TITLE via raw ``t()``, so once ``fleet`` self-registers (it does, at package import)
 # ``getme.sec.fleet.title`` MUST resolve or ANY dashboard render breaks — including in the shell's own test module.
 # Seeding at MODULE IMPORT (pytest imports every test module during collection, before running any test) makes the

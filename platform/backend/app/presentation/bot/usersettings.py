@@ -1,7 +1,7 @@
 """aiogram user-settings Router — the `/language` UI-locale picker (ADR-019 bot i18n).
 
 `/language` shows one inline button per supported locale (label = that language's own native name, so a new
-`.po` auto-appears in the menu — see :func:`app.presentation.bot.i18n.ordered_locales`). Tapping a button persists the choice
+`messages.ftl` auto-appears in the menu — see :func:`app.presentation.bot.i18n.ordered_locales`). Tapping a button persists the choice
 on ``User.language`` and confirms in the NEWLY chosen language. The picker prompt itself renders in the user's
 CURRENT locale (set by :class:`app.presentation.bot.middleware.LocaleMiddleware`).
 
@@ -39,7 +39,7 @@ def _language_keyboard() -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for locale in ordered_locales():
         # locale=locale → the native name in ITS OWN language (🇷🇺 Русский, 🇬🇧 English, …), independent of the
-        # user's current UI locale. A newly dropped `.po` that fills `language.native_name` auto-appears here.
+        # user's current UI locale. A newly dropped `messages.ftl` that fills `language.native_name` auto-appears here.
         kb.row(
             InlineKeyboardButton(
                 text=t("language.native_name", locale=locale), callback_data=f"{_SETLANG_PREFIX}{locale}"
@@ -62,7 +62,7 @@ async def language_command(message: Message) -> None:
 async def set_language_callback(callback: CallbackQuery) -> None:
     """Persist the chosen locale and confirm in the NEW language. A stale/unsupported code is dismissed."""
     code = (callback.data or "")[len(_SETLANG_PREFIX) :]
-    if code not in _i18n.SUPPORTED_LOCALES:  # read live (N1): a `.po` removed via reload() is rejected too
+    if code not in _i18n.SUPPORTED_LOCALES:  # read live (N1): a `messages.ftl` removed via reload() is rejected too
         await callback.answer()
         return
     # The user pressed a button on a message the bot sent them, so a row exists; upsert defensively anyway.

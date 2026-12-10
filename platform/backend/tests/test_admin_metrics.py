@@ -53,8 +53,8 @@ def _panel_ctx(**kw: Any) -> PanelContext:
 
 
 # The section's i18n keys live in its ``_i18n/metrics.json`` (uz/ru/en/kk) until the integrate phase merges them
-# into the `.po`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
-# `.po` merge does — so ``t("getme.metrics.*")`` resolves (an unregistered key would otherwise raise KeyError, the
+# into the `messages.ftl`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
+# `messages.ftl` merge does — so ``t("getme.metrics.*")`` resolves (an unregistered key would otherwise raise KeyError, the
 # dev fail-loud). We install the `en` strings and pin the locale to `en` in render tests to assert English text.
 _I18N_JSON = Path(__file__).parent.parent / "app/presentation/bot/admin/sections/_i18n/metrics.json"
 

@@ -163,7 +163,7 @@ Never write raw `<b>`/`<blockquote>`/`<tg-emoji>` tags — they'd be HTML-escape
 
 - Section title: `getme.sec.<id>.title`. Body/label lines: `getme.sec.<id>.<name>`. Toasts: reuse `getme.toast.*`
   or add `getme.toast.<name>`. Buttons: `getme.btn.<name>`.
-- Add every new key to **all four** locales (`uz`/`ru`/`en`/`kk`) in `app/presentation/bot/locales/<loc>/LC_MESSAGES/bot.po`
+- Add every new key to **all four** locales (`uz`/`ru`/`en`/`kk`) in `app/presentation/bot/locales/<loc>/messages.ftl`
   (uz is the reference — a missing key elsewhere renders the slug placeholder, not uz). Keep
   `python3 scripts/check_locales.py` at **4/4** (no drift). uz UI copy: sentence-case, short.
 - **Icon glyphs must be covered by the branded emoji base** or they render plain. Covered examples verified for the

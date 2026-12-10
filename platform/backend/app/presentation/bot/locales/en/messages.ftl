@@ -1,4 +1,4 @@
-# Bot UI texts (en), generated from bot.po; the .po stays until the Fluent output matches it.
+# Bot UI texts (en): the Fluent source of the bot copy; the reference is uz.
 auth-restricted = {"🚫 **Access restricted**\u000A\u000ASorry, this bot is for authorized users only.\u000AYour Telegram ID: `"}{ $uid }{"`"}
 start-cold = {"🎬 **Tezkino — cinema in Uzbek**\u000A\u000AThousands of films, series, anime and cartoons — Uzbek dubbed, ad-free.\u000A\u000A**How it works:**\u000A1️⃣ Open the Cinema with the button below\u000A2️⃣ Pick a film and watch\u000A\u000A🔐 Films are open to members of "}{ $channel }{" — join once and everything unlocks.\u000A\u000A💡 Got a code from Reels: `/promo CODE`"}
 start-returning = {"🎬 **Welcome back!**\u000A\u000AThe Cinema is waiting — pick up where you left off or see what's new."}

@@ -53,7 +53,7 @@ _JOB_STATUS_ORDER: tuple[str, ...] = ("pending", "running", "failed", "done")
 
 # ─────────────────────────────── i18n slug-safety (this section's keys ship in _i18n/fleet.json) ───────────
 #
-# This section's ``getme.fleet.*`` keys are authored in ``_i18n/fleet.json`` and merged into the ``.po`` by the
+# This section's ``getme.fleet.*`` keys are authored in ``_i18n/fleet.json`` and merged into the ``messages.ftl`` by the
 # integrate phase. Until then ``t()`` would KeyError on an unknown key, so :func:`_t` degrades a not-yet-merged key
 # to its trailing slug segment (the slug-placeholder policy) — the module still renders in tests before wiring.
 def _t(key: str, /, **params: object) -> str:

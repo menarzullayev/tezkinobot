@@ -1,6 +1,6 @@
 """Old output of the bot UI catalogue, per language and key, with fixed synthetic arguments (0007 item 8 baseline).
 
-The fixture was generated from the .po catalogues before the Fluent move. Every rendering must match it: 0 differences.
+The fixture was generated from the messages.ftl catalogues before the Fluent move. Every rendering must match it: 0 differences.
 Arguments are the placeholders of the reference (uz) text, each filled with its own name in angle brackets.
 """
 

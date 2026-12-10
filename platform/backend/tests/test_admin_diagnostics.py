@@ -9,7 +9,7 @@ Verifies, against fakes (no live bot/MTProto), that the section:
   #6 config drift, #7 webhook deep-read) and DEGRADES gracefully when an internal is missing/raises;
 * the 🔁 force-reprobe action is fail-closed (a demoted admin's tap does nothing), audit-logged, and re-renders.
 
-The section's ``getme.diagnostics.*`` keys are not yet merged into the ``.po`` (the integrate phase wires them), so
+The section's ``getme.diagnostics.*`` keys are not yet merged into the ``messages.ftl`` (the integrate phase wires them), so
 ``t`` degrades an unknown key to its trailing SLUG segment. These tests therefore assert on the STABLE surfaces
 that survive slug-degradation: emoji verdicts (🩺/✅/❌/⚠️), the raw expandable blockquote's ``code`` field names +
 values, interpolated data (channel id, webhook url), and the slug segments themselves — never the uz copy.
@@ -37,7 +37,7 @@ _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 
 def _frag(key: str) -> str:
     """The longest ``{placeholder}``- and markup-free literal run of ``key``'s resolved copy — a wording-stable
-    render assert (the keys are merged into the `.po`, so the render substitutes params; we match the invariant part).
+    render assert (the keys are merged into the `messages.ftl`, so the render substitutes params; we match the invariant part).
     """
     resolved = i18n.t(key)
     cleaned = [re.sub(r"[`*]", "", p).strip() for p in re.split(r"\{[^}]*\}", resolved)]
@@ -141,7 +141,7 @@ def _stub_probes(monkeypatch):
     """
     monkeypatch.setattr(panel, "is_bot_admin", lambda tid: True)
 
-    # Pre-wiring, this section's keys are not yet in the .po. The SHELL looks up ``getme.sec.diagnostics.title``
+    # Pre-wiring, this section's keys are not yet in the messages.ftl. The SHELL looks up ``getme.sec.diagnostics.title``
     # via the REAL ``i18n.t`` (not the section's slug-safe wrapper), so seed the section's authored keys into
     # ``_REFERENCE_KEYS`` — that makes ``t`` degrade an untranslated key to its SLUG placeholder (the documented
     # policy) instead of raising, exactly as the integrate phase will once it merges _i18n/diagnostics.json.

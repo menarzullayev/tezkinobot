@@ -47,8 +47,8 @@ settings = get_settings()
 # ─────────────────────────────── i18n slug-safety (this section's Phase-2 keys ship in _i18n/config.json) ─────────
 #
 # The Phase-1 keys (``getme.sec.config.title``, ``getme.btn.set_commands``, ``getme.toast.commands_set`` …) already
-# live in the ``.po``; the Phase-2 keys (``getme.config.*`` + the new ``getme.btn.*`` / ``getme.toast.*``) are
-# authored in ``_i18n/config.json`` and merged into the ``.po`` by the integrate phase. Until then a lookup of a
+# live in the ``messages.ftl``; the Phase-2 keys (``getme.config.*`` + the new ``getme.btn.*`` / ``getme.toast.*``) are
+# authored in ``_i18n/config.json`` and merged into the ``messages.ftl`` by the integrate phase. Until then a lookup of a
 # not-yet-merged key would ``KeyError``; :func:`t` degrades it to its trailing slug segment (the slug-placeholder
 # policy) so the section always renders — in tests before wiring and never crashing the live panel.
 def t(key: str, /, **params: str | int) -> str:

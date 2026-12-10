@@ -39,7 +39,7 @@ settings = get_settings()
 # ─────────────────────────────── i18n slug-safety (this section's keys ship in _i18n/diagnostics.json) ───────
 #
 # This section's ``getme.diagnostics.*`` (+ ``getme.sec.diagnostics.title`` / ``getme.btn.reprobe`` /
-# ``getme.toast.reprobed``) keys are authored in ``_i18n/diagnostics.json`` and merged into the ``.po`` by the
+# ``getme.toast.reprobed``) keys are authored in ``_i18n/diagnostics.json`` and merged into the ``messages.ftl`` by the
 # integrate phase. Until then ``i18n.t`` would ``KeyError`` on a not-yet-merged key, so :func:`t` degrades an
 # unknown key to its trailing slug segment (the slug-placeholder policy) — the module always renders (in tests
 # before wiring, and never crashing the live panel).
