@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot_common import sanitize_filename
 from app.infrastructure.models import File
 from app.bot_common import format_duration, format_size
-from app.presentation.bot import filemanager as fm
+from app.modules.storage.presentation import filemanager as fm
 from app.presentation.bot.markup import md_escape
 from app.presentation.bot.i18n import t
 from filemanager_dispatch_harness import (

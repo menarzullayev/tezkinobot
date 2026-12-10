@@ -26,7 +26,7 @@ from sqlalchemy.pool import StaticPool
 from app import bot_common
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
-from app.presentation.bot import filemanager as fm
+from app.modules.storage.presentation import filemanager as fm
 
 OWNER_TG = 100
 OTHER_TG = 200

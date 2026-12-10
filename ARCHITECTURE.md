@@ -35,11 +35,11 @@ Papka strukturasi inkremental yetiladi (ADR-006 §4) — modullar hozir asosan `
 | **Streaming** | `presentation/api/streaming.py` · `public_stream.py` · `hmac_sign.py` · `telegram.py` | signed HMAC ticket → MTProto → HTTP Range |
 | **Entitlement** | `entitlement.py` · `entitlement_grants.py` | watch-boundary per-title gate (ADR-011); FreePublic · ChannelMembership · Premium · pay-per-film |
 | **Payments** | `presentation/bot/payments.py` · migration `0011` | Telegram Stars invoice + grants (ADR-014/018) — **credential-free, deny-stub** |
-| **Telegram Bot** | `app/presentation/bot/` (funnel · filemanager · admin · payments · usersettings · i18n · fallback) | aiogram (updates) + pyrotgfork (`no_updates`, MTProto 2GB) **hybrid** |
+| **Telegram Bot** | `app/presentation/bot/` (funnel · admin · payments · usersettings · i18n · fallback; file manager in `app/modules/storage/presentation/filemanager.py`) | aiogram (updates) + pyrotgfork (`no_updates`, MTProto 2GB) **hybrid** |
 | **Mini App** | `platform/cinema` (Telegram-aware `initData`) | Telegram WebApp yuzasi |
 | **Web (Cinema)** | `platform/cinema` | public katalog + player |
 | **Web (Library)** | `platform/web` | File Manager kutubxonasi + MediaPlayer |
-| **File Manager** | `presentation/api/files.py` · `folders.py` · `presentation/bot/filemanager.py` | papka/fayl CRUD · share · progress · stream |
+| **File Manager** | `app/modules/storage/presentation/files.py` · `folders.py` · `filemanager.py` (queries in `app/modules/storage/infrastructure/`) | papka/fayl CRUD · share · progress · stream |
 | **Admin** | `presentation/api/admin_catalog.py` · `admin_notify.py` · `promo_admin.py` · `presentation/bot/admin/` | kontent/promo CRUD (`ADMIN_TOKEN`, fail-closed) · bot CONSOLE |
 | **Auth** | `auth.py` · `auth_session.py` · `webapp_auth.py` · `core_identity.py` | login-code → bot → JWT; version-bound tokenlar; global-logout |
 | **API / Observability** | `main.py` · `observability.py` · `workers.py` | `/livez` `/readyz` `/metrics` · request-id logging · sweeper |
