@@ -13,7 +13,8 @@ from app.infrastructure.database import get_db
 from app.infrastructure.models import User
 from app.modules.storage.infrastructure import filemanager as store
 from app.modules.storage.infrastructure import tv as tv_store
-from app.services import add_urls_to_file, escape_like, fetch_continue_watching_files, fetch_recent_files
+from app.modules.storage.infrastructure import files as files_store
+from app.services import add_urls_to_file, escape_like
 
 router = APIRouter(prefix="/tv", tags=["TV"])
 settings = get_settings()
@@ -30,10 +31,10 @@ async def tv_browse(
     Optimized for TV client to minimize API calls.
     """
     # Get continue watching
-    continue_watching = await fetch_continue_watching_files(db, current_user.id, 20)
+    continue_watching = await files_store.fetch_continue_watching_files(db, current_user.id, 20)
 
     # Get recent files
-    recent_files = await fetch_recent_files(db, current_user.id, 20)
+    recent_files = await files_store.fetch_recent_files(db, current_user.id, 20)
 
     # Get top-level folders
     folders = await store.root_folders(db, current_user.id)
@@ -60,7 +61,7 @@ async def tv_continue_watching(
     current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     """Get continue watching list for TV."""
-    files = await fetch_continue_watching_files(db, current_user.id, limit)
+    files = await files_store.fetch_continue_watching_files(db, current_user.id, limit)
     return [add_urls_to_file(f) for f in files]
 
 
@@ -71,7 +72,7 @@ async def tv_recent_files(
     current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     """Get recently added files for TV."""
-    files = await fetch_recent_files(db, current_user.id, limit)
+    files = await files_store.fetch_recent_files(db, current_user.id, limit)
     return [add_urls_to_file(f) for f in files]
 
 

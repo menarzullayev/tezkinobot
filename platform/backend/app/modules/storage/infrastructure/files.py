@@ -3,7 +3,7 @@
 Functions run on the caller's session and never commit or roll back; the route owns the commit points.
 """
 
-from sqlalchemy import func, select, update
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -111,3 +111,35 @@ async def reparent_files(db: AsyncSession, user_id: int, file_ids: list[int], fo
 async def delete_row(db: AsyncSession, file: File) -> None:
     """Mark one file for deletion. No commit."""
     await db.delete(file)
+
+
+async def fetch_recent_files(db: AsyncSession, user_id: int, limit: int) -> list[File]:
+    """Get recently added files across all folders."""
+    query = (
+        select(File)
+        .where(File.user_id == user_id)
+        .options(selectinload(File.watch_progress))
+        .order_by(desc(File.created_at))
+        .limit(limit)
+    )
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+async def fetch_continue_watching_files(db: AsyncSession, user_id: int, limit: int) -> list[File]:
+    """Get files with watch progress (not completed)."""
+    query = (
+        select(File)
+        .join(WatchProgress, File.id == WatchProgress.file_id)
+        .where(
+            File.user_id == user_id,
+            WatchProgress.user_id == user_id,
+            WatchProgress.position > 0,
+            WatchProgress.completed == False,
+        )
+        .options(selectinload(File.watch_progress))
+        .order_by(desc(WatchProgress.updated_at))
+        .limit(limit)
+    )
+    result = await db.execute(query)
+    return list(result.scalars().unique().all())

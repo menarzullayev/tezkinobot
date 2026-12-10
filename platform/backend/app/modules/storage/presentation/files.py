@@ -18,11 +18,7 @@ from app.modules.storage.infrastructure import folders as folder_store
 from app.presentation.api.deps.auth_deps import get_current_user
 from app.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
 from app.shared.formatting import sanitize_filename
-from app.services import (
-    add_urls_to_file,
-    fetch_continue_watching_files,
-    fetch_recent_files,
-)
+from app.services import add_urls_to_file
 
 router = APIRouter(prefix="/files", tags=["Files"])
 settings = get_settings()
@@ -56,7 +52,7 @@ async def get_recent_files(
     current_user: User = Depends(get_current_user),
 ) -> FileListResponse:
     """Get recently added files across all folders."""
-    files = await fetch_recent_files(db, current_user.id, limit)
+    files = await store.fetch_recent_files(db, current_user.id, limit)
 
     return FileListResponse(
         files=[FileResponse(**add_urls_to_file(f)) for f in files],
@@ -73,7 +69,7 @@ async def get_continue_watching(
     current_user: User = Depends(get_current_user),
 ) -> FileListResponse:
     """Get files with watch progress."""
-    files = await fetch_continue_watching_files(db, current_user.id, limit)
+    files = await store.fetch_continue_watching_files(db, current_user.id, limit)
 
     return FileListResponse(
         files=[FileResponse(**add_urls_to_file(f)) for f in files],
