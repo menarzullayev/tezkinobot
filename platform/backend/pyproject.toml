@@ -60,6 +60,8 @@ dependencies = [
     # Observability
     "prometheus_client==0.26.0",
     "structlog==26.1.0",
+    # Fluent texts (0007 item 8): the bot UI renders messages.ftl through fluent.runtime (version as bot-tezmafia).
+    "fluent-runtime==0.4.0",
     # Healthchecks heartbeat and the HTTP client of the app (runtime, not only tests; version as in uv.lock).
     "httpx==0.29.0",
     # Resilience template (0008.81-0008.82): bounded retries and the Telegram send limiter.
