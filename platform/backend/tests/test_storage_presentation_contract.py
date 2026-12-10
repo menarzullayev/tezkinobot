@@ -13,6 +13,15 @@ PRESENTATION = BACKEND / "app" / "modules" / "storage" / "presentation"
 
 SQL_CALL_NAMES = {"select", "update", "delete", "text"}
 SQL_METHOD_NAMES = {"execute", "delete", "update"}
+SESSION_NAMES = {"db", "session"}
+
+
+def _is_sql_method(func: ast.Attribute) -> bool:
+    """x.execute(...) always counts; x.delete/x.update count only on a session (router.delete, set.update do not)."""
+    if func.attr == "execute":
+        return True
+    receiver = func.value
+    return func.attr in SQL_METHOD_NAMES and isinstance(receiver, ast.Name) and receiver.id in SESSION_NAMES
 
 
 def sql_calls(source: str) -> list[str]:
@@ -24,7 +33,7 @@ def sql_calls(source: str) -> list[str]:
         func = node.func
         if isinstance(func, ast.Name) and func.id in SQL_CALL_NAMES:
             found.append(f"{func.id}() at line {node.lineno}")
-        elif isinstance(func, ast.Attribute) and func.attr in SQL_METHOD_NAMES:
+        elif isinstance(func, ast.Attribute) and _is_sql_method(func):
             found.append(f".{func.attr}() at line {node.lineno}")
     return found
 
