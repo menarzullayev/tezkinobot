@@ -31,7 +31,7 @@ from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from app import analytics
+from app.infrastructure import analytics
 from app.modules.identity_auth.infrastructure.users import get_or_create_user
 from app.config import get_settings
 from app.infrastructure.core_store import core_async_session

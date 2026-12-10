@@ -15,7 +15,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import analytics
+from app.infrastructure import analytics
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import AnalyticsEvent, User
 from app.time_utils import utcnow

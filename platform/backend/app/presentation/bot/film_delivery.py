@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from core.constants.bridge_id import format_bridge_id
 
-from app import analytics
+from app.infrastructure import analytics
 from app.composition.access import gate_channels_for
 from app.modules.access_entitlement.infrastructure import gate_intent
 from app.config import get_settings

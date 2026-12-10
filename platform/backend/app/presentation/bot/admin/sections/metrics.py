@@ -24,7 +24,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app import analytics
+from app.infrastructure import analytics
 from app.infrastructure.database import async_session
 from app.modules.access_entitlement.infrastructure import metrics as access_metrics
 from app.modules.catalog.infrastructure import metrics as catalog_metrics
