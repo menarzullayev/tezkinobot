@@ -4,15 +4,10 @@ Before the routers were moved out of app/presentation/api/__init__.py, importing
 failed with a circular import (folders -> deps.auth_deps -> the package __init__ -> folders).
 """
 
-import os
-import subprocess
-import sys
-from pathlib import Path
+import importlib
+import multiprocessing
 
 import pytest
-
-BACKEND = Path(__file__).resolve().parents[1]
-REPO = BACKEND.parents[1]
 
 MODULES = [
     "app.main",
@@ -36,23 +31,13 @@ MODULES = [
 ]
 
 
-def _env() -> dict[str, str]:
-    env = dict(os.environ)
-    paths = [str(REPO / "core" / "src"), str(REPO), str(BACKEND)]
-    env["PYTHONPATH"] = os.pathsep.join(paths)
-    return env
-
-
 @pytest.mark.parametrize("module", MODULES)
 def test_module_imports_alone_in_a_fresh_interpreter(module: str) -> None:
-    # S603: argv is fixed here; only module names from the MODULES list are passed.
-    result = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", f"import {module}"],
-        cwd=BACKEND,
-        env=_env(),
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr[-2000:]
+    # "spawn" starts a new interpreter with this one's sys.path; a failed import ends it with exit code 1.
+    process = multiprocessing.get_context("spawn").Process(target=importlib.import_module, args=(module,))
+    process.start()
+    process.join(timeout=120)
+    if process.is_alive():
+        process.kill()
+        process.join()
+    assert process.exitcode == 0, f"{module} cannot be imported first (see the traceback above)"
