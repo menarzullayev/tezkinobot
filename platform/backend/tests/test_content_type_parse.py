@@ -3,7 +3,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.presentation.api import admin_catalog, catalog
+from app.modules.catalog.presentation import admin_catalog, catalog
 from core.db.models.enums import MediaContentType
 
 
