@@ -20,11 +20,10 @@ from sqlalchemy.pool import StaticPool
 import app.modules.notifications.infrastructure.service as notif
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import User
+from app.modules.notifications.domain.policy import compose_new_content, compose_reminder
 from app.modules.notifications.infrastructure.service import (
     add_follow,
     broadcast,
-    compose_new_content,
-    compose_reminder,
     get_prefs,
     list_follows,
     notify_new_content,

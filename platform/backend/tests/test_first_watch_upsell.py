@@ -27,9 +27,9 @@ import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import NotificationJob, NotificationLog, User
 from app.modules.notifications.infrastructure.jobs import drain_notification_jobs
+from app.modules.notifications.domain.policy import compose_first_watch_upsell
 from app.modules.notifications.infrastructure.service import (
     already_sent,
-    compose_first_watch_upsell,
     notify_first_watch_upsell,
     set_prefs,
 )
