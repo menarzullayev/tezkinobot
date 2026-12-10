@@ -13,7 +13,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field, StrictStr, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.appearance import LAYOUTS, SKINS, get_appearance, set_appearance
+from app.modules.identity_auth.domain.appearance import LAYOUTS, SKINS
+from app.modules.identity_auth.infrastructure.appearance import get_appearance, set_appearance
 from app.config import get_settings
 from app.modules.library.infrastructure.favorites import add_favorite, list_favorites, remove_favorite
 from app.modules.identity_auth.infrastructure.core_identity import upsert_core_user

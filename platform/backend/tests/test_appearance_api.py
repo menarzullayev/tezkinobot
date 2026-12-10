@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.appearance import LAYOUTS, SKINS
+from app.modules.identity_auth.domain.appearance import LAYOUTS, SKINS
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.database import get_db
 from app.infrastructure.models import ViewerAppearance
