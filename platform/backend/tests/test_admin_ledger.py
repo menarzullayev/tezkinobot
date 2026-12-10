@@ -10,7 +10,7 @@ Covers, against the same fakes the shell tests use (no live bot):
 * REFUND flag ON: per-incoming-charge refund buttons, a two-step confirm guard, the ``refund_star_payment`` Bot-API
   write, an audit line, and an in-place re-render. A stale charge (dropped off the window) toasts, never crashes.
 
-The section's i18n keys are merged into the `.po` (integrate phase); assertions key off structure (callback_data,
+The section's i18n keys are merged into the `messages.ftl` (integrate phase); assertions key off structure (callback_data,
 edits, mutations, audit) and the RESOLVED localized copy — a wording-stable literal fragment of the uz reference
 translation (via :func:`_frag`), so a copy edit to a ``{placeholder}`` never breaks the test.
 """
@@ -108,7 +108,7 @@ def test_ledger_renders_balance_and_txn_blockquote(monkeypatch):
     cb = _FakeCallback(777, bot, data=f"{_CB_NAV_PREFIX}ledger")
     asyncio.run(getme_navigate(cb))
     html = md_to_html(cb.message.edits[-1]["text"])
-    # the "balance + N txns" headline branch rendered (slug degrade: interpolated values live only in the .po copy,
+    # the "balance + N txns" headline branch rendered (slug degrade: interpolated values live only in the messages.ftl copy,
     # so assert the branch msgids). One txn per row → two txn_line + two txn_charge slugs inside ONE blockquote.
     assert _frag("getme.ledger.headline_ok") in html
     assert html.count("<blockquote expandable>") == 1 and html.count("</blockquote>") == 1

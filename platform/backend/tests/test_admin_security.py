@@ -29,7 +29,7 @@ _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"
 
 def _frag(key: str) -> str:
     """The longest ``{placeholder}``- and markup-free literal run of ``key``'s resolved copy — a wording-stable
-    assert. The section's keys are merged into the `.po`, so ``_t_slug`` in the section resolves real copy (not the
+    assert. The section's keys are merged into the `messages.ftl`, so ``_t_slug`` in the section resolves real copy (not the
     msgid); the invariant literal segment is what the render reproduces regardless of interpolated values.
     """
     resolved = _real_t(key)
@@ -41,9 +41,9 @@ def _t_slug(key, /, **params):
     """Slug-fallback ``t`` for the SHELL's title/back-button lookups in a nav-through test.
 
     The shell renders the section header via ``t(section.title_key)`` directly (not the section's own slug-safe
-    wrapper); ``getme.sec.security.title`` lands in the ``.po`` only at the INTEGRATE phase. Patching the shell's
+    wrapper); ``getme.sec.security.title`` lands in the ``messages.ftl`` only at the INTEGRATE phase. Patching the shell's
     ``t`` to degrade an unknown key to its slug mirrors that eventual state so this slice's nav tests are green
-    without editing the ``.po`` (which this parallel build must not touch)."""
+    without editing the ``messages.ftl`` (which this parallel build must not touch)."""
     try:
         return _real_t(key, **params)
     except KeyError:
@@ -224,7 +224,7 @@ def test_nav_to_security_renders_and_is_balanced(monkeypatch):
     assert len(cb.message.edits) == 1
     html = md_to_html(cb.message.edits[-1]["text"])
     _assert_balanced(html)
-    # the four features render (keys are merged into the .po; assert the resolved localized copy):
+    # the four features render (keys are merged into the messages.ftl; assert the resolved localized copy):
     assert _frag("getme.security.secrets_title") in html  # #14 secret board
     assert _frag("getme.security.gate_title") in html  # #16 admin gate
     assert _frag("getme.security.headline_bad") in html  # #14 verdict (fake settings → a missing secret)

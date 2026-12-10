@@ -1,6 +1,6 @@
-"""Unit tests for the gettext bot UI catalog (``app.presentation.bot.i18n``).
+"""Unit tests for the Fluent bot UI catalog (``app.presentation.bot.i18n``).
 
-The catalog is gettext/`.po`: `uz` is the complete reference and `ru`/`en`/`kk` are fully translated. There is NO
+The catalog is Fluent (`locales/<lang>/messages.ftl`): `uz` is the complete reference and `ru`/`en`/`kk` are fully translated. There is NO
 uz fallback (PO 2026-07-19): a key that is untranslated in a selected locale renders the SLUG (the key itself) as a
 visible placeholder, NOT the uz text. These tests pin: (1) `t()` resolves a key to the uz string and interpolates
 params; (2) each non-uz locale returns its OWN translation; (3) an untranslated key in a locale returns the slug —
@@ -9,11 +9,13 @@ bare `t("key")`; (5) a genuinely-unknown key (in no catalog) raises `KeyError`; 
 per-locale plural form; (7) every reference template still renders to *balanced* HTML through `md_to_html`.
 """
 
+import json
 import re
+from pathlib import Path
 
 import pytest
 
-from app.presentation.bot import i18n
+from app.presentation.bot import fluent_texts, i18n
 from app.presentation.bot.i18n import (
     DEFAULT_LOCALE,
     SUPPORTED_LOCALES,
@@ -44,40 +46,19 @@ def _assert_balanced_tags(html: str) -> None:
 
 # A minimal uz reference + a locale that leaves the same keys UNTRANSLATED — lets us assert the slug policy
 # without depending on real copy (all shipped locales are fully translated, so the real catalog can't show a slug).
-_SYNTH_UZ = (
-    'msgid ""\n'
-    'msgstr ""\n'
-    '"Language: uz\\n"\n'
-    '"Content-Type: text/plain; charset=UTF-8\\n"\n'
-    '"Plural-Forms: nplurals=2; plural=(n != 1);\\n"\n\n'
-    'msgid "x.only_uz"\n'
-    'msgstr "Faqat uz matni"\n\n'
-    'msgid "p.demo"\n'
-    'msgid_plural "p.demo.other"\n'
-    'msgstr[0] "{n} dona"\n'
-    'msgstr[1] "{n} dona"\n'
-)
-_SYNTH_RU_EMPTY = (
-    'msgid ""\n'
-    'msgstr ""\n'
-    '"Language: ru\\n"\n'
-    '"Content-Type: text/plain; charset=UTF-8\\n"\n'
-    '"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && '
-    '(n%100<12 || n%100>14) ? 1 : 2);\\n"\n\n'
-    'msgid "x.only_uz"\n'
-    'msgstr ""\n\n'
-    'msgid "p.demo"\n'
-    'msgid_plural "p.demo.other"\n'
-    'msgstr[0] ""\n'
-    'msgstr[1] ""\n'
-    'msgstr[2] ""\n'
-)
+_SYNTH_UZ = """x-only_uz = Faqat uz matni
+p-demo = { $n ->
+    [one] { $n } dona
+   *[other] { $n } dona
+}
+"""
+_SYNTH_RU_EMPTY = "# ru: nothing translated yet\n"
 
 
-def _write_po(root, locale, body):
-    po = root / locale / "LC_MESSAGES" / "bot.po"
-    po.parent.mkdir(parents=True, exist_ok=True)
-    po.write_text(body, encoding="utf-8")
+def _write_ftl(root, locale, body):
+    path = root / locale / "messages.ftl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
 
 
 # ─────────────────────────────── discovery + defaults ───────────────────────────────
@@ -121,7 +102,7 @@ def test_t_unknown_key_raises():
 
 
 def test_each_locale_returns_its_own_translation():
-    # ru/en/kk are fully translated — each returns its OWN text (not uz, not the slug). Values read from the .po.
+    # ru/en/kk are fully translated — each returns its OWN text (not uz, not the slug). Values read from messages.ftl.
     assert "Добро пожаловать" in t("start.welcome", locale="ru")
     assert "Welcome to Tezkino" in t("start.welcome", locale="en")
     assert t("btn.cancel", locale="ru") == "❌ Отмена"
@@ -144,11 +125,11 @@ def test_untranslated_key_renders_slug_not_uz(tmp_path):
     # PO 2026-07-19: a known key untranslated in the SELECTED locale renders the SLUG (the key), never the uz text,
     # never KeyError. A genuinely-unknown key (in no catalog) still raises. Exercised with a synthetic temp catalog
     # because every shipped locale is fully translated.
-    original_dir = i18n._LOCALES_DIR
+    original_dir = fluent_texts.LOCALES_DIR
     try:
-        _write_po(tmp_path, "uz", _SYNTH_UZ)
-        _write_po(tmp_path, "ru", _SYNTH_RU_EMPTY)
-        i18n._LOCALES_DIR = tmp_path
+        _write_ftl(tmp_path, "uz", _SYNTH_UZ)
+        _write_ftl(tmp_path, "ru", _SYNTH_RU_EMPTY)
+        fluent_texts.LOCALES_DIR = tmp_path
         i18n.reload()
 
         assert i18n.t("x.only_uz", locale="ru") == "x.only_uz"  # slug, NOT the uz text
@@ -161,7 +142,7 @@ def test_untranslated_key_renders_slug_not_uz(tmp_path):
         assert i18n.ngettext("p.demo", "p.demo.other", 1, locale="ru") == "p.demo"
         assert i18n.ngettext("p.demo", "p.demo.other", 5, locale="uz") == "5 dona"
     finally:
-        i18n._LOCALES_DIR = original_dir
+        fluent_texts.LOCALES_DIR = original_dir
         i18n.reload()
 
 
@@ -218,10 +199,21 @@ def test_ngettext_unknown_key_raises():
 # ─────────────────────────────── copy stays markup-safe ───────────────────────────────
 
 
-@pytest.mark.parametrize("template", i18n.reference_templates())
-def test_every_reference_template_renders_balanced_html(template):
-    # Run each raw reference template through the same send-boundary converter the bot uses. Placeholders like
-    # ``{name}`` carry no markers, so an unformatted template is a valid balanced-tag check on the copy.
+_OLD_OUTPUT = json.loads((Path(__file__).parent / "fixtures" / "i18n_old_output.json").read_text(encoding="utf-8"))
+
+
+def _reference_texts() -> list[str]:
+    """Every rendered uz text of the fixture (plural forms included): the reference copy the bot sends."""
+    texts: list[str] = []
+    for entry in _OLD_OUTPUT["entries"]["uz"].values():
+        texts.extend(entry["text"].values() if entry["plural"] else [entry["text"]])
+    return texts
+
+
+@pytest.mark.parametrize("template", _reference_texts())
+def test_every_reference_text_renders_balanced_html(template):
+    # Run each reference text through the same send-boundary converter the bot uses. Placeholders carry no markers,
+    # so a rendered template with ``<placeholder>`` text is a valid balanced-tag check on the copy.
     _assert_balanced_tags(md_to_html(template))
 
 

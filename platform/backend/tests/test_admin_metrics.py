@@ -12,7 +12,6 @@ console fakes (no live bot):
 """
 
 import asyncio
-import gettext as _gettext
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -38,7 +37,7 @@ from app.infrastructure.models import (
     User,
 )
 from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoRedemption
-from app.presentation.bot import i18n
+from app.presentation.bot import fluent_texts, i18n
 from app.presentation.bot.admin import panel
 from app.presentation.bot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
 from app.presentation.bot.admin.sections import metrics as metrics_section
@@ -54,51 +53,22 @@ def _panel_ctx(**kw: Any) -> PanelContext:
 
 
 # The section's i18n keys live in its ``_i18n/metrics.json`` (uz/ru/en/kk) until the integrate phase merges them
-# into the `.po`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
-# `.po` merge does — so ``t("getme.metrics.*")`` resolves (an unregistered key would otherwise raise KeyError, the
+# into the `messages.ftl`. Load them and INSTALL them into the live i18n catalogs for the test run — mirroring what the
+# `messages.ftl` merge does — so ``t("getme.metrics.*")`` resolves (an unregistered key would otherwise raise KeyError, the
 # dev fail-loud). We install the `en` strings and pin the locale to `en` in render tests to assert English text.
 _I18N_JSON = Path(__file__).parent.parent / "app/presentation/bot/admin/sections/_i18n/metrics.json"
 
 
-class _DictCatalog(_gettext.NullTranslations):
-    """A NullTranslations that returns an injected msgid→msgstr map (echoing the msgid for an unknown key)."""
-
-    def __init__(self, mapping: dict[str, str]):
-        super().__init__()
-        self._mapping = mapping
-
-    def gettext(self, message: str) -> str:
-        return self._mapping.get(message, message)
-
-
-@pytest.fixture(autouse=True)
-def _install_metrics_i18n():
-    """Register the section's keys in the live i18n table for the test, then restore. Touches no `.po`."""
+def _install_metrics_i18n() -> None:
+    """Register the section's keys in the live Fluent catalogue (copy for each language). Keys stay for the run."""
     keys = json.loads(_I18N_JSON.read_text(encoding="utf-8"))
-    saved_translations = dict(i18n._TRANSLATIONS)
-    saved_reference = i18n._REFERENCE_KEYS
-    installed: dict[str, dict[str, str]] = {}
+    i18n.register_reference_keys(frozenset(keys))
     for msgid, per_locale in keys.items():
         for loc, msgstr in per_locale.items():
-            installed.setdefault(loc, {})[msgid] = msgstr
-    merged: dict[str, _gettext.NullTranslations] = {}
-    for loc, base in saved_translations.items():
-        overlay = installed.get(loc, {})
+            fluent_texts.register(loc, msgid, msgstr)
 
-        def _chained(message, _base=base, _overlay=overlay):
-            hit = _overlay.get(message)
-            return hit if hit is not None else _base.gettext(message)
 
-        cat = _DictCatalog(installed.get(loc, {}))
-        cat.gettext = _chained  # type: ignore[method-assign]
-        merged[loc] = cat
-    i18n._TRANSLATIONS = merged
-    i18n._REFERENCE_KEYS = saved_reference | frozenset(keys)
-    try:
-        yield
-    finally:
-        i18n._TRANSLATIONS = saved_translations
-        i18n._REFERENCE_KEYS = saved_reference
+_install_metrics_i18n()
 
 
 _BALANCE_TAGS = "b|i|code|blockquote|tg-emoji"

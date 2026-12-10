@@ -39,10 +39,10 @@ logger = logging.getLogger("tezkino.tgbot.admin")
 
 
 def _register_i18n_keys() -> None:
-    """Register this section's i18n keys as reference keys so ``t()`` degrades to the slug until the `.po` is wired.
+    """Register this section's i18n keys as reference keys so ``t()`` degrades to the slug until the `messages.ftl` is wired.
 
     The section authors its strings in ``_i18n/ledger.json`` (uz reference + ru/en/kk); the integrate phase merges
-    them into the gettext ``.po``. Until that merge, a key absent from EVERY catalog would make ``t()`` raise
+    them into the gettext ``messages.ftl``. Until that merge, a key absent from EVERY catalog would make ``t()`` raise
     ``KeyError`` (dev fail-loud) — which would break the shell dashboard render the moment this section is registered
     (the shell calls ``t(section.title_key)`` for the nav grid). Adding the keys to ``i18n._REFERENCE_KEYS`` makes an
     unresolved key echo its slug (the documented slug-placeholder degrade) instead of raising, so the section renders
@@ -54,7 +54,7 @@ def _register_i18n_keys() -> None:
     except Exception:
         logger.debug("getme ledger: i18n key bootstrap skipped", exc_info=True)
         return
-    i18n._REFERENCE_KEYS = i18n._REFERENCE_KEYS | keys
+    i18n.register_reference_keys(keys)
 
 
 _register_i18n_keys()

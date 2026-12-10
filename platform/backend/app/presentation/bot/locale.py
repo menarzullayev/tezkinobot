@@ -14,7 +14,7 @@ async def resolve_user_locale(telegram_id: int) -> str:
     """Resolve a user's bot UI locale for the locale middleware (ADR-019). Never raises.
 
     Reads ``User.language``; a missing row, an unset (NULL) language, or a value not in ``SUPPORTED_LOCALES``
-    (e.g. a locale whose `.po` was removed) all resolve to the default ``uz``. First contact is therefore always
+    (e.g. a locale whose `messages.ftl` was removed) all resolve to the default ``uz``. First contact is therefore always
     uz — there is no auto ``language_code`` detection.
     """
     # Lazy import: bot_common is imported by the tgbot handlers, so importing tgbot.i18n at module top would risk

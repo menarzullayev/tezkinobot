@@ -186,7 +186,7 @@ def _labels(key: str) -> set[str]:
     predict which one shipped.
 
     Resolved per call rather than frozen at import: locales reload at runtime (`i18n` recompiles a changed
-    `.po`), and a label cached from before a reload would silently stop matching.
+    `messages.ftl`), and a label cached from before a reload would silently stop matching.
     """
     out: set[str] = set()
     for loc in SUPPORTED_LOCALES:

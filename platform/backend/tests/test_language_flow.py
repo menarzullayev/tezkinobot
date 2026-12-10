@@ -130,7 +130,7 @@ async def _set_and_resolve_flow(monkeypatch):
     # missing user row → uz (never raises)
     assert await locale_mod.resolve_user_locale(999999) == "uz"
 
-    # a stored value no longer in SUPPORTED_LOCALES (e.g. a removed .po) → uz
+    # a stored value no longer in SUPPORTED_LOCALES (e.g. a removed messages.ftl) → uz
     async with Session() as db:
         db.add(User(telegram_id=222, language="zz"))
         await db.commit()
