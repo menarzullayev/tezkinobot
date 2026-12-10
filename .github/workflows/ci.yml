@@ -22,12 +22,10 @@ jobs:
       logging-smoke-required: false
       # Tests need the repository root as working directory (migration files and the `core` package).
       test-command: "cd .. && pytest core/tests -q"
-      # shortcut: legacy code without a diff-coverage baseline; restored to 80 in PR2 with the L3 move (0007.7).
-      diff-cover-min: 0
-      # Fluent catalog is not used by core (0007.16 applies from PR3).
-      fluent-check: false
-      # Repository-level files (README, AGENTS.md, SECURITY.md, ...) are checked at monorepo root in PR4.
-      required-files: false
+      diff-cover-min: 80
+      # core has no Fluent catalogue: the check finds no locales folder and passes.
+      fluent-check: true
+      required-files: true
 
   backend:
     name: platform backend · reusable Python CI (0007)
