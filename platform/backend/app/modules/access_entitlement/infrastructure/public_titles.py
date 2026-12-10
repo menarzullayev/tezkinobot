@@ -211,3 +211,8 @@ async def get_watchable_public_title(db: AsyncSession, tezkino_id: str) -> Publi
 async def list_public_title_ids(db: AsyncSession) -> list[str]:
     result = await db.execute(select(PublicTitle.tezkino_id).order_by(PublicTitle.tezkino_id))
     return [row[0] for row in result.all()]
+
+
+async def delete_public_title(db: AsyncSession, public_title: PublicTitle) -> None:
+    """Mark one serving row for deletion (full takedown). No commit."""
+    await db.delete(public_title)
