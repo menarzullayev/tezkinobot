@@ -45,7 +45,8 @@ def _env() -> dict[str, str]:
 
 @pytest.mark.parametrize("module", MODULES)
 def test_module_imports_alone_in_a_fresh_interpreter(module: str) -> None:
-    result = subprocess.run(
+    # S603: argv is fixed here; only module names from the MODULES list are passed.
+    result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", f"import {module}"],
         cwd=BACKEND,
         env=_env(),
