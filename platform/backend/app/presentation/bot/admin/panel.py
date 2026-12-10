@@ -37,10 +37,9 @@ from aiogram.types import (
     WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import text as sql_text
 
 from app.config import get_settings
-from app.infrastructure.database import async_session
+from app.infrastructure.database import async_session, ping as db_ping
 from app.presentation.bot.i18n import current_locale, ordered_locales, t
 from app.presentation.bot.markup import md_escape
 from .sections import SECTIONS
@@ -119,7 +118,7 @@ async def _db_ok() -> bool:
     """Cheap DB liveness probe: ``SELECT 1``. True ⇒ reachable, False ⇒ any error (surfaced as ❌ in a section)."""
     try:
         async with async_session() as db:
-            await db.execute(sql_text("SELECT 1"))
+            await db_ping(db)
         return True
     except Exception:
         logger.warning("getme: DB health probe failed", exc_info=True)

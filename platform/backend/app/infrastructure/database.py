@@ -9,6 +9,7 @@ import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
@@ -44,6 +45,11 @@ async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit
 
 class Base(DeclarativeBase):
     pass
+
+
+async def ping(db: AsyncSession) -> None:
+    """Cheap liveness probe on the caller's session (the admin panel's DB line). Raises on failure."""
+    await db.execute(text("SELECT 1"))
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:

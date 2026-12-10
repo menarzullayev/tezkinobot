@@ -30,7 +30,6 @@ from aiogram.enums import ChatType
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.presentation.bot.i18n import t
@@ -156,13 +155,11 @@ async def _backlog_counts() -> dict[str, int] | None:
     """
     # Deferred imports keep this section import-light and avoid pulling the DB/model layer at module import.
     from app.infrastructure.database import async_session
-    from app.infrastructure.models import NotificationJob
+    from app.modules.notifications.infrastructure import metrics as queue_metrics
 
     try:
         async with async_session() as db:
-            rows = (
-                await db.execute(select(NotificationJob.status, func.count()).group_by(NotificationJob.status))
-            ).all()
+            rows = await queue_metrics.job_counts_by_status(db)
         return dict(rows)
     except Exception:
         logger.warning("fleet: notification-job backlog probe failed", exc_info=True)
