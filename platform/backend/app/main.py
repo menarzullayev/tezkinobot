@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .client_ip import client_ip_key
 from .config import get_settings
 from app.infrastructure.core_store import init_core_schema
+from app.infrastructure.error_reporting import init_error_reporting
 from app.infrastructure.database import async_session, get_db, init_db
 from app.infrastructure.observability import check_readiness, metrics_response, request_context_middleware
 from app.modules.access_entitlement.infrastructure.public_titles import seed_public_titles
@@ -65,6 +66,7 @@ from .presentation.bot.gate_slot_health import check_rights_on_startup
 from app.infrastructure.workers import DEFAULT_JOBS, BackgroundWorkers
 
 settings = get_settings()
+init_error_reporting(settings.sentry_dsn or None, settings.environment)
 
 # Rate limiter — SEC4 trusted-proxy / CF-Connecting-IP aware (see client_ip.py)
 limiter = Limiter(key_func=client_ip_key)
