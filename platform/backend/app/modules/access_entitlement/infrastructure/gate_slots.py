@@ -3,7 +3,7 @@
 from __future__ import annotations
 import logging
 from collections.abc import Sequence
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.models import GateSlot, GateSlotJoin
@@ -100,3 +100,35 @@ class DbSlotSource:
     async def slots_for(self, telegram_id: int | None) -> Sequence[GateChannel]:
         slots = await slots_for_viewer(self._db, telegram_id)
         return [GateChannel(chat_id=s.chat_id, title=s.title, url=s.invite_url, is_slot=True) for s in slots]
+
+
+async def slots_by_priority(db: AsyncSession) -> list[GateSlot]:
+    """Every slot, highest priority first (the admin list)."""
+    return list((await db.execute(select(GateSlot).order_by(GateSlot.priority.desc(), GateSlot.id))).scalars().all())
+
+
+async def join_counts_by_chat(db: AsyncSession) -> list[tuple[int, int]]:
+    """(chat_id, line items) per slot: the invoice recount over gate_slot_joins."""
+    rows = (
+        await db.execute(select(GateSlotJoin.chat_id, func.count(GateSlotJoin.id)).group_by(GateSlotJoin.chat_id))
+    ).all()
+    return [(chat_id, cnt) for chat_id, cnt in rows]
+
+
+async def slot_by_id(db: AsyncSession, slot_id: int) -> GateSlot | None:
+    return (await db.execute(select(GateSlot).where(GateSlot.id == slot_id))).scalar_one_or_none()
+
+
+async def set_slot_active(db: AsyncSession, slot_id: int, active: bool) -> None:
+    """Switch a slot on or off by id. No commit."""
+    await db.execute(update(GateSlot).where(GateSlot.id == slot_id).values(is_active=active))
+
+
+async def billed_join_count(db: AsyncSession, chat_id: int) -> int | None:
+    value: int | None = await db.scalar(select(func.count(GateSlotJoin.id)).where(GateSlotJoin.chat_id == chat_id))
+    return value
+
+
+async def delete_slot(db: AsyncSession, slot_id: int) -> None:
+    """Delete a slot row by id. No commit."""
+    await db.execute(delete(GateSlot).where(GateSlot.id == slot_id))
