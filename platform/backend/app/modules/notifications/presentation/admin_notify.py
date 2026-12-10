@@ -29,7 +29,8 @@ from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.modules.notifications.infrastructure.jobs import enqueue_job
-from app.modules.notifications.infrastructure.service import PREF_FIELDS, broadcast, notify_new_content, run_reminders
+from app.modules.notifications.domain.policy import PREF_FIELDS
+from app.modules.notifications.infrastructure.service import broadcast, notify_new_content, run_reminders
 
 router = APIRouter(prefix="/admin/notify", tags=["Admin"], dependencies=[Depends(require_admin)])
 
