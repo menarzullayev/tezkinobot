@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.client_ip import client_ip_key
+from app.presentation.api.deps.client_ip import client_ip_key
 from app.modules.identity_auth.infrastructure.core_identity import upsert_core_user
 from app.modules.library.domain.comment_moderation import normalize_comment_body, validate_comment_body
 from app.infrastructure.core_store import get_core_db

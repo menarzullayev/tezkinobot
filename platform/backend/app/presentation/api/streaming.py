@@ -14,7 +14,7 @@ from slowapi import Limiter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.auth_deps import get_current_user
-from app.client_ip import client_ip_key
+from app.presentation.api.deps.client_ip import client_ip_key
 from app.infrastructure.database import get_db
 from app.infrastructure.models import User
 from app.infrastructure.streaming import stream_file as stream_file_generator

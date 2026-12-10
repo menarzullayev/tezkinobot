@@ -33,7 +33,7 @@ import httpx
 from aiogram import Bot, Dispatcher
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .client_ip import client_ip_key
+from app.presentation.api.deps.client_ip import client_ip_key
 from .config import get_settings
 from app.infrastructure.core_store import init_core_schema
 from app.infrastructure.error_reporting import init_error_reporting
