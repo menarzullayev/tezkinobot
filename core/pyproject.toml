@@ -91,3 +91,7 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = "core"
 module-root = "src"
+
+[tool.coverage.report]
+# 0007 coverage floor: measured total 81% (container, 2026-12-11, after tests/test_video_meta.py); the gate sits at 80.
+fail_under = 80
