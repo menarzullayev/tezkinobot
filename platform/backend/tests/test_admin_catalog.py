@@ -15,7 +15,13 @@ from sqlalchemy.pool import StaticPool
 
 from core.db.models.media import Series
 from app.presentation.api.deps import admin_auth
-from app.modules.catalog.presentation.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
+from app.modules.catalog.presentation.admin_catalog import (
+    admin_create,
+    admin_delete,
+    admin_list,
+    admin_set_published,
+    admin_update,
+)
 
 
 # ---- mass-assignment defense (security review): DTO extra=forbid + core-layer allowlist ----

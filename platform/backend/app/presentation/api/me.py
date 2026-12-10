@@ -28,7 +28,13 @@ from app.core_profiles import (
 from app.modules.library.infrastructure.resume import list_resume, upsert_resume
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
-from app.modules.notifications.infrastructure.service import add_follow, get_prefs, list_follows, remove_follow, set_prefs
+from app.modules.notifications.infrastructure.service import (
+    add_follow,
+    get_prefs,
+    list_follows,
+    remove_follow,
+    set_prefs,
+)
 from app.presentation.api.deps.viewer_resolve import resolve_verified_telegram_id
 
 router = APIRouter(prefix="/api/me", tags=["Me"])
