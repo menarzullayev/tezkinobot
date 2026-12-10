@@ -4,8 +4,7 @@ State at origin/main f56f338 (PR #114 merged; #107 is 13cbd4614). Nothing from t
 code from before 4b4e12b (PR #102).
 
 ## Minimum SHA
-- For the file manager ownership fix: **13cbd4614** (#107). Until it is deployed, a user who knows another user's file or
-  folder id can act on it through the bot (rename, move, delete, share). Deploy this SHA first.
+- For the file manager ownership fix: **13cbd4614** (#107). Deploy this SHA first: the file manager checks the owner of every file and folder.
 - Other merged PRs of the rollout: 4b4e12b (#102) and everything after it through 13cbd4614.
 
 ## Merged in this rollout (after #102)
