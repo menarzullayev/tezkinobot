@@ -1,7 +1,6 @@
-"""Viewer appearance (layout + skin) — the single source of truth for the allowed values.
+"""Viewer appearance queries (the stored layout and skin per telegram_id). Same statements as the former module.
 
-Mirrors the frontend registries (platform/cinema/src/skins/registry.ts, layouts/index.ts); docs/design/
-2026-11-13-appearance-system.md is the contract. Keep the two tuples below the ONLY place the backend lists them.
+Functions run on the caller's session; set_appearance flushes and the caller commits.
 """
 
 from typing import Any
@@ -10,25 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.models import ViewerAppearance
-
-LAYOUTS: tuple[str, ...] = ("classic", "afisha", "kod", "arxiv")
-SKINS: tuple[str, ...] = (
-    "native",
-    "dashboard",
-    "swiss",
-    "flat",
-    "material",
-    "editorial",
-    "neobrutalism",
-    "terminal",
-    "glass",
-    "neumorphism",
-    "clay",
-    "aurora",
-    "skeuomorphism",
-)
-DEFAULT_LAYOUT = "classic"
-DEFAULT_SKIN = "native"
+from app.modules.identity_auth.domain.appearance import DEFAULT_LAYOUT, DEFAULT_SKIN
 
 
 async def get_appearance(db: AsyncSession, telegram_id: int) -> dict[str, Any]:
