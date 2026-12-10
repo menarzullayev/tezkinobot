@@ -62,11 +62,20 @@ def _alert_texts(env: Env) -> list[str]:
 
 
 def _assert_refused(env: Env, before: object, not_found: str) -> None:
+    """Callbacks answer with an alert only: nothing is edited, sent or deleted, and A's data stay as they were."""
     assert env.calls("sendMessage") == []
     assert env.calls("editMessageText") == []
     assert env.calls("editMessageReplyMarkup") == []
     assert env.calls("deleteMessage") == []
     assert _alert_texts(env)[-1] == not_found
+    assert env.deletes == []
+    assert _snapshot(env) == before
+
+
+def _assert_text_refused(env: Env, before: object, not_found: str) -> None:
+    """Prompt texts answer with the not-found text as a plain message; nothing else changes."""
+    assert [c["text"] for c in env.calls("sendMessage")] == [not_found]
+    assert env.calls("editMessageText") == []
     assert env.deletes == []
     assert _snapshot(env) == before
 
@@ -96,7 +105,7 @@ def test_b_renamed_text_for_a_file_is_refused(env: Env) -> None:
     before = _snapshot(env)
     _arm(env, OTHER_TG, "FileManagerStates:waiting_rename_file", {"file_id": 1})
     env.send(text(OTHER_TG, "Hacked.mkv"))
-    _assert_refused(env, before, t("file.not_found"))
+    _assert_text_refused(env, before, t("file.not_found"))
 
 
 def test_b_renames_a_folder_prompt_gets_not_found(env: Env) -> None:
@@ -113,7 +122,7 @@ def test_b_renamed_text_for_a_folder_is_refused(env: Env) -> None:
     before = _snapshot(env)
     _arm(env, OTHER_TG, "FileManagerStates:waiting_rename_folder", {"folder_id": 1})
     env.send(text(OTHER_TG, "Hacked"))
-    _assert_refused(env, before, t("folder.not_found"))
+    _assert_text_refused(env, before, t("folder.not_found"))
 
 
 def test_b_deletes_a_file_prompt_gets_not_found(env: Env) -> None:

@@ -387,8 +387,12 @@ async def receive_rename_file(message: Message, state: FSMContext) -> None:
     if not new_name:
         await message.answer(t("rename.invalid_name"))
         return
+    sender = message.from_user
+    if sender is None:
+        await message.answer(t("file.not_found"))
+        return
     async with async_session() as db:
-        file = await store.file_by_id(db, file_id)
+        file = await store.owned_file_of_telegram_user(db, sender.id, file_id)
         if file:
             file.file_name = new_name
             await db.commit()
@@ -410,8 +414,12 @@ async def receive_rename_folder(message: Message, state: FSMContext) -> None:
     if not new_name:
         await message.answer(t("rename.invalid_name"))
         return
+    sender = message.from_user
+    if sender is None:
+        await message.answer(t("folder.not_found"))
+        return
     async with async_session() as db:
-        folder = await store.folder_by_id(db, folder_id)
+        folder = await store.owned_folder_of_telegram_user(db, sender.id, folder_id)
         if folder:
             folder.name = new_name
             await db.commit()
@@ -466,7 +474,7 @@ async def cb_open_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = await store.folder_by_id(db, folder_id)
+        folder = await store.owned_folder_of_telegram_user(db, callback.from_user.id, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
@@ -556,13 +564,19 @@ async def cb_moveto(callback: CallbackQuery) -> None:
     file_id = int(parts[1])
     folder_id = int(parts[2]) if parts[2] != "0" else None
     async with async_session() as db:
-        file = await store.file_by_id(db, file_id)
-        if file:
-            file.folder_id = folder_id
-            await db.commit()
-            await callback.answer(t("toast.file_moved"), show_alert=True)
-        else:
+        file = await store.owned_file_of_telegram_user(db, callback.from_user.id, file_id)
+        if file is None:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
+            return
+        if (
+            folder_id is not None
+            and await store.owned_folder_of_telegram_user(db, callback.from_user.id, folder_id) is None
+        ):
+            await callback.answer(t("toast.folder_not_found"), show_alert=True)
+            return
+        file.folder_id = folder_id
+        await db.commit()
+        await callback.answer(t("toast.file_moved"), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("renamefile:"))
@@ -572,7 +586,7 @@ async def cb_rename_file(callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = await store.file_by_id(db, file_id)
+        file = await store.owned_file_of_telegram_user(db, callback.from_user.id, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -591,7 +605,7 @@ async def cb_del_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = await store.file_by_id(db, file_id)
+        file = await store.owned_file_of_telegram_user(db, callback.from_user.id, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -616,7 +630,7 @@ async def cb_confirm_del_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = await store.file_by_id(db, file_id)
+        file = await store.owned_file_of_telegram_user(db, callback.from_user.id, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -637,7 +651,7 @@ async def cb_rename_folder(callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = await store.folder_by_id(db, folder_id)
+        folder = await store.owned_folder_of_telegram_user(db, callback.from_user.id, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
@@ -656,7 +670,7 @@ async def cb_del_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = await store.folder_by_id(db, folder_id)
+        folder = await store.owned_folder_of_telegram_user(db, callback.from_user.id, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
@@ -683,7 +697,7 @@ async def cb_confirm_del_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = await store.folder_by_id(db, folder_id)
+        folder = await store.owned_folder_of_telegram_user(db, callback.from_user.id, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
