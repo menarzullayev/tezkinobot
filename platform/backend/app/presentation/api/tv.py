@@ -5,14 +5,14 @@ TV-specific API endpoints optimized for Android TV clients.
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.presentation.api.deps.auth_deps import get_current_user
 from app.config import get_settings
 from app.infrastructure.database import get_db
-from app.infrastructure.models import File, Folder, User
+from app.infrastructure.models import User
+from app.modules.storage.infrastructure import filemanager as store
+from app.modules.storage.infrastructure import tv as tv_store
 from app.services import add_urls_to_file, escape_like, fetch_continue_watching_files, fetch_recent_files
 
 router = APIRouter(prefix="/tv", tags=["TV"])
@@ -36,11 +36,7 @@ async def tv_browse(
     recent_files = await fetch_recent_files(db, current_user.id, 20)
 
     # Get top-level folders
-    folders_query = (
-        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
-    )
-    folders_result = await db.execute(folders_query)
-    folders = folders_result.scalars().all()
+    folders = await store.root_folders(db, current_user.id)
 
     return {
         "continue_watching": [add_urls_to_file(f) for f in continue_watching],
@@ -88,31 +84,10 @@ async def tv_search(
 ) -> dict[str, Any]:
     """Search files for TV client."""
     # Search files by name
-    files_query = (
-        select(File)
-        .where(
-            File.user_id == current_user.id,
-            File.file_name.ilike(f"%{escape_like(q)}%", escape="\\"),
-        )
-        .options(selectinload(File.watch_progress))
-        .order_by(desc(File.created_at))
-        .limit(limit)
-    )
-    files_result = await db.execute(files_query)
-    files = files_result.scalars().all()
+    files = await tv_store.search_files(db, current_user.id, f"%{escape_like(q)}%", limit)
 
     # Search folders by name
-    folders_query = (
-        select(Folder)
-        .where(
-            Folder.user_id == current_user.id,
-            Folder.name.ilike(f"%{escape_like(q)}%", escape="\\"),
-        )
-        .order_by(Folder.name)
-        .limit(20)
-    )
-    folders_result = await db.execute(folders_query)
-    folders = folders_result.scalars().all()
+    folders = await tv_store.search_folders(db, current_user.id, f"%{escape_like(q)}%", 20)
 
     return {
         "files": [add_urls_to_file(f) for f in files],
@@ -133,32 +108,22 @@ async def tv_folder_detail(
     from fastapi import HTTPException
 
     # Get the folder
-    folder_result = await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == current_user.id))
-    folder = folder_result.scalar_one_or_none()
+    folder = await store.owned_folder(db, current_user.id, folder_id)
 
     if not folder:
         raise HTTPException(status_code=404, detail="Folder not found")
 
     # Get subfolders
-    subfolders_result = await db.execute(
-        select(Folder).where(Folder.user_id == current_user.id, Folder.parent_id == folder_id).order_by(Folder.name)
-    )
-    subfolders = subfolders_result.scalars().all()
+    subfolders = await tv_store.subfolders(db, current_user.id, folder_id)
 
     # Get files in this folder
-    files_result = await db.execute(
-        select(File)
-        .where(File.user_id == current_user.id, File.folder_id == folder_id)
-        .options(selectinload(File.watch_progress))
-        .order_by(File.file_name)
-    )
-    files = files_result.scalars().all()
+    files = await tv_store.files_in_folder_of_user(db, current_user.id, folder_id)
 
     # Build parent path for breadcrumb navigation. AUD-H: fetch the owner's folders ONCE and walk the
     # ancestor chain in memory (was an O(depth) N+1 — one SELECT per ancestor). ORM-typed, dialect-safe.
     parent_path = []
     if folder.parent_id:
-        owner_folders = (await db.execute(select(Folder).where(Folder.user_id == folder.user_id))).scalars().all()
+        owner_folders = await tv_store.all_folders_of_user(db, folder.user_id)
         by_id = {f.id: f for f in owner_folders}
         chain = []
         node = by_id.get(folder.parent_id)
