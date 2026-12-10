@@ -8,7 +8,6 @@ from typing import cast
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 from slowapi import Limiter
-from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +18,7 @@ from app.modules.identity_auth.infrastructure.tokens import (
     verify_token_payload,
 )
 from app.presentation.api.deps.auth_deps import get_current_user
+from app.modules.identity_auth.infrastructure import accounts
 from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version, get_auth_version
 from app.bot_common import get_or_create_user
 from app.client_ip import client_ip_key
@@ -89,8 +89,7 @@ async def refresh_token(
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
     # Verify user exists
-    result = await db.execute(select(User).where(User.telegram_id == telegram_id))
-    user = result.scalar_one_or_none()
+    user = await accounts.user_by_telegram_id(db, telegram_id)
 
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
@@ -256,8 +255,7 @@ async def verify_login_code(
     # Classify the code first (invalid / expired / not-yet-claimed) so error shapes and the TV-polling
     # semantics (an unclaimed code must survive repeated polls) are preserved. The actual consume below
     # is what's made atomic — this SELECT is only for classification, never trusted to gate the mint.
-    result = await db.execute(select(LoginCode).where(LoginCode.code == code))
-    login_code = result.scalar_one_or_none()
+    login_code = await accounts.login_code_by_code(db, code)
 
     if not login_code:
         raise HTTPException(status_code=400, detail="Invalid login code")
@@ -268,7 +266,7 @@ async def verify_login_code(
         raise HTTPException(status_code=429, detail="Login code temporarily locked")
 
     if login_code.expires_at < now:
-        await db.execute(delete(LoginCode).where(LoginCode.code == code))
+        await accounts.delete_login_code(db, code)
         await db.commit()
         raise HTTPException(status_code=400, detail="Login code expired")
 
@@ -288,8 +286,7 @@ async def verify_login_code(
             raise HTTPException(status_code=400, detail="Invalid login code")
 
     # Get user
-    result = await db.execute(select(User).where(User.telegram_id == login_code.telegram_id))
-    user = result.scalar_one_or_none()
+    user = await accounts.user_by_telegram_id(db, login_code.telegram_id)
 
     if not user or user.telegram_id is None:
         # Should not happen if bot flow is correct
@@ -302,13 +299,7 @@ async def verify_login_code(
     # used/invalid-code error instead of a second token set. This replaces the old check-then-delete.
     # Refresh ledger row is created in the same transaction so a crash cannot leave a consumed code
     # without a usable refresh session.
-    claim = await db.execute(
-        delete(LoginCode).where(
-            LoginCode.code == code,
-            LoginCode.telegram_id.is_not(None),
-            LoginCode.expires_at >= now,
-        )
-    )
+    claim = await accounts.claim_login_code(db, code, now)
 
     if dml_rowcount(claim) != 1:
         await db.rollback()
