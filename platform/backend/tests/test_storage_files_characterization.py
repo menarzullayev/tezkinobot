@@ -141,7 +141,9 @@ def test_progress_insert_race_loser_reloads_the_winners_row_and_updates_it(tmp_p
 
         fired: list[int] = []
 
-        def competing_insert(conn, cursor, statement, params, context, executemany):
+        def competing_insert(
+            conn: object, cursor: object, statement: str, params: object, context: object, executemany: bool
+        ) -> None:
             if not fired and re.match(r"\s*insert into watch_progress", statement, re.IGNORECASE):
                 fired.append(1)
                 raw = sqlite3.connect(str(db_path))
