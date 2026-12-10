@@ -207,6 +207,9 @@ async def update_progress(
     current_user: User = Depends(get_current_user),
 ) -> WatchProgress:
     """Update watch progress. Supports both POST and PUT."""
+    # Read the id before any commit or rollback: a rollback expires the ORM user object, and reading it
+    # afterwards lazy-loads outside the greenlet (MissingGreenlet).
+    user_id = current_user.id
     # Check file exists
     file = await store.own_file_plain(db, current_user.id, file_id)
     if not file:
@@ -222,7 +225,7 @@ async def update_progress(
         await db.commit()
     else:
         watch_progress = WatchProgress(
-            user_id=current_user.id,
+            user_id=user_id,
             file_id=file_id,
             position=progress.position,
             duration=int(progress.duration) if progress.duration else None,
@@ -235,7 +238,7 @@ async def update_progress(
             # A concurrent first-write won the unique (user_id, file_id) race (audit G): reload + update
             # instead of 500-ing on idx_watch_user_file.
             await db.rollback()
-            watch_progress = await store.progress_row_after_race(db, current_user.id, file_id)
+            watch_progress = await store.progress_row_after_race(db, user_id, file_id)
             watch_progress.position = progress.position
             if progress.duration:
                 watch_progress.duration = int(progress.duration)
