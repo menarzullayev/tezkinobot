@@ -3,7 +3,6 @@ Shared business logic and database queries.
 """
 
 from typing import Any
-import re
 
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,33 +14,6 @@ from app.infrastructure.models import File, WatchProgress
 def escape_like(value: str) -> str:
     """Escape special LIKE/ILIKE characters to prevent SQL injection."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def sanitize_filename(name: str) -> str:
-    """
-    Sanitize filename to prevent path traversal and XSS attacks.
-    """
-    if not name:
-        return "unnamed_file"
-
-    # Remove null bytes and path separators
-    name = name.replace("\x00", "").replace("/", "_").replace("\\", "_")
-
-    # Remove dangerous characters
-    name = re.sub(r'[<>:"|?*\x00-\x1f]', "_", name)
-
-    # Remove leading/trailing dots and spaces
-    name = name.strip(". ")
-
-    # Limit length
-    if len(name) > 255:
-        if "." in name:
-            ext = name.rsplit(".", 1)[-1][:10]
-            name = name[: 255 - len(ext) - 1] + "." + ext
-        else:
-            name = name[:255]
-
-    return name if name else "unnamed_file"
 
 
 def add_urls_to_file(file: File) -> dict[str, Any]:
