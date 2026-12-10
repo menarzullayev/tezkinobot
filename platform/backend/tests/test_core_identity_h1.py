@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.core_identity import (
+from app.modules.identity_auth.infrastructure.core_identity import (
     backfill_platform_users_to_core,
     get_core_user,
     overlay_platform_user_from_core,
@@ -44,7 +44,7 @@ async def _flow(monkeypatch):
         await conn.run_sync(CoreBase.metadata.create_all)
 
     # Point core_store + database sessions at these in-memory engines.
-    import app.core_identity as ident
+    import app.modules.identity_auth.infrastructure.core_identity as ident
     from app.infrastructure import core_store, database
 
     monkeypatch.setattr(core_store, "core_async_session", CSession)

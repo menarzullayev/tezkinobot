@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .core_identity import get_core_user, upsert_core_user
+from app.modules.identity_auth.infrastructure.core_identity import get_core_user, upsert_core_user
 
 MAX_PROFILES = 5
 DEFAULT_COLOR = "#c96442"

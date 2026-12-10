@@ -9,7 +9,7 @@ from sqlalchemy import Table
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.core_identity import get_core_user, upsert_core_user
+from app.modules.identity_auth.infrastructure.core_identity import get_core_user, upsert_core_user
 
 
 def _core_sessionmaker():
