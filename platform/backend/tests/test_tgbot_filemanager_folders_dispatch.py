@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.models import File, Folder
-from app.bot_common import format_size
+from app.shared.formatting import format_size
 from app.modules.storage.presentation import filemanager as fm
 from app.presentation.bot.markup import md_escape
 from app.presentation.bot.i18n import t
