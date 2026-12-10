@@ -98,9 +98,8 @@ async def create_folder(
 ) -> FolderResponse:
     """Create a new folder."""
     # Validate parent exists if specified
-    if folder_data.parent_id:
-        if await store.owned_folder(db, current_user.id, folder_data.parent_id) is None:
-            raise HTTPException(status_code=404, detail="Parent folder not found")
+    if folder_data.parent_id and await store.owned_folder(db, current_user.id, folder_data.parent_id) is None:
+        raise HTTPException(status_code=404, detail="Parent folder not found")
 
     # Check for duplicate name in same parent
     if await store.sibling_name_taken(db, current_user.id, folder_data.parent_id, folder_data.name):
@@ -138,9 +137,8 @@ async def update_folder(
             raise HTTPException(status_code=400, detail="Cannot move folder into itself")
 
         # Verify target parent folder belongs to current user (security check)
-        if update_data.parent_id != 0:
-            if await store.owned_folder(db, current_user.id, update_data.parent_id) is None:
-                raise HTTPException(status_code=404, detail="Parent folder not found")
+        if update_data.parent_id != 0 and await store.owned_folder(db, current_user.id, update_data.parent_id) is None:
+            raise HTTPException(status_code=404, detail="Parent folder not found")
 
         folder.parent_id = update_data.parent_id if update_data.parent_id != 0 else None
 
@@ -265,9 +263,8 @@ async def batch_move_folders(
         raise HTTPException(status_code=400, detail="Cannot move a folder into itself")
 
     # Verify target parent folder belongs to user
-    if target_id is not None:
-        if await store.owned_folder(db, current_user.id, target_id) is None:
-            raise HTTPException(status_code=404, detail="Target parent folder not found")
+    if target_id is not None and await store.owned_folder(db, current_user.id, target_id) is None:
+        raise HTTPException(status_code=404, detail="Target parent folder not found")
 
     # Update folders
     await store.set_parent_of_folders(db, current_user.id, folder_ids, target_id)
