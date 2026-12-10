@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base
 from app.infrastructure.models import LoginCode
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from app.infrastructure.workers import (
     BACKOFF_EXP_CAP,
     MAX_BACKOFF_SECONDS,

@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 
 class User(Base):

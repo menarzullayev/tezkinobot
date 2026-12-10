@@ -26,7 +26,7 @@ from app.infrastructure.database import Base
 from app.infrastructure.models import LoginCode, User
 from app.presentation.api.auth import limiter, verify_login_code
 from app.modules.identity_auth.presentation.schemas import VerifyCodeRequest
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 CODE = "ABCD1234"
 

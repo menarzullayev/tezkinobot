@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version
 from app.config import get_settings
 from app.infrastructure.database import Base
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 
 class RefreshSession(Base):

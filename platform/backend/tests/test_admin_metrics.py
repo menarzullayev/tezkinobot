@@ -43,7 +43,7 @@ from app.presentation.bot.admin import panel
 from app.presentation.bot.admin.panel import _CB_NAV_HOME, _CB_NAV_PREFIX, getme_navigate
 from app.presentation.bot.admin.sections import metrics as metrics_section
 from app.presentation.bot.markup import md_to_html
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from app.presentation.bot.admin.sections.base import PanelContext
 from typing import Any, cast
 

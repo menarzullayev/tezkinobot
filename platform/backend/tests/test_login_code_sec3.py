@@ -17,7 +17,7 @@ from app.modules.identity_auth.infrastructure.refresh_session import RefreshSess
 from app.presentation.api import auth as auth_mod
 from app.presentation.api.auth import limiter
 from app.modules.identity_auth.presentation.schemas import VerifyCodeRequest
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 CODE = "SEC3CODE"
 

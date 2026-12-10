@@ -30,7 +30,7 @@ from app.modules.access_entitlement.infrastructure import metrics as access_metr
 from app.modules.catalog.infrastructure import metrics as catalog_metrics
 from app.modules.identity_auth.infrastructure import metrics as identity_metrics
 from app.modules.notifications.infrastructure import metrics as queue_metrics
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape
 from .base import PanelContext, Section, register

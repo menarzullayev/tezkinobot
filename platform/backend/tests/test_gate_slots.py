@@ -29,7 +29,7 @@ from app.modules.access_entitlement.domain.gate_slots import MAX_VISIBLE, assign
 from app.modules.access_entitlement.infrastructure import gate_slots
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateSlot
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 
 @pytest.fixture

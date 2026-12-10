@@ -30,7 +30,7 @@ from app.modules.access_entitlement.infrastructure import gate_intent
 from app.infrastructure.database import Base
 from app.infrastructure.models import GateIntent
 from app.presentation.bot import film_delivery, gate_watch
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 VIEWER = 5551234
 CHANNEL = -1001999888777

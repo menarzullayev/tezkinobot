@@ -36,7 +36,7 @@ from app.modules.access_entitlement.domain.gate_slots import MAX_VISIBLE
 from app.modules.access_entitlement.infrastructure import gate_slots as slots_store
 from app.infrastructure.database import async_session
 from app.infrastructure.models import GateSlot
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape
 from .base import SECTION_ROUTERS, PanelContext, Section, register

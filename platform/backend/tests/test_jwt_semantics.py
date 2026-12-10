@@ -27,7 +27,7 @@ from app.modules.identity_auth.infrastructure.tokens import (
     verify_token_payload,
 )
 from app.modules.identity_auth.infrastructure.refresh_session import encode_refresh_jwt
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 
 def _b64(raw: bytes) -> str:

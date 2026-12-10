@@ -22,7 +22,7 @@ import app.modules.notifications.infrastructure.service as notif
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import NotificationJob, User
 from app.modules.notifications.infrastructure.jobs import MAX_ATTEMPTS, drain_notification_jobs, enqueue_job
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 _SENT: list[Any] = []
 

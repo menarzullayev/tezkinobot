@@ -44,7 +44,7 @@ from app.modules.identity_auth.presentation.schemas import (
     VerifyCodeRequest,
 )
 from app.infrastructure.telegram import tg_client
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 settings = get_settings()
 
