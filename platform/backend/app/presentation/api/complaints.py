@@ -26,16 +26,15 @@ from core.db.queries.media_queries import get_media_content_by_numeric_id
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
 from app.presentation.api.deps.admin_auth import require_admin
 from app.client_ip import client_ip_key
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.infrastructure.models import Complaint
-from app.modules.access_entitlement.infrastructure.public_titles import get_public_title_for_admin
+from app.modules.access_entitlement.infrastructure.public_titles import delete_public_title, get_public_title_for_admin
+from app.modules.catalog.infrastructure import complaints as complaints_store
 from app.time_utils import utcnow
 
 # Per-endpoint limiter instance (same pattern as routers/auth.py). Enforcement is bound to THIS instance, so it
@@ -132,20 +131,7 @@ async def list_complaints(
 ) -> list[ComplaintListItem]:
     """List complaints newest-first, optionally filtered by status, with a per-film complaint count. The correlated
     subquery counts siblings sharing the same ``numeric_id`` (one round-trip, no N+1)."""
-    sibling = aliased(Complaint)
-    film_complaint_count = (
-        select(func.count(sibling.id))
-        .where(sibling.numeric_id == Complaint.numeric_id)
-        .correlate(Complaint)
-        .scalar_subquery()
-    )
-    stmt = select(Complaint, film_complaint_count.label("film_complaint_count"))
-    if status is not None:
-        stmt = stmt.where(Complaint.status == status)
-    # id desc as a stable tiebreaker so equal created_at instants (fast test inserts) still page deterministically.
-    stmt = stmt.order_by(Complaint.created_at.desc(), Complaint.id.desc()).limit(limit).offset(offset)
-
-    rows = (await db.execute(stmt)).all()
+    rows = await complaints_store.complaint_list_rows(db, status=status, limit=limit, offset=offset)
     return [
         ComplaintListItem(**ComplaintRead.model_validate(c).model_dump(), film_complaint_count=count)
         for c, count in rows
@@ -165,7 +151,7 @@ async def action_complaint(
     """Review a complaint. Unknown id -> 404. ``dismiss`` closes it with no content change; ``hide``/``delete`` reach
     the CORE write layer (resolve numeric_id -> content id, then set_published(False) / delete_content). A film that is
     already gone still marks the complaint (graceful)."""
-    complaint = await db.get(Complaint, complaint_id)
+    complaint = await complaints_store.complaint_by_id(db, complaint_id)
     if complaint is None:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
@@ -207,7 +193,7 @@ async def action_complaint(
             if custom_code:
                 public_title = await get_public_title_for_admin(db, custom_code)
                 if public_title is not None:
-                    await db.delete(public_title)
+                    await delete_public_title(db, public_title)
         complaint.action_taken = "deleted"
 
     complaint.status = "actioned"
