@@ -38,12 +38,12 @@ from datetime import timedelta
 from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.types import LabeledPrice, Message, PreCheckoutQuery
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.infrastructure.database import async_session
+from app.modules.access_entitlement.infrastructure import payments as payments_store
 from app.modules.access_entitlement.infrastructure.entitlement_grants import (
     SCOPE_FILM,
     SCOPE_PREMIUM,
@@ -143,11 +143,7 @@ class PreCheckoutResult:
 
 async def _tx_by_ref(db: AsyncSession, provider_ref: str) -> Transaction | None:
     """The ledger row keyed on (provider='stars', provider_ref) — the idempotency read."""
-    return (
-        await db.execute(
-            select(Transaction).where(Transaction.provider == STARS_PROVIDER, Transaction.provider_ref == provider_ref)
-        )
-    ).scalar_one_or_none()
+    return await payments_store.tx_by_provider_ref(db, STARS_PROVIDER, provider_ref)
 
 
 async def _pending_order(db: AsyncSession, order_id: str) -> Transaction | None:
