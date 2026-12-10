@@ -50,16 +50,30 @@ async def all_folders_ordered(db: AsyncSession, user_id: int) -> list[Folder]:
     return list(result.scalars().all())
 
 
-async def folder_by_id(db: AsyncSession, folder_id: int | None) -> Folder | None:
-    return (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
-
-
-async def file_by_id(db: AsyncSession, file_id: int | None) -> File | None:
-    return (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
-
-
-async def owned_file(db: AsyncSession, user_id: int, file_id: int) -> File | None:
+async def owned_file(db: AsyncSession, user_id: int, file_id: int | None) -> File | None:
     return (await db.execute(select(File).where(File.id == file_id, File.user_id == user_id))).scalar_one_or_none()
+
+
+async def owned_folder(db: AsyncSession, user_id: int, folder_id: int | None) -> Folder | None:
+    return (
+        await db.execute(select(Folder).where(Folder.id == folder_id, Folder.user_id == user_id))
+    ).scalar_one_or_none()
+
+
+async def owned_file_of_telegram_user(db: AsyncSession, telegram_id: int, file_id: int | None) -> File | None:
+    """A file of the Telegram user, or None: another user's id and an unknown id look the same."""
+    user = await user_by_telegram_id(db, telegram_id)
+    if user is None:
+        return None
+    return await owned_file(db, user.id, file_id)
+
+
+async def owned_folder_of_telegram_user(db: AsyncSession, telegram_id: int, folder_id: int | None) -> Folder | None:
+    """A folder of the Telegram user, or None: another user's id and an unknown id look the same."""
+    user = await user_by_telegram_id(db, telegram_id)
+    if user is None:
+        return None
+    return await owned_folder(db, user.id, folder_id)
 
 
 async def files_in_folder(db: AsyncSession, folder_id: int, limit: int) -> list[File]:
