@@ -23,7 +23,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.dml_rowcount import dml_rowcount
+from app.infrastructure.dml_rowcount import dml_rowcount
 from app.infrastructure.models import AnalyticsEvent
 from app.shared.time_utils import utcnow
 

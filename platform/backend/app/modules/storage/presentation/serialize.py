@@ -1,16 +1,8 @@
-"""
-Shared business logic and database queries.
-"""
+"""Storage API serialization: the file dict with its stream and thumbnail URLs (presentation of the storage module)."""
 
 from typing import Any
 
-
 from app.infrastructure.models import File
-
-
-def escape_like(value: str) -> str:
-    """Escape special LIKE/ILIKE characters to prevent SQL injection."""
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def add_urls_to_file(file: File) -> dict[str, Any]:

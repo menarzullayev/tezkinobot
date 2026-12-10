@@ -18,7 +18,7 @@ from app.modules.storage.infrastructure import folders as folder_store
 from app.presentation.api.deps.auth_deps import get_current_user
 from app.modules.storage.presentation.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
 from app.shared.formatting import sanitize_filename
-from app.services import add_urls_to_file
+from app.modules.storage.presentation.serialize import add_urls_to_file
 
 router = APIRouter(prefix="/files", tags=["Files"])
 settings = get_settings()
