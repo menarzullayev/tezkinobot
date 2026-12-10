@@ -156,6 +156,8 @@ module = ["core.*", "db.*", "services.*", "schemas.*", "constants.*", "config.*"
 follow_imports = "silent"
 
 # Tests (0008.70-0008.74): untyped test defs and calls are allowed; every other strict check applies.
+# Recorded debt for 0008.122: the listed test modules keep untyped defs and calls. Reason: typing each one is a test-only
+# change outside the 0007 rollout; remove a module from this list once it is typed.
 [[tool.mypy.overrides]]
 module = [
     "test_admin_catalog",
