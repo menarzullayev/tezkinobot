@@ -27,8 +27,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from app.infrastructure.models import NotificationJob
-from .notifications import broadcast, notify_first_watch_upsell, notify_new_content, run_reminders
-from .time_utils import utcnow
+from app.modules.notifications.infrastructure.service import (
+    broadcast,
+    notify_first_watch_upsell,
+    notify_new_content,
+    run_reminders,
+)
+from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.notification_jobs")
 

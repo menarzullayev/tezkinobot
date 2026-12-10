@@ -297,3 +297,29 @@ type = "forbidden"
 source_modules = ["app.modules.access_entitlement"]
 forbidden_modules = ["app.presentation", "app.main"]
 
+# Feature modules of 0007 F (notifications, catalog, library). Each module keeps its layers; a module-to-module
+# import is named in the contract list, never silent (catalog admin uses the notification job queue, catalog
+# public routes read public titles from access_entitlement).
+[[tool.importlinter.contracts]]
+name = "Notifications domain depends on no outer layer"
+type = "forbidden"
+source_modules = ["app.modules.notifications.domain"]
+forbidden_modules = ["app.modules.notifications.infrastructure", "app.modules.notifications.presentation", "app.infrastructure", "app.presentation", "app.main", "app.composition"]
+
+[[tool.importlinter.contracts]]
+name = "Notifications infrastructure does not depend on presentation or the composition root"
+type = "forbidden"
+source_modules = ["app.modules.notifications.infrastructure"]
+forbidden_modules = ["app.modules.notifications.presentation", "app.presentation", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Library infrastructure does not depend on presentation or the composition root"
+type = "forbidden"
+source_modules = ["app.modules.library"]
+forbidden_modules = ["app.presentation", "app.main", "app.composition"]
+
+[[tool.importlinter.contracts]]
+name = "Catalog does not depend on the composition root"
+type = "forbidden"
+source_modules = ["app.modules.catalog"]
+forbidden_modules = ["app.main", "app.composition"]

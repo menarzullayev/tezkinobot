@@ -18,7 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import PublicTitle
-from app.presentation.api.catalog import (
+from app.modules.catalog.presentation.catalog import (
     browse_catalog,
     get_by_code,
     get_content_detail,

@@ -12,7 +12,7 @@ from pyrogram.errors import FloodWait
 
 import importlib
 
-import app.notifications as notif
+import app.modules.notifications.infrastructure.service as notif
 
 # Other test modules replace `notif.send_to` with a fake and do not restore it; keep the real function from import time.
 _send_to = notif.send_to

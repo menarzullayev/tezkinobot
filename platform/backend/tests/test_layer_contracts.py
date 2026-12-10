@@ -25,6 +25,10 @@ EXPECTED_CONTRACTS = {
     "Access entitlement domain depends on no outer layer",
     "Access application depends on no infrastructure, presentation or composition",
     "Access entitlement does not depend on presentation or the composition root",
+    "Notifications domain depends on no outer layer",
+    "Notifications infrastructure does not depend on presentation or the composition root",
+    "Library infrastructure does not depend on presentation or the composition root",
+    "Catalog does not depend on the composition root",
 }
 
 

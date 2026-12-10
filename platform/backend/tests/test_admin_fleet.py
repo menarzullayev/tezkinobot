@@ -229,7 +229,7 @@ def test_drain_confirm_runs_drainer_and_audits(monkeypatch, caplog):
         ran["called"] = True
         return {"processed": 5, "failed": 1}
 
-    import app.notification_jobs as nj
+    import app.modules.notifications.infrastructure.jobs as nj
 
     monkeypatch.setattr(nj, "drain_notification_jobs", _fake_drain)
 
@@ -251,7 +251,7 @@ def test_drain_confirm_error_degrades_to_toast(monkeypatch):
     async def _boom():
         raise RuntimeError("drainer exploded")
 
-    import app.notification_jobs as nj
+    import app.modules.notifications.infrastructure.jobs as nj
 
     monkeypatch.setattr(nj, "drain_notification_jobs", _boom)
     cb = _FakeCallback(777, _FakeBot(), data=fleet_section._CB_DRAIN_CONFIRM)
@@ -265,7 +265,7 @@ def test_drain_confirm_fail_closed_for_non_admin(monkeypatch):
     async def _boom():
         raise AssertionError("drainer must not run for a non-admin")
 
-    import app.notification_jobs as nj
+    import app.modules.notifications.infrastructure.jobs as nj
 
     monkeypatch.setattr(nj, "drain_notification_jobs", _boom)
     cb = _FakeCallback(555, _FakeBot(), data=fleet_section._CB_DRAIN_CONFIRM)

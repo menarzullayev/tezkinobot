@@ -15,7 +15,13 @@ from sqlalchemy.pool import StaticPool
 
 from core.db.models.media import Series
 from app.presentation.api.deps import admin_auth
-from app.presentation.api.admin_catalog import admin_create, admin_delete, admin_list, admin_set_published, admin_update
+from app.modules.catalog.presentation.admin_catalog import (
+    admin_create,
+    admin_delete,
+    admin_list,
+    admin_set_published,
+    admin_update,
+)
 
 
 # ---- mass-assignment defense (security review): DTO extra=forbid + core-layer allowlist ----
@@ -114,7 +120,7 @@ def test_admin_custom_codes(monkeypatch):
     from core.services import code_mint
     from fastapi import HTTPException
 
-    from app.presentation.api.admin_catalog import CustomCodeCreate, admin_add_custom_code, admin_list_codes
+    from app.modules.catalog.presentation.admin_catalog import CustomCodeCreate, admin_add_custom_code, admin_list_codes
 
     async def _flow():
         engine = create_async_engine(

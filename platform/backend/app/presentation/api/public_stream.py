@@ -49,8 +49,8 @@ from app.modules.identity_auth.domain.hmac_sign import (
     verify_play,
     verify_play_proof,
 )
-from app.notification_jobs import enqueue_job
-from app.notifications import already_sent
+from app.modules.notifications.infrastructure.jobs import enqueue_job
+from app.modules.notifications.infrastructure.service import already_sent
 from app.modules.access_entitlement.infrastructure.public_titles import (
     entry_to_fields,
     get_public_title,

@@ -21,12 +21,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.notifications as notif
+import app.modules.notifications.infrastructure.service as notif
+import app.modules.notifications.domain.policy as policy
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import NotificationJob, NotificationLog, User
-from app.notification_jobs import drain_notification_jobs
-from app.notifications import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
+from app.modules.notifications.infrastructure.jobs import drain_notification_jobs
+from app.modules.notifications.domain.policy import compose_first_watch_upsell
+from app.modules.notifications.infrastructure.service import (
+    already_sent,
+    notify_first_watch_upsell,
+    set_prefs,
+)
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105
@@ -76,7 +82,7 @@ def _sign_init_data(bot_token: str, user_id: int) -> str:
 
 
 def test_compose_first_watch_upsell_is_generic(monkeypatch):
-    monkeypatch.setattr(notif.settings, "entitlement_channel_url", "")
+    monkeypatch.setattr(policy.settings, "entitlement_channel_url", "")
     msg = compose_first_watch_upsell()
     assert "a'zo" in msg  # follow CTA present
     assert "Premium" in msg  # soft premium mention
@@ -84,7 +90,7 @@ def test_compose_first_watch_upsell_is_generic(monkeypatch):
     # PRIVACY: the CTA takes no title argument → structurally cannot name the watched film.
     assert "Superqiz" not in msg
     # A configured channel URL is included as the follow target.
-    monkeypatch.setattr(notif.settings, "entitlement_channel_url", "https://t.me/tezkino")
+    monkeypatch.setattr(policy.settings, "entitlement_channel_url", "https://t.me/tezkino")
     assert "https://t.me/tezkino" in compose_first_watch_upsell()
 
 

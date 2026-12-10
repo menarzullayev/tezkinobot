@@ -303,7 +303,7 @@ class NotificationJob(Base):
 
     The admin notify endpoints + the reminders cron ENQUEUE a row here (fast, crash-safe) instead of running a
     potentially large broadcast INLINE over HTTP — which has a request-timeout ceiling and is lost entirely if
-    the process crashes mid-broadcast. A single in-process worker (`app.notification_jobs.drain_notification_jobs`,
+    the process crashes mid-broadcast. A single in-process worker (`app.modules.notifications.infrastructure.jobs.drain_notification_jobs`,
     in `workers.DEFAULT_JOBS`) drains pending rows and executes them via `notifications.py`, whose `_deliver`
     checkpoint-commits every COMMIT_EVERY so partial progress survives a restart. A row left `running` by a crash
     is reclaimed on the next drain and retried, bounded by MAX_ATTEMPTS. Dedup is checkpoint-granular

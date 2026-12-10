@@ -18,7 +18,7 @@ from app.modules.access_entitlement.infrastructure import gate_intent
 from .database import async_session
 from app.dml_rowcount import dml_rowcount
 from .models import LoginCode
-from app.notification_jobs import drain_notification_jobs
+from app.modules.notifications.infrastructure.jobs import drain_notification_jobs
 from app.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.workers")

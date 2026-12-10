@@ -301,7 +301,7 @@ async def drain_confirm(callback: CallbackQuery) -> None:
         await callback.answer(t("admin.denied"), show_alert=True)
         return
 
-    from app.notification_jobs import drain_notification_jobs
+    from app.modules.notifications.infrastructure.jobs import drain_notification_jobs
 
     try:
         result = await drain_notification_jobs()

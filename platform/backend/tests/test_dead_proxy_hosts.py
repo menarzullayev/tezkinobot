@@ -11,7 +11,7 @@ from app.infrastructure.dead_proxy_hosts import (
     is_dead_proxy_url,
     proxy_urls_all_dead,
 )
-from app.presentation.api.catalog import _variant_labels
+from app.modules.catalog.presentation.catalog import _variant_labels
 from app.presentation.api.public_stream import resolve_proxy_url
 
 

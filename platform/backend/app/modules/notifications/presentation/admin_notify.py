@@ -9,7 +9,7 @@ Two ops actions:
 Durability (reliability quick-win #4): a REAL send (`dry_run=False`) is no longer run inline over the HTTP
 request — which has a timeout ceiling and is lost if the process crashes mid-broadcast. Instead the endpoint
 ENQUEUES a durable `NotificationJob` row (fast) and returns `{"status": "enqueued", "job_id": ...}`; a background
-worker (`app.notification_jobs.drain_notification_jobs`) delivers it restart-safely. A `dry_run` request stays
+worker (`app.modules.notifications.infrastructure.jobs.drain_notification_jobs`) delivers it restart-safely. A `dry_run` request stays
 SYNCHRONOUS (it's a side-effect-free preview of recipient/dedup counts, so it needs no durability) and still
 returns the counts inline — preserving that contract.
 
@@ -28,8 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
-from app.notification_jobs import enqueue_job
-from app.notifications import PREF_FIELDS, broadcast, notify_new_content, run_reminders
+from app.modules.notifications.infrastructure.jobs import enqueue_job
+from app.modules.notifications.domain.policy import PREF_FIELDS
+from app.modules.notifications.infrastructure.service import broadcast, notify_new_content, run_reminders
 
 router = APIRouter(prefix="/admin/notify", tags=["Admin"], dependencies=[Depends(require_admin)])
 
