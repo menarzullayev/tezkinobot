@@ -140,7 +140,7 @@ def test_progress_insert_race_loser_reloads_the_winners_row_and_updates_it(tmp_p
                 fired.append(1)
                 raw = sqlite3.connect(str(db_path))
                 raw.execute(
-                    "INSERT INTO watch_progress (user_id, file_id, position, duration, completed) VALUES (1, 1, 5, 100, 0)"
+                    "INSERT INTO watch_progress (user_id, file_id, position, duration, completed, updated_at) VALUES (1, 1, 5, 100, 0, '2026-01-01 00:00:00')"
                 )
                 raw.commit()
                 raw.close()
