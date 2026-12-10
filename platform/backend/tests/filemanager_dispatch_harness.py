@@ -23,7 +23,7 @@ from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import bot_common
+from app.modules.identity_auth.infrastructure import users as identity_users
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
 from app.modules.storage.presentation import filemanager as fm
@@ -143,9 +143,9 @@ def make_env(monkeypatch: pytest.MonkeyPatch) -> Env:
     loop = asyncio.new_event_loop()
     loop.run_until_complete(_create())
     monkeypatch.setattr(fm, "async_session", factory)
-    monkeypatch.setattr(bot_common, "async_session", factory)
-    monkeypatch.setattr(bot_common, "core_async_session", lambda: FakeCoreSession())
-    monkeypatch.setattr(bot_common, "upsert_core_user", _fake_upsert_core_user)
+    monkeypatch.setattr(identity_users, "async_session", factory)
+    monkeypatch.setattr(identity_users, "core_async_session", lambda: FakeCoreSession())
+    monkeypatch.setattr(identity_users, "upsert_core_user", _fake_upsert_core_user)
 
     # The router is module-level: detach it from the Dispatcher of the previous test before including it again.
     fm.router._parent_router = None

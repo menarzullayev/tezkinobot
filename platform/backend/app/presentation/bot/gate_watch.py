@@ -32,7 +32,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app.composition.access import gate_channels_for
 from app.modules.access_entitlement.infrastructure import gate_intent
 from app.modules.access_entitlement.infrastructure import gate_slots
-from app.bot_common import resolve_user_locale
+from app.presentation.bot.locale import resolve_user_locale
 from app.config import get_settings
 from app.modules.access_entitlement.application.entitlement import membership_rate_limiter
 from app.infrastructure.core_store import core_async_session

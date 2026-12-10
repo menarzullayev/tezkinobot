@@ -20,7 +20,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Audio, CallbackQuery, Document, InlineKeyboardButton, Message, Video
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from app.bot_common import get_or_create_user
+from app.modules.identity_auth.infrastructure.users import get_or_create_user
 from app.shared.formatting import format_duration, format_size, sanitize_filename
 from app.config import get_settings
 from app.infrastructure.database import async_session

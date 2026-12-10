@@ -6,7 +6,7 @@ Covers the DB-backed half of the per-user locale feature:
   * `LocaleMiddleware` resolves the acting user's locale into the contextvar for the handler and resets it after;
   * the `/language` callback updates the DB and confirms in the NEWLY chosen language.
 
-DB harness mirrors test_user_upsert_race: in-memory SQLite + module-global patching of `bot_common.async_session`
+DB harness mirrors test_user_upsert_race: in-memory SQLite + module-global patching of `identity_users.async_session`
 and the best-effort core mirror.
 """
 
@@ -17,10 +17,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import bot_common
+from app.modules.identity_auth.infrastructure import users as identity_users
 from app.infrastructure.database import Base
 from app.infrastructure.models import User
 from app.presentation.bot import i18n
+from app.presentation.bot import locale as locale_mod
 from app.presentation.bot import usersettings as usersettings_mod
 from aiogram.types import CallbackQuery, TelegramObject
 from aiogram.types import User as TgUser
@@ -55,9 +56,9 @@ async def _create_all(engine):
 
 
 def _patch(monkeypatch, session_maker):
-    monkeypatch.setattr(bot_common, "async_session", session_maker)
-    monkeypatch.setattr(bot_common, "core_async_session", lambda: _FakeCoreSession())
-    monkeypatch.setattr(bot_common, "upsert_core_user", _fake_upsert_core_user)
+    monkeypatch.setattr(identity_users, "async_session", session_maker)
+    monkeypatch.setattr(identity_users, "core_async_session", lambda: _FakeCoreSession())
+    monkeypatch.setattr(identity_users, "upsert_core_user", _fake_upsert_core_user)
 
 
 # --------------------------------------------------------------------------- fake aiogram objects
@@ -114,26 +115,26 @@ async def _set_and_resolve_flow(monkeypatch):
     await _create_all(engine)
     _patch(monkeypatch, Session)
 
-    await bot_common.get_or_create_user(111)
+    await identity_users.get_or_create_user(111)
     # default: language unset → uz
-    assert await bot_common.resolve_user_locale(111) == "uz"
+    assert await locale_mod.resolve_user_locale(111) == "uz"
 
-    updated = await bot_common.set_user_language(111, "ru")
+    updated = await locale_mod.set_user_language(111, "ru")
     assert updated is True
-    assert await bot_common.resolve_user_locale(111) == "ru"
+    assert await locale_mod.resolve_user_locale(111) == "ru"
 
     async with Session() as db:
         row = (await db.execute(select(User).where(User.telegram_id == 111))).scalar_one()
         assert row.language == "ru"
 
     # missing user row → uz (never raises)
-    assert await bot_common.resolve_user_locale(999999) == "uz"
+    assert await locale_mod.resolve_user_locale(999999) == "uz"
 
     # a stored value no longer in SUPPORTED_LOCALES (e.g. a removed .po) → uz
     async with Session() as db:
         db.add(User(telegram_id=222, language="zz"))
         await db.commit()
-    assert await bot_common.resolve_user_locale(222) == "uz"
+    assert await locale_mod.resolve_user_locale(222) == "uz"
 
     await engine.dispose()
 
@@ -145,7 +146,7 @@ def test_set_and_resolve_language(monkeypatch):
 def test_set_user_language_rejects_unsupported(monkeypatch):
     # Validation happens before any DB access, so no session is needed.
     with pytest.raises(ValueError):
-        asyncio.run(bot_common.set_user_language(1, "zz"))
+        asyncio.run(locale_mod.set_user_language(1, "zz"))
 
 
 # --------------------------------------------------------------------------- middleware
@@ -156,8 +157,8 @@ async def _middleware_flow(monkeypatch):
     await _create_all(engine)
     _patch(monkeypatch, Session)
 
-    await bot_common.get_or_create_user(333)
-    await bot_common.set_user_language(333, "ru")
+    await identity_users.get_or_create_user(333)
+    await locale_mod.set_user_language(333, "ru")
 
     captured = {}
 
@@ -199,7 +200,7 @@ async def _language_callback_flow(monkeypatch):
     await _create_all(engine)
     _patch(monkeypatch, Session)
 
-    await bot_common.get_or_create_user(444)
+    await identity_users.get_or_create_user(444)
     callback = _FakeCallback("setlang:ru", 444)
     await usersettings_mod.set_language_callback(callback)
 

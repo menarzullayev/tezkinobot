@@ -153,7 +153,7 @@ def test_resolve_user_reports_first_contact_only_once():
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
     from sqlalchemy.pool import StaticPool
 
-    from app import bot_common
+    from app.modules.identity_auth.infrastructure import users as identity_users
     from app.infrastructure.database import Base
 
     async def _run():
@@ -161,13 +161,13 @@ def test_resolve_user_reports_first_contact_only_once():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-        original = vars(bot_common)["async_session"]
-        vars(bot_common)["async_session"] = Session
+        original = vars(identity_users)["async_session"]
+        vars(identity_users)["async_session"] = Session
         try:
-            _, first = await bot_common.resolve_user(4242, "u", "U", None)
-            _, second = await bot_common.resolve_user(4242, "u", "U", None)
+            _, first = await identity_users.resolve_user(4242, "u", "U", None)
+            _, second = await identity_users.resolve_user(4242, "u", "U", None)
         finally:
-            vars(bot_common)["async_session"] = original
+            vars(identity_users)["async_session"] = original
             await engine.dispose()
         return first, second
 

@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import bot_common
+from app.modules.identity_auth.infrastructure import users as identity_users
 from app.infrastructure.database import Base
 from app.infrastructure.models import User
 
@@ -68,8 +68,8 @@ class _MissFirstSession(AsyncSession):
 
 
 def _patch_core_mirror(monkeypatch):
-    monkeypatch.setattr(bot_common, "core_async_session", lambda: _FakeCoreSession())
-    monkeypatch.setattr(bot_common, "upsert_core_user", _fake_upsert_core_user)
+    monkeypatch.setattr(identity_users, "core_async_session", lambda: _FakeCoreSession())
+    monkeypatch.setattr(identity_users, "upsert_core_user", _fake_upsert_core_user)
 
 
 # --------------------------------------------------------------------------- engines
@@ -108,11 +108,11 @@ async def _count_users(Session: async_sessionmaker[AsyncSession], telegram_id: i
 async def _idempotent_flow(monkeypatch):
     engine, Session = _memory_sessionmaker()
     await _create_all(engine)
-    monkeypatch.setattr(bot_common, "async_session", Session)
+    monkeypatch.setattr(identity_users, "async_session", Session)
     _patch_core_mirror(monkeypatch)
 
-    u1 = await bot_common.get_or_create_user(555, username="a")
-    u2 = await bot_common.get_or_create_user(555, username="b")  # second call: SELECT-hit path
+    u1 = await identity_users.get_or_create_user(555, username="a")
+    u2 = await identity_users.get_or_create_user(555, username="b")  # second call: SELECT-hit path
     assert u1.id == u2.id
     assert await _count_users(Session, 555) == 1
     await engine.dispose()
@@ -168,10 +168,10 @@ async def _recovery_flow(monkeypatch):
         await seed.commit()
 
     Session = async_sessionmaker(engine, class_=_MissFirstSession, expire_on_commit=False)
-    monkeypatch.setattr(bot_common, "async_session", Session)
+    monkeypatch.setattr(identity_users, "async_session", Session)
     _patch_core_mirror(monkeypatch)
 
-    user = await bot_common.get_or_create_user(888, username="loser")
+    user = await identity_users.get_or_create_user(888, username="loser")
     assert user.telegram_id == 888
     assert user.username == "winner"  # recovered the winner's row, did not overwrite it
     assert await _count_users(async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False), 888) == 1
@@ -188,12 +188,12 @@ def test_upsert_recovers_from_insert_collision(monkeypatch):
 async def _concurrent_flow(monkeypatch, path):
     engine, Session = _file_sessionmaker(path)
     await _create_all(engine)
-    monkeypatch.setattr(bot_common, "async_session", Session)
+    monkeypatch.setattr(identity_users, "async_session", Session)
     _patch_core_mirror(monkeypatch)
 
     # Fire several upserts for the same telegram_id at once. Whoever loses the INSERT race recovers via the
     # SAVEPOINT re-SELECT — every call must return the same row and none may raise.
-    users = await asyncio.gather(*(bot_common.get_or_create_user(777, username=f"c{i}") for i in range(6)))
+    users = await asyncio.gather(*(identity_users.get_or_create_user(777, username=f"c{i}") for i in range(6)))
     ids = {u.id for u in users}
     assert len(ids) == 1  # all callers observed the one winning row
     assert await _count_users(Session, 777) == 1  # exactly one row inserted

@@ -17,7 +17,7 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 
-from app.bot_common import resolve_user_locale
+from app.presentation.bot.locale import resolve_user_locale
 from .i18n import DEFAULT_LOCALE, reset_locale, set_locale
 
 
