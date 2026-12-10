@@ -41,11 +41,13 @@ class _FakeDispatcher:
     def __init__(self, script):
         self.script = list(script)
         self.calls = 0
+        self.hanging = asyncio.Event()  # set when polling reaches a healthy "hang" step
 
     async def start_polling(self, bot, **kwargs):
         self.calls += 1
         step: Any = self.script.pop(0) if self.script else "hang"
         if step == "hang":
+            self.hanging.set()
             await asyncio.Event().wait()
         if step == "clean":
             return
@@ -66,6 +68,11 @@ def exits(monkeypatch):
     return calls
 
 
+async def _until_hanging(dp: _FakeDispatcher) -> None:
+    """Wait for the healthy step instead of a fixed sleep: a slow runner must not change the call count."""
+    await asyncio.wait_for(dp.hanging.wait(), timeout=5)
+
+
 def _run(coro, timeout=5):
     async def _main():
         return await asyncio.wait_for(coro, timeout)
@@ -82,7 +89,7 @@ def test_transient_failure_is_retried_not_fatal(no_backoff, exits):
 
     async def _go():
         task = asyncio.create_task(_supervise(dp))
-        await asyncio.sleep(0.05)  # let it fail, back off, and re-enter polling
+        await _until_hanging(dp)  # the failure, the backoff and the re-entry into polling have happened
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
@@ -98,7 +105,7 @@ def test_clean_return_counts_as_an_outage(no_backoff, exits):
 
     async def _go():
         task = asyncio.create_task(_supervise(dp))
-        await asyncio.sleep(0.05)
+        await _until_hanging(dp)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
@@ -129,7 +136,7 @@ def test_budget_is_not_spent_by_one_blip_after_a_healthy_run(monkeypatch, no_bac
 
     async def _go():
         task = asyncio.create_task(_supervise(dp))
-        await asyncio.sleep(0.1)
+        await _until_hanging(dp)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
@@ -148,7 +155,7 @@ def test_shutdown_cancellation_is_not_an_outage(no_backoff, exits):
 
     async def _go():
         task = asyncio.create_task(_supervise(dp))
-        await asyncio.sleep(0.01)
+        await _until_hanging(dp)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
