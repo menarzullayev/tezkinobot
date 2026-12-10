@@ -4,11 +4,11 @@ from typing import cast
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.database import get_db
 from app.infrastructure.models import User
+from app.modules.identity_auth.infrastructure import accounts
 from app.modules.identity_auth.infrastructure.auth_session import get_auth_version
 from app.modules.identity_auth.infrastructure.tokens import WEB_SESSION_COOKIE, verify_token_payload
 
@@ -65,8 +65,7 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    result = await db.execute(select(User).where(User.telegram_id == telegram_id))
-    user = result.scalar_one_or_none()
+    user = await accounts.user_by_telegram_id(db, telegram_id)
 
     if not user:
         raise HTTPException(

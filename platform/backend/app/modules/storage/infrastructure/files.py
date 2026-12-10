@@ -68,6 +68,12 @@ async def own_file_plain(db: AsyncSession, user_id: int, file_id: int) -> File |
     return result.scalar_one_or_none()
 
 
+async def file_by_public_hash(db: AsyncSession, public_hash: str) -> File | None:
+    """The file behind a public share link (no ownership check: the hash is the credential)."""
+    result = await db.execute(select(File).where(File.public_hash == public_hash))
+    return result.scalar_one_or_none()
+
+
 async def own_files_by_ids(db: AsyncSession, user_id: int, file_ids: list[int]) -> list[File]:
     """The files among file_ids that belong to the user."""
     result = await db.execute(select(File).where(File.id.in_(file_ids), File.user_id == user_id))

@@ -11,14 +11,14 @@ from pyrogram.types import Photo, Thumbnail
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from slowapi import Limiter
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.auth_deps import get_current_user
 from app.client_ip import client_ip_key
 from app.infrastructure.database import get_db
-from app.infrastructure.models import File, User
+from app.infrastructure.models import User
 from app.infrastructure.streaming import stream_file as stream_file_generator
+from app.modules.storage.infrastructure import files as store
 from app.infrastructure.telegram import get_message_from_channel, tg_client
 
 # Logger for internal debugging (not exposed to users)
@@ -55,8 +55,7 @@ async def stream_file(
 ) -> Response:
     """Stream file from Telegram with range request support for seeking."""
     # Get file from database
-    result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
-    file = result.scalar_one_or_none()
+    file = await store.own_file_plain(db, current_user.id, file_id)
 
     if not file:
         raise HTTPException(status_code=404, detail="File not found")
@@ -121,8 +120,7 @@ async def get_thumbnail(
 ) -> Response:
     """Get file thumbnail."""
     # Get file from database
-    result = await db.execute(select(File).where(File.id == file_id, File.user_id == current_user.id))
-    file = result.scalar_one_or_none()
+    file = await store.own_file_plain(db, current_user.id, file_id)
 
     if not file or not file.thumbnail_file_id:
         raise HTTPException(status_code=404, detail="Thumbnail not found")
@@ -174,8 +172,7 @@ async def stream_public_file(
 ) -> Response:
     """Stream file via public link (no auth required)."""
     # Get file by hash
-    result = await db.execute(select(File).where(File.public_hash == public_hash))
-    file = result.scalar_one_or_none()
+    file = await store.file_by_public_hash(db, public_hash)
 
     if not file:
         raise HTTPException(status_code=404, detail="File not found or link revoked")
