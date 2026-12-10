@@ -31,11 +31,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import delete, func, select, update
 
 from app.modules.access_entitlement.domain.gate_slots import MAX_VISIBLE
+from app.modules.access_entitlement.infrastructure import gate_slots as slots_store
 from app.infrastructure.database import async_session
-from app.infrastructure.models import GateSlot, GateSlotJoin
+from app.infrastructure.models import GateSlot
 from app.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape
@@ -69,14 +69,8 @@ async def _inventory() -> list[tuple[GateSlot, int]]:
     statistic — if the two ever disagreed, the rows are the truth.
     """
     async with async_session() as db:
-        rows = (await db.execute(select(GateSlot).order_by(GateSlot.priority.desc(), GateSlot.id))).scalars().all()
-        counts = dict(
-            (
-                await db.execute(
-                    select(GateSlotJoin.chat_id, func.count(GateSlotJoin.id)).group_by(GateSlotJoin.chat_id)
-                )
-            ).all()
-        )
+        rows = await slots_store.slots_by_priority(db)
+        counts = dict(await slots_store.join_counts_by_chat(db))
     return [(s, int(counts.get(s.chat_id, 0))) for s in rows]
 
 
@@ -224,7 +218,7 @@ async def add_receive(message: Message, state: FSMContext) -> None:
 
     title = chat.title or chat.full_name or str(chat.id)
     async with async_session() as db:
-        existing = (await db.execute(select(GateSlot).where(GateSlot.chat_id == chat.id))).scalar_one_or_none()
+        existing = await slots_store.slot_by_chat_id(db, chat.id)
         if existing is not None:
             existing.title, existing.invite_url, existing.is_active = title, invite_url, True
             await db.commit()
@@ -275,12 +269,12 @@ async def toggle(callback: CallbackQuery) -> None:
         return
     slot_id = int((callback.data or "").removeprefix(_CB_TOGGLE))
     async with async_session() as db:
-        slot = (await db.execute(select(GateSlot).where(GateSlot.id == slot_id))).scalar_one_or_none()
+        slot = await slots_store.slot_by_id(db, slot_id)
         if slot is None:
             await callback.answer(t("getme.slots.gone"), show_alert=True)
             return
         new_state = not slot.is_active
-        await db.execute(update(GateSlot).where(GateSlot.id == slot_id).values(is_active=new_state))
+        await slots_store.set_slot_active(db, slot_id, new_state)
         await db.commit()
 
     audit(callback.from_user.id, "slot_toggle", slot=slot_id, active=new_state)
@@ -298,17 +292,17 @@ async def drop_confirmed(callback: CallbackQuery) -> None:
         return
     slot_id = int((callback.data or "").removeprefix(_CB_DROP_OK))
     async with async_session() as db:
-        slot = (await db.execute(select(GateSlot).where(GateSlot.id == slot_id))).scalar_one_or_none()
+        slot = await slots_store.slot_by_id(db, slot_id)
         if slot is None:
             await callback.answer(t("getme.slots.gone"), show_alert=True)
             return
         # Re-check at press time: a slot that started billing between rendering and pressing must not be
         # deleted — those rows are somebody's invoice.
-        billed = await db.scalar(select(func.count(GateSlotJoin.id)).where(GateSlotJoin.chat_id == slot.chat_id))
+        billed = await slots_store.billed_join_count(db, slot.chat_id)
         if billed:
             await callback.answer(t("getme.slots.drop_billed"), show_alert=True)
             return
-        await db.execute(delete(GateSlot).where(GateSlot.id == slot_id))
+        await slots_store.delete_slot(db, slot_id)
         await db.commit()
 
     audit(callback.from_user.id, "slot_drop", slot=slot_id, result="deleted")
