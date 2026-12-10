@@ -35,6 +35,7 @@ from .client_ip import client_ip_key
 from .config import get_settings
 from app.infrastructure.core_store import init_core_schema
 from app.infrastructure.error_reporting import init_error_reporting
+from app.infrastructure.ops_server import start_ops_server
 from app.infrastructure.database import async_session, get_db, init_db
 from app.infrastructure.observability import check_readiness, metrics_response, request_context_middleware
 from app.modules.access_entitlement.infrastructure.public_titles import seed_public_titles
@@ -240,8 +241,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         rights_check = asyncio.create_task(_check_rights_safely(aiogram_bot), name="gate-slot-rights")
         logger.info("aiogram command bot polling started (funnel + File Manager)")
 
+    ops_task = start_ops_server(settings.ops_port)
     yield
 
+    if ops_task is not None:
+        ops_task.cancel()
     if rights_check is not None:
         rights_check.cancel()
     logger.info("Shutting down...")
