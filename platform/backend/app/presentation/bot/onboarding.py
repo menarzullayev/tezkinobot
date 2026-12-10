@@ -19,7 +19,7 @@ Segments stay: **cold** gets the gate explained up front so the first 403 is exp
 **returning** gets a short line; **admin** gets one extra console row, rendered per-viewer in a private chat,
 with `is_bot_admin` fail-closed on an empty allow-list.
 
-This module owns segment → (text, keyboards) ONLY. The segment SIGNAL is `bot_common.resolve_user`, and
+This module owns segment → (text, keyboards) ONLY. The segment SIGNAL is `identity_auth.infrastructure.users.resolve_user`, and
 `funnel.py` binds the result onto aiogram — DB rules live in neither (ADR-003).
 """
 

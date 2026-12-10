@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app import bot_common
+from app.modules.identity_auth.infrastructure import users as identity_users
 from app.infrastructure.database import Base
 from app.infrastructure.models import User
 from app.time_utils import utcnow
@@ -32,7 +32,7 @@ UID = 987654
 
 @pytest.fixture
 def db(monkeypatch):
-    """A private in-memory store bound into bot_common for the duration of one test."""
+    """A private in-memory store bound into users for the duration of one test."""
 
     async def _make():
         engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
@@ -41,14 +41,14 @@ def db(monkeypatch):
         return engine, async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     engine, Session = asyncio.run(_make())
-    monkeypatch.setattr(bot_common, "async_session", Session)
+    monkeypatch.setattr(identity_users, "async_session", Session)
 
     # The core-store mirror is a separate engine and irrelevant here; its failure path is already
     # non-breaking, but stubbing keeps the test about last_active only.
     async def _noop(*a, **k):
         return None
 
-    monkeypatch.setattr(bot_common, "upsert_core_user", _noop)
+    monkeypatch.setattr(identity_users, "upsert_core_user", _noop)
     yield Session
     asyncio.run(engine.dispose())
 
@@ -77,19 +77,19 @@ def _set_last_active(Session, when):
 
 def test_returning_user_activity_is_recorded(db):
     """THE regression guard: a second contact must move the column."""
-    asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
 
     stale = utcnow() - timedelta(hours=6)
     _set_last_active(db, stale)
 
-    asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
 
     assert _read(db).last_active > stale, "a returning user did not register as active — the metric is a lie again"
 
 
 def test_active_within_24h_counts_returning_users_not_just_new_ones(db):
     """The panel's actual query, against a user created outside the window."""
-    asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
 
     async def _age_the_row():
         async with db() as s:
@@ -99,7 +99,7 @@ def test_active_within_24h_counts_returning_users_not_just_new_ones(db):
             await s.commit()
 
     asyncio.run(_age_the_row())
-    asyncio.run(bot_common.resolve_user(UID, "u", "U", None))  # they come back today
+    asyncio.run(identity_users.resolve_user(UID, "u", "U", None))  # they come back today
 
     since = utcnow() - timedelta(hours=24)
     row = _read(db)
@@ -112,24 +112,24 @@ def test_active_within_24h_counts_returning_users_not_just_new_ones(db):
 
 def test_is_new_still_comes_from_the_insert(db):
     """`last_active` moving must not make a returning user look new (or vice versa)."""
-    _, first = asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
-    _, second = asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    _, first = asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
+    _, second = asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
     assert first is True
     assert second is False, "a returning user was reported as first contact"
 
     # …and still false long after the row was created, when the timestamps have diverged.
     _set_last_active(db, utcnow() - timedelta(days=90))
-    _, third = asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    _, third = asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
     assert third is False
 
 
 def test_write_is_throttled(db):
     """Rapid calls must not each issue an UPDATE — the File Manager calls resolve_user per operation."""
-    asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+    asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
     first = _read(db).last_active
 
     for _ in range(5):
-        asyncio.run(bot_common.resolve_user(UID, "u", "U", None))
+        asyncio.run(identity_users.resolve_user(UID, "u", "U", None))
 
     assert _read(db).last_active == first, (
         "last_active was rewritten within the throttle window — every bot tap now costs a write"
@@ -138,4 +138,4 @@ def test_write_is_throttled(db):
 
 def test_throttle_window_is_far_finer_than_the_metric_window(db):
     """The throttle may be coarse, but never coarse enough to blur a 24h 'active' bucket."""
-    assert timedelta(hours=1) > bot_common._ACTIVITY_TOUCH_AFTER
+    assert timedelta(hours=1) > identity_users._ACTIVITY_TOUCH_AFTER

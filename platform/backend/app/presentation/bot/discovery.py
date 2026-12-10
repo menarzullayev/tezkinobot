@@ -32,7 +32,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app import analytics
-from app.bot_common import get_or_create_user
+from app.modules.identity_auth.infrastructure.users import get_or_create_user
 from app.config import get_settings
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session

@@ -7,7 +7,7 @@ CURRENT locale (set by :class:`app.presentation.bot.middleware.LocaleMiddleware`
 
 Module name is ``usersettings`` (not ``settings``) to avoid shadowing the ``settings = get_settings()`` config
 object bound in :mod:`app.presentation.bot`. Thin surface only: the DB write lives in
-:func:`app.bot_common.set_user_language` (ADR-003).
+:func:`app.presentation.bot.locale.set_user_language` (ADR-003).
 """
 
 import logging
@@ -18,7 +18,8 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InaccessibleMessage, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from app.bot_common import get_or_create_user, set_user_language
+from app.modules.identity_auth.infrastructure.users import get_or_create_user
+from app.presentation.bot.locale import set_user_language
 from . import i18n as _i18n
 from .i18n import ordered_locales, t
 
