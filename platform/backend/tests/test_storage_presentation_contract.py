@@ -64,6 +64,10 @@ def test_checker_passes_planted_clean_presentation(source: str) -> None:
     assert sql_calls(source) == []
 
 
+def test_bot_file_manager_is_under_the_guard() -> None:
+    assert (PRESENTATION / "filemanager.py") in sorted(PRESENTATION.glob("*.py"))
+
+
 def test_storage_presentation_has_no_sql_calls() -> None:
     files = sorted(PRESENTATION.glob("*.py"))
     assert files, "storage presentation modules must exist"

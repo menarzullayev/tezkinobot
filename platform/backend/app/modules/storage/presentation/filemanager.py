@@ -20,16 +20,15 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Audio, CallbackQuery, Document, InlineKeyboardButton, Message, Video
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import func, select, update
-
 from app.bot_common import format_duration, format_size, get_or_create_user, sanitize_filename
 from app.config import get_settings
 from app.infrastructure.database import async_session
-from app.infrastructure.models import File, Folder, User
+from app.infrastructure.models import File, Folder
 from app.infrastructure.telegram import delete_from_storage_channel, forward_to_storage_channel
-from .i18n import t
-from .keyboards import web_entry_button
-from .markup import md_escape
+from app.modules.storage.infrastructure import filemanager as store
+from app.presentation.bot.i18n import t
+from app.presentation.bot.keyboards import web_entry_button
+from app.presentation.bot.markup import md_escape
 
 settings = get_settings()
 logger = logging.getLogger("tezkino.tgbot.filemanager")
@@ -90,13 +89,7 @@ async def myfiles_command(message: Message) -> None:
     if sender is None:
         return
     async with async_session() as db:
-        result = await db.execute(
-            select(File)
-            .where(File.user_id == select(User.id).where(User.telegram_id == sender.id).scalar_subquery())
-            .order_by(File.created_at.desc())
-            .limit(10)
-        )
-        files = result.scalars().all()
+        files = await store.recent_files_by_telegram_id(db, sender.id)
 
     if not files:
         await message.answer(t("files.empty"))
@@ -126,19 +119,11 @@ async def folders_command(message: Message) -> None:
     if sender is None:
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await message.answer(t("common.start_first"))
             return
-        folders = (
-            (
-                await db.execute(
-                    select(Folder).where(Folder.user_id == user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
-                )
-            )
-            .scalars()
-            .all()
-        )
+        folders = await store.root_folders(db, user.id)
 
     kb = InlineKeyboardBuilder()
     if not folders:
@@ -166,15 +151,11 @@ async def newfolder_command(message: Message, command: CommandObject) -> None:
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await message.answer(t("common.start_first"))
             return
-        exists = (
-            await db.execute(
-                select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name, Folder.parent_id.is_(None))
-            )
-        ).scalar_one_or_none()
+        exists = await store.root_folder_named(db, user.id, folder_name)
         if exists:
             await message.answer(t("folder.exists", name=md_escape(folder_name)))
             return
@@ -292,11 +273,11 @@ async def file_command(message: Message, command: CommandObject) -> None:
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await message.answer(t("common.start_first"))
             return
-        file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
+        file = await store.owned_file(db, user.id, file_id)
 
     if not file:
         await message.answer(t("file.not_found_access"))
@@ -343,13 +324,11 @@ async def deletefolder_command(message: Message, command: CommandObject) -> None
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await message.answer(t("common.start_first"))
             return
-        folder = (
-            await db.execute(select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name))
-        ).scalar_one_or_none()
+        folder = await store.folder_named(db, user.id, folder_name)
 
     if not folder:
         await message.answer(t("folder.not_found_named", name=md_escape(folder_name)))
@@ -382,15 +361,11 @@ async def receive_new_folder_name(message: Message, state: FSMContext) -> None:
         return
 
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await message.answer(t("common.start_first"))
             return
-        exists = (
-            await db.execute(
-                select(Folder).where(Folder.user_id == user.id, Folder.name == folder_name, Folder.parent_id.is_(None))
-            )
-        ).scalar_one_or_none()
+        exists = await store.root_folder_named(db, user.id, folder_name)
         if exists:
             await message.answer(t("folder.exists", name=md_escape(folder_name)))
             return
@@ -413,7 +388,7 @@ async def receive_rename_file(message: Message, state: FSMContext) -> None:
         await message.answer(t("rename.invalid_name"))
         return
     async with async_session() as db:
-        file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
+        file = await store.file_by_id(db, file_id)
         if file:
             file.file_name = new_name
             await db.commit()
@@ -436,7 +411,7 @@ async def receive_rename_folder(message: Message, state: FSMContext) -> None:
         await message.answer(t("rename.invalid_name"))
         return
     async with async_session() as db:
-        folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
+        folder = await store.folder_by_id(db, folder_id)
         if folder:
             folder.name = new_name
             await db.commit()
@@ -454,18 +429,7 @@ async def cb_show_files(callback: CallbackQuery) -> None:
     if sender is None:
         return
     async with async_session() as db:
-        files = (
-            (
-                await db.execute(
-                    select(File)
-                    .where(File.user_id == select(User.id).where(User.telegram_id == sender.id).scalar_subquery())
-                    .order_by(File.created_at.desc())
-                    .limit(10)
-                )
-            )
-            .scalars()
-            .all()
-        )
+        files = await store.recent_files_by_telegram_id(db, sender.id)
 
     if not files:
         if callback.message is not None:
@@ -502,11 +466,11 @@ async def cb_open_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
+        folder = await store.folder_by_id(db, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
-        files = (await db.execute(select(File).where(File.folder_id == folder_id).limit(10))).scalars().all()
+        files = await store.files_in_folder(db, folder_id, 10)
 
     text = t("folder.open_header", name=md_escape(folder.name))
     if not files:
@@ -534,19 +498,11 @@ async def cb_back_folders(callback: CallbackQuery) -> None:
     if sender is None:
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
-        folders = (
-            (
-                await db.execute(
-                    select(Folder).where(Folder.user_id == user.id, Folder.parent_id.is_(None)).order_by(Folder.name)
-                )
-            )
-            .scalars()
-            .all()
-        )
+        folders = await store.root_folders(db, user.id)
 
     kb = InlineKeyboardBuilder()
     if not folders:
@@ -572,13 +528,11 @@ async def cb_move(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
-        folders = (
-            (await db.execute(select(Folder).where(Folder.user_id == user.id).order_by(Folder.name))).scalars().all()
-        )
+        folders = await store.all_folders_ordered(db, user.id)
 
     if not folders:
         await callback.answer(t("move.no_folders"), show_alert=True)
@@ -602,7 +556,7 @@ async def cb_moveto(callback: CallbackQuery) -> None:
     file_id = int(parts[1])
     folder_id = int(parts[2]) if parts[2] != "0" else None
     async with async_session() as db:
-        file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
+        file = await store.file_by_id(db, file_id)
         if file:
             file.folder_id = folder_id
             await db.commit()
@@ -618,7 +572,7 @@ async def cb_rename_file(callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
+        file = await store.file_by_id(db, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -637,7 +591,7 @@ async def cb_del_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
+        file = await store.file_by_id(db, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -662,13 +616,13 @@ async def cb_confirm_del_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        file = (await db.execute(select(File).where(File.id == file_id))).scalar_one_or_none()
+        file = await store.file_by_id(db, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
         file_name = file.file_name
         channel_msg_id = file.channel_message_id
-        await db.delete(file)
+        await store.delete_row(db, file)
         await db.commit()
     await delete_from_storage_channel(channel_msg_id)  # pyrotgfork MTProto
     if isinstance(callback.message, Message):
@@ -683,7 +637,7 @@ async def cb_rename_folder(callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
+        folder = await store.folder_by_id(db, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
@@ -702,12 +656,12 @@ async def cb_del_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
+        folder = await store.folder_by_id(db, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         folder_name = folder.name
-        count = (await db.execute(select(func.count()).where(File.folder_id == folder_id))).scalar() or 0
+        count = await store.count_files_in_folder(db, folder_id)
 
     text = t("folder.delete_confirm_base", name=md_escape(folder_name))
     if count > 0:
@@ -729,13 +683,13 @@ async def cb_confirm_del_folder(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        folder = (await db.execute(select(Folder).where(Folder.id == folder_id))).scalar_one_or_none()
+        folder = await store.folder_by_id(db, folder_id)
         if not folder:
             await callback.answer(t("toast.folder_not_found"), show_alert=True)
             return
         folder_name = folder.name
-        await db.execute(update(File).where(File.folder_id == folder_id).values(folder_id=None))
-        await db.delete(folder)
+        await store.detach_files_from_folder(db, folder_id)
+        await store.delete_row(db, folder)
         await db.commit()
     if isinstance(callback.message, Message):
         await callback.message.edit_text(t("folder.deleted", name=md_escape(folder_name)))
@@ -752,11 +706,11 @@ async def cb_share_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
-        file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
+        file = await store.owned_file(db, user.id, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return
@@ -782,11 +736,11 @@ async def cb_unshare_file(callback: CallbackQuery) -> None:
         await callback.answer()
         return
     async with async_session() as db:
-        user = (await db.execute(select(User).where(User.telegram_id == sender.id))).scalar_one_or_none()
+        user = await store.user_by_telegram_id(db, sender.id)
         if not user:
             await callback.answer(t("toast.start_first"), show_alert=True)
             return
-        file = (await db.execute(select(File).where(File.id == file_id, File.user_id == user.id))).scalar_one_or_none()
+        file = await store.owned_file(db, user.id, file_id)
         if not file:
             await callback.answer(t("toast.file_not_found"), show_alert=True)
             return

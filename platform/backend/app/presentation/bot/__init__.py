@@ -29,7 +29,7 @@ from .admin import build_admin_routers
 from .discovery import router as discovery_router
 from .emoji_base import base_glyphs, resolve_emoji_id
 from .fallback import router as fallback_router
-from .filemanager import router as filemanager_router
+from app.modules.storage.presentation.filemanager import router as filemanager_router
 from .film_delivery import router as film_delivery_router
 from .funnel import router as funnel_router
 from .gate_slot_health import router as gate_slot_health_router

@@ -17,7 +17,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, User
-from app.presentation.bot import filemanager as fm
+from app.modules.storage.presentation import filemanager as fm
 from app.presentation.bot.i18n import t
 
 
