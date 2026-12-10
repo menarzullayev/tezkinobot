@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 import app.modules.notifications.infrastructure.service as notif
+import app.modules.notifications.domain.policy as policy
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import NotificationJob, NotificationLog, User
@@ -76,7 +77,7 @@ def _sign_init_data(bot_token: str, user_id: int) -> str:
 
 
 def test_compose_first_watch_upsell_is_generic(monkeypatch):
-    monkeypatch.setattr(notif.settings, "entitlement_channel_url", "")
+    monkeypatch.setattr(policy.settings, "entitlement_channel_url", "")
     msg = compose_first_watch_upsell()
     assert "a'zo" in msg  # follow CTA present
     assert "Premium" in msg  # soft premium mention
@@ -84,7 +85,7 @@ def test_compose_first_watch_upsell_is_generic(monkeypatch):
     # PRIVACY: the CTA takes no title argument → structurally cannot name the watched film.
     assert "Superqiz" not in msg
     # A configured channel URL is included as the follow target.
-    monkeypatch.setattr(notif.settings, "entitlement_channel_url", "https://t.me/tezkino")
+    monkeypatch.setattr(policy.settings, "entitlement_channel_url", "https://t.me/tezkino")
     assert "https://t.me/tezkino" in compose_first_watch_upsell()
 
 
