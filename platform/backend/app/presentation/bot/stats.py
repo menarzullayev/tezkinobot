@@ -26,11 +26,11 @@ import logging
 import time
 from typing import NamedTuple, TypedDict
 
-from sqlalchemy import func, select
 
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
-from app.infrastructure.models import User
+from app.modules.catalog.infrastructure import headline as catalog_store
+from app.modules.identity_auth.infrastructure import accounts
 
 logger = logging.getLogger("tezkino.tgbot.stats")
 
@@ -52,11 +52,8 @@ _cache: _Cache = {"at": 0.0, "value": Headline(None, None)}
 
 async def _count_published_titles() -> int | None:
     try:
-        from core.db.models.media import MediaContent
-
         async with core_async_session() as core_db:
-            stmt = select(func.count(MediaContent.id)).where(MediaContent.is_published.is_(True))
-            return int((await core_db.execute(stmt)).scalar_one())
+            return int(await catalog_store.count_published_titles(core_db))
     except Exception:
         logger.debug("headline: title count unavailable", exc_info=True)
         return None
@@ -65,7 +62,7 @@ async def _count_published_titles() -> int | None:
 async def _count_viewers() -> int | None:
     try:
         async with async_session() as db:
-            return int((await db.execute(select(func.count(User.id)))).scalar_one())
+            return int(await accounts.count_users(db))
     except Exception:
         logger.debug("headline: viewer count unavailable", exc_info=True)
         return None

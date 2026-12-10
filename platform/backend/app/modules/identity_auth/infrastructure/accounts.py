@@ -7,7 +7,7 @@ single DELETE ... WHERE, because the rowcount of that statement is the race guar
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,3 +37,9 @@ async def claim_login_code(db: AsyncSession, code: str, now: datetime) -> Result
             LoginCode.expires_at >= now,
         )
     )
+
+
+async def count_users(db: AsyncSession) -> int:
+    """Every account (the headline's viewer count)."""
+    value: int = (await db.execute(select(func.count(User.id)))).scalar_one()
+    return value
