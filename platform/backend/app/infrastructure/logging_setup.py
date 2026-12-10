@@ -116,3 +116,6 @@ def configure_logging(level: str = "INFO", *, log_format: str | None = None, str
     else:
         root.setLevel("INFO")
         structlog.get_logger("logging_setup").warning("log_level_invalid", value=level)
+    # httpx and httpcore log every request URL at INFO; a Healthchecks ping URL carries its key (see heartbeat.py).
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)

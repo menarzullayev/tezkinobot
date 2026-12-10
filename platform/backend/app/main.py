@@ -28,6 +28,8 @@ logging.getLogger("pyrogram").setLevel(logging.INFO)
 # .telegram) runs no_updates and only serves MTProto calls (2GB forward/delete, streaming, entitlement).
 import asyncio
 
+import httpx
+
 from aiogram import Bot, Dispatcher
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +37,7 @@ from .client_ip import client_ip_key
 from .config import get_settings
 from app.infrastructure.core_store import init_core_schema
 from app.infrastructure.error_reporting import init_error_reporting
+from app.infrastructure import heartbeat
 from app.infrastructure.ops_server import start_ops_server
 from app.infrastructure.database import async_session, get_db, init_db
 from app.infrastructure.observability import check_readiness, metrics_response, request_context_middleware
@@ -241,9 +244,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         rights_check = asyncio.create_task(_check_rights_safely(aiogram_bot), name="gate-slot-rights")
         logger.info("aiogram command bot polling started (funnel + File Manager)")
 
+    heartbeat_client = httpx.AsyncClient(timeout=10)
+    heartbeat_task = asyncio.create_task(
+        heartbeat.run(
+            heartbeat.Beat(settings.hc_ping_key, "tezkinobot-app", heartbeat_client),
+            lambda: heartbeat.telegram_answers(aiogram_bot),
+        ),
+        name="heartbeat",
+    )
     ops_task = start_ops_server(settings.ops_port)
     yield
 
+    heartbeat_task.cancel()
+    await heartbeat_client.aclose()
     if ops_task is not None:
         ops_task.cancel()
     if rights_check is not None:
