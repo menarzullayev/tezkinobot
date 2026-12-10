@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
-from app.presentation.api.folders import delete_folder, get_folder, get_folder_tree, update_folder
+from app.modules.storage.presentation.folders import delete_folder, get_folder, get_folder_tree, update_folder
 from app.schemas import FolderUpdate
 
 
@@ -134,7 +134,9 @@ def test_update_folder_move_into_itself_is_400_and_unknown_target_is_404() -> No
         assert (self_move.value.status_code, self_move.value.detail) == (400, "Cannot move folder into itself")
 
         with pytest.raises(HTTPException) as missing:
-            await update_folder(folder_id=folder.id, update_data=FolderUpdate(parent_id=999_999), db=db, current_user=user)
+            await update_folder(
+                folder_id=folder.id, update_data=FolderUpdate(parent_id=999_999), db=db, current_user=user
+            )
         assert (missing.value.status_code, missing.value.detail) == (404, "Parent folder not found")
 
     _run_with_db(flow)
@@ -191,7 +193,7 @@ def test_delete_folder_without_move_deletes_files_from_telegram_and_db(monkeypat
     async def fake_delete(ids: list[int]) -> None:
         sent.append(list(ids))
 
-    monkeypatch.setattr("app.presentation.api.folders.delete_from_storage_channel", fake_delete)
+    monkeypatch.setattr("app.modules.storage.presentation.folders.delete_from_storage_channel", fake_delete)
 
     async def flow(db: AsyncSession) -> None:
         user = User(id=1, telegram_id=100, username="u")

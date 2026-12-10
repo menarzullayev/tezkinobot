@@ -323,3 +323,9 @@ name = "Catalog does not depend on the composition root"
 type = "forbidden"
 source_modules = ["app.modules.catalog"]
 forbidden_modules = ["app.main", "app.composition"]
+
+[[tool.importlinter.contracts]]
+name = "Storage does not depend on the composition root"
+type = "forbidden"
+source_modules = ["app.modules.storage"]
+forbidden_modules = ["app.main", "app.composition"]
