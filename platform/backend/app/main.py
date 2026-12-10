@@ -50,7 +50,7 @@ from .presentation.api import (
     streaming_router,
     tv_router,
 )
-from .presentation.api.admin_notify import router as admin_notify_router
+from app.modules.notifications.presentation.admin_notify import router as admin_notify_router
 from .presentation.api.engagement import catalog_engagement_router, me_engagement_router
 from .presentation.api.me import router as me_router
 from .presentation.api.public_stream import public_health_payload

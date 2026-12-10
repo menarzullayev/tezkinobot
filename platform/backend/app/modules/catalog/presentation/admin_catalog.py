@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
-from app.notification_jobs import enqueue_job
+from app.modules.notifications.infrastructure.jobs import enqueue_job
 
 logger = logging.getLogger(__name__)
 

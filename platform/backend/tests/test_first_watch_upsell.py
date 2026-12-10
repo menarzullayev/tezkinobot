@@ -21,12 +21,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.notifications as notif
+import app.modules.notifications.infrastructure.service as notif
 import app.presentation.api.public_stream as ps
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import NotificationJob, NotificationLog, User
-from app.notification_jobs import drain_notification_jobs
-from app.notifications import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
+from app.modules.notifications.infrastructure.jobs import drain_notification_jobs
+from app.modules.notifications.infrastructure.service import already_sent, compose_first_watch_upsell, notify_first_watch_upsell, set_prefs
 
 ADMIN_TOKEN = "test-admin-token"  # noqa: S105
 BOT_TOKEN = "123456:TEST-BOT-TOKEN-abcDEF"  # noqa: S105

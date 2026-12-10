@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from .dml_rowcount import dml_rowcount
+from app.dml_rowcount import dml_rowcount
 
 
 async def list_favorites(core_db: AsyncSession, telegram_id: int, profile_id: int) -> list[Favorite]:

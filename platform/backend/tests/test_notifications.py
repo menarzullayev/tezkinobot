@@ -17,10 +17,10 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.notifications as notif
+import app.modules.notifications.infrastructure.service as notif
 from app.infrastructure.database import Base as PlatformBase
 from app.infrastructure.models import User
-from app.notifications import (
+from app.modules.notifications.infrastructure.service import (
     add_follow,
     broadcast,
     compose_new_content,

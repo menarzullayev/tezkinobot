@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.core_profiles import ensure_default_profile
-from app.core_resume import get_resume, upsert_resume
+from app.modules.library.infrastructure.resume import get_resume, upsert_resume
 
 
 def _core_sessionmaker():

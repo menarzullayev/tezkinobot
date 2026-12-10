@@ -2,9 +2,9 @@
 Router package initialization.
 """
 
-from .admin_catalog import router as admin_catalog_router
+from app.modules.catalog.presentation.admin_catalog import router as admin_catalog_router
 from .auth import router as auth_router
-from .catalog import router as catalog_router
+from app.modules.catalog.presentation.catalog import router as catalog_router
 from .complaints import admin_router as admin_complaints_router
 from .complaints import router as complaints_router
 from .files import router as files_router
