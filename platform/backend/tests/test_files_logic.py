@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
 from app.modules.storage.presentation.files import update_file
-from app.schemas import FileUpdate
+from app.modules.storage.presentation.schemas import FileUpdate
 
 
 def _sessionmaker():

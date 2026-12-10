@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
 from app.modules.storage.presentation.folders import delete_folder, get_folder, get_folder_tree, update_folder
-from app.schemas import FolderUpdate
+from app.modules.storage.presentation.schemas import FolderUpdate
 
 
 def _run_with_db(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:

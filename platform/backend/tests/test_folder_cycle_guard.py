@@ -17,7 +17,7 @@ from app.infrastructure.database import Base
 from app.infrastructure.models import Folder, User
 from app.modules.storage.infrastructure.folders import DESCENDANT_IDS_SQL
 from app.modules.storage.presentation.folders import batch_move_folders, update_folder
-from app.schemas import FolderUpdate
+from app.modules.storage.presentation.schemas import FolderUpdate
 
 
 def _run_memory(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:

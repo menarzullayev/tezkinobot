@@ -16,7 +16,7 @@ from app.infrastructure.telegram import delete_from_storage_channel
 from app.modules.storage.infrastructure import files as store
 from app.modules.storage.infrastructure import folders as folder_store
 from app.presentation.api.deps.auth_deps import get_current_user
-from app.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
+from app.modules.storage.presentation.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
 from app.shared.formatting import sanitize_filename
 from app.services import add_urls_to_file
 

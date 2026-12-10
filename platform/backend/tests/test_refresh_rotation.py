@@ -14,7 +14,7 @@ from app.infrastructure.database import Base
 from app.infrastructure.models import User
 from app.modules.identity_auth.infrastructure.refresh_session import RefreshSession, issue_refresh_token
 from app.presentation.api.auth import refresh_token as refresh_endpoint
-from app.schemas import RefreshTokenRequest
+from app.modules.identity_auth.presentation.schemas import RefreshTokenRequest
 
 
 def _sessionmaker():

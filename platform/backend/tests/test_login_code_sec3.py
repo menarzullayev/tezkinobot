@@ -16,7 +16,7 @@ from app.infrastructure.models import LoginCode, User
 from app.modules.identity_auth.infrastructure.refresh_session import RefreshSession  # noqa: F401
 from app.presentation.api import auth as auth_mod
 from app.presentation.api.auth import limiter
-from app.schemas import VerifyCodeRequest
+from app.modules.identity_auth.presentation.schemas import VerifyCodeRequest
 from app.time_utils import utcnow
 
 CODE = "SEC3CODE"

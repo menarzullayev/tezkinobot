@@ -29,7 +29,7 @@ from app.modules.storage.presentation.files import (
     update_file,
     update_progress,
 )
-from app.schemas import FileUpdate, WatchProgressUpdate
+from app.modules.storage.presentation.schemas import FileUpdate, WatchProgressUpdate
 
 
 def _run_memory(flow: Callable[[AsyncSession], Awaitable[None]]) -> None:

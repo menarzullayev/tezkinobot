@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
 from app.modules.storage.presentation.folders import batch_move_folders, create_folder, list_folders
-from app.schemas import FolderCreate
+from app.modules.storage.presentation.schemas import FolderCreate
 
 
 def _sessionmaker():
