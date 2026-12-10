@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.infrastructure.database import Base
-from app.dml_rowcount import dml_rowcount
+from app.infrastructure.dml_rowcount import dml_rowcount
 from app.shared.time_utils import as_naive_utc, utcnow
 from app.modules.access_entitlement.domain.promo import (
     DuplicatePromoCodeError,

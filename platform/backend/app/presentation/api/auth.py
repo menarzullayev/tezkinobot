@@ -24,7 +24,7 @@ from app.modules.identity_auth.infrastructure.users import get_or_create_user
 from app.presentation.api.deps.client_ip import client_ip_key
 from app.config import get_settings
 from app.infrastructure.database import get_db
-from app.dml_rowcount import dml_rowcount
+from app.infrastructure.dml_rowcount import dml_rowcount
 from app.modules.identity_auth.infrastructure.login_widget import verify_login_widget_async
 from app.infrastructure.models import LoginCode, User
 from app.modules.identity_auth.infrastructure.refresh_session import (

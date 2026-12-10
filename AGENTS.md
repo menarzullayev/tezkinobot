@@ -23,6 +23,9 @@
   statement, session and commit points. The AST guard in `tests/test_storage_presentation_contract.py` checks the storage
   presentation now; it covers all of presentation once the open move PRs are merged.
 - Commits stay in the code that owns the transaction (the handler or route), not in the query helpers.
+- Outside the layers, each with its reason: `app/main.py` (entry point and composition root), `app/config.py` (settings
+  from the environment), `app/composition/access.py` (composition root of the access wiring), `app/__init__.py` (package
+  marker).
 
 ## Moves
 - A move changes no behaviour. Characterization tests come first where a path has no test. Then the move, then a proof:

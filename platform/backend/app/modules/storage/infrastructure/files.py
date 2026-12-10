@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.infrastructure.models import File, WatchProgress
-from app.services import escape_like
+from app.shared.like import escape_like
 
 
 async def list_page(

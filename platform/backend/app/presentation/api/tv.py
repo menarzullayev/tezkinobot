@@ -14,7 +14,8 @@ from app.infrastructure.models import User
 from app.modules.storage.infrastructure import filemanager as store
 from app.modules.storage.infrastructure import tv as tv_store
 from app.modules.storage.infrastructure import files as files_store
-from app.services import add_urls_to_file, escape_like
+from app.modules.storage.presentation.serialize import add_urls_to_file
+from app.shared.like import escape_like
 
 router = APIRouter(prefix="/tv", tags=["TV"])
 settings = get_settings()
