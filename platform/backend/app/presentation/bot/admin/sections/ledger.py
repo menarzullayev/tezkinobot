@@ -54,7 +54,7 @@ def _register_i18n_keys() -> None:
     except Exception:
         logger.debug("getme ledger: i18n key bootstrap skipped", exc_info=True)
         return
-    i18n._REFERENCE_KEYS = i18n._REFERENCE_KEYS | keys
+    i18n.register_reference_keys(keys)
 
 
 _register_i18n_keys()

@@ -147,7 +147,7 @@ def _stub_probes(monkeypatch):
     # policy) instead of raising, exactly as the integrate phase will once it merges _i18n/diagnostics.json.
     _i18n_json = Path(diag.__file__).parent / "_i18n" / "diagnostics.json"
     seeded = frozenset(json.loads(_i18n_json.read_text(encoding="utf-8")))
-    monkeypatch.setattr(i18n, "_REFERENCE_KEYS", i18n._REFERENCE_KEYS | seeded)
+    i18n.register_reference_keys(seeded)
 
     def _status():
         return {

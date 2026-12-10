@@ -21,7 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-from app.presentation.bot import i18n
+from app.presentation.bot import fluent_texts, i18n
 from app.presentation.bot.admin import panel
 from app.presentation.bot.admin.panel import _CB_NAV_PREFIX, getme_navigate
 from app.presentation.bot.admin.sections import fleet as fleet_section
@@ -38,10 +38,9 @@ from app.presentation.bot.markup import md_to_html
 # keys resolvable for the whole session, mirroring the post-integrate state — regardless of module interleaving.
 def _seed_fleet_i18n() -> None:
     strings = json.loads((Path(fleet_section.__file__).parent / "_i18n" / "fleet.json").read_text(encoding="utf-8"))
-    tr = i18n._TRANSLATIONS[i18n.DEFAULT_LOCALE]
-    catalog: dict[str, str] = cast(Any, tr)._catalog
-    catalog.update({k: v["uz"] for k, v in strings.items() if k not in catalog})
-    i18n._REFERENCE_KEYS = i18n._REFERENCE_KEYS | frozenset(strings.keys())
+    for key, per_locale in strings.items():
+        fluent_texts.register(i18n.DEFAULT_LOCALE, key, per_locale["uz"])
+    i18n.register_reference_keys(frozenset(strings.keys()))
 
 
 _seed_fleet_i18n()
