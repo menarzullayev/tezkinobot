@@ -1,4 +1,4 @@
-from app.comment_moderation import normalize_comment_body, validate_comment_body
+from app.modules.library.domain.comment_moderation import normalize_comment_body, validate_comment_body
 
 
 def test_normalize_collapses_whitespace():
