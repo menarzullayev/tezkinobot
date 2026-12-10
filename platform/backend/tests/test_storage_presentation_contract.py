@@ -10,6 +10,8 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 PRESENTATION = BACKEND / "app" / "modules" / "storage" / "presentation"
+ALL_PRESENTATION = BACKEND / "app" / "presentation"
+PLANTED_FIXTURE = BACKEND / "tests" / "fixtures" / "presentation_guard" / "planted_select.py"
 
 SQL_CALL_NAMES = {"select", "update", "delete", "text"}
 SQL_METHOD_NAMES = {"execute", "delete", "update"}
@@ -73,3 +75,24 @@ def test_storage_presentation_has_no_sql_calls() -> None:
     assert files, "storage presentation modules must exist"
     problems = {str(p.relative_to(BACKEND)): sql_calls(p.read_text(encoding="utf-8")) for p in files}
     assert {k: v for k, v in problems.items() if v} == {}
+
+
+def _presentation_files() -> list[Path]:
+    return sorted(p for p in ALL_PRESENTATION.rglob("*.py") if "__pycache__" not in p.parts)
+
+
+def test_all_presentation_has_no_sql_calls() -> None:
+    """Zero allowed: every SQL call in app/presentation lives in a module's infrastructure."""
+    files = _presentation_files()
+    assert ALL_PRESENTATION / "api" / "tv.py" in files, "the scan must reach the API routes"
+    assert ALL_PRESENTATION / "bot" / "admin" / "panel.py" in files, "the scan must reach the bot admin"
+    problems = {str(p.relative_to(BACKEND)): sql_calls(p.read_text(encoding="utf-8")) for p in files}
+    assert {k: v for k, v in problems.items() if v} == {}
+
+
+def test_planted_presentation_select_fails_the_guard() -> None:
+    """Negative case: a presentation module with select() must be flagged by the same check."""
+    source = PLANTED_FIXTURE.read_text(encoding="utf-8")
+    flagged = sql_calls(source)
+    assert flagged, "the planted select() in the fixture must be flagged"
+    assert any(call.startswith("select()") for call in flagged)
