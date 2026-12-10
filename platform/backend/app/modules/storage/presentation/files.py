@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.infrastructure.database import get_db
-from app.infrastructure.models import File, User, WatchProgress
+from app.infrastructure.models import User, WatchProgress
 from app.infrastructure.telegram import delete_from_storage_channel
 from app.modules.storage.infrastructure import files as store
 from app.modules.storage.infrastructure import folders as folder_store
@@ -132,9 +132,11 @@ async def update_file(
         target_folder_id = update_data.folder_id if update_data.folder_id != 0 else None
         # IDOR guard: verify the target folder belongs to current_user before moving into it
         # (mirrors batch_move_files). Without this a user could move a file into another user's folder.
-        if target_folder_id is not None:
-            if await folder_store.owned_folder(db, current_user.id, target_folder_id) is None:
-                raise HTTPException(status_code=404, detail="Target folder not found")
+        if (
+            target_folder_id is not None
+            and await folder_store.owned_folder(db, current_user.id, target_folder_id) is None
+        ):
+            raise HTTPException(status_code=404, detail="Target folder not found")
         file.folder_id = target_folder_id
 
     await db.commit()
@@ -321,9 +323,8 @@ async def batch_move_files(
         folder_id = None
 
     # Verify target folder belongs to user
-    if folder_id is not None:
-        if await folder_store.owned_folder(db, current_user.id, folder_id) is None:
-            raise HTTPException(status_code=404, detail="Target folder not found")
+    if folder_id is not None and await folder_store.owned_folder(db, current_user.id, folder_id) is None:
+        raise HTTPException(status_code=404, detail="Target folder not found")
 
     # Update files
     await store.reparent_files(db, current_user.id, file_ids, folder_id)

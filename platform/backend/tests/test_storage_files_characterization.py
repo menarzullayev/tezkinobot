@@ -106,7 +106,7 @@ def test_get_progress_without_row_returns_zeroes() -> None:
 
 def test_progress_for_other_users_or_unknown_file_is_404() -> None:
     async def flow(db: AsyncSession) -> None:
-        me, other = _two_users(db)
+        me, _ = _two_users(db)
         theirs = _file(2, None, "theirs", 1)
         db.add(theirs)
         await db.commit()
@@ -141,7 +141,7 @@ def test_progress_insert_race_loser_reloads_the_winners_row_and_updates_it(tmp_p
 
         fired: list[int] = []
 
-        def competing_insert(conn, cursor, statement, params, context, executemany):  # noqa: ANN001, ARG001
+        def competing_insert(conn, cursor, statement, params, context, executemany):
             if not fired and re.match(r"\s*insert into watch_progress", statement, re.IGNORECASE):
                 fired.append(1)
                 raw = sqlite3.connect(str(db_path))
