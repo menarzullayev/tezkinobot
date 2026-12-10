@@ -139,6 +139,9 @@ async def update_folder(
         # Verify target parent folder belongs to current user (security check)
         if update_data.parent_id != 0 and await store.owned_folder(db, current_user.id, update_data.parent_id) is None:
             raise HTTPException(status_code=404, detail="Parent folder not found")
+        # A folder cannot move into its own subtree: that would make a cycle in the parent chain.
+        if update_data.parent_id != 0 and update_data.parent_id in await store.descendant_folder_ids(db, folder_id):
+            raise HTTPException(status_code=400, detail="Cannot move a folder into its own subfolder")
 
         folder.parent_id = update_data.parent_id if update_data.parent_id != 0 else None
 
@@ -265,6 +268,11 @@ async def batch_move_folders(
     # Verify target parent folder belongs to user
     if target_id is not None and await store.owned_folder(db, current_user.id, target_id) is None:
         raise HTTPException(status_code=404, detail="Target parent folder not found")
+    # Same rule as PATCH: no moved folder may end up inside its own subtree.
+    if target_id is not None:
+        for moved_id in folder_ids:
+            if target_id in await store.descendant_folder_ids(db, moved_id):
+                raise HTTPException(status_code=400, detail="Cannot move a folder into its own subfolder")
 
     # Update folders
     await store.set_parent_of_folders(db, current_user.id, folder_ids, target_id)
