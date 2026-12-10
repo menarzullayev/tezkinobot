@@ -25,7 +25,7 @@ from aiogram.types import Chat, Message
 from app.infrastructure.database import Base
 from app.infrastructure.models import LoginCode
 from app.presentation.bot import funnel as funnel_mod
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 VICTIM_ID = 1808327630
 ATTACKER_ID = 4242

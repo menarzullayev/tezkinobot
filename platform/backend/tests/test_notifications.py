@@ -33,7 +33,7 @@ from app.modules.notifications.infrastructure.service import (
     run_reminders,
     set_prefs,
 )
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 _SENT: list[Any] = []
 

@@ -14,7 +14,7 @@ from app.modules.identity_auth.infrastructure.core_identity import upsert_core_u
 from app.infrastructure.core_store import core_async_session
 from app.infrastructure.database import async_session
 from app.infrastructure.models import User
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.bot")
 

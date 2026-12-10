@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.infrastructure.database import async_session
 from app.infrastructure.models import LoginCode
 from app.modules.access_entitlement.domain.promo import PromoStatus
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from . import onboarding
 from .i18n import t
 from .keyboards import web_entry_button

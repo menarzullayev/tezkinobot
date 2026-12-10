@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.models import GateSlot, GateSlotJoin
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 from app.modules.access_entitlement.domain.gate_slots import GateChannel, MAX_VISIBLE, assign
 
 

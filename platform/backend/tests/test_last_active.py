@@ -25,7 +25,7 @@ from sqlalchemy.pool import StaticPool
 from app.modules.identity_auth.infrastructure import users as identity_users
 from app.infrastructure.database import Base
 from app.infrastructure.models import User
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 UID = 987654
 

@@ -20,7 +20,7 @@ import app.modules.access_entitlement.infrastructure.promo as promo_mod
 from app.infrastructure.database import Base
 from app.modules.access_entitlement.domain.promo import DuplicatePromoCodeError, PromoStatus
 from app.modules.access_entitlement.infrastructure.promo import PromoRedemption, create_promo_code, lookup, redeem
-from app.time_utils import as_naive_utc, utcnow
+from app.shared.time_utils import as_naive_utc, utcnow
 
 
 class _fast_path_misses_once:

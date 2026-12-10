@@ -28,7 +28,7 @@ from app.modules.notifications.domain.policy import (
     compose_new_content,
     compose_reminder,
 )
-from app.time_utils import as_naive_utc, utcnow
+from app.shared.time_utils import as_naive_utc, utcnow
 
 logger = logging.getLogger(__name__)
 

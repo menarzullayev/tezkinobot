@@ -30,7 +30,7 @@ from app.modules.access_entitlement.infrastructure.entitlement_grants import (
     has_active_grant,
 )
 from app.infrastructure.models import EntitlementGrant, Transaction
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 # ----------------------------------------------------------------------------- harness
 

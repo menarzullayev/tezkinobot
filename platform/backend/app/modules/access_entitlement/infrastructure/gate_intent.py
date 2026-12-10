@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dml_rowcount import dml_rowcount
 from app.infrastructure.models import GateIntent
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.gate_intent")
 

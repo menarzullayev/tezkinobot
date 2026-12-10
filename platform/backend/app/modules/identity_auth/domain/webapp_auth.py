@@ -22,13 +22,13 @@ import logging
 from datetime import UTC
 from urllib.parse import parse_qsl
 
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 logger = logging.getLogger(__name__)
 
 
 def _now_epoch() -> int:
-    """Current time as a Unix timestamp, derived from the platform naive-UTC clock (`app.time_utils`).
+    """Current time as a Unix timestamp, derived from the platform naive-UTC clock (`app.shared.time_utils`).
 
     `auth_date` is seconds since the epoch (UTC). A naive-UTC datetime's `.timestamp()` would wrongly assume
     LOCAL time, so re-attach UTC before converting — keeps the freshness check correct in any server timezone.

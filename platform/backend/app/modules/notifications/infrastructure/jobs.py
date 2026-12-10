@@ -33,7 +33,7 @@ from app.modules.notifications.infrastructure.service import (
     notify_new_content,
     run_reminders,
 )
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 logger = logging.getLogger("tezkino.notification_jobs")
 

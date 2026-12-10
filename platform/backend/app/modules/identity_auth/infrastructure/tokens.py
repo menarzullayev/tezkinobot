@@ -6,7 +6,7 @@ from typing import Any
 import jwt
 
 from app.config import get_settings
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 
 settings = get_settings()

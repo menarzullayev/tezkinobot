@@ -35,7 +35,7 @@ from app.infrastructure.database import get_db
 from app.infrastructure.models import Complaint
 from app.modules.access_entitlement.infrastructure.public_titles import delete_public_title, get_public_title_for_admin
 from app.modules.catalog.infrastructure import complaints as complaints_store
-from app.time_utils import utcnow
+from app.shared.time_utils import utcnow
 
 # Per-endpoint limiter instance (same pattern as routers/auth.py). Enforcement is bound to THIS instance, so it
 # throttles standalone regardless of app.state; the app still registers the RateLimitExceeded handler for the 429.
