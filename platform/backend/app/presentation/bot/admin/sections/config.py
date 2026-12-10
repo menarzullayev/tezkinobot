@@ -21,7 +21,7 @@ every action-owning section copies.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -54,10 +54,9 @@ settings = get_settings()
 def t(key: str, /, **params: str | int) -> str:
     """``i18n.t(key, **params)`` that degrades an unknown (not-yet-merged) key to its trailing slug segment."""
     try:
-        # ``**params`` are format args (str/int); mypy can't rule out a ``locale`` collision with the real ``t``'s
-        # keyword-only ``locale: str | None``, but this wrapper never forwards a ``locale`` — the args are template
-        # substitutions only.
-        return _t_real(key, **params)  # type: ignore[arg-type]
+        # ``params`` are template substitutions only (str/int, never a ``locale``); the cast stops mypy matching them
+        # against the real ``t``'s keyword-only ``locale: str | None``.
+        return _t_real(key, **cast("dict[str, Any]", params))
     except KeyError:
         slug = key.rsplit(".", 1)[-1]
         try:
