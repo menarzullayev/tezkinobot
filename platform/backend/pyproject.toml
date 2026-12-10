@@ -24,6 +24,9 @@ dependencies = [
     # Transitional exception (0007.10): PyroTGFork + TgCrypto stay until the characterization tests pass.
     "TgCrypto==1.2.5",
 
+    # Error reporting (0007 ops): exact pin, the central policy version; errors only, scrubbed (infrastructure/error_reporting.py)
+    "sentry-sdk==3.0.2",
+
     # Telegram Bot API framework — command/funnel layer (sole getUpdates consumer, hybrid)
     "aiogram==3.34.0",
 

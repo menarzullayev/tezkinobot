@@ -71,6 +71,8 @@ class Settings(BaseSettings):
 
     # Deployment environment — gates production-only safety checks
     environment: str = Field("development", alias="ENVIRONMENT")
+    # Error reporting (empty = off). Secret: never printed, never logged.
+    sentry_dsn: str = Field("", alias="SENTRY_DSN")
 
     # JWT
     jwt_secret: str = "change-me-in-production"  # noqa: S105
