@@ -14,6 +14,14 @@ from app.modules.access_entitlement.domain.gate_slots import GateChannel, MAX_VI
 logger = logging.getLogger(__name__)
 
 
+async def slot_by_chat_id(db: AsyncSession, chat_id: int) -> GateSlot | None:
+    return (await db.execute(select(GateSlot).where(GateSlot.chat_id == chat_id))).scalar_one_or_none()
+
+
+async def active_slot_chat_ids(db: AsyncSession) -> list[int]:
+    return list((await db.execute(select(GateSlot.chat_id).where(GateSlot.is_active.is_(True)))).scalars())
+
+
 async def active_slots(db: AsyncSession) -> list[GateSlot]:
     """Every slot currently eligible for display, in a stable order.
 

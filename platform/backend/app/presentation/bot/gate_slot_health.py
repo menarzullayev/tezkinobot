@@ -19,11 +19,11 @@ import logging
 from aiogram import Bot, Router
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import ChatMemberUpdated
-from sqlalchemy import select
 
 from app.config import get_settings
 from app.infrastructure.database import async_session
 from app.infrastructure.models import GateSlot
+from app.modules.access_entitlement.infrastructure import gate_slots
 
 from .i18n import t
 
@@ -64,7 +64,7 @@ async def _notify_admins(bot: Bot, text: str) -> None:
 async def _deactivate_slot(chat_id: int) -> GateSlot | None:
     """Switch an active slot off. Returns the slot only when it changed, so the admins hear about it once."""
     async with async_session() as db:
-        slot = (await db.execute(select(GateSlot).where(GateSlot.chat_id == chat_id))).scalar_one_or_none()
+        slot = await gate_slots.slot_by_chat_id(db, chat_id)
         if slot is None or not slot.is_active:
             return None
         slot.is_active = False
@@ -88,7 +88,7 @@ async def check_rights_on_startup(bot: Bot) -> None:
     """Covers the changes made while the bot was offline: one check per active slot (and the configured channel)."""
     own = get_settings().entitlement_channel_id
     async with async_session() as db:
-        chat_ids = list((await db.execute(select(GateSlot.chat_id).where(GateSlot.is_active.is_(True)))).scalars())
+        chat_ids = await gate_slots.active_slot_chat_ids(db)
     if own:
         chat_ids.append(own)
     for chat_id in chat_ids:
