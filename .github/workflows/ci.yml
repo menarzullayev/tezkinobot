@@ -39,10 +39,9 @@ jobs:
       coverage-source: "platform/backend/app"
       logging-smoke-required: true
       test-command: "cd ../.. && pytest platform/backend/tests -q"
-      # shortcut: legacy code without a diff-coverage baseline; restored to 80 in PR2 with the L3 move (0007.7).
-      diff-cover-min: 0
-      fluent-check: false
-      required-files: false
+      diff-cover-min: 80
+      fluent-check: true
+      required-files: true
 
   migrations-postgres:
     # 15 = the major the shipped compose files still run; 18 = newest, so the upgrade path stays proven.
