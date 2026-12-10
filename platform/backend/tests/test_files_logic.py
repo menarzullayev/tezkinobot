@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User
-from app.presentation.api.files import update_file
+from app.modules.storage.presentation.files import update_file
 from app.schemas import FileUpdate
 
 

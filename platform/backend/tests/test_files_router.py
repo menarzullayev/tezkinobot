@@ -28,8 +28,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database import Base
 from app.infrastructure.models import File, Folder, User, WatchProgress
-from app.presentation.api import files as files_router
-from app.presentation.api.files import (
+from app.modules.storage.presentation import files as files_router
+from app.modules.storage.presentation.files import (
     batch_delete_files,
     batch_move_files,
     delete_file,
