@@ -17,11 +17,11 @@ from app.modules.storage.infrastructure import files as store
 from app.modules.storage.infrastructure import folders as folder_store
 from app.presentation.api.deps.auth_deps import get_current_user
 from app.schemas import FileListResponse, FileResponse, FileUpdate, WatchProgressUpdate
+from app.shared.formatting import sanitize_filename
 from app.services import (
     add_urls_to_file,
     fetch_continue_watching_files,
     fetch_recent_files,
-    sanitize_filename,
 )
 
 router = APIRouter(prefix="/files", tags=["Files"])
