@@ -333,3 +333,7 @@ name = "Storage does not depend on the composition root"
 type = "forbidden"
 source_modules = ["app.modules.storage"]
 forbidden_modules = ["app.main", "app.composition"]
+
+[tool.coverage.report]
+# 0007 coverage floor: measured total 85% (local run, 2026-12-11); the gate sits at 80.
+fail_under = 80
