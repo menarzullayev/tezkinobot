@@ -9,23 +9,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.models import File, Folder
 
 
+DESCENDANT_IDS_SQL = text(
+    """
+    WITH RECURSIVE subfolders AS (
+        SELECT id FROM folders WHERE id = :root_id
+        UNION
+        SELECT f.id FROM folders f INNER JOIN subfolders sf ON f.parent_id = sf.id
+    )
+    SELECT id FROM subfolders
+    """
+)
+
+
 async def descendant_folder_ids(db: AsyncSession, root_id: int) -> list[int]:
     """Root folder + all descendant folder ids (recursive CTE).
 
     Tested on Postgres and SQLite. The recursive CTE needs MySQL 8.0+ and does not work silently on MariaDB;
     MySQL is not supported anyway (audit 2026-07-20).
     """
-    query = text(
-        """
-        WITH RECURSIVE subfolders AS (
-            SELECT id FROM folders WHERE id = :root_id
-            UNION ALL
-            SELECT f.id FROM folders f INNER JOIN subfolders sf ON f.parent_id = sf.id
-        )
-        SELECT id FROM subfolders
-        """
-    )
-    return list((await db.execute(query, {"root_id": root_id})).scalars().all())
+    return list((await db.execute(DESCENDANT_IDS_SQL, {"root_id": root_id})).scalars().all())
 
 
 async def list_children_with_counts(db: AsyncSession, user_id: int, parent_id: int | None) -> list[tuple[Folder, int]]:

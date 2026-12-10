@@ -119,12 +119,6 @@ def test_progress_for_other_users_or_unknown_file_is_404() -> None:
     _run_memory(flow)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=Exception,
-    reason="defect (not fixed in a move): after rollback() the current_user is expired and its lazy load in the "
-    "IntegrityError branch of update_progress (files.py) raises MissingGreenlet; the race loser gets an error, not 200",
-)
 def test_progress_insert_race_loser_reloads_the_winners_row_and_updates_it(tmp_path: Path) -> None:
     """Two sessions save progress for the same file at once: the second insert hits the unique (user, file) index.
 
