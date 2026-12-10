@@ -15,14 +15,14 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.admin_auth import require_admin
 from app.infrastructure.database import get_db
 from app.modules.access_entitlement.domain.promo import DuplicatePromoCodeError, PromoCodeError, _normalize_code
-from app.modules.access_entitlement.infrastructure.promo import PromoCode, PromoRedemption, create_promo_code
+from app.modules.access_entitlement.infrastructure import promo_admin as promo_admin_store
+from app.modules.access_entitlement.infrastructure.promo import PromoCode, create_promo_code
 
 router = APIRouter(prefix="/admin/promo", tags=["Admin"], dependencies=[Depends(require_admin)])
 
@@ -103,7 +103,7 @@ class PromoCodeDetail(PromoCodeRead):
 async def _get_by_code(db: AsyncSession, code: str) -> PromoCode | None:
     """Resolve a code the same way the domain stores it (trim + UPPERCASE)."""
     normalized = _normalize_code(code)
-    return (await db.execute(select(PromoCode).where(PromoCode.code == normalized))).scalar_one_or_none()
+    return await promo_admin_store.promo_by_normalized_code(db, normalized)
 
 
 # ----------------------------------------------------------------------------- endpoints
@@ -139,21 +139,9 @@ async def list_promos(
     db: AsyncSession = Depends(get_db),
 ) -> list[PromoCodeListItem]:
     """List codes with attribution counts, newest first. Correlated subquery avoids a per-row round-trip."""
-    redemption_count = (
-        select(func.count(PromoRedemption.id))
-        .where(PromoRedemption.promo_code_id == PromoCode.id)
-        .correlate(PromoCode)
-        .scalar_subquery()
+    rows = await promo_admin_store.promo_list_rows(
+        db, active_only=active_only, campaign=campaign, limit=limit, offset=offset
     )
-    stmt = select(PromoCode, redemption_count.label("redemption_count"))
-    if active_only:
-        stmt = stmt.where(PromoCode.is_active.is_(True))
-    if campaign is not None:
-        stmt = stmt.where(PromoCode.campaign == campaign)
-    # id desc as a stable tiebreaker so equal created_at instants (fast test inserts) still page deterministically.
-    stmt = stmt.order_by(PromoCode.created_at.desc(), PromoCode.id.desc()).limit(limit).offset(offset)
-
-    rows = (await db.execute(stmt)).all()
     return [
         PromoCodeListItem(**PromoCodeRead.model_validate(promo).model_dump(), redemption_count=count)
         for promo, count in rows
@@ -172,22 +160,8 @@ async def get_promo_detail(
     if promo is None:
         raise HTTPException(status_code=404, detail="Promo code not found")
 
-    total = (
-        await db.execute(select(func.count(PromoRedemption.id)).where(PromoRedemption.promo_code_id == promo.id))
-    ).scalar_one()
-    reds = (
-        (
-            await db.execute(
-                select(PromoRedemption)
-                .where(PromoRedemption.promo_code_id == promo.id)
-                .order_by(PromoRedemption.redeemed_at.desc(), PromoRedemption.id.desc())
-                .limit(limit)
-                .offset(offset)
-            )
-        )
-        .scalars()
-        .all()
-    )
+    total = await promo_admin_store.redemption_total(db, promo.id)
+    reds = await promo_admin_store.redemptions_page(db, promo.id, limit, offset)
     return PromoCodeDetail(
         **PromoCodeRead.model_validate(promo).model_dump(),
         redemption_count=total,
