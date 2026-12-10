@@ -3,7 +3,7 @@
 Handlers: /start (login-code claim + promo deep-link), /promo, /help, /web, /login, /logout_all, plus an auth
 allow-list middleware and the funnel callbacks (logout confirm/cancel, web-link fallback).
 
-Business logic is imported from ``app.bot_common`` — this module only maps it onto the aiogram surface
+Business logic is imported from the funnel infrastructure modules — this module only maps it onto the aiogram surface
 (Message / CallbackQuery / inline keyboards). No promo/entitlement/DB rules live here (ADR-003).
 """
 
@@ -27,7 +27,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.modules.identity_auth.infrastructure import accounts
 from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version
-from app.bot_common import build_web_auth_url, mint_web_login_token, redeem_promo
+from app.modules.identity_auth.infrastructure.web_login import build_web_auth_url, mint_web_login_token
+from app.modules.access_entitlement.infrastructure.promo_funnel import redeem_promo
 from app.modules.identity_auth.infrastructure.users import get_or_create_user, resolve_user
 from app.config import get_settings
 from app.infrastructure.database import async_session
