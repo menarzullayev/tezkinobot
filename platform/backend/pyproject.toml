@@ -60,6 +60,8 @@ dependencies = [
     # Observability
     "prometheus_client==0.26.0",
     "structlog==26.1.0",
+    # Healthchecks heartbeat and the HTTP client of the app (runtime, not only tests; version as in uv.lock).
+    "httpx==0.29.0",
     # Resilience template (0008.81-0008.82): bounded retries and the Telegram send limiter.
     "tenacity==9.2.1",
     "aiolimiter==1.3.0",
@@ -83,7 +85,6 @@ dev = [
     "mypy==2.4.1",
     # Layer contracts (L3): the [tool.importlinter] contracts below are checked with `lint-imports --no-cache`.
     "import-linter>=2.0,<3",
-    "httpx",
     # Test rules v1.10 (0008.83-0008.85): property tests, no network, frozen time, HTTP mocks for httpx.
     "hypothesis==6.170.34",
     "pytest-socket==0.8.1",

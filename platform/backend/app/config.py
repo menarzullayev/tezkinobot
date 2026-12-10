@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     sentry_dsn: str = Field("", alias="SENTRY_DSN")
     # Ops endpoints (/health, /ready, /metrics) on 127.0.0.1 at this port. 0 = off.
     ops_port: int = Field(0, alias="OPS_PORT")
+    # Healthchecks ping key (empty = no pings; the checks still run). Secret: never printed or logged.
+    hc_ping_key: str = Field("", alias="HC_PING_KEY")
 
     # JWT
     jwt_secret: str = "change-me-in-production"  # noqa: S105
