@@ -55,7 +55,9 @@ def test_normalize_jpeg_thumb_retries_with_lower_quality(tmp_path: Path, monkeyp
     assert [c[c.index("-q:v") + 1] for c in run.calls] == ["5", "8"]
 
 
-def test_normalize_jpeg_thumb_gives_up_when_both_conversions_fail(tmp_path: Path, monkeypatch) -> None:
+def test_normalize_jpeg_thumb_gives_up_when_both_conversions_fail(
+    tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setattr(video_meta.subprocess, "run", _Run([None, None]))
     assert normalize_jpeg_thumb(tmp_path / "a.png", tmp_path / "t") is None
     assert not (tmp_path / "t.tmp.jpg").exists()
@@ -88,10 +90,14 @@ def test_probe_video_reads_stream_then_format_duration(tmp_path: Path, monkeypat
         "run",
         lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr=""),
     )
-    assert probe_video(tmp_path / "v.mp4") == video_meta.VideoMeta(duration=12, width=1280, height=720)
+    assert probe_video(tmp_path / "v.mp4") == video_meta.VideoMeta(
+        duration=12, width=1280, height=720
+    )
 
 
-def test_probe_video_falls_back_to_format_duration_and_minimum_one_second(tmp_path: Path, monkeypatch) -> None:
+def test_probe_video_falls_back_to_format_duration_and_minimum_one_second(
+    tmp_path: Path, monkeypatch
+) -> None:
     payload = {"streams": [], "format": {"duration": "0.2"}}
     monkeypatch.setattr(
         video_meta.subprocess,
@@ -166,7 +172,9 @@ def test_prepare_thumbnail_seek_point_follows_duration(
     tmp_path: Path, monkeypatch, duration: int, expected_at: float
 ) -> None:
     seen: list[float] = []
-    monkeypatch.setattr(video_meta, "extract_thumbnail", lambda v, d, *, at_sec: seen.append(at_sec) or d)
+    monkeypatch.setattr(
+        video_meta, "extract_thumbnail", lambda v, d, *, at_sec: seen.append(at_sec) or d
+    )
     prepare_thumbnail(tmp_path / "v.mp4", tmp_path / "t", duration_sec=duration)
     assert seen == [expected_at]
 
@@ -174,11 +182,20 @@ def test_prepare_thumbnail_seek_point_follows_duration(
 def test_prepare_thumbnail_prefers_the_catalog_poster(tmp_path: Path, monkeypatch) -> None:
     dest = tmp_path / "poster.jpg"
     monkeypatch.setattr(video_meta, "download_poster_thumb", lambda url, d: d)
-    monkeypatch.setattr(video_meta, "extract_thumbnail", lambda *a, **k: pytest.fail("frame grab not expected"))
-    assert prepare_thumbnail(tmp_path / "v.mp4", dest, poster_url="https://img.example/p.jpg") == dest
+    monkeypatch.setattr(
+        video_meta, "extract_thumbnail", lambda *a, **k: pytest.fail("frame grab not expected")
+    )
+    assert (
+        prepare_thumbnail(tmp_path / "v.mp4", dest, poster_url="https://img.example/p.jpg") == dest
+    )
 
 
-def test_prepare_thumbnail_falls_back_to_a_frame_when_poster_fails(tmp_path: Path, monkeypatch) -> None:
+def test_prepare_thumbnail_falls_back_to_a_frame_when_poster_fails(
+    tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setattr(video_meta, "download_poster_thumb", lambda url, d: None)
     monkeypatch.setattr(video_meta, "extract_thumbnail", lambda v, d, *, at_sec: ("frame", at_sec))
-    assert prepare_thumbnail(tmp_path / "v.mp4", tmp_path / "t", poster_url="https://x") == ("frame", 5.0)
+    assert prepare_thumbnail(tmp_path / "v.mp4", tmp_path / "t", poster_url="https://x") == (
+        "frame",
+        5.0,
+    )
