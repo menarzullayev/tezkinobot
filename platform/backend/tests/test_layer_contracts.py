@@ -29,6 +29,7 @@ EXPECTED_CONTRACTS = {
     "Notifications infrastructure does not depend on presentation or the composition root",
     "Library infrastructure does not depend on presentation or the composition root",
     "Catalog does not depend on the composition root",
+    "Storage does not depend on the composition root",
 }
 
 
