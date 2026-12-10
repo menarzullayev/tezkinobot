@@ -24,13 +24,13 @@ from aiogram.types import (
     TelegramObject,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import select
 
+from app.modules.identity_auth.infrastructure import accounts
 from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version
 from app.bot_common import build_web_auth_url, get_or_create_user, mint_web_login_token, redeem_promo, resolve_user
 from app.config import get_settings
 from app.infrastructure.database import async_session
-from app.infrastructure.models import LoginCode, User
+from app.infrastructure.models import LoginCode
 from app.modules.access_entitlement.domain.promo import PromoStatus
 from app.time_utils import utcnow
 from . import onboarding
@@ -123,8 +123,7 @@ async def start_deep_link(message: Message, command: CommandObject) -> None:
     # explicit confirmation. We still RECOGNISE login codes here, purely to give an honest instruction
     # instead of a confusing "promo code not found".
     async with async_session() as db:
-        result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
-        if result.scalar_one_or_none() is not None:
+        if await accounts.login_code_by_code(db, code_input) is not None:
             await message.answer(t("login.use_login_command"))
             return
 
@@ -273,8 +272,7 @@ async def login_command(message: Message, command: CommandObject) -> None:
     if code_arg:
         code_input = code_arg.upper()
         async with async_session() as db:
-            result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
-            login_code = result.scalar_one_or_none()
+            login_code = await accounts.login_code_by_code(db, code_input)
 
             if not login_code:
                 await message.answer(t("login.invalid"))
@@ -337,8 +335,7 @@ async def login_confirm(callback: CallbackQuery) -> None:
         return
     code_input = (callback.data or "")[len(_CB_LOGIN_OK) :].strip().upper()
     async with async_session() as db:
-        result = await db.execute(select(LoginCode).where(LoginCode.code == code_input))
-        login_code = result.scalar_one_or_none()
+        login_code = await accounts.login_code_by_code(db, code_input)
         if not login_code:
             await callback.answer(t("login.invalid"), show_alert=True)
             return
@@ -395,8 +392,7 @@ async def logout_all_confirm(callback: CallbackQuery) -> None:
     if sender is None:
         return
     async with async_session() as db:
-        result = await db.execute(select(User).where(User.telegram_id == sender.id))
-        user = result.scalar_one_or_none()
+        user = await accounts.user_by_telegram_id(db, sender.id)
         if user:
             await bump_auth_version(db, user.telegram_id)
             await db.commit()
