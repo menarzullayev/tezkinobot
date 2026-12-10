@@ -21,7 +21,7 @@ from app.presentation.api.deps.auth_deps import get_current_user
 from app.modules.identity_auth.infrastructure import accounts
 from app.modules.identity_auth.infrastructure.auth_session import bump_auth_version, get_auth_version
 from app.modules.identity_auth.infrastructure.users import get_or_create_user
-from app.client_ip import client_ip_key
+from app.presentation.api.deps.client_ip import client_ip_key
 from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.dml_rowcount import dml_rowcount

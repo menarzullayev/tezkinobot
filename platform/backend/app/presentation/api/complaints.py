@@ -29,7 +29,7 @@ from slowapi import Limiter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.presentation.api.deps.admin_auth import require_admin
-from app.client_ip import client_ip_key
+from app.presentation.api.deps.client_ip import client_ip_key
 from app.infrastructure.core_store import get_core_db
 from app.infrastructure.database import get_db
 from app.infrastructure.models import Complaint

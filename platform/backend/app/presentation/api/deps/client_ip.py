@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from .config import get_settings
+from app.config import get_settings
 
 
 def client_ip_key(request: Request) -> str:
