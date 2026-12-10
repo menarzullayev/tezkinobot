@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app import analytics
+from app.infrastructure import analytics
 from app.modules.access_entitlement.infrastructure import gate_intent
 from .database import async_session
 from app.dml_rowcount import dml_rowcount

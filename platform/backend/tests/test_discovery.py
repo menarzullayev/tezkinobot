@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from app import analytics
+from app.infrastructure import analytics
 from app.presentation.bot import discovery
 
 

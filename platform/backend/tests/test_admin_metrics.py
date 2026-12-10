@@ -26,7 +26,7 @@ from sqlalchemy.pool import StaticPool
 # Reuse the console's fakes (real Message subclass callback, recording bot) so the nav path matches production.
 from test_admincmd import _FakeBot, _FakeCallback
 
-from app import analytics
+from app.infrastructure import analytics
 from app.infrastructure.database import Base
 from app.infrastructure.models import (
     Complaint,

@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from app.presentation.bot import discovery, film_delivery
-from app import analytics as analytics_mod
+from app.infrastructure import analytics as analytics_mod
 
 
 class _FakeMessage:
