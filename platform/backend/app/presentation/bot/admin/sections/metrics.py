@@ -22,21 +22,14 @@ import logging
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app import analytics
 from app.infrastructure.database import async_session
-from app.infrastructure.models import (
-    Complaint,
-    EntitlementGrant,
-    LoginCode,
-    NotificationJob,
-    PublicTitle,
-    Transaction,
-    User,
-)
-from app.modules.access_entitlement.infrastructure.promo import PromoRedemption
+from app.modules.access_entitlement.infrastructure import metrics as access_metrics
+from app.modules.catalog.infrastructure import metrics as catalog_metrics
+from app.modules.identity_auth.infrastructure import metrics as identity_metrics
+from app.modules.notifications.infrastructure import metrics as queue_metrics
 from app.time_utils import utcnow
 from app.presentation.bot.i18n import t
 from app.presentation.bot.markup import md_escape
@@ -70,12 +63,10 @@ async def _funnel() -> str:
     try:
         since = utcnow() - _WINDOW
         async with _sessionmaker() as db:
-            new_users = await db.scalar(select(func.count()).select_from(User).where(User.created_at >= since))
-            active = await db.scalar(select(func.count()).select_from(User).where(User.last_active >= since))
-            promos = await db.scalar(
-                select(func.count()).select_from(PromoRedemption).where(PromoRedemption.redeemed_at >= since)
-            )
-            logins = await db.scalar(select(func.count()).select_from(LoginCode).where(LoginCode.created_at >= since))
+            new_users = await identity_metrics.count_users_created_since(db, since)
+            active = await identity_metrics.count_users_active_since(db, since)
+            promos = await access_metrics.count_promo_redemptions_since(db, since)
+            logins = await identity_metrics.count_login_codes_since(db, since)
         return t(
             "getme.metrics.funnel",
             new=int(new_users or 0),
@@ -153,20 +144,10 @@ async def _revenue() -> tuple[str, str]:
     """
     try:
         async with _sessionmaker() as db:
-            rows = (
-                await db.execute(
-                    select(Transaction.scope, func.count(), func.coalesce(func.sum(Transaction.amount_minor), 0))
-                    .where(Transaction.status == "paid")
-                    .group_by(Transaction.scope)
-                )
-            ).all()
+            rows = await access_metrics.paid_totals_by_scope(db)
             by_scope = {str(scope): (int(cnt), int(total)) for scope, cnt, total in rows}
             now = utcnow()
-            active_grants = await db.scalar(
-                select(func.count())
-                .select_from(EntitlementGrant)
-                .where((EntitlementGrant.expires_at.is_(None)) | (EntitlementGrant.expires_at > now))
-            )
+            active_grants = await access_metrics.count_active_grants(db, now)
         film_cnt, film_sum = by_scope.get("film", (0, 0))
         prem_cnt, prem_sum = by_scope.get("premium", (0, 0))
         total_minor = film_sum + prem_sum
@@ -197,22 +178,12 @@ async def _queue() -> tuple[str, str, bool]:
     """
     try:
         async with _sessionmaker() as db:
-            rows = (
-                await db.execute(select(NotificationJob.status, func.count()).group_by(NotificationJob.status))
-            ).all()
+            rows = await queue_metrics.job_counts_by_status(db)
             counts = {str(status): int(cnt) for status, cnt in rows}
             failed = counts.get("failed", 0)
             newest_error = ""
             if failed:
-                newest_error = (
-                    await db.scalar(
-                        select(NotificationJob.error)
-                        .where(NotificationJob.status == "failed")
-                        .order_by(NotificationJob.id.desc())
-                        .limit(1)
-                    )
-                    or ""
-                )
+                newest_error = (await queue_metrics.newest_failed_job_error(db)) or ""
         line = t(
             "getme.metrics.queue",
             pending=counts.get("pending", 0),
@@ -242,20 +213,12 @@ async def _catalog() -> tuple[str, str]:
     """
     try:
         async with _sessionmaker() as db:
-            total = await db.scalar(select(func.count()).select_from(PublicTitle))
-            active = await db.scalar(
-                select(func.count()).select_from(PublicTitle).where(PublicTitle.is_active.is_(True))
-            )
-            takedowns = await db.scalar(
-                select(func.count()).select_from(PublicTitle).where(PublicTitle.is_active.is_(False))
-            )
-            src_rows = (
-                await db.execute(select(PublicTitle.source_type, func.count()).group_by(PublicTitle.source_type))
-            ).all()
+            total = await catalog_metrics.count_public_titles(db)
+            active = await catalog_metrics.count_active_public_titles(db)
+            takedowns = await catalog_metrics.count_takedown_public_titles(db)
+            src_rows = await catalog_metrics.public_title_counts_by_source(db)
             by_source = {str(src): int(cnt) for src, cnt in src_rows}
-            free_public = await db.scalar(
-                select(func.count()).select_from(PublicTitle).where(PublicTitle.access_policy == "free_public")
-            )
+            free_public = await catalog_metrics.count_free_public_titles(db)
         gated = int((total or 0) - (free_public or 0))
         line = t("getme.metrics.catalog", active=int(active or 0), takedowns=int(takedowns or 0))
         detail = t(
@@ -283,8 +246,8 @@ async def _complaints() -> str:
     """
     try:
         async with _sessionmaker() as db:
-            open_count = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == "open"))
-            oldest = await db.scalar(select(func.min(Complaint.created_at)).where(Complaint.status == "open"))
+            open_count = await catalog_metrics.count_open_complaints(db)
+            oldest = await catalog_metrics.oldest_open_complaint_at(db)
         count = int(open_count or 0)
         if count == 0:
             return t("getme.metrics.complaints_clear")
