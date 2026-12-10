@@ -13,7 +13,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import app.presentation.api  # noqa: F401  package init first: direct import of the folders router hits an import cycle
 from app.infrastructure.database import Base
 from app.infrastructure.models import Folder, User
 from app.modules.storage.infrastructure.folders import DESCENDANT_IDS_SQL

@@ -37,7 +37,7 @@ from app.infrastructure.core_store import init_core_schema
 from app.infrastructure.database import async_session, get_db, init_db
 from app.infrastructure.observability import check_readiness, metrics_response, request_context_middleware
 from app.modules.access_entitlement.infrastructure.public_titles import seed_public_titles
-from .presentation.api import (
+from .presentation.api.routers import (
     admin_catalog_router,
     admin_complaints_router,
     auth_router,
