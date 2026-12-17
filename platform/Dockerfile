@@ -19,7 +19,7 @@ RUN npm run build
 # ----------------------------
 # Stage 2: Build Backend & Serve
 # ----------------------------
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
